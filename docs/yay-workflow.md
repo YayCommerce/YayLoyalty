@@ -1,4 +1,4 @@
-<!-- Kit-managed by the yay plugin 0.22.0. Run /yay:harness-update instead of editing; put repo-specific notes in another docs/ file. -->
+<!-- Kit-managed by the yay plugin 0.23.0. Run /yay:harness-update instead of editing; put repo-specific notes in another docs/ file. -->
 # From roadmap to release
 
 A worked example: shipping **v1.0.0** of this plugin with three features, from the roadmap to the release tag. Lines starting with `/yay:` are typed into Claude Code; lines starting with `yayh` are run in the terminal.
@@ -47,7 +47,7 @@ Don't remember a command? Type `/yay:go` followed by what you want in plain word
 /yay:implement P-1               # its own worktree and branch, a commit per task, tests, review, PR
 ```
 
-Do the same for R-2 and R-3. A small item can go straight to `/yay:implement R-2`; it picks the lane (tiny, small or standard) and says which.
+Do the same for R-2 and R-3. A small item can go straight to `/yay:implement R-2`; it picks the lane (tiny, or a plan) and says which.
 
 ## 3. The developer's part
 
