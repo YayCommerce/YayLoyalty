@@ -93,7 +93,7 @@ Goal: Ship 1.1.0, then finish 1.1.1 (milestone triggers fire, privacy export and
 - editions: pro
 - depends: R-4
 - why: requested 2026-11-17 in the referral wireframe (1a): advocates and friends hear when a referral moves, and a merchant can reward the advocate with a coupon instead of points
-- acceptance: Settings → Emails lists referral emails (friend joined, reward on the way, reward paid) that send at those moments; Referral → Settings offers points or a coupon for the advocate, never both
+- acceptance: Settings → Emails lists four referral emails (friend joined, welcome to the friend, reward on the way, reward paid) that send at those moments and never name the friend to the advocate; Referral → Settings offers points or a real WooCommerce coupon for the advocate, never both
 - target: 1.1.2
 - brief: docs/briefs/R-13-referral-emails-and-advocate-coupon-reward.md
 

@@ -1,7 +1,7 @@
 ---
 item: R-14
 title: Referral upsell screen in Lite
-status: draft
+status: ready
 lang: en
 author: Trace Bui
 created: 2026-11-30
@@ -20,17 +20,17 @@ Lite merchants see a locked Referral item in the YayLoyalty header that opens a 
 2. Clicking it opens a single screen, with no tabs, titled "Referral" and the "Pro" badge.
 3. The screen has a short line: "Customers invite friends with their own link. Friends get a first-order discount, and the customer earns points once the order completes."
 4. Below it, a sample of the Referral overview: three tiles ("Referred friends 108", "Rewarded referrals 84", "Referral revenue $12,480") under a visible note "Example figures for illustration".
-5. Then a still picture of the advocate's My Account → Referrals card, with its offer and Copy link, marked the same way.
+5. Then a sample of the advocate's My Account → Referrals card, with its offer and Copy link, marked the same way.
 6. One "Upgrade" button, the yellow one other locked features use, opens the YayLoyalty Pro page in a new tab.
 7. A user without view access sees no Referral item, as for other menu items.
 
 ## Rules and edge cases
-- Every figure on the screen is fixed sample text labelled as illustrative. Nothing reads the store's customers, orders or referrals.
+- The samples are real screen parts filled with fixed sample text, so they match Pro's look and translate. Every figure is labelled as illustrative. Nothing reads the store's customers, orders or referrals.
 - There is one Upgrade button on the screen; no second call to action.
 - The storefront shows nothing referral-related in Lite: no My Account tab, no "Refer a friend" row, no checkout discount, no launcher card.
 - Old addresses of the Pro tabs (Referrals, Approvals, Settings) open this same screen in Lite instead of "page not found".
 - The customer drawer's Referrals tab keeps its current Pro badge and upgrade surface; this item doesn't change it.
-- A site downgraded from Pro keeps its referral data untouched and unused, and sees this screen.
+- A site downgraded from Pro keeps its referral data untouched and unused, and sees the same screen as everyone.
 - Pro is unchanged: its Referral item and tabs work as today.
 
 ## Out of scope
@@ -46,8 +46,7 @@ Lite merchants see a locked Referral item in the YayLoyalty header that opens a 
 - [ ] In the Pro build, the Referral item opens the real tabs and no upsell shows.
 
 ## Open questions
-- Is the sample a drawn picture or live-looking parts of the real screens? Leaning: real screen parts filled with fixed sample text, so it matches Pro's look and translates.
-- Does a downgraded site with real referrals see a different line, such as "Your 108 referrals are kept. Upgrade to see them"? Leaning: no; the same screen for everyone keeps it simple.
+None
 
 ## For developers
 - Hard rule 2: the upsell lives outside the Pro folder and must ship no Pro code into Lite; the build validator must still pass.

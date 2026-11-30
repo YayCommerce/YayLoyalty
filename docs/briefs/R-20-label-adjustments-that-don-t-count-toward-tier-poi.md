@@ -1,7 +1,7 @@
 ---
 item: R-20
 title: Label adjustments that don't count toward tier points
-status: draft
+status: ready
 lang: en
 author: Trace Bui
 created: 2026-11-30
@@ -29,7 +29,7 @@ In the customer drawer, a staff points adjustment that was kept out of tier poin
 - The label shows only in Pro with tiers turned on. With tiers off, or in Lite, rows look as today.
 - Removing points works the same way: a −500 adjustment kept out of tier points carries the label.
 - Only staff adjustments get the label. Earned, redeemed, expired and imported rows are unchanged.
-- The customer never sees this label: My Account and emails are unchanged.
+- The customer never sees this label: My Account and emails are unchanged. The store-wide Ledger page doesn't show it either.
 
 ## Out of scope
 - The store-wide Ledger page and the drawer's "Export ledger" CSV.
@@ -44,8 +44,7 @@ In the customer drawer, a staff points adjustment that was kept out of tier poin
 - [ ] With tiers turned off, or in the Lite build, no row shows the label.
 
 ## Open questions
-- Should a balance-only adjustment carry the tier label, given it already differs from a full one? Leaning: yes; to a tester the two look the same today, and the label is the one place that says why the tier didn't move.
-- Should the store-wide Ledger page get the same label? Leaning: not in this item; it has no tier context. It waits for a request.
+None
 
 ## For developers
 - Settles BL-24 (deferred from P-9).

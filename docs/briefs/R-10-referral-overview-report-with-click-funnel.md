@@ -1,7 +1,7 @@
 ---
 item: R-10
 title: Referral overview report with click funnel
-status: draft
+status: ready
 lang: en
 author: Trace Bui
 created: 2026-11-30
@@ -31,9 +31,9 @@ A new Referral → Overview tab shows how link clicks became signups, orders and
 - Qualifying orders are friends whose first order passed the rules (On hold, Rewarded or later Reversed). Completed are referrals paid (Rewarded).
 - Each step counts on its own date, in the store's time zone: visit, signup, qualifying, payout. A rate can pass 100% and is shown as it is; with a zero step before it, the rate shows "—".
 - Referral revenue is each friend's qualifying first order total after discounts, once, in the store currency. Later orders don't count.
-- Programme cost is the referral discounts on qualifying orders plus the money value of the points paid. Without a points discount reward, the points part shows "—" with a hint. Cost per customer is Programme cost divided by Completed.
-- A reversed referral leaves Completed, and its points and revenue leave the tiles. Rejected and Expired count in Signups only.
-- The Overview is read-only. Lite has no Overview and records no clicks.
+- Programme cost is the referral discounts on qualifying orders plus the money value of the points paid. A point is priced at the points discount reward's rate; without that reward, the points part shows "—" with a hint. Cost per customer is Programme cost divided by Completed.
+- A reversed referral leaves Completed, and its points and revenue leave the tiles. Rejected and Expired count in Signups only. Clicks are kept 90 days or the cookie window, whichever is longer. Older ranges say "Clicks not available before {date}".
+- Overview is the default tab. It's read-only. Lite has no Overview and records no clicks.
 
 ## Out of scope
 - A breakdown or leaderboard by advocate.
@@ -50,12 +50,10 @@ A new Referral → Overview tab shows how link clicks became signups, orders and
 - [ ] In the Lite build, a referral link records nothing and there is no Overview tab.
 
 ## Open questions
-- How long are clicks kept? Leaning: 90 days or the cookie window, whichever is longer; older ranges say "Clicks not available before {date}".
-- Which value prices a point in Programme cost? Leaning: the points discount reward's rate, as My Account's "worth $10 to you" already does.
-- Does Programme cost include the advocate's coupon reward (planned in the referral emails item) once it ships? Leaning: yes, at the coupon's face value.
-- Should Overview become the default tab? Leaning: yes, as in the wireframe.
+None
 
 ## For developers
 - Visit records hold only a salted hash, never a raw IP (BS-3, BL-5), and are pruned on a schedule.
+- Left to `/yay:brainstorm --from=R-10`: does Programme cost include the advocate's coupon reward once it ships; brief's leaning: yes, at the coupon's face value.
 - A full-page cache that serves referral links without PHP misses clicks, as it misses the cookie today.
 - A referral keeps only its current status and a few dates; counting by "day it qualified" or "day it was paid" may need those dates stored.

@@ -29,7 +29,7 @@ Goal: Referral growth: the landing page with sharing and code at checkout, and t
 - editions: pro
 - depends: R-4
 - why: requested 2026-11-17 in the referral wireframe (1e, 1g): a friend should land on a page that explains the offer, advocates share from their phone, and a friend who lost the link can type the code
-- acceptance: A /r/CODE link opens a landing page with the advocate's offer and signup; My Account and the launcher show a referral card with share buttons and the native share sheet; a friend can enter the code at checkout (classic and block) and it overrides the cookie
+- acceptance: A /r/CODE link opens a landing page with the advocate's offer and signup; My Account and the launcher show a referral card with the share buttons the merchant picked in Settings and the native share sheet; a friend can type the code in a separate Referral code field at checkout (classic and block) and it overrides the cookie; referral codes never clash with store coupon codes
 - target: 1.1.2
 - brief: docs/briefs/R-11-referral-landing-page-sharing-and-code-at-checkout.md
 
@@ -40,7 +40,7 @@ Goal: Referral growth: the landing page with sharing and code at checkout, and t
 - from: BL-10
 - depends: R-4
 - why: Deferred from P-3 (BL-10): merchants can't see referral joins, payouts, rejections or reversals in a customer's history
-- acceptance: A customer's admin activity timeline shows when they joined through a referral and when a referral reward was paid, rejected or reversed; a site that never used referrals shows nothing new
+- acceptance: A customer's admin activity timeline shows when they joined through a referral, and the advocate's shows when a friend joined and when a referral reward was paid, rejected, reversed or expired; a site that never used referrals shows nothing new
 - target: 1.1.3
 - brief: docs/briefs/R-19-referral-events-in-the-customer-activity-timeline.md
 
@@ -62,6 +62,6 @@ Goal: Referral growth: the landing page with sharing and code at checkout, and t
 - from: BL-20
 - depends: R-6
 - why: Deferred from P-8 (BL-20): Tools > Export balances fails above the 50,000-row fetch cap, so the largest stores can't export
-- acceptance: A store with 100,000 customers exports every balance from Tools in one CSV without a timeout or a missing row
+- acceptance: A store with 100,000 customers exports every balance from Tools in the background, and the admin gets an email with a link to one complete CSV with no missing row
 - target: 1.1.3
 - brief: docs/briefs/R-21-export-balances-for-stores-above-50-000-customers.md

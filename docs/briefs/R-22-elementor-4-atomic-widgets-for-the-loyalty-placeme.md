@@ -1,7 +1,7 @@
 ---
 item: R-22
 title: Elementor 4 atomic widgets for the loyalty placements
-status: draft
+status: ready
 lang: en
 author: Trace Bui
 created: 2026-11-30
@@ -26,12 +26,12 @@ Merchants using Elementor 4's new editor can add the four YayLoyalty elements: P
 6. Other path: on Elementor 3, or Elementor 4 with the new editor off, the merchant sees the classic widgets as today.
 
 ## Rules and edge cases
-- Each new element shows its shortcode's output and nothing more. The loyalty design settings style it, as with the shortcodes.
-- The elements offer no content settings of their own, matching the classic widgets. Elementor's own spacing and layout controls still apply.
+- First, check whether Elementor 4's new editor hides the classic widgets. If they show and work there, the item becomes a tested note in the integration docs instead.
+- Each new element shows its shortcode's output. It has no content settings, but offers basic style controls: text colour and typography (decided 2026-11-30). Left empty, the loyalty design settings apply.
 - Pages built with the classic widgets keep working on Elementor 4, untouched.
 - When the loyalty programme is paused or a placement is turned off, the element shows on the live page whatever the shortcode shows (usually nothing).
 - Lite and Pro both offer the elements, as with the classic widgets.
-- Without Elementor, or with Elementor below 4, nothing new loads.
+- The minimum is Elementor 4.0 (decided 2026-11-30). Without Elementor, or below 4.0, nothing new loads.
 
 ## Out of scope
 - Divi 5 and Bricks changes.
@@ -41,14 +41,12 @@ Merchants using Elementor 4's new editor can add the four YayLoyalty elements: P
 ## Done when
 - [ ] In Elementor 4's new editor, the elements panel lists the four YayLoyalty elements in a "YayLoyalty" group.
 - [ ] Each one added to a page renders on the live page exactly as its shortcode does, for a guest and for a signed-in customer.
-- [ ] In the editor preview, an element with nothing to show displays its placeholder with title and hint.
+- [ ] In the editor preview, an element with nothing to show displays its placeholder. Setting a text colour and font in its style controls changes it on the live page.
 - [ ] On an Elementor 3 site, the classic widgets show and work as today, and no new elements appear.
 - [ ] A page built with the classic widgets before the upgrade still renders after it.
 
 ## Open questions
-- Does Elementor 4's new editor really hide classic widgets? When the page builder elements were planned, it still ran them. Leaning: confirm on the current Elementor 4 release first (this machine has 4.2.4). If they still show and work, the item becomes a tested note in the integration docs that the classic widgets work there.
-- Should the new elements offer style controls (colours, fonts) in Elementor? Leaning: no; the loyalty design settings stay the one place to style them.
-- Which Elementor 4 version is the minimum? Leaning: the current stable release when work starts, recorded in the integration notes.
+None
 
 ## For developers
 - Settles BL-3 (deferred from P-2).
