@@ -7,7 +7,7 @@ editions: [pro]
 found_in: 1.1.0
 fixed_in:
 branch: fix/b-4-referral-approve-shows-an-error-although-the-a
-pr:
+pr: 240
 created: 2026-11-30
 ---
 # B-4 Referral approve shows an error although the advocate was paid
