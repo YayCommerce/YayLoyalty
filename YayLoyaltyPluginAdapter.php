@@ -69,7 +69,7 @@ class YayLoyaltyPluginAdapter implements \YayLoyaltyScoped\YayCommerce\AdminShel
     }
 
     public function get_pro_url(): string {
-		return ''; }
+		return 'https://docs.yaycommerce.com/'; }
 
     /**
      * Shows AdminShell's "WooCommerce required" screen in place of the settings page.
