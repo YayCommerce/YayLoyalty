@@ -3,6 +3,7 @@ namespace YayTests\Integration\Pro\Controllers;
 
 use WP_REST_Request;
 use WP_UnitTestCase;
+use YayLoyalty\Engine\Emails\Emails;
 use YayLoyalty\Pro\Repositories\ReferralRepository;
 use YayLoyalty\Utils\Dates;
 use YayLoyalty\Utils\Table;
@@ -96,6 +97,33 @@ final class ReferralsRestControllerTest extends WP_UnitTestCase {
 		$this->assertSame( 409, $second->get_status() );
 		$this->assertSame( 'yayloyalty_referral_changed', $second->get_data()['code'] );
 		$this->assertCount( 1, $this->referral_rows() );
+	}
+
+	/**
+	 * A mailer that fatals must not turn a committed approve into a failed request.
+	 *
+	 * @group B-4
+	 */
+	public function test_approve_queues_the_points_earned_email_instead_of_sending_it() {
+		wp_set_current_user( $this->user_with( 'yayloyalty_view', 'yayloyalty_manage_campaigns' ) );
+		$this->give_held_referral_a_completed_order();
+		$sent_before = did_action( Emails::POINTS_EARNED_ACTION );
+
+		$response = $this->post( $this->referrals[1], 'approve' );
+
+		$this->assertSame( 200, $response->get_status() );
+		$this->assertSame( $sent_before, did_action( Emails::POINTS_EARNED_ACTION ) );
+		$this->assertCount(
+			1,
+			as_get_scheduled_actions(
+				[
+					'hook'   => Emails::POINTS_EARNED_ACTION,
+					'args'   => [ (int) $this->referral_rows()[0] ],
+					'status' => \ActionScheduler_Store::STATUS_PENDING,
+				],
+				'ids'
+			)
+		);
 	}
 
 	public function test_approving_a_pending_referral_is_a_conflict() {
