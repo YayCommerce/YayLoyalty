@@ -14,6 +14,10 @@ created: 2026-11-17
 ---
 # P-4 Referral friend discount, hold and advocate payout
 
+<!-- yay:links -->
+[PR #198](https://github.com/YayCommerce/YayLoyalty/pull/198) · [BS-3](../brainstorms/2026-11-17-referral-program.md) · [R-4](../roadmap/sprint-4.md#r-4-referral-program) · [UX-2](../designs/referral-program-screens.md)
+<!-- /yay:links -->
+
 Slice 2 of 4 for R-4, and it needs P-3 merged first: it builds on the referrals table, `ReferralSettings` and the `pending` rows. Lite gets four generic seams and no referral behaviour.
 
 ## Goal

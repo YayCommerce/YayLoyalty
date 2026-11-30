@@ -8,6 +8,10 @@ created: 2026-11-25
 ---
 # BS-7 Launcher shows only the rewards a shopper qualifies for
 
+<!-- yay:links -->
+[R-8](../roadmap/sprint-2.md#r-8-launcher-shows-only-the-rewards-a-shopper-qualifies-for)
+<!-- /yay:links -->
+
 ## Problem
 "Ways to redeem" (the launcher panel, the My Points tab and `[yayloyalty_ways_to_redeem]` and its block, all from `LauncherPayload::for_user()`) lists every live catalog reward, while the cart and checkout card hide the rewards whose conditions the shopper fails (P-1, BL-1). Dev has narrowed it partway: `RewardsPanel::redeem_offers()` (`includes/Pro/Storefront/RewardsPanel.php:47`) now gets the user id and asks `RewardTierCondition::allows()`. It checks only the **tier** condition, so a reward limited by `user_role`, `customer_ids` or `lifetime_points` still shows to every member and every guest. A guest also never sees a tier-gated reward, and nothing tells them it exists.
 

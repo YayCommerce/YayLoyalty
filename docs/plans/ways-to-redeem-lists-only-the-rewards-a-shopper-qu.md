@@ -13,6 +13,10 @@ created: 2026-11-25
 ---
 # P-12 Ways to redeem lists only the rewards a shopper qualifies for
 
+<!-- yay:links -->
+[PR #220](https://github.com/YayCommerce/YayLoyalty/pull/220) · [BS-7](../brainstorms/2026-11-25-launcher-shows-only-the-rewards-a-shopper-qualifie.md) · [R-8](../roadmap/sprint-2.md#r-8-launcher-shows-only-the-rewards-a-shopper-qualifies-for)
+<!-- /yay:links -->
+
 ## Goal
 "Ways to redeem" (launcher panel, My Points tab, `[yayloyalty_ways_to_redeem]` and its block/widgets) decides each catalog reward's conditions through the same `yayloyalty_reward_conditions_match` filter the cart and checkout card use (BS-7 option A). Done means: a signed-in shopper sees only the rewards whose conditions they meet (role, customer list, lifetime points and tier); a guest sees a conditional reward with the one fixed line "For selected customers" in place of its description; and the guest output is the same for every guest, so a cached page never shows one shopper's list to another (R-8 acceptance).
 

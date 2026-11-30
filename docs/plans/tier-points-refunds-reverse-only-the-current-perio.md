@@ -14,6 +14,10 @@ created: 2026-11-23
 ---
 # P-9 Tier points: refunds reverse only the current period, adjustments choose
 
+<!-- yay:links -->
+[PR #207](https://github.com/YayCommerce/YayLoyalty/pull/207)
+<!-- /yay:links -->
+
 ## Goal
 A refund takes back tier points only when the refunded order belongs to the customer's current qualifying period. It lowers the customer's tier only when that refund itself is why they no longer qualify. When staff adjust points, they choose, separately from "Adjust lifetime totals too", whether the adjustment counts toward tier points.
 

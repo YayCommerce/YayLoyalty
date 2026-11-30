@@ -14,6 +14,10 @@ created: 2026-11-23
 ---
 # P-10 Free shipping and free product rewards that redeem
 
+<!-- yay:links -->
+[PR #211](https://github.com/YayCommerce/YayLoyalty/pull/211) · [BS-6](../brainstorms/2026-11-23-free-shipping-and-free-product-rewards-that-redeem.md) · [R-7](../roadmap/sprint-2.md#r-7-free-shipping-and-free-product-rewards-that-redeem)
+<!-- /yay:links -->
+
 ## Goal
 A Pro shopper can tick a `free_shipping` or `free_product` reward on the redeem card (classic and block cart/checkout), the same way as a coupon reward.
 - **Free shipping:** every shipping rate drops to 0.

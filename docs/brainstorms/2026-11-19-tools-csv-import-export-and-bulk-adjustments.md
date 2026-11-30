@@ -8,6 +8,10 @@ created: 2026-11-19
 ---
 # BS-5 Tools: CSV import/export and bulk adjustments
 
+<!-- yay:links -->
+[R-6](../roadmap/sprint-2.md#r-6-tools-csv-importexport-and-bulk-point-adjustments)
+<!-- /yay:links -->
+
 ## Problem
 R-6 (sprint 2, Pro + Lite, 1.1.0): merchants moving from another loyalty plugin need to bring balances in, and adjustments are thought to be one customer at a time. Acceptance: on a **Tools page** a merchant (1) exports all balances to CSV, (2) imports a CSV of email + points **with a preview and per-row errors before applying**, and (3) adds or removes points for selected customers or a segment with a note, **each change landing in the ledger**.
 

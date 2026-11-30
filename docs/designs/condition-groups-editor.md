@@ -10,6 +10,10 @@ created: 2026-11-13
 ---
 # UX-1 Condition groups editor
 
+<!-- yay:links -->
+[BS-1](../brainstorms/2026-11-13-advanced-rules-and-or-condition-groups.md)
+<!-- /yay:links -->
+
 > **Superseded in part (2026-11-13):** groups were dropped (P-1 Revision). The editor is the "one group" screen below for good: "Match [all|any] of these conditions" above the rows, an "Add condition" menu, no "Add group" and no group cards. The reward editor's "Who can redeem" uses the same list.
 
 ## Job

@@ -8,6 +8,10 @@ created: 2026-11-13
 ---
 # BS-1 Advanced rules: AND/OR condition groups
 
+<!-- yay:links -->
+[R-1](../roadmap/sprint-1.md#r-1-advanced-rules-match-any-or-all-conditions)
+<!-- /yay:links -->
+
 ## Problem
 R-1 (sprint 1, target 1.1.0, Pro). A merchant wants a campaign or a reward to apply to a mix of customers, such as "country is US AND (lifetime spend >= $500 OR order count >= 5)". Today they can't build that.
 

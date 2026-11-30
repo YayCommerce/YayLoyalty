@@ -14,6 +14,10 @@ created: 2026-11-17
 ---
 # P-3 Referral data, settings and link attribution
 
+<!-- yay:links -->
+[PR #197](https://github.com/YayCommerce/YayLoyalty/pull/197) · [BS-3](../brainstorms/2026-11-17-referral-program.md) · [R-4](../roadmap/sprint-4.md#r-4-referral-program) · [UX-2](../designs/referral-program-screens.md)
+<!-- /yay:links -->
+
 Slice 1 of 4 for R-4, split from the first P-3 draft (2026-11-17), which planned the superseded "points for both, set in a campaign" scope. Build order: **P-3** → P-4 (friend discount, hold, payout) → P-5 (admin Referrals and Approvals) → P-6 (My Account Referrals tab). Each slice merges to `dev` alone. R-4 is done when all four are.
 
 ## Goal

@@ -14,6 +14,10 @@ created: 2026-11-17
 ---
 # P-5 Referral admin: Referrals and Approvals tabs
 
+<!-- yay:links -->
+[PR #199](https://github.com/YayCommerce/YayLoyalty/pull/199) · [BS-3](../brainstorms/2026-11-17-referral-program.md) · [R-4](../roadmap/sprint-4.md#r-4-referral-program) · [UX-2](../designs/referral-program-screens.md)
+<!-- /yay:links -->
+
 Slice 3 of 4 for R-4. It needs P-3 (table, tab layout) and P-4 (statuses, `ReferralPayout::pay()`, `ReferralRepository::reject()`) merged first.
 
 ## Goal

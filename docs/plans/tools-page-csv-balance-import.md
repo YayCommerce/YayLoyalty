@@ -14,6 +14,10 @@ created: 2026-11-19
 ---
 # P-8 Tools page: CSV balance import
 
+<!-- yay:links -->
+[PR #202](https://github.com/YayCommerce/YayLoyalty/pull/202) · [BS-5](../brainstorms/2026-11-19-tools-csv-import-export-and-bulk-adjustments.md) · [R-6](../roadmap/sprint-2.md#r-6-tools-csv-importexport-and-bulk-point-adjustments) · [UX-3](../designs/tools-page-import-balances.md)
+<!-- /yay:links -->
+
 ## Goal
 In both editions, an administrator opens **YayLoyalty → Tools** and can:
 - **import** a CSV of `email, points[, note]`: a per-row preview and errors before anything is written, then apply, with each valid row landing in the ledger as an `adjust` row from source `import`

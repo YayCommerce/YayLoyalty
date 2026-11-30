@@ -11,6 +11,10 @@ created: 2026-11-26
 ---
 # BL-39 Should every award from one order use the tier the customer had when the order was placed?
 
+<!-- yay:links -->
+[R-2](../roadmap/sprint-2.md#r-2-vip-tiers)
+<!-- /yay:links -->
+
 <!-- idea: why it matters, who asked, and any links. Promote it with /yay:roadmap or /yay:brainstorm --from=BL-39.
 decision: the question, the options, and why it couldn't be decided when it came up. The work follows `default:` until it's decided.
 deferred: the work left for later, where it would go (files, the plan it fits), and why it waited. -->

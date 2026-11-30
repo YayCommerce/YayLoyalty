@@ -12,6 +12,10 @@ created: 2026-11-12
 ---
 # B-1 Dates::site_day_to_utc accepts an impossible date instead of returning null
 
+<!-- yay:links -->
+[PR #190](https://github.com/YayCommerce/YayLoyalty/pull/190)
+<!-- /yay:links -->
+
 ## Symptoms
 Found while setting up tests, not reported by a merchant. A date-range filter given an impossible day (`2026-02-30`) filters from 2 March instead of adding no bound, which `AbstractRepository::site_day_range_where()` documents ("An empty or invalid day adds no bound").
 

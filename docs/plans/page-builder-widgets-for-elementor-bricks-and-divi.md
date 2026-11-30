@@ -14,6 +14,10 @@ created: 2026-11-16
 ---
 # P-2 Page builder widgets for Elementor, Bricks and Divi
 
+<!-- yay:links -->
+[PR #194](https://github.com/YayCommerce/YayLoyalty/pull/194) · [BS-2](../brainstorms/2026-11-16-page-builder-widgets-for-elementor-bricks-and-divi.md) · [R-3](../roadmap/sprint-3.md#r-3-page-builder-widgets-for-elementor-bricks-and-divi)
+<!-- /yay:links -->
+
 ## Goal
 In Elementor, Bricks and Divi a merchant finds a "YayLoyalty" group with four elements (Points balance, Ways to earn, Ways to redeem, Redeem card), drags one onto a page, and sees it in the builder: the real output when there is some, otherwise a labelled placeholder saying what it shows and when. On the live page each element prints exactly what its shortcode prints. A site without a builder loads none of the builder classes. Done means every part of R-3's acceptance passes the Verify list in both editions.
 

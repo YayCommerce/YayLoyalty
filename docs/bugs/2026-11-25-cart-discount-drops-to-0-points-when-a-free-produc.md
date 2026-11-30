@@ -12,6 +12,10 @@ created: 2026-11-25
 ---
 # B-3 Cart discount drops to 0 points when a free product reward is applied
 
+<!-- yay:links -->
+[PR #213](https://github.com/YayCommerce/YayLoyalty/pull/213)
+<!-- /yay:links -->
+
 ## Symptoms
 On the cart (classic and block), once a `free_product` reward is ticked the built-in flexible "Cart discount" row offers fewer points than the cart allows, often "0 Points" and disabled. Unticking the free reward puts it back (e.g. 900 Points). A `free_shipping` reward lowers it too, by the freed shipping. Seen during the P-10 manual and edge-case runs (cases 3, 11, and the edge-case table's case 0).
 

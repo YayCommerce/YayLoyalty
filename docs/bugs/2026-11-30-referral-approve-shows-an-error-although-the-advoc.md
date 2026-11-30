@@ -12,6 +12,10 @@ created: 2026-11-30
 ---
 # B-4 Referral approve shows an error although the advocate was paid
 
+<!-- yay:links -->
+[PR #240](https://github.com/YayCommerce/YayLoyalty/pull/240)
+<!-- /yay:links -->
+
 ## Symptoms
 Referral → Approvals → Approve shows the toast "Could not update the referral.", yet the row leaves the list and the referral is `rewarded`: the advocate got the points. `POST /yayloyalty/v1/referrals/{id}/approve` returns HTTP 500 with a body that is not JSON, so the SPA falls back to its generic message (`apps/admin/src/lib/api/api.ts:146-158`).
 

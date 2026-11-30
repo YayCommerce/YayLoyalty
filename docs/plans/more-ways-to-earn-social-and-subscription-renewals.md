@@ -14,6 +14,10 @@ created: 2026-11-19
 ---
 # P-7 More ways to earn: social and subscription renewals
 
+<!-- yay:links -->
+[PR #203](https://github.com/YayCommerce/YayLoyalty/pull/203) · [BS-4](../brainstorms/2026-11-19-more-ways-to-earn-social-and-subscription-renewals.md) · [R-5](../roadmap/sprint-2.md#r-5-more-ways-to-earn-social-shares-and-subscription-renewals)
+<!-- /yay:links -->
+
 ## Goal
 A Pro merchant can create two new campaign kinds. **Social** is "Follow us on Instagram" or "Share on Facebook", one network action per campaign. **Subscription renewal** pays flat points for each WooCommerce Subscriptions renewal order. The renewal kind is offered only while WooCommerce Subscriptions is active. Customers see each live social campaign in Ways to earn (My Points, launcher, shortcode/block). Clicking it pays the points once, ever, and sends them to the network. Done means the R-5 acceptance:
 - a merchant turns on social and renewal campaigns

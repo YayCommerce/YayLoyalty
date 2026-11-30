@@ -12,6 +12,10 @@ settled: 2026-11-25
 ---
 # BL-31 What should the shopper see when a picked free reward stops applying (stock, a 0 shipping rate, a free-shipping coupon)?
 
+<!-- yay:links -->
+[P-10](../plans/free-shipping-and-free-product-rewards-that-redeem.md)
+<!-- /yay:links -->
+
 <!-- idea: why it matters, who asked, and any links. Promote it with /yay:roadmap or /yay:brainstorm --from=BL-31.
 decision: the question, the options, and why it couldn't be decided when it came up. The work follows `default:` until it's decided.
 deferred: the work left for later, where it would go (files, the plan it fits), and why it waited. -->
