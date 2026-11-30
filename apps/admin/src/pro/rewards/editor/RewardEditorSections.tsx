@@ -64,11 +64,13 @@ export function RewardEditorSections({
 
       {isCatalog && (
         <RewardModalSection title={__('Who can redeem', 'yayloyalty')}>
-          <ConditionListEditor
-            types={REWARD_CONDITION_TYPES}
-            emptyTitle={__('No conditions — every customer can redeem this reward', 'yayloyalty')}
-            emptyDescription={__('Add one to limit it, for example to a customer role.', 'yayloyalty')}
-          />
+          <div className={CONDITION_CHIP_TRUNCATE}>
+            <ConditionListEditor
+              types={REWARD_CONDITION_TYPES}
+              emptyTitle={__('No conditions — every customer can redeem this reward', 'yayloyalty')}
+              emptyDescription={__('Add one to limit it, for example to a customer role.', 'yayloyalty')}
+            />
+          </div>
         </RewardModalSection>
       )}
 
@@ -78,6 +80,13 @@ export function RewardEditorSections({
     </div>
   );
 }
+
+/** The chip label is a bare text node, so the chip itself becomes the truncating block and its ✕ sits on top. */
+const CONDITION_CHIP_TRUNCATE = [
+  '[&_[role=combobox]>span:first-child]:min-w-0 [&_[role=combobox]>span:first-child]:flex-1',
+  '**:data-[slot=badge]:relative **:data-[slot=badge]:block **:data-[slot=badge]:max-w-full **:data-[slot=badge]:truncate **:data-[slot=badge]:pe-5 **:data-[slot=badge]:leading-6',
+  '[&_[data-slot=badge]>svg]:absolute [&_[data-slot=badge]>svg]:top-1/2 [&_[data-slot=badge]>svg]:right-0.5 [&_[data-slot=badge]>svg]:-translate-y-1/2',
+].join(' ');
 
 /* ─── form access ────────────────────────────────────────────────────── */
 
