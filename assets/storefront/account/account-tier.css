@@ -58,6 +58,18 @@
   overflow-wrap: anywhere;
 }
 
+.yayloyalty-account .yayloyalty-account__tiers-link {
+  display: inline-flex;
+  color: inherit;
+  text-decoration: none;
+}
+
+.yayloyalty-account .yayloyalty-account__tiers-link:hover,
+.yayloyalty-account .yayloyalty-account__tiers-link:focus-visible {
+  color: inherit;
+  text-decoration: underline;
+}
+
 .yayloyalty-account .yayloyalty-account__tiers-since,
 .yayloyalty-account .yayloyalty-account__tiers-caption,
 .yayloyalty-account .yayloyalty-account__tiers-togo {
