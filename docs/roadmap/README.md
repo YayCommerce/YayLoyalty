@@ -2,7 +2,7 @@
 horizon: 2027-01-21
 capacity: 34
 sprint_length: 2w
-updated: 2026-11-25
+updated: 2026-11-30
 velocity: [8]
 ---
 # Roadmap: YayLoyalty — Points,  Rewards,  Referral & VIP for WooCommerce
@@ -14,10 +14,10 @@ One file per sprint (`sprint-<n>.md`), `later.md` for unscheduled work, and a ge
 
 | Section | Dates | Goal | Items | Dev-days |
 |---|---|---|---|---|
-| [Sprint 1](sprint-1.md) | 2026-11-13 → 2026-11-26 | Merchants can match campaign and reward conditions by any or all (1.1.0). | 1 (1 done, 0 shipped) | 8 |
-| [Sprint 2](sprint-2.md) | 2026-11-27 → 2026-12-10 | Ship 1.1.0, then finish 1.1.1 (milestone triggers fire, privacy export and erase) and start the referral follow-ups: fraud flags and the monthly cap, referral emails with the advocate coupon, and the Lite upsell. | 10 (5 done, 0 shipped) | 39 |
-| [Sprint 3](sprint-3.md) | 2026-12-11 → 2026-12-24 | Referral growth: the landing page with sharing and code at checkout, and the overview report; plus referral events in the activity timeline, tier-point labels on adjustments, and balance export for the largest stores. | 6 (1 done, 0 shipped) | 31 |
-| [Sprint 4](sprint-4.md) | 2026-12-25 → 2027-01-07 | Holiday sprint, kept light: Elementor 4 atomic widgets; the rest is spare capacity for fixes. | 2 (1 done, 0 shipped) | 12 |
+| [Sprint 1](sprint-1.md) | 2026-11-13 → 2026-11-26 | Merchants can match campaign and reward conditions by any or all (1.1.0). | 1 (1 done, 0 shipped) | 2.5 |
+| [Sprint 2](sprint-2.md) | 2026-11-27 → 2026-12-10 | Ship 1.1.0, then finish 1.1.1 (milestone triggers fire, privacy export and erase) and start the referral follow-ups: fraud flags and the monthly cap, referral emails with the advocate coupon, and the Lite upsell. | 10 (5 done, 0 shipped) | 15 |
+| [Sprint 3](sprint-3.md) | 2026-12-11 → 2026-12-24 | Referral growth: the landing page with sharing and code at checkout, and the overview report; plus referral events in the activity timeline, tier-point labels on adjustments, and balance export for the largest stores. | 6 (1 done, 0 shipped) | 11 |
+| [Sprint 4](sprint-4.md) | 2026-12-25 → 2027-01-07 | Holiday sprint, kept light: Elementor 4 atomic widgets; the rest is spare capacity for fixes. | 2 (1 done, 0 shipped) | 4 |
 | [Sprint 5](sprint-5.md) | 2027-01-08 → 2027-01-21 | Spare capacity for fixes and the next release. | 0 (0 shipped) | 0 |
 | [Later](later.md) | - | - | 0 (0 shipped) | 0 |
 

@@ -21,6 +21,7 @@ Goal: Referral growth: the landing page with sharing and code at checkout, and t
 - why: requested 2026-11-17 in the referral wireframe (1b): merchants judge the programme by clicks → signups → orders and its revenue against its cost; needs click tracking (BL-5)
 - acceptance: Referral → Overview shows clicks, signups, qualifying and completed orders with conversion rates, referral revenue, programme cost, points paid and cost per customer for a date range, and exports CSV; clicks count once per visitor per day
 - target: 1.1.2
+- brief: docs/briefs/R-10-referral-overview-report-with-click-funnel.md
 
 ### R-11 Referral landing page, sharing and code at checkout
 - status: todo
@@ -30,6 +31,7 @@ Goal: Referral growth: the landing page with sharing and code at checkout, and t
 - why: requested 2026-11-17 in the referral wireframe (1e, 1g): a friend should land on a page that explains the offer, advocates share from their phone, and a friend who lost the link can type the code
 - acceptance: A /r/CODE link opens a landing page with the advocate's offer and signup; My Account and the launcher show a referral card with share buttons and the native share sheet; a friend can enter the code at checkout (classic and block) and it overrides the cookie
 - target: 1.1.2
+- brief: docs/briefs/R-11-referral-landing-page-sharing-and-code-at-checkout.md
 
 ### R-19 Referral events in the customer activity timeline
 - status: todo
@@ -40,6 +42,7 @@ Goal: Referral growth: the landing page with sharing and code at checkout, and t
 - why: Deferred from P-3 (BL-10): merchants can't see referral joins, payouts, rejections or reversals in a customer's history
 - acceptance: A customer's admin activity timeline shows when they joined through a referral and when a referral reward was paid, rejected or reversed; a site that never used referrals shows nothing new
 - target: 1.1.3
+- brief: docs/briefs/R-19-referral-events-in-the-customer-activity-timeline.md
 
 ### R-20 Label adjustments that don't count toward tier points
 - status: todo
@@ -50,6 +53,7 @@ Goal: Referral growth: the landing page with sharing and code at checkout, and t
 - why: Deferred from P-9 (BL-24): a staff adjustment kept out of tier points looks the same as one that counts in the drawer ledger and activity
 - acceptance: In the customer drawer's ledger and activity, a staff adjustment that doesn't count toward tier points is labelled so; adjustments that count look as they do today
 - target: 1.1.3
+- brief: docs/briefs/R-20-label-adjustments-that-don-t-count-toward-tier-poi.md
 
 ### R-21 Export balances for stores above 50,000 customers
 - status: todo
@@ -60,3 +64,4 @@ Goal: Referral growth: the landing page with sharing and code at checkout, and t
 - why: Deferred from P-8 (BL-20): Tools > Export balances fails above the 50,000-row fetch cap, so the largest stores can't export
 - acceptance: A store with 100,000 customers exports every balance from Tools in one CSV without a timeout or a missing row
 - target: 1.1.3
+- brief: docs/briefs/R-21-export-balances-for-stores-above-50-000-customers.md
