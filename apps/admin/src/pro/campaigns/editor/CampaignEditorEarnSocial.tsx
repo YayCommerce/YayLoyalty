@@ -1,16 +1,15 @@
 import { useFormContext } from 'react-hook-form';
 import { __ } from '@wordpress/i18n';
 
-import { isHttpUrl, SOCIAL_NETWORKS, SocialAction, SocialConfig, SocialNetwork } from '@/lib/schema/campaign.schema';
+import { isHttpUrl, SOCIAL_NETWORKS, SocialConfig, SocialNetwork } from '@/lib/schema/campaign.schema';
 import { Button } from '@/components/ui/button';
 import { AMOUNT_INPUT_WIDTH } from '@/components/ui/custom/amount-inputs';
 import { Field, FieldContent, FieldDescription, FieldError, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { NumberInputInput, NumberInputRoot, NumberInputUnit } from '@/components/ui/number-input';
-import { Segmented, SegmentedItem } from '@/components/ui/segmented';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { CampaignFormValues } from './campaign-editor.form';
-import { socialShareUrl } from './social-share-url';
+import { socialActionFor, socialShareUrl } from './social-share-url';
 
 /** Brand names, the same in every language; mirrors SocialHandler::NETWORKS. */
 const NETWORK_NAMES: Record<SocialNetwork, string> = {
@@ -23,16 +22,18 @@ const NETWORK_NAMES: Record<SocialNetwork, string> = {
   pinterest: 'Pinterest',
 };
 
-/** Reward fields for a social campaign: one network action, its link, and the points it pays once per customer. */
+/** Reward fields for a social campaign: one network, its link, and the points it pays once per customer. */
 export function CampaignEditorEarnSocial() {
   const { watch, setValue } = useFormContext<CampaignFormValues>();
   const config = watch('config') as SocialConfig;
   const network = config.network ?? 'instagram';
   const url = config.url ?? '';
-  const shareUrl = config.action === 'share' ? socialShareUrl(network, window.yayLoyaltyMeta.wpMeta.homeUrl) : null;
+  const shareUrl = socialShareUrl(network, window.yayLoyaltyMeta.wpMeta.homeUrl);
 
   function patchConfig(patch: Partial<SocialConfig>) {
-    setValue('config', { ...config, ...patch }, { shouldDirty: true, shouldValidate: true });
+    const next = { ...config, ...patch };
+
+    setValue('config', { ...next, action: socialActionFor(next.url ?? '') }, { shouldDirty: true, shouldValidate: true });
   }
 
   return (
@@ -51,20 +52,6 @@ export function CampaignEditorEarnSocial() {
             ))}
           </SelectContent>
         </Select>
-      </Field>
-
-      <Field>
-        <FieldLabel>{__('Action', 'yayloyalty')}</FieldLabel>
-        <FieldContent>
-          <Segmented
-            className="w-max"
-            value={config.action ?? 'follow'}
-            onValueChange={(next) => next && patchConfig({ action: next as SocialAction })}
-          >
-            <SegmentedItem value="follow">{__('Follow', 'yayloyalty')}</SegmentedItem>
-            <SegmentedItem value="share">{__('Share', 'yayloyalty')}</SegmentedItem>
-          </Segmented>
-        </FieldContent>
       </Field>
 
       <Field>
@@ -94,7 +81,7 @@ export function CampaignEditorEarnSocial() {
           ) : (
             <FieldDescription>
               {__(
-                'Where the customer goes after clicking. Points are paid on the click, once per customer.',
+                'Where the customer goes after clicking. Points are paid on the click, once per customer. A share link shows as “Share on …”, any other link as “Follow us on …”.',
                 'yayloyalty',
               )}
             </FieldDescription>
