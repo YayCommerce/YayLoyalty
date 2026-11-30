@@ -4,7 +4,11 @@ import { defineConfig } from 'vitest/config';
 // JS unit tests: run with yayh test run js. Use environment 'jsdom' (and add jsdom) for component tests.
 export default defineConfig( {
 	resolve: {
-		alias: { '@': fileURLToPath( new URL( '../../apps/admin/src', import.meta.url ) ) },
+		alias: {
+			'@': fileURLToPath( new URL( '../../apps/admin/src', import.meta.url ) ),
+			// A dependency of apps/admin only, so tests outside it cannot resolve it by name.
+			'@wordpress/date': fileURLToPath( new URL( '../../apps/admin/node_modules/@wordpress/date', import.meta.url ) ),
+		},
 	},
 	test: {
 		root: fileURLToPath( new URL( '../../', import.meta.url ) ),
