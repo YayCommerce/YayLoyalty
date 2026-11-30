@@ -48,4 +48,14 @@ interface LicenseConfigAdapter extends PluginMenuAdapter
      * Product page URL used for "Buy a license" CTA.
      */
     public function get_store_link(): string;
+    /*
+     * ── Optional methods (NOT part of the interface contract) ──
+     *
+     * Detected at runtime via method_exists(), so existing adapters need no changes.
+     *
+     *   // Capability for the {slug}/v1/license/* REST routes (activate, update, delete).
+     *   // Absent ⇒ get_capability(). Lets a plugin open its menu to a wider role
+     *   // (e.g. shop managers) while keeping license management to admins.
+     *   public function get_license_capability(): string;
+     */
 }

@@ -331,6 +331,17 @@ build_package() {
     # Rescope the installed admin-shell into the staged copy (warns if the committed vendor-prefixed/ is stale).
     (cd "$PLUGIN_DIR" && ./vendor/bin/yaycommerce-prerelease --stage "$temp_dir")
 
+    # The repo keeps Lite's "Go Pro" link; Pro has nothing to upgrade to. Staged copy only.
+    if [ "$build_type" = "pro" ]; then
+        print_step "Clearing the Go Pro link in the plugin adapter..."
+        local pro_adapter_file="$temp_dir/YayLoyaltyPluginAdapter.php"
+        sed_inplace "/function get_pro_url()/,/}/s/return '[^']*';/return '';/" "$pro_adapter_file"
+        if ! grep -A1 'function get_pro_url()' "$pro_adapter_file" | grep -q "return '';"; then
+            print_error "YayLoyaltyPluginAdapter.php: get_pro_url() changed, update the Pro Go Pro strip in run.sh"
+            exit 1
+        fi
+    fi
+
     # The Lite strip, inside $temp_dir, never $PLUGIN_DIR. apps/ never ships, so the SPA's Pro code is
     # kept out by BUILD_TYPE=lite alone, which validate-build.php's sentinel check verifies.
     if [ "$build_type" = "lite" ]; then
@@ -351,6 +362,14 @@ build_package() {
         sed_inplace 's/implements \\YayLoyaltyScoped\\YayCommerce\\AdminShell\\License\\Contracts\\LicenseConfigAdapter {/implements \\YayLoyaltyScoped\\YayCommerce\\AdminShell\\Contracts\\PluginMenuAdapter {/' "$adapter_file"
         if ! grep -q 'implements \\YayLoyaltyScoped\\YayCommerce\\AdminShell\\Contracts\\PluginMenuAdapter {' "$adapter_file"; then
             print_error "YayLoyaltyPluginAdapter.php: the class line changed, update the Lite adapter swap in run.sh"
+            exit 1
+        fi
+
+        # Lite has no licence: drop is_licensed() and its docblock. AdminShell probes it with method_exists().
+        print_step "Removing is_licensed() from the plugin adapter..."
+        perl -0pi -e 's/\n([ \t]*)\/\*\*(?:(?!\*\/).)*?\*\/\s*public static function is_licensed\(\).*?\n\1\}\n/\n/s' "$adapter_file"
+        if grep -q 'function is_licensed' "$adapter_file" || ! php -l "$adapter_file" > /dev/null; then
+            print_error "YayLoyaltyPluginAdapter.php: could not remove is_licensed(), update the Lite strip in run.sh"
             exit 1
         fi
 
