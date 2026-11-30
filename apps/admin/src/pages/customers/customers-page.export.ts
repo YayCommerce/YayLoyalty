@@ -1,7 +1,5 @@
-import { dateI18n } from '@wordpress/date';
-
 import { downloadCsv, toCsv } from '@/lib/helpers/csv.helper';
-import { utcToDate } from '@/lib/helpers/format.helper';
+import { formatWPDate } from '@/lib/helpers/format.helper';
 import type { CustomerListRow } from '@/lib/schema/customer.schema';
 
 const CSV_HEADERS = [
@@ -31,9 +29,9 @@ export function buildCustomersCsv(rows: CustomerListRow[]): string {
   );
 }
 
-/** A stored UTC datetime in the site time zone, in the ledger export's sortable format. */
+/** A stored UTC datetime in the site time zone, sortable; null is an empty cell. */
 function siteDateCell(utc: string | null): string {
-  return utc ? dateI18n('Y-m-d H:i:s', utcToDate(utc)) : '';
+  return utc ? formatWPDate(utc, 'Y-m-d H:i:s') : '';
 }
 
 export function exportCustomersToCsv(rows: CustomerListRow[]): void {
