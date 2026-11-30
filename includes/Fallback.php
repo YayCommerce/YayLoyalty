@@ -19,7 +19,7 @@ $yayloyalty_is_lite   = plugin_basename( $yayloyalty_main_file ) === $yayloyalty
 if ( ! $yayloyalty_is_lite ) {
     // The full edition always wins: it deactivates Lite when it is activated, and on every admin load
     // (Lite activated while this edition is active, or both bulk-activated).
-    $yayloyalty_replace_lite = static function () use ( $yayloyalty_lite ) {
+    $yayloyalty_replace_lite = static function () use ( $yayloyalty_main_file, $yayloyalty_lite ) {
         if ( ! function_exists( 'is_plugin_active_for_network' ) ) {
             require_once ABSPATH . 'wp-admin/includes/plugin.php';
         }
@@ -30,9 +30,14 @@ if ( ! $yayloyalty_is_lite ) {
         }
 
         $on_admin_init = 'admin_init' === current_action();
+        // A network-wide Lite can't be switched off for one site, and switching it off everywhere would
+        // drop it from sites that only run Lite; it steps aside on this site instead.
+        $keep_lite = $network && ! is_plugin_active_for_network( plugin_basename( $yayloyalty_main_file ) );
 
-        // Silent: skips Lite's deactivation hook, so its scheduled jobs keep running for this edition.
-        deactivate_plugins( $yayloyalty_lite, true, $network );
+        if ( ! $keep_lite ) {
+            // Silent: skips Lite's deactivation hook, so its scheduled jobs keep running for this edition.
+            deactivate_plugins( $yayloyalty_lite, true, $network );
+        }
 
         if ( ! $on_admin_init ) {
             // Lite booted this request, so this edition's extra tables were never installed. Same version
@@ -40,7 +45,9 @@ if ( ! $yayloyalty_is_lite ) {
             delete_option( 'yayloyalty_db_version' );
         }
 
-        set_transient( 'yayloyalty_lite_replaced', $on_admin_init ? 'lite_activated' : 'activated', MINUTE_IN_SECONDS );
+        if ( ! $keep_lite ) {
+            set_transient( 'yayloyalty_lite_replaced', $on_admin_init ? 'lite_activated' : 'activated', MINUTE_IN_SECONDS );
+        }
     };
 
     $yayloyalty_replaced_notice = static function () use ( $yayloyalty_main_file, $yayloyalty_lite ) {
