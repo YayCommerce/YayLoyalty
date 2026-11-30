@@ -40,11 +40,20 @@ class YayLoyaltyPluginAdapter implements \YayLoyaltyScoped\YayCommerce\AdminShel
     }
 
     /**
-     * AdminShell also applies this capability to the licence REST routes and LicenseHandler,
-     * so a viewer can reach those. The plugin's own routes each check their own capability.
+     * AdminShell also applies this capability to LicenseHandler. The plugin's own routes
+     * each check their own capability.
      */
     public function get_capability(): string {
         return \YayLoyalty\Access\Capabilities::VIEW;
+    }
+
+    /**
+     * Guards AdminShell's licence REST routes (activate, update, delete), so a viewer such as
+     * a shop manager cannot remove the licence. Not in the interface: AdminShell 2.15+ looks
+     * for it with method_exists().
+     */
+    public function get_license_capability(): string {
+        return \YayLoyalty\Access\Capabilities::MANAGE_SETTINGS;
     }
 
     public function get_plugin_basename(): string {
@@ -60,7 +69,7 @@ class YayLoyaltyPluginAdapter implements \YayLoyaltyScoped\YayCommerce\AdminShel
     }
 
     public function get_pro_url(): string {
-		return ''; }
+		return 'https://docs.yaycommerce.com/'; }
 
     /**
      * Shows AdminShell's "WooCommerce required" screen in place of the settings page.

@@ -91,6 +91,17 @@ class RestAPI
     }
     public function permission_callback(): bool
     {
-        return current_user_can($this->adapter->get_capability());
+        return current_user_can($this->license_capability());
+    }
+    /**
+     * Capability for the license routes: the adapter's optional get_license_capability(),
+     * else get_capability(), so adapters that predate the method keep their access.
+     */
+    private function license_capability(): string
+    {
+        if (method_exists($this->adapter, 'get_license_capability')) {
+            return (string) $this->adapter->get_license_capability();
+        }
+        return $this->adapter->get_capability();
     }
 }
