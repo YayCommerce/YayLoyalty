@@ -33,6 +33,9 @@ final class AccountMyPoints {
     /** The id of the tab's "Points history" section, so a link can land on it. */
     public const HISTORY_ANCHOR = 'yayloyalty-points-history';
 
+    /** The id of the tab's "Your tier" section, so a link can land on it. */
+    public const TIER_ANCHOR = 'yayloyalty-your-tier';
+
     /** Filters the member's "Your tier" section; see member_tier(). */
     public const MEMBER_TIER_FILTER = 'yayloyalty_account_member_tier';
 
@@ -137,6 +140,11 @@ final class AccountMyPoints {
     /** The tab's URL scrolled to its "Points history" section. */
     public static function history_url(): string {
         return self::url() . '#' . self::HISTORY_ANCHOR;
+    }
+
+    /** The tab's URL scrolled to its "Your tier" section. */
+    public static function tier_url(): string {
+        return self::url() . '#' . self::TIER_ANCHOR;
     }
 
     /**

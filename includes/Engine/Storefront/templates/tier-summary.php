@@ -5,7 +5,8 @@
  * tier.
  * Styled by assets/storefront/account/account-tier.css.
  *
- * @var array $yayloyalty_tier AccountMyPoints::view()['tier'] or LauncherPayload's `member.tier`.
+ * @var array       $yayloyalty_tier     AccountMyPoints::view()['tier'] or LauncherPayload's `member.tier`.
+ * @var string|null $yayloyalty_tier_url Where the crown and name link to; unset on My Points itself.
  */
 
 use YayLoyalty\Engine\Storefront\AccountMyPointsIcon;
@@ -16,18 +17,28 @@ use YayLoyalty\Utils\Kses;
 
 defined( 'ABSPATH' ) || exit;
 
-$yayloyalty_tier_next = $yayloyalty_tier['next'];
+$yayloyalty_tier_next  = $yayloyalty_tier['next'];
+$yayloyalty_tier_link  = $yayloyalty_tier_url ?? null;
+$yayloyalty_tier_crown = wp_kses( AccountMyPointsIcon::tier_crown( $yayloyalty_tier['color'], true ), Kses::storefront() );
+$yayloyalty_tier_title = null === $yayloyalty_tier['name']
+    ? esc_html__( 'No tier yet', 'yayloyalty' )
+    /* translators: %s: the tier's name, as "Silver". */
+    : esc_html( sprintf( __( '%s tier', 'yayloyalty' ), $yayloyalty_tier['name'] ) );
 ?>
 <div class="yayloyalty-account__tiers-head">
-    <?php echo wp_kses( AccountMyPointsIcon::tier_crown( $yayloyalty_tier['color'], true ), Kses::storefront() ); ?>
+    <?php if ( null !== $yayloyalty_tier_link ) : ?>
+        <?php // The name link below carries the same URL for keyboard and screen reader users. ?>
+        <a class="yayloyalty-account__tiers-link" href="<?php echo esc_url( $yayloyalty_tier_link ); ?>" tabindex="-1" aria-hidden="true"><?php echo $yayloyalty_tier_crown; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- wp_kses() above. ?></a>
+    <?php else : ?>
+        <?php echo $yayloyalty_tier_crown; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- wp_kses() above. ?>
+    <?php endif; ?>
     <span class="yayloyalty-account__tiers-identity">
         <span class="yayloyalty-account__tiers-name">
-            <?php
-            echo null === $yayloyalty_tier['name']
-                ? esc_html__( 'No tier yet', 'yayloyalty' )
-                /* translators: %s: the tier's name, as "Silver". */
-                : esc_html( sprintf( __( '%s tier', 'yayloyalty' ), $yayloyalty_tier['name'] ) );
-            ?>
+            <?php if ( null !== $yayloyalty_tier_link ) : ?>
+                <a class="yayloyalty-account__tiers-link" href="<?php echo esc_url( $yayloyalty_tier_link ); ?>"><?php echo $yayloyalty_tier_title; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- esc_html() above. ?></a>
+            <?php else : ?>
+                <?php echo $yayloyalty_tier_title; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- esc_html() above. ?>
+            <?php endif; ?>
         </span>
         <?php if ( null !== $yayloyalty_tier['achieved_at'] ) : ?>
             <span class="yayloyalty-account__tiers-since"><?php echo esc_html( Dates::to_site_date( $yayloyalty_tier['achieved_at'] ) ); ?></span>

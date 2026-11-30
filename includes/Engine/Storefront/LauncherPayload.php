@@ -133,6 +133,7 @@ final class LauncherPayload {
             'register'          => $register,
             'account_url'       => (string) wc_get_page_permalink( 'myaccount' ),
             'history_url'       => AccountMyPoints::history_url(),
+            'tier_url'          => AccountMyPoints::tier_url(),
             'checkout_url'      => (string) wc_get_checkout_url(),
         ];
     }

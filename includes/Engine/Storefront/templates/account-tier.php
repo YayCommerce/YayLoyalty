@@ -8,6 +8,7 @@
  * @var array|null $yayloyalty_tier AccountMyPoints::view()['tier'].
  */
 
+use YayLoyalty\Engine\Storefront\AccountMyPoints;
 use YayLoyalty\Engine\Storefront\AccountMyPointsIcon;
 use YayLoyalty\Engine\Storefront\LauncherCopy;
 use YayLoyalty\Helpers\SettingsHelper;
@@ -33,7 +34,7 @@ $yayloyalty_tier_labels = [
 // Tiers arrive in rank order, so every tier before the member's is one they have passed.
 $yayloyalty_tier_current = array_search( true, array_column( $yayloyalty_tier['tiers'], 'is_current' ), true );
 ?>
-<section class="yayloyalty-account__section yayloyalty-account__tiers">
+<section class="yayloyalty-account__section yayloyalty-account__tiers" id="<?php echo esc_attr( AccountMyPoints::TIER_ANCHOR ); ?>">
     <h3 class="yayloyalty-account__title"><?php esc_html_e( 'Your tier', 'yayloyalty' ); ?></h3>
     <div class="yayloyalty-account__tiers-card">
         <?php require __DIR__ . '/tier-summary.php'; ?>
