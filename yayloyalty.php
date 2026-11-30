@@ -22,14 +22,9 @@ namespace YayLoyalty;
 
 defined( 'ABSPATH' ) || exit;
 
-if ( function_exists( 'YayLoyalty\\plugin_init' ) ) {
-    require_once plugin_dir_path( __FILE__ ) . 'includes/Fallback.php';
-    add_action(
-        'admin_init',
-        function () {
-            deactivate_plugins( plugin_basename( __FILE__ ) );
-        }
-    );
+// require, not require_once: each copy's guard must run, and returns false when that copy must not boot.
+if ( ! require __DIR__ . '/includes/Fallback.php' ) {
+    return;
 }
 
 if ( ! defined( 'YAYLOYALTY_FILE' ) ) {
