@@ -12,6 +12,10 @@ created: 2026-11-20
 ---
 # B-2 Removing all coupons through the Store API does not cancel the points redemption
 
+<!-- yay:links -->
+[PR #205](https://github.com/YayCommerce/YayLoyalty/pull/205)
+<!-- /yay:links -->
+
 ## Symptoms
 Found while checking the plugin against WooCommerce 11.3.1. A shopper redeems points, then the cart's coupons are all removed through the Store API (`DELETE /wc/store/v1/cart/coupons`). The response is `[]`, but the next `GET /wc/store/v1/cart` still shows the loyalty coupon and its discount. The merchant coupons are gone and the points discount stays.
 

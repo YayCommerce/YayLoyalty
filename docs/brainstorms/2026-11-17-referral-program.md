@@ -8,6 +8,10 @@ created: 2026-11-17
 ---
 # BS-3 Referral program
 
+<!-- yay:links -->
+[R-4](../roadmap/sprint-4.md#r-4-referral-program)
+<!-- /yay:links -->
+
 ## Problem
 Merchants want customers to bring in friends (R-4, requested 2026-11-13 for 1.1.0, Pro). Today nothing does this. The `referral` trigger, the `referral` ledger source and reference type, and `customers.referral_code` are all declared, but no build offers them (`includes/Enums/CampaignTrigger.php:28`, `includes/Pro/YayLoyaltyPro.php:51`).
 

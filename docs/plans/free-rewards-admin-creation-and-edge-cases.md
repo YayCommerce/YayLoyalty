@@ -14,6 +14,10 @@ created: 2026-11-25
 ---
 # P-11 Free rewards: admin creation and edge cases
 
+<!-- yay:links -->
+[PR #214](https://github.com/YayCommerce/YayLoyalty/pull/214) · [BL-28](../backlog/merchants-can-t-create-free-shipping-or-free-produ.md) · [R-7](../roadmap/sprint-2.md#r-7-free-shipping-and-free-product-rewards-that-redeem)
+<!-- /yay:links -->
+
 ## Goal
 A merchant can add free shipping and free product rewards from the Rewards screen, and the redeem card stays honest about them. The shopper sees why any reward row is disabled. A free reward that stops applying is unticked on the same totals run with a notice. A free product is never offered past its stock or a sold-individually limit. A partial refund gives back a free reward's points only for the gift it refunds. Done when each line of Verify passes on Pro, and Lite behaves as before.
 

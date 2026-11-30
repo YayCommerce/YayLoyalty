@@ -14,6 +14,10 @@ created: 2026-11-17
 ---
 # P-6 My Account Referrals tab and Ways to earn row
 
+<!-- yay:links -->
+[PR #200](https://github.com/YayCommerce/YayLoyalty/pull/200) · [BS-3](../brainstorms/2026-11-17-referral-program.md) · [R-4](../roadmap/sprint-4.md#r-4-referral-program) · [UX-2](../designs/referral-program-screens.md)
+<!-- /yay:links -->
+
 Slice 4 of 4 for R-4. It needs P-3 (table, settings, code lookup), P-4 (statuses, `hold_until`) and P-5 T5 (`assign_referral_code()`, `counts_for_advocate()`) merged first.
 
 ## Goal

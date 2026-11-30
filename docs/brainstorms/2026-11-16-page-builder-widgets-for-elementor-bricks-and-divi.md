@@ -8,6 +8,10 @@ created: 2026-11-16
 ---
 # BS-2 Page builder widgets for Elementor, Bricks and Divi
 
+<!-- yay:links -->
+[R-3](../roadmap/sprint-3.md#r-3-page-builder-widgets-for-elementor-bricks-and-divi)
+<!-- /yay:links -->
+
 ## Problem
 R-3 (sprint 3, 1.1.0): merchants building pages in Elementor, Bricks or Divi can only reach the loyalty placements by pasting a shortcode into the builder's generic shortcode element. They want to drag in the points balance, ways to earn, ways to redeem and redeem card as named widgets and see them in the builder. Today the four exist only as shortcodes (`Placements.php:28-30`, `RedeemCard.php:62`) and three of them as blocks (`Placements.php:44-46`); the redeem card has no block.
 

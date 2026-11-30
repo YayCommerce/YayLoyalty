@@ -10,6 +10,10 @@ created: 2026-11-19
 ---
 # UX-3 Tools page: import balances
 
+<!-- yay:links -->
+[BS-5](../brainstorms/2026-11-19-tools-csv-import-export-and-bulk-adjustments.md)
+<!-- /yay:links -->
+
 ## Job
 A store admin moving from another loyalty plugin uploads a CSV of email + points. They check what will happen to each customer, fix or accept the errors, and apply it. Done means every valid row is a ledger row and the merchant knows which rows were skipped and why.
 

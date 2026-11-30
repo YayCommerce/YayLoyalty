@@ -10,6 +10,10 @@ created: 2026-11-17
 ---
 # UX-2 Referral program screens
 
+<!-- yay:links -->
+[P-3](../plans/referral-program.md)
+<!-- /yay:links -->
+
 **Source wireframe:** `~/Downloads/YayLoyalty admin interface/YayLoyalty Referral.dc.html`. It's the user's wireframe for the whole program, "Pro 1.1", seven artboards; it isn't in the repo (an HTML canvas, not an image).
 
 **Seen in the wireframe:**

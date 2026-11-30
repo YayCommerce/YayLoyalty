@@ -15,6 +15,10 @@ reviewed: yes
 ---
 # P-1 Advanced rules: AND/OR condition groups
 
+<!-- yay:links -->
+[PR #189](https://github.com/YayCommerce/YayLoyalty/pull/189) · [BS-1](../brainstorms/2026-11-13-advanced-rules-and-or-condition-groups.md) · [R-1](../roadmap/sprint-1.md#r-1-advanced-rules-match-any-or-all-conditions) · [UX-1](../designs/condition-groups-editor.md)
+<!-- /yay:links -->
+
 ## Revision (2026-11-13): one list, any or all
 At review the developer dropped groups for the YayPricing model: one list of conditions and one Any/All switch, for campaigns and rewards. New conditions start as All. What changed from the tasks below:
 - `Utils\ConditionGroups` became `Utils\ConditionMatch`: `{ match, conditions }`, no groups, no 10-group cap. An `all` list keeps the 1.0.0 envelope; an `any` list is the same envelope plus `"match":"any"` at `schema_version` 2, so a 1.0.0 reader sees its items and reads them as All (fails closed, not open).

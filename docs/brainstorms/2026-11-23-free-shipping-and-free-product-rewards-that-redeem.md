@@ -8,6 +8,10 @@ created: 2026-11-23
 ---
 # BS-6 Free shipping and free product rewards that redeem
 
+<!-- yay:links -->
+[R-7](../roadmap/sprint-2.md#r-7-free-shipping-and-free-product-rewards-that-redeem)
+<!-- /yay:links -->
+
 ## Problem
 Pro merchants can create `free_shipping` and `free_product` rewards: the types and config schemas are in `includes/Pro/YayLoyaltyPro.php:98` and `:372`, and the editor is in `apps/admin/src/pro/rewards/editor/RewardEditorSections.tsx:138`. But only `fixed_coupon` and `percent_coupon` have a `RewardHandler` (`YayLoyaltyPro.php:319`). `RedemptionService::is_reward_offered()` (`includes/Engine/Redemption/RedemptionService.php:442`) needs a handler's `coupon_props()`, so shoppers never see these rewards, even though merchants could save them (known-issues.md). R-7 acceptance: a shopper redeems free shipping and shipping drops to zero, or redeems a free product and it is added at no cost, on classic and block checkout. A refund or cancel gives the points back.
 
