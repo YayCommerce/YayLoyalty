@@ -1,4 +1,4 @@
-<!-- Kit-managed by the yay plugin 0.23.0. Run /yay:harness-update instead of editing; put repo-specific notes in another docs/ file. -->
+<!-- Kit-managed by the yay plugin 0.24.0. Run /yay:harness-update instead of editing; put repo-specific notes in another docs/ file. -->
 # From roadmap to release
 
 A worked example: shipping **v1.0.0** of this plugin with three features, from the roadmap to the release tag. Lines starting with `/yay:` are typed into Claude Code; lines starting with `yayh` are run in the terminal.
@@ -31,7 +31,7 @@ Don't remember a command? Type `/yay:go` followed by what you want in plain word
 - The release brief is written by hand and read by people: the goal, the release criteria `/yay:release` checks, what's out of scope (and what gets cut first if it runs late), the risks, and open questions with the proposal used until they're answered.
 
 - Plain words work too: `/yay:roadmap add X, Y and Z for 1.0.0`. `--target=minor` (or `patch`, `major`) means the next such version.
-- Sizes: S = 1.5 dev-days, M = 4, L = 8. Capacity defaults to 8 dev-days per 2-week sprint. Once 3 items are built, `yayh roadmap pace` compares their sizes with the working days they took and suggests a capacity, and `/yay:roadmap` plans with it.
+- Sizes: S = 1 dev-day, M = 1.5, L = 2.5 (an AI-assisted build plus half a day of review, QA and release). Capacity defaults to 8 dev-days per 2-week sprint. Once 2 items are built, `yayh roadmap pace` compares their sizes with the working days they took and suggests a capacity, and `/yay:roadmap` plans with it.
 - Each command opens one `docs(roadmap): …` PR. Merge it.
 - An item reads `done` once its plans are merged (`yayh roadmap sync`), so it isn't reported as slipped while it waits for the release. The release turns it into `shipped:<version>`.
 - When a sprint ends, `/yay:roadmap --close` writes its review (done, slipped, keep and change), carries over what's unfinished, and records the sprint's velocity. After 2 closed sprints, the next plan uses that velocity as the capacity.
