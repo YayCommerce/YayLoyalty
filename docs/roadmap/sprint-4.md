@@ -23,3 +23,4 @@ Goal: Holiday sprint, kept light: Elementor 4 atomic widgets; the rest is spare 
 - why: Deferred from P-2 (BL-3): Elementor 4's atomic editor doesn't offer the v3 widgets R-3 shipped
 - acceptance: In Elementor 4's atomic editor a merchant adds the balance, ways to earn, ways to redeem and redeem card elements and they render as the shortcodes do; Elementor 3 sites keep the current widgets
 - target: 1.1.3
+- brief: docs/briefs/R-22-elementor-4-atomic-widgets-for-the-loyalty-placeme.md
