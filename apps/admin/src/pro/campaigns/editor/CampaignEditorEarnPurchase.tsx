@@ -218,7 +218,7 @@ function PurchaseRoundingFields({ config, patchConfig }: PurchaseFieldsProps) {
             unit={__('points', 'yayloyalty')}
             onValueChange={(max_points_per_order) => patchConfig({ max_points_per_order })}
           />
-          <FieldDescription>{__('Applied after rounding.', 'yayloyalty')}</FieldDescription>
+          <FieldDescription>{__('Applied after rounding, and includes any VIP tier bonus.', 'yayloyalty')}</FieldDescription>
         </FieldContent>
       </Field>
     </PurchaseGroup>
