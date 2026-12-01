@@ -65,8 +65,9 @@ Goal: Ship 1.1.0, then finish 1.1.1 (milestone triggers fire, privacy export and
 - size: M
 - editions: free, pro
 - why: known-issues.md: no privacy exporter or eraser for the customer activity snapshot (TODO(privacy-eraser) in CustomerActivityService)
-- acceptance: Tools > Export/Erase Personal Data includes a customer's points balance, ledger and activity; erasing removes the activity snapshot and anonymises ledger rows while keeping totals consistent
+- acceptance: Tools › Export Personal Data includes a customer's points, history and activity; erasing anonymises their loyalty record while the store's points totals stay the same
 - target: 1.1.1
+- brief: docs/briefs/R-9-privacy-export-and-erase-for-loyalty-data.md
 
 ### R-15 Milestone triggers award points: first order, order count, spend milestone
 - status: todo
@@ -76,3 +77,4 @@ Goal: Ship 1.1.0, then finish 1.1.1 (milestone triggers fire, privacy export and
 - why: BL-6 (deferred from P-3): Pro offers first_order, order_count and spend_milestone campaigns but no handler awards them, so merchants can save campaigns that never pay
 - acceptance: A shopper earns a first-order, Nth-order or spend-milestone campaign's points once when the qualifying order completes, and a refund that takes them back under the milestone reverses them
 - target: 1.1.1
+- brief: docs/briefs/R-15-milestone-triggers-award-points-first-order-order.md
