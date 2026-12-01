@@ -22,7 +22,7 @@ Pro's "First order", "Order count reached" and "Spend milestone reached" campaig
 
 ## What the user sees
 1. The merchant adds a campaign and picks "First order", "Order count reached" or "Spend milestone reached".
-2. First order: "Points" and an optional "Minimum order subtotal" (products after coupon discounts, before shipping and tax; empty means any amount).
+2. First order: "Points" and an optional "Minimum order subtotal" (products before coupon discounts, shipping and tax, the same as the purchase campaign's minimum; empty means any amount).
 3. Order count reached: "Points", "Number of orders" (say 5) and a "Repeat" switch. Off pays at the 5th order only; on pays at the 5th, 10th, 15th…
 4. Spend milestone reached: "Points", "Total spend" in the store currency (say $500) and the same "Repeat" switch ($500, $1,000, $1,500…).
 5. Conditions, dates and status work as on every campaign.
@@ -58,5 +58,6 @@ None
 
 ## For developers
 - Stored config keys must keep working: first_order `points`, `min_subtotal`; order_count `points`, `order_count`, `repeat`; spend_milestone `points`, `spend_amount`, `repeat`. From BL-6 (P-3).
+- `min_subtotal` reads the order subtotal the same way the purchase campaign's minimum does (`ContextFactory.php`), so both fields mean one thing.
 - The editor today falls back to `EarnFieldsUnknown` in `CampaignEditorEarn.tsx`; Ways to earn rows follow `BirthdayEarnRow` / `SocialEarnRow`.
 - Only `completed` awards (known gotcha), so a store that leaves orders in Processing never reaches a milestone.
