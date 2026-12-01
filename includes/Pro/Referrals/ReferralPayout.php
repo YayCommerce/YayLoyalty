@@ -7,7 +7,6 @@ use YayLoyalty\Engine\Earning\Listeners\PreviewLog;
 use YayLoyalty\Engine\Earning\Outcome;
 use YayLoyalty\Engine\Earning\ProgramGate;
 use YayLoyalty\Engine\Emails\Emails;
-use YayLoyalty\Engine\Expiry\ExpiryRunner;
 use YayLoyalty\Engine\Points\ContextFactory;
 use YayLoyalty\Enums\CampaignTrigger;
 use YayLoyalty\Enums\LedgerSource;
@@ -98,12 +97,7 @@ final class ReferralPayout {
 
                         Transaction::after_commit(
                             static function () use ( $entry ): void {
-                                // Queued, not sent: a mailer that fatals here would fail an approve that already paid.
-                                if ( function_exists( 'as_enqueue_async_action' ) ) {
-                                    as_enqueue_async_action( Emails::POINTS_EARNED_ACTION, [ $entry->get_id() ], ExpiryRunner::GROUP );
-                                } else {
-                                    Emails::relay_grant( $entry );
-                                }
+                                Emails::relay_grant( $entry );
                             }
                         );
                     }
