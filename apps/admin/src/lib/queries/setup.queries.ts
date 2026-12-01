@@ -14,6 +14,7 @@ export function useCompleteSetupMutation() {
     onSuccess: async () => {
       queryClient.invalidateQueries({ queryKey: ['campaign'] });
       queryClient.invalidateQueries({ queryKey: ['reward'] });
+      queryClient.invalidateQueries({ queryKey: ['dashboard'] });
       // Settings and design seed from window.yayLoyaltyAdmin and never go stale, so an invalidate is a
       // no-op before their tab has mounted. Fetch them now: the queryFns refresh the window copy too.
       await Promise.all([
