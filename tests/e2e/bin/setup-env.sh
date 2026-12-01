@@ -31,6 +31,8 @@ wp option update yayloyalty_license_key e2e-placeholder
 wp option update yayloyalty_license_info '{"license":"valid","expires":"lifetime"}' --format=json
 # The first-run wizard covers every admin screen until it is finished or exited.
 wp option update yayloyalty_setup_completed 1
+# A fresh install stores the program off until the wizard turns it on; the specs need it on.
+wp eval '\YayLoyalty\Helpers\SettingsHelper::update_settings( [ "enabled" => true ] );'
 # Virtual, so checkout needs no shipping zone.
 wp wc product update "$(wp post list --post_type=product --name=e2e-simple-product --field=ID)" --virtual=true --user=admin >/dev/null
 # Block and classic checkout prefill the customer's billing address.

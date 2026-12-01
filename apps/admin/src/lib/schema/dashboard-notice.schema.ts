@@ -7,6 +7,8 @@ import { type DashboardNotice, type DashboardNoticeKey } from './dashboard.schem
  * These are the per-key `notice.data` shapes.
  */
 
+export const programOffDataSchema = z.object({});
+
 export const negativeBalanceDataSchema = z.object({
   count: z.number().int(),
 });
@@ -44,17 +46,20 @@ export const pointsJumpDataSchema = z.object({
   what_changed: z.array(pointsJumpWhatChangedSchema),
 });
 
+export type ProgramOffData = z.infer<typeof programOffDataSchema>;
 export type NegativeBalanceData = z.infer<typeof negativeBalanceDataSchema>;
 export type DefaultCampaignPausedData = z.infer<typeof defaultCampaignPausedDataSchema>;
 export type PointsJumpData = z.infer<typeof pointsJumpDataSchema>;
 export type PointsJumpWhatChanged = z.infer<typeof pointsJumpWhatChangedSchema>;
 
 export type TypedNotice =
+  | { key: 'program_off'; data: ProgramOffData }
   | { key: 'negative_balance'; data: NegativeBalanceData }
   | { key: 'default_campaign_paused'; data: DefaultCampaignPausedData }
   | { key: 'points_jump'; data: PointsJumpData };
 
 const DATA_SCHEMAS = {
+  program_off: programOffDataSchema,
   negative_balance: negativeBalanceDataSchema,
   default_campaign_paused: defaultCampaignPausedDataSchema,
   points_jump: pointsJumpDataSchema,

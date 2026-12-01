@@ -41,8 +41,9 @@ if ( ! $yayloyalty_is_lite ) {
 
         if ( ! $on_admin_init ) {
             // Lite booted this request, so this edition's extra tables were never installed. Same version
-            // numbers would make Installer::maybe_upgrade() skip them on the next request.
-            delete_option( 'yayloyalty_db_version' );
+            // numbers would make Installer::maybe_upgrade() skip them on the next request. Not deleted: a missing
+            // version marks a fresh install, which would switch the program off.
+            update_option( 'yayloyalty_db_version', '0' );
         }
 
         if ( ! $keep_lite ) {
