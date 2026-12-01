@@ -34,6 +34,16 @@ final class InstallerProgramSwitchTest extends WP_UnitTestCase {
 		$this->assertFalse( get_option( SettingsHelper::OPTION_SETTINGS ) );
 	}
 
+	public function test_lite_replaced_by_pro_keeps_a_program_that_never_saved_the_switch() {
+		// What includes/Fallback.php stores when Pro takes over from Lite.
+		update_option( Installer::OPTION_DB_VERSION, '0' );
+		delete_option( SettingsHelper::OPTION_SETTINGS );
+
+		Installer::install();
+
+		$this->assertTrue( ProgramGate::program_enabled() );
+	}
+
 	public function test_update_keeps_a_program_that_was_off() {
 		update_option( Installer::OPTION_DB_VERSION, '1.0.0' );
 		SettingsHelper::update_settings( [ 'enabled' => false ] );
