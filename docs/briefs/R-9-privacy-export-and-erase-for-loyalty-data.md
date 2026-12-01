@@ -1,7 +1,7 @@
 ---
 item: R-9
 title: Privacy export and erase for loyalty data
-status: draft
+status: ready
 lang: en
 author: Trace Bui
 created: 2026-12-01
@@ -36,16 +36,18 @@ Store owners can answer a privacy request from Tools › Export Personal Data an
 - The anonymised record has no account link, birthday or notes. Both the note to the customer and the staff note go, since either can name the person.
 - The old referral code stops working: a friend using its link or code gets no discount and nobody is credited. Past referrals stay in the store's records as "Erased customer".
 - A deleted account is found by the email in its activity log entry. Erasing blanks that email and name; the entry stays and reads "Erased customer".
+- An order placed before the erase belongs to the old record: completing, refunding or cancelling it later never earns into or takes from the new record.
 - An email with no loyalty data, or a second erase, finishes with no error and changes nothing.
-- Free exports the Free data; Pro adds tier, birthday and referrals.
 
 ## Out of scope
 - Deleting the WordPress account from the erase screen.
 - A "download my data" button on My Account.
 - Privacy policy text for Settings › Privacy.
+- Erasing through WooCommerce's "Retain personal data" settings; only an explicit request erases.
 
 ## Done when
 - [ ] On Pro, the export adds tier, birthday, referral code and referrals. On Free those are absent and the export still works.
+- [ ] An order placed before the erase and refunded after it leaves the new record's balance unchanged.
 - [ ] Tools › Export Personal Data includes a customer's points, history and activity; erasing anonymises their loyalty record while the store's points totals stay the same.
 - [ ] After an erase, the old record shows as "Erased customer" on the Customers list with no name, email, birthday or notes, and the dashboard's points totals are unchanged.
 - [ ] After an erase, the same account's My Points shows 0 points and a new referral code, and an order using the old code gets no referral discount.
@@ -53,8 +55,7 @@ Store owners can answer a privacy request from Tools › Export Personal Data an
 - [ ] Erasing twice, or an email with no loyalty data, finishes without an error; a customer with 5,000 history rows exports and erases on a host with a 30-second request limit.
 
 ## Open questions
-- An order placed before the erase that completes or is refunded after it: does it touch the new profile? Leaning: no, it belongs to the old record.
-- Should WooCommerce's "Retain personal data" settings also erase loyalty data automatically? Leaning: no, only an explicit erase request in 1.1.1.
+None
 
 ## For developers
 - Use WordPress core's paged exporter and eraser filters; WooCommerce's order exporter is the model.

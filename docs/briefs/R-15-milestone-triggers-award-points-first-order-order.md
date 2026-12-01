@@ -1,7 +1,7 @@
 ---
 item: R-15
 title: Milestone triggers award points: first order, order count, spend milestone
-status: draft
+status: ready
 lang: en
 author: Trace Bui
 created: 2026-12-01
@@ -22,7 +22,7 @@ Pro's "First order", "Order count reached" and "Spend milestone reached" campaig
 
 ## What the user sees
 1. The merchant adds a campaign and picks "First order", "Order count reached" or "Spend milestone reached".
-2. First order: "Points" and an optional "Minimum order subtotal".
+2. First order: "Points" and an optional "Minimum order subtotal" (products after coupon discounts, before shipping and tax; empty means any amount).
 3. Order count reached: "Points", "Number of orders" (say 5) and a "Repeat" switch. Off pays at the 5th order only; on pays at the 5th, 10th, 15th…
 4. Spend milestone reached: "Points", "Total spend" in the store currency (say $500) and the same "Repeat" switch ($500, $1,000, $1,500…).
 5. Conditions, dates and status work as on every campaign.
@@ -38,7 +38,7 @@ Pro's "First order", "Order count reached" and "Spend milestone reached" campaig
 - One order can pay several campaigns, and several spend steps of one campaign.
 - Spend is the full order total, shipping and tax included, in the store currency, like the "Lifetime spend" condition. Other currencies don't count.
 - Cancelling, trashing or fully refunding the order that crossed a step takes that step's points back. A partial refund takes them back only if total spend drops under the step. A later order can earn the step again.
-- Guests earn nothing, as with purchase points. Lite doesn't offer these types; saved campaigns stay stored.
+- The VIP tier multiplier applies, as it does to every campaign. Guests earn nothing, as with purchase points. Lite doesn't offer these types; saved campaigns stay stored.
 
 ## Out of scope
 - A progress bar on My Points.
@@ -54,8 +54,7 @@ Pro's "First order", "Order count reached" and "Spend milestone reached" campaig
 - [ ] Each active milestone campaign appears in Ways to earn, and its bonus has its own row on My Points.
 
 ## Open questions
-- Should milestones use the tier multiplier like purchase points? Leaning: yes, the same as every other campaign today.
-- Is "Minimum order subtotal" before or after coupon discounts? Leaning: after discounts, before shipping and tax.
+None
 
 ## For developers
 - Stored config keys must keep working: first_order `points`, `min_subtotal`; order_count `points`, `order_count`, `repeat`; spend_milestone `points`, `spend_amount`, `repeat`. From BL-6 (P-3).
