@@ -22,7 +22,6 @@ phpcs runs `PHPCompatibilityWP` with `testVersion 7.4-`, but it doesn't flag PHP
 
 ## Unfinished or missing
 
-- **No `cart_checkout_blocks` compatibility declaration.** `ActDeact::before_woocommerce_init` declares only `custom_order_tables`, although `StoreApiAdapter` supports the block checkout. WooCommerce may show the plugin as incompatible with the block checkout. An oversight, not a choice.
 - **No privacy exporter or eraser** for the `customer_meta` activity snapshot: `TODO(privacy-eraser)` in `includes/Services/CustomerActivityService.php`.
 - **A custom CSS design field must not render yet**: `TODO(custom-css)` in `includes/Helpers/DesignSchema.php` (CSS exfiltration risk).
 - `CustomerFactsReader` loads every paid order of a customer to compute facts: `TODO(customer-facts-query)` in `includes/Engine/Points/CustomerFactsReader.php`.
