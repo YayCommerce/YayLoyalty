@@ -23,7 +23,7 @@
 1.
 
 ## Decided
-<!-- The choices made where the plan was silent, one line each. "none" if none. -->
+<!-- The choices made where the plan or request was silent (names other code will use, defaults, where it hooks in, scope), one line each with its proof: "because <file:line, an id, or judgment: why>". "none" if none. -->
 
 ## Open decisions and later work
 <!-- Backlog notes this branch wrote, left open or settled: BL-<n>, the question or the work, and the default built. "none" if none. -->
