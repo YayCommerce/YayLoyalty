@@ -20,4 +20,5 @@ Goal: Referral growth: the landing page with sharing and code at checkout, and t
 - editions: free, pro
 - from: BS-8
 - why: Plugin review 2026-12-01 (BS-8): guests earn only by typing an order number on My Points, orders WooCommerce links to the account never earn, and claims have no age limit
-- acceptance: Orders WooCommerce links to a customer's account earn their points, a guest's thank-you page and order emails offer a create-an-account link that claims the order with no number to type, and a merchant can set how many days back guest orders may be added (no limit by default); an account whose email only matches, with no order number, key or verified email, can't take someone else's order
+- acceptance: Guest orders earn without typing an order number: WooCommerce-linked orders earn, and a claim link in the order email claims the order
+- brief: docs/briefs/R-23-guest-orders-earn-without-a-hunt-claim-links-wooco.md
