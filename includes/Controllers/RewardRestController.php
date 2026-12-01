@@ -179,8 +179,8 @@ final class RewardRestController extends AbstractRestController {
 
         $status = $request['status'] ? (string) $request['status'] : Status::ACTIVE;
 
-        if ( ! in_array( $status, [ Status::ACTIVE, Status::DRAFT ], true ) ) {
-            return $this->error_invalid_arguments( __( 'A new reward starts active or as a draft.', 'yayloyalty' ) );
+        if ( ! in_array( $status, [ Status::ACTIVE, Status::PAUSED, Status::DRAFT ], true ) ) {
+            return $this->error_invalid_arguments( __( 'A new reward starts active, paused or as a draft.', 'yayloyalty' ) );
         }
 
         $slug = self::unique_slug(
