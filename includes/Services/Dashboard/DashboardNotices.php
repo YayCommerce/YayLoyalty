@@ -1,6 +1,7 @@
 <?php
 namespace YayLoyalty\Services\Dashboard;
 
+use YayLoyalty\Engine\Earning\ProgramGate;
 use YayLoyalty\Enums\Status;
 use YayLoyalty\Models\Campaign;
 use YayLoyalty\Repositories\CampaignRepository;
@@ -62,6 +63,25 @@ class DashboardNotices {
         usort( $tagged, static fn( array $a, array $b ): int => [ $a[0], $a[1] ] <=> [ $b[0], $b[1] ] );
 
         return array_column( $tagged, 2 );
+    }
+
+    /**
+     * Not part of collect(): the payload is cached, and this notice must follow the program switch at once.
+     *
+     * @return array{key: string, severity: string, fingerprint: string, data: object}|null
+     */
+    public function program_off(): ?array {
+        if ( ProgramGate::program_enabled() ) {
+            return null;
+        }
+
+        return [
+            'key'         => 'program_off',
+            'severity'    => 'affected',
+            'fingerprint' => 'off',
+            // An object, so it encodes as {} like every other notice's data.
+            'data'        => new \stdClass(),
+        ];
     }
 
     private function negative_balance(): ?array {
