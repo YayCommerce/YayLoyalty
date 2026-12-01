@@ -12,6 +12,10 @@ created: 2026-12-01
 ---
 # B-6 Duplicating a paused reward or creating one as Paused fails
 
+<!-- yay:links -->
+[PR #252](https://github.com/YayCommerce/YayLoyalty/pull/252)
+<!-- /yay:links -->
+
 ## Symptoms
 QA (Daisy): Rewards → ⋯ on a **Paused** reward → Duplicate → "Add a reward" opens with "Free product (copy) (copy)" → **Save reward**: error toast "A new reward starts active or as a draft." Nothing is created. Save as draft works.
 
