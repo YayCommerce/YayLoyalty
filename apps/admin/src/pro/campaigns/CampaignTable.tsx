@@ -733,6 +733,16 @@ function SortableCampaignRow({
 }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: row.id });
   const navigate = useNavigate();
+  const statusMutation = useUpdateCampaignStatusMutation(row.id);
+
+  async function restore() {
+    try {
+      await statusMutation.mutateAsync('paused');
+      toast.success(__('Campaign restored as paused.', 'yayloyalty'));
+    } catch (error) {
+      await toastApiError(error, __('Could not restore the campaign.', 'yayloyalty'));
+    }
+  }
 
   return (
     <TableRow
@@ -818,6 +828,12 @@ function SortableCampaignRow({
             {hasPerformancePage(row.trigger) && (
               <DropdownMenuItem onSelect={() => navigate(`/campaigns/${row.id}/performance`)}>
                 {__('View performance', 'yayloyalty')}
+              </DropdownMenuItem>
+            )}
+            {row.displayStatus === 'archived' && (
+              // Back as paused, never active: going live again is the merchant's own choice.
+              <DropdownMenuItem disabled={statusMutation.isPending} onSelect={restore}>
+                {__('Restore', 'yayloyalty')}
               </DropdownMenuItem>
             )}
             {/* Nothing to archive on an archived row. The dialog itself decides archive vs delete. */}
