@@ -4,6 +4,7 @@ namespace YayLoyalty\Database;
 use YayLoyalty\Access\Capabilities;
 use YayLoyalty\Database\Schema\AbstractTableSchema;
 use YayLoyalty\Enums\ActivityEvent;
+use YayLoyalty\Helpers\SettingsHelper;
 use YayLoyalty\Utils\Log;
 use YayLoyalty\Utils\Table;
 
@@ -54,6 +55,8 @@ final class Installer {
     public static function install(): void {
         require_once ABSPATH . 'wp-admin/includes/upgrade.php';
 
+        $is_fresh = false === get_option( self::OPTION_DB_VERSION ) && false === get_option( SettingsHelper::OPTION_SETTINGS );
+
         foreach ( self::schemas() as $schema ) {
             dbDelta( $schema->definition() );
         }
@@ -66,6 +69,11 @@ final class Installer {
         self::run_migrations();
 
         self::verify();
+
+        // The default stays true for updating sites that never saved the switch; the setup wizard turns it on.
+        if ( $is_fresh ) {
+            SettingsHelper::update_settings( [ 'enabled' => false ] );
+        }
 
         // Stamped last so a crash mid-install retries on the next request.
         update_option( self::OPTION_DB_VERSION, YAYLOYALTY_VERSION );

@@ -29,6 +29,8 @@ export function useSaveSettingsMutation() {
       queryClient.setQueryData(SETTINGS_QUERIES.main.queryKey, settings);
       // Which emails are registered follows the expiry setting. A literal key: emails.queries imports this file.
       void queryClient.invalidateQueries({ queryKey: ['emails'] });
+      // The dashboard's program_off notice follows the program switch.
+      void queryClient.invalidateQueries({ queryKey: ['dashboard'] });
     },
   });
 }

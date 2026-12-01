@@ -114,8 +114,10 @@ final class DashboardRestController extends AbstractRestController {
             fn(): array => $this->stats->build( $window ) + [ 'notices' => $this->notices->collect( $now ) ]
         );
 
+        $notices = array_merge( array_filter( [ $this->notices->program_off() ] ), $payload['notices'] );
+
         // Per-user, so outside the cache.
-        $payload['notices'] = $this->dismissals->filter( $payload['notices'], get_current_user_id() );
+        $payload['notices'] = $this->dismissals->filter( $notices, get_current_user_id() );
 
         return [ 'range' => $range ] + $payload;
     }

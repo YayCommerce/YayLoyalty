@@ -33,6 +33,8 @@ tests_add_filter(
 		// Pro hides the storefront without an activated key; tests that need it unlicensed remove these.
 		update_option( 'yayloyalty_license_key', 'tests-placeholder' );
 		update_option( 'yayloyalty_license_info', [ 'license' => 'valid', 'expires' => 'lifetime' ] );
+		// The suite's site is a fresh install, which stores the program off; tests start from the default (on).
+		delete_option( 'yayloyalty_settings' );
 	}
 );
 

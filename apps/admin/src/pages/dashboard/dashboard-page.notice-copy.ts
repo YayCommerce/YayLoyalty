@@ -39,6 +39,18 @@ export function noticeCopy(notice: DashboardNotice): NoticeCopy | null {
 
 function copyFor(n: TypedNotice): NoticeCopy {
   switch (n.key) {
+    case 'program_off':
+      return {
+        title: __('Your loyalty program is off', 'yayloyalty'),
+        body: __("Customers don't earn points or see the program until you turn it on.", 'yayloyalty'),
+        primary: {
+          kind: 'link',
+          label: __('Turn it on', 'yayloyalty'),
+          href: '/settings/general',
+          cap: CAP.MANAGE_SETTINGS,
+        },
+      };
+
     case 'negative_balance':
       return {
         title: sprintf(
@@ -135,6 +147,8 @@ function copyFor(n: TypedNotice): NoticeCopy {
 /** One-line summary for the collapsed part of the strip: "a negative balance to review". */
 export function noticeSummary(notice: DashboardNotice): string {
   switch (notice.key) {
+    case 'program_off':
+      return __('the loyalty program is off', 'yayloyalty');
     case 'negative_balance':
       return __('a negative balance to review', 'yayloyalty');
     case 'default_campaign_paused':
