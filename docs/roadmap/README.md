@@ -15,7 +15,7 @@ One file per sprint (`sprint-<n>.md`), `later.md` for unscheduled work, and a ge
 | Section | Dates | Goal | Items | Dev-days |
 |---|---|---|---|---|
 | [Sprint 1](sprint-1.md) | 2026-11-13 → 2026-11-26 | Merchants can match campaign and reward conditions by any or all (1.1.0). | 1 (1 done, 0 shipped) | 2.5 |
-| [Sprint 2](sprint-2.md) | 2026-11-27 → 2026-12-10 | Ship 1.1.0, then finish 1.1.1 (milestone triggers fire, privacy export and erase) and start the referral follow-ups: fraud flags and the monthly cap, referral emails with the advocate coupon, and the Lite upsell. | 7 (5 done, 0 shipped) | 11 |
+| [Sprint 2](sprint-2.md) | 2026-11-27 → 2026-12-10 | Ship 1.1.0, then finish 1.1.1 (milestone triggers fire, privacy export and erase) and start the referral follow-ups: fraud flags and the monthly cap, referral emails with the advocate coupon, and the Lite upsell. | 8 (5 done, 0 shipped) | 12 |
 | [Sprint 3](sprint-3.md) | 2026-12-11 → 2026-12-24 | Referral growth: the landing page with sharing and code at checkout, and the overview report; plus referral events in the activity timeline, tier-point labels on adjustments, and balance export for the largest stores. | 1 (1 done, 0 shipped) | 2.5 |
 | [Sprint 4](sprint-4.md) | 2026-12-25 → 2027-01-07 | Holiday sprint, kept light: Elementor 4 atomic widgets; the rest is spare capacity for fixes. | 1 (1 done, 0 shipped) | 2.5 |
 | [Later](later.md) | - | - | 0 (0 shipped) | 0 |
@@ -25,5 +25,5 @@ One file per sprint (`sprint-<n>.md`), `later.md` for unscheduled work, and a ge
 | Version | Items | Last open item |
 |---|---|---|
 | [1.1.0](v1.1.0.md) · [brief](release-1.1.0.md) | 7 items: 0 open, 0 in progress, 7 done, 0 shipped, 0 dropped | - |
-| [1.1.1](v1.1.1.md) | 3 items: 2 open, 0 in progress, 1 done, 0 shipped, 0 dropped | [Sprint 2](sprint-2.md), ends 2026-12-10 |
+| [1.1.1](v1.1.1.md) | 4 items: 3 open, 0 in progress, 1 done, 0 shipped, 0 dropped | [Sprint 2](sprint-2.md), ends 2026-12-10 |
 <!-- yay:roadmap-index:end -->
