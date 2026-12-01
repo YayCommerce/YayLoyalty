@@ -1,0 +1,20 @@
+---
+id: BL-41
+title: Deactivating the plugin drops queued loyalty emails
+kind: decision
+status: open
+from: B-5
+affects: []
+default: keep: ExpiryRunner::unschedule_all() clears group yayloyalty, including queued adjust/grant/referral emails
+decision:
+created: 2026-12-01
+---
+# BL-41 Deactivating the plugin drops queued loyalty emails
+
+<!-- yay:links -->
+[B-5](../bugs/2026-12-01-adjust-points-with-notify-shows-failed-although-th.md)
+<!-- /yay:links -->
+
+<!-- idea: why it matters, who asked, and any links. Promote it with /yay:roadmap or /yay:brainstorm --from=BL-41.
+decision: the question, the options, and why it couldn't be decided when it came up. The work follows `default:` until it's decided.
+deferred: the work left for later, where it would go (files, the plan it fits), and why it waited. -->
