@@ -28,8 +28,8 @@ Shoppers who check out as guests earn nothing when the order completes (`docs/kn
 **Prove ownership with what the buyer already has, link automatically when WooCommerce links, and stop claims at a merchant cut-off.** Three parts:
 
 1. **WooCommerce's own linking earns.** Hook `woocommerce_update_new_customer_past_order`. Treat each linked order exactly like a successful claim: award it if completed, stage it if pending or on-hold, and settle earlier refunds. That's `AccountClaimOrder::claim()`'s tail from `set_customer_id()` on, moved into one shared method both paths call. This fixes "already in your account" for every order WooCommerce links, with no shopper action. The same cut-off and status rules apply.
-2. **A claim link for guests.** On the thank-you page and in the customer's order emails (completed, processing), a guest with no account sees one line, for example "Create an account with this email to earn 180 points for this order". The link carries the order key. After sign-in or registration, My Points accepts the key as proof and claims the order: same billing-email check, no number to type. The order-number form stays as the fallback for older orders.
-3. **A merchant cut-off.** A new setting in Settings › General, "Guest orders can be added for", in days. It's empty by default (no limit), so existing stores keep today's behaviour until the merchant sets one. Orders created before that window can't be claimed, linked for points or paid through a claim link. The claim says why ("This order is too old to earn points").
+2. **A claim link for guests.** On the thank-you page and in the customer's processing and completed order emails (processing is the one every guest gets right away; the points still arrive on completion), a guest with no account sees one line, for example "Create an account with this email to earn 180 points for this order". The link carries the order key. After sign-in or registration, My Points accepts the key as proof and claims the order: same billing-email check, no number to type. The order-number form stays as the fallback for older orders.
+3. **A merchant cut-off.** A new setting in Settings › General, "Guest orders can be added for", in days. It's empty by default (no limit), so existing stores keep today's behaviour until the merchant sets one. The plugin stores no install date, so "before the program existed" can't be enforced; the day window is the only limit. Orders created before that window can't be claimed, linked for points or paid through a claim link. The claim says why ("This order is too old to earn points").
 
 Size: **M** (one shared claim method, a hook, the thank-you/email line, the key-based claim route, one setting).
 
@@ -54,5 +54,4 @@ What would change my mind: if the merchant base mostly runs WooCommerce's email 
 - **Sequential order numbers:** the fallback form already maps them through `woocommerce_shortcode_order_tracking_order_id`.
 
 ## Open questions
-- Decided 2026-12-01: the cut-off has no limit by default; the merchant opts in. (The plugin stores no install date, so "before the program existed" can't be enforced without adding one.)
-- Should the claim-link line also go in the processing email, or only the completed email? Leaning: both. The processing email is the one every guest gets right away, and the points arrive on completion either way.
+None. Settled 2026-12-01: the cut-off has no limit by default, and the claim-link line goes in both the processing and completed emails.
