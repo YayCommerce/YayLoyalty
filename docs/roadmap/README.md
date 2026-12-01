@@ -25,5 +25,6 @@ One file per sprint (`sprint-<n>.md`), `later.md` for unscheduled work, and a ge
 | Version | Items | Last open item |
 |---|---|---|
 | [1.1.0](v1.1.0.md) · [brief](release-1.1.0.md) | 7 items: 0 open, 0 in progress, 7 done, 0 shipped, 0 dropped | - |
-| [1.1.1](v1.1.1.md) | 4 items: 3 open, 0 in progress, 1 done, 0 shipped, 0 dropped | [Sprint 2](sprint-2.md), ends 2026-12-10 |
+| [1.1.1](v1.1.1.md) | 1 item: 1 open, 0 in progress, 0 shipped, 0 dropped | [Sprint 2](sprint-2.md), ends 2026-12-10 |
+| [1.1.2](v1.1.2.md) | 3 items: 2 open, 0 in progress, 1 done, 0 shipped, 0 dropped | [Sprint 2](sprint-2.md), ends 2026-12-10 |
 <!-- yay:roadmap-index:end -->
