@@ -12,6 +12,10 @@ created: 2026-12-01
 ---
 # B-5 Adjust points with notify shows failed although the points were written
 
+<!-- yay:links -->
+[PR #248](https://github.com/YayCommerce/YayLoyalty/pull/248)
+<!-- /yay:links -->
+
 ## Symptoms
 QA (Daisy) on the QA site:
 - Customers → select 3 → bulk **Adjust points** with **Notify the customer by email** ticked: toast "0 succeeded, 3 failed. Only the failed customers are still selected."
