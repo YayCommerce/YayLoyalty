@@ -2,7 +2,7 @@
 horizon: 
 capacity: 34
 sprint_length: 2w
-updated: 2026-11-30
+updated: 2026-12-01
 velocity: [8]
 ---
 # Roadmap: YayLoyalty — Points,  Rewards,  Referral & VIP for WooCommerce
