@@ -84,16 +84,17 @@ final class Breakdown {
     }
 
     /**
-     * A copy that records the multiplier step; the points awarded become $multiplier applied to $campaign_points.
+     * A copy that records the multiplier step and the points awarded.
      *
      * @param int        $campaign_points The campaign's points, after its cap.
      * @param Multiplier $multiplier      The factor applied to them.
+     * @param int        $points          The points awarded: $campaign_points multiplied, then capped again.
      */
-    public function with_multiplier( int $campaign_points, Multiplier $multiplier ): self {
+    public function with_multiplier( int $campaign_points, Multiplier $multiplier, int $points ): self {
         $copy                  = clone $this;
         $copy->campaign_points = $campaign_points;
         $copy->multiplier      = $multiplier->get_factor();
-        $copy->points          = $multiplier->apply( $campaign_points );
+        $copy->points          = $points;
 
         return $copy;
     }

@@ -8,7 +8,7 @@ use YayLoyalty\Enums\CampaignTrigger;
 use YayLoyalty\Tests\Unit\EngineTestCase;
 
 /**
- * The points multiplier: applied after the campaign's rounding and cap, in integer hundredths, and
+ * The points multiplier: applied after the campaign's rounding, then capped again, in integer hundredths, and
  * ignored unless the answer is a Multiplier from 1.00 to 10.00.
  */
 final class PointsEngineMultiplierTest extends EngineTestCase {
@@ -24,13 +24,31 @@ final class PointsEngineMultiplierTest extends EngineTestCase {
         $this->assertSame( 7, $result->get_multiplier()->get_tier_id() );
     }
 
-    public function test_campaign_cap_bounds_points_before_the_multiplier(): void {
-        $this->multiply_by( new Multiplier( '1.50', 9 ) );
-        $result = $this->engine( [ $this->purchase_campaign( [ 'max_points_per_order' => 100 ] ) ] )
-            ->evaluate( CampaignTrigger::PURCHASE, $this->order( 150.0 ) );
+    public function test_campaign_cap_bounds_the_multiplied_points(): void {
+        $this->multiply_by( new Multiplier( '10.00', 9 ) );
+        $result = $this->engine( [ $this->purchase_campaign( [ 'max_points_per_order' => 500 ] ) ] )
+            ->evaluate( CampaignTrigger::PURCHASE, $this->order( 300.0 ) );
 
-        $this->assertSame( 150, $result->get_points() );
-        $this->assertSame( 100, $result->get_breakdown()->get_campaign_points() );
+        $this->assertSame( 500, $result->get_points() );
+        $this->assertSame( 500, $result->get_breakdown()->get_points() );
+        $this->assertSame( 300, $result->get_breakdown()->get_campaign_points() );
+        $this->assertSame( '10.00', $result->get_breakdown()->get_multiplier() );
+        $this->assertSame( 9, $result->get_multiplier()->get_tier_id() );
+    }
+
+    public function test_multiplied_points_under_the_cap_are_unchanged(): void {
+        $this->multiply_by( new Multiplier( '2.00', 9 ) );
+        $result = $this->engine( [ $this->purchase_campaign( [ 'max_points_per_order' => 500 ] ) ] )
+            ->evaluate( CampaignTrigger::PURCHASE, $this->order( 200.0 ) );
+
+        $this->assertSame( 400, $result->get_points() );
+    }
+
+    public function test_campaign_cap_without_a_multiplier_is_unchanged(): void {
+        $result = $this->engine( [ $this->purchase_campaign( [ 'max_points_per_order' => 500 ] ) ] )
+            ->evaluate( CampaignTrigger::PURCHASE, $this->order( 800.0 ) );
+
+        $this->assertSame( 500, $result->get_points() );
     }
 
     public function test_multiplier_uses_integer_math(): void {

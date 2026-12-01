@@ -67,8 +67,8 @@ final class PointsEngine {
         $points    = $this->caps->apply( $breakdown->get_points(), $campaign );
 
         /**
-         * The factor an event's points are multiplied by. Runs after the campaign's rounding and
-         * max_points_per_order; advertised() never calls it. An answer that isn't a Multiplier from
+         * The factor an event's points are multiplied by. Runs after the campaign's rounding, and
+         * max_points_per_order caps the multiplied points; advertised() never calls it. An answer that isn't a Multiplier from
          * 1.00 to 10.00 is ignored and logged. Internal seam, not a public API.
          *
          * @param Multiplier $multiplier Multiplier::none().
@@ -78,7 +78,7 @@ final class PointsEngine {
         $multiplier = Multiplier::from_filter( apply_filters( self::MULTIPLIER_FILTER, Multiplier::none(), $campaign, $ctx ) ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.DynamicHooknameFound -- the constant holds the prefixed name.
 
         if ( ! $multiplier->is_neutral() ) {
-            $breakdown = $breakdown->with_multiplier( $points, $multiplier );
+            $breakdown = $breakdown->with_multiplier( $points, $multiplier, $this->caps->apply( $multiplier->apply( $points ), $campaign ) );
             $points    = $breakdown->get_points();
         }
 
