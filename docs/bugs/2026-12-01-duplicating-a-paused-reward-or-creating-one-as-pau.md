@@ -7,7 +7,7 @@ editions: [pro]
 found_in: 1.1.0
 fixed_in:
 branch: fix/b-6-duplicating-a-paused-reward-or-creating-one-as
-pr:
+pr: 252
 created: 2026-12-01
 ---
 # B-6 Duplicating a paused reward or creating one as Paused fails
