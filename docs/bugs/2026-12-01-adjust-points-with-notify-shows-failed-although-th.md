@@ -7,7 +7,7 @@ editions: [lite, pro]
 found_in: 1.1.0
 fixed_in:
 branch: fix/b-5-adjust-points-with-notify-shows-failed-althoug
-pr:
+pr: 248
 created: 2026-12-01
 ---
 # B-5 Adjust points with notify shows failed although the points were written
