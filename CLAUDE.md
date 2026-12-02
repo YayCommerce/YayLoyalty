@@ -1,7 +1,7 @@
 # YayLoyalty — Points,  Rewards,  Referral & VIP for WooCommerce
 
-<!-- yay:managed:start v=0.29.0 -->
-<!-- Kit-managed by the yay plugin 0.29.0. Don't edit this block; run /yay:harness-update. Project knowledge goes in the yay:project block below. -->
+<!-- yay:managed:start v=0.30.0 -->
+<!-- Kit-managed by the yay plugin 0.30.0. Don't edit this block; run /yay:harness-update. Project knowledge goes in the yay:project block below. -->
 ## How we work here
 
 This repo uses the **yay** harness. Work through its skills so every developer and every Claude session follows the same flow:
@@ -21,6 +21,7 @@ This repo uses the **yay** harness. Work through its skills so every developer a
 | Ship | `/yay:release` → merge → `/yay:release --tag-only` | readme.txt changelog, `docs/releases/`, checked bundle, tag |
 | Keep docs true | `/yay:knowledge-update` | this file's project block, `docs/knowledge/` |
 | Urgent work off the roadmap | `/yay:issue` | a GitHub issue (English) + `docs/backlog/` (`BL-<n>`) linked to it |
+| Free disk from old test sites | `/yay:cleanup` | removes test sites of merged or deleted work (also automatic) and, with `--worktrees`, merged worktrees; `/yay:archive` runs it |
 | Share with the lead or team | `/yay:report` | `.yay/reports/` (never committed): a plain page link or paste-ready text |
 
 - A worked example from roadmap to release tag, with the exact prompts, is in `docs/yay-workflow.md`.
