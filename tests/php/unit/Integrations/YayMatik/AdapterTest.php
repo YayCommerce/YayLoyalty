@@ -79,8 +79,8 @@ final class AdapterTest extends TestCase {
 	public function gate_reasons(): array {
 		return [
 			[ 'program_paused', 'The loyalty program is paused.' ],
-			[ 'opted_out', 'The customer opted out of the loyalty program.' ],
-			[ 'excluded_role', 'The customer’s role is excluded from the loyalty program.' ],
+			[ 'opted_out', 'The customer opted out of the program.' ],
+			[ 'excluded_role', 'The customer\'s role is excluded from earning.' ],
 			[ 'anything_else', 'The customer can’t earn points right now.' ],
 		];
 	}

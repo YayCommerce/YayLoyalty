@@ -1,9 +1,9 @@
 <?php
 namespace YayLoyalty\Integrations\YayMatik;
 
+use YayLoyalty\Engine\Admin\OrderMissingPoints;
 use YayLoyalty\Engine\Earning\EarningService;
 use YayLoyalty\Engine\Earning\Outcome;
-use YayLoyalty\Engine\Earning\ProgramGate;
 use YayLoyalty\Helpers\SettingsHelper;
 use YayLoyalty\Models\Customer;
 use YayLoyalty\Repositories\CustomerReader;
@@ -133,19 +133,9 @@ final class Adapter {
     }
 
     private static function skip_text( string $reason ): string {
-        switch ( $reason ) {
-            case ProgramGate::REASON_PROGRAM_PAUSED:
-                return __( 'The loyalty program is paused.', 'yayloyalty' );
+        $label = OrderMissingPoints::reason_label( $reason );
 
-            case ProgramGate::REASON_OPTED_OUT:
-                return __( 'The customer opted out of the loyalty program.', 'yayloyalty' );
-
-            case ProgramGate::REASON_EXCLUDED_ROLE:
-                return __( 'The customer’s role is excluded from the loyalty program.', 'yayloyalty' );
-
-            default:
-                return __( 'The customer can’t earn points right now.', 'yayloyalty' );
-        }
+        return $label === $reason ? __( 'The customer can’t earn points right now.', 'yayloyalty' ) : $label;
     }
 
     private static function tiers_enabled(): bool {

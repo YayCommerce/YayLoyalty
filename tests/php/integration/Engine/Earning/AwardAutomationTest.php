@@ -7,13 +7,12 @@ use YayLoyalty\Engine\Earning\Outcome;
 use YayLoyalty\Engine\Earning\ProgramGate;
 use YayLoyalty\Enums\LedgerSource;
 use YayLoyalty\Enums\LedgerType;
-use YayLoyalty\Enums\LotStatus;
 use YayLoyalty\Enums\ReferenceType;
 use YayLoyalty\Models\Customer;
 use YayLoyalty\Repositories\CustomerRepository;
 use YayLoyalty\Repositories\LedgerRepository;
+use YayLoyalty\Repositories\LotRepository;
 use YayLoyalty\Utils\Dates;
-use YayLoyalty\Utils\Table;
 
 /**
  * A workflow's award is one earn row per step, whatever happens between a retry and the first run.
@@ -114,14 +113,6 @@ final class AwardAutomationTest extends WP_UnitTestCase {
 	}
 
 	private function open_lot_points(): int {
-		global $wpdb;
-
-		return (int) $wpdb->get_var(
-			$wpdb->prepare(
-				'SELECT COALESCE(SUM(remaining), 0) FROM `' . esc_sql( Table::name( 'lots' ) ) . '` WHERE user_id = %d AND status = %s',
-				$this->user_id,
-				LotStatus::OPEN
-			)
-		);
+		return (int) array_sum( array_column( ( new LotRepository() )->open_lots( $this->user_id, 'ASC' ), 'remaining' ) );
 	}
 }
