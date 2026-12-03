@@ -47,6 +47,11 @@ final class TriggerListenersTest extends TestCase {
 					$tiers[10] = new Tier( 10, 'Starting tier', 0, 0, '1.00', 0, '#000000', '', '', null );
 				}
 
+				// Deleted between tiers 2 and 3, so it kept the rank tier 3 has now.
+				if ( in_array( 20, $ids, true ) ) {
+					$tiers[20] = new Tier( 20, 'Deleted tier', 250, 3, '1.00', 0, '#000000', '', '', '2026-01-01 00:00:00' );
+				}
+
 				return $tiers;
 			}
 		);
@@ -91,6 +96,7 @@ final class TriggerListenersTest extends TestCase {
 			'up by staff adjustment'      => [ 2, 3, 'adjustment', true ],
 			'up by staff assignment'      => [ 2, 3, 'manual', true ],
 			'up from a deleted tier'      => [ 1, 2, 'earn', true ],
+			'up from a deleted tier whose rank the new one took' => [ 20, 3, 'earn', true ],
 			'from an id with no row'      => [ 99, 2, 'earn', true ],
 			'to an id with no row'        => [ 2, 99, 'earn', false ],
 			'down'                        => [ 3, 2, 'adjustment', false ],
