@@ -108,6 +108,7 @@ Pro adds controllers through `yayloyalty_rest_controllers` (campaign preview and
 - Scoring uses the order's creation date (`Context::occurred_at`), never "now".
 - Gates: `ProgramGate` (program paused, no customer, opted out, excluded role) first, then Pro gates. Guests (no user id) never earn at completion; a signed-in shopper can claim a guest order placed with their email from My Points (`Storefront/AccountClaimOrder.php`).
 - Every listener body runs inside `ListenerGuard`, so a failure never breaks a WooCommerce save.
+- The YayMatik listener turns a positive EARN row into `yaymatik_fire` with the row's id as `event_id`, so two equal awards in one request start two runs (`Integrations/YayMatik/TriggerListeners.php`).
 
 ## Redemption
 
@@ -124,7 +125,7 @@ The flexible discount quotes against the balance less the picked rewards' cost a
 
 ## Expiry
 
-Daily Action Scheduler action `yayloyalty_expiry_run` (group `yayloyalty`, batches of 100, async continuation when a batch is full): backfill lots, re-apply changed expiry settings, expire due customers through `LedgerService::expire`, send reminders (claim-then-send, so at most once; claimed only while the Points expiring soon email is on, or the `yayloyalty_claim_expiry_reminders` filter says so, as the YayMatik listeners do). Modes: inactivity (`customers.expires_at`) or Pro's batch (per-lot dates). Scheduling is checked only on admin page loads and cron — `Engine/Expiry/ExpiryRunner.php`. Pro's `yayloyalty_birthday_run` and `yayloyalty_referral_run` reuse `ExpiryRunner::register_daily()` / `keep_daily()` and the same group.
+Daily Action Scheduler action `yayloyalty_expiry_run` (group `yayloyalty`, batches of 100, async continuation when a batch is full): backfill lots, re-apply changed expiry settings, expire due customers through `LedgerService::expire`, send reminders (claim-then-send, so at most once; claimed only while the Points expiring soon email is on, or the `yayloyalty_claim_expiry_reminders` filter says so; the YayMatik listeners do when an active workflow uses the points expiring trigger, a check guarded with `is_callable()`). Modes: inactivity (`customers.expires_at`) or Pro's batch (per-lot dates). Scheduling is checked only on admin page loads and cron — `Engine/Expiry/ExpiryRunner.php`. Pro's `yayloyalty_birthday_run` and `yayloyalty_referral_run` reuse `ExpiryRunner::register_daily()` / `keep_daily()` and the same group.
 
 ## Emails
 
