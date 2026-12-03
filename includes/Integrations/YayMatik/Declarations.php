@@ -30,6 +30,8 @@ final class Declarations {
             return;
         }
 
+        ( new TriggerListeners() )->register();
+
         $module->data_fields(
             'customer',
             [

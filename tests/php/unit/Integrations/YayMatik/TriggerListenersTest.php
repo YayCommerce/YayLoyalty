@@ -1,0 +1,166 @@
+<?php
+namespace YayTests\Unit\Integrations\YayMatik;
+
+use Brain\Monkey\Actions;
+use YayLoyalty\Engine\Emails\Emails;
+use YayLoyalty\Engine\Expiry\ExpiryReminders;
+use YayLoyalty\Integrations\YayMatik\Adapter;
+use YayLoyalty\Integrations\YayMatik\Declarations;
+use YayLoyalty\Integrations\YayMatik\TriggerListeners;
+use YayLoyalty\Models\LedgerEntry;
+use YayLoyalty\Models\Tier;
+use YayLoyalty\Repositories\CustomerReader;
+use YayLoyalty\Utils\Dates;
+use YayTests\Unit\TestCase;
+
+/**
+ * @group P-13
+ */
+final class TriggerListenersTest extends TestCase {
+
+	/** @var array[] [ trigger id, payload ] of each yaymatik_fire. */
+	private $fired = [];
+
+	/** @var TriggerListeners */
+	private $listeners;
+
+	protected function set_up() {
+		parent::set_up();
+		defined( 'DAY_IN_SECONDS' ) || define( 'DAY_IN_SECONDS', 86400 );
+
+		Actions\expectDone( 'yaymatik_fire' )->zeroOrMoreTimes()->whenHappen(
+			function ( $trigger_id, $payload ) {
+				$this->fired[] = [ $trigger_id, $payload ];
+			}
+		);
+
+		// Tier 1 < 2 < 3; tier 99 has no row.
+		$this->listeners = new TriggerListeners(
+			static function ( array $ids ): array {
+				$tiers = [];
+
+				foreach ( array_intersect( [ 1, 2, 3 ], $ids ) as $id ) {
+					$tiers[ $id ] = new Tier( $id, 'Tier ' . $id, $id * 100, $id, '1.00', 0, '#000000', '', '', 1 === $id ? '2026-01-01 00:00:00' : null );
+				}
+
+				return $tiers;
+			}
+		);
+	}
+
+	public function test_points_earned_fires_for_a_positive_earn_row() {
+		$this->listeners->on_ledger_recorded( $this->row( 'earn', 'order', 25 ) );
+		$this->listeners->on_ledger_recorded( $this->row( 'earn', 'automation', 10 ) );
+
+		$this->assertSame(
+			[
+				[ 'yayloyalty_points_earned', [ 'user_id' => 7, 'points' => 25 ] ],
+				[ 'yayloyalty_points_earned', [ 'user_id' => 7, 'points' => 10 ] ],
+			],
+			$this->fired
+		);
+	}
+
+	public function test_points_earned_ignores_every_other_row() {
+		foreach ( [ $this->row( 'earn', 'tier_bonus', 25 ), $this->row( 'adjust', 'manual', 25 ), $this->row( 'adjust', 'import', 25 ), $this->row( 'refund_earn', 'order', -25 ), $this->row( 'earn', 'order', 0 ), $this->row( 'earn', 'order', 25, 0 ), 'not a row' ] as $row ) {
+			$this->listeners->on_ledger_recorded( $row );
+		}
+
+		$this->assertSame( [], $this->fired );
+	}
+
+	/**
+	 * @dataProvider tier_changes
+	 */
+	public function test_tier_reached_fires_only_upward_and_for_its_reasons( ?int $from, ?int $to, string $reason, bool $fires ) {
+		$this->listeners->on_tier_changed( 7, $from, $to, $reason );
+
+		$this->assertSame( $fires ? [ [ 'yayloyalty_tier_reached', [ 'user_id' => 7, 'tier' => (string) $to ] ] ] : [], $this->fired );
+	}
+
+	public function tier_changes(): array {
+		return [
+			'first tier'                  => [ null, 2, 'earn', true ],
+			'up by earning'               => [ 2, 3, 'earn', true ],
+			'up by staff adjustment'      => [ 2, 3, 'adjustment', true ],
+			'up by staff assignment'      => [ 2, 3, 'manual', true ],
+			'up from a deleted tier'      => [ 1, 2, 'earn', true ],
+			'from an id with no row'      => [ 99, 2, 'earn', true ],
+			'to an id with no row'        => [ 2, 99, 'earn', false ],
+			'down'                        => [ 3, 2, 'adjustment', false ],
+			'out of every tier'           => [ 3, null, 'adjustment', false ],
+			'placement'                   => [ null, 2, 'placement', false ],
+			'mode change'                 => [ 2, 3, 'mode_change', false ],
+			'threshold change'            => [ 2, 3, 'threshold_change', false ],
+			'tier deleted'                => [ 1, 2, 'tier_deleted', false ],
+			'refund'                      => [ 2, 3, 'refund', false ],
+		];
+	}
+
+	public function test_an_import_never_starts_tier_reached_even_when_it_paid_a_bonus() {
+		$this->listeners->on_ledger_recorded( $this->row( 'adjust', 'import', 500 ) );
+		$this->listeners->on_ledger_recorded( $this->row( 'earn', 'tier_bonus', 25 ) );
+		$this->listeners->on_tier_changed( 7, 2, 3, 'adjustment' );
+
+		$this->assertSame( [], $this->fired );
+	}
+
+	public function test_a_staff_adjustment_after_an_import_starts_it_again() {
+		$this->listeners->on_ledger_recorded( $this->row( 'adjust', 'import', 500 ) );
+		$this->listeners->on_tier_changed( 8, 2, 3, 'adjustment' );
+		$this->listeners->on_ledger_recorded( $this->row( 'adjust', 'manual', 500 ) );
+		$this->listeners->on_tier_changed( 7, 2, 3, 'adjustment' );
+
+		$this->assertSame( [ 8, 7 ], array_column( array_column( $this->fired, 1 ), 'user_id' ) );
+	}
+
+	/**
+	 * @dataProvider days_left
+	 */
+	public function test_days_left_rounds_up_and_is_at_least_one( int $seconds, int $days_left ) {
+		$this->listeners->on_points_expiring( 7, 150, Dates::offset( $seconds ) );
+
+		$this->assertSame( [ [ 'yayloyalty_points_expiring', [ 'user_id' => 7, 'points' => 150, 'days_left' => $days_left ] ] ], $this->fired );
+	}
+
+	public function days_left(): array {
+		return [
+			'six and a half days' => [ 561600, 7 ],
+			'one hour'            => [ 3600, 1 ],
+			'already past'        => [ -3600, 1 ],
+		];
+	}
+
+	public function test_nothing_is_hooked_unless_the_module_registered() {
+		$this->register_module( false );
+
+		$this->assertFalse( has_action( 'yayloyalty_ledger_recorded' ) );
+		$this->assertFalse( has_action( 'yayloyalty_tier_changed' ) );
+		$this->assertFalse( has_action( Emails::POINTS_EXPIRING_SOON_ACTION ) );
+		$this->assertFalse( has_filter( ExpiryReminders::CLAIM_FILTER ) );
+
+		$this->register_module( true );
+
+		$this->assertTrue( has_action( 'yayloyalty_ledger_recorded' ) );
+		$this->assertTrue( has_action( 'yayloyalty_tier_changed' ) );
+		$this->assertTrue( has_action( Emails::POINTS_EXPIRING_SOON_ACTION ) );
+		$this->assertTrue( has_filter( ExpiryReminders::CLAIM_FILTER ) );
+	}
+
+	private function register_module( bool $is_ok ): void {
+		defined( 'YAYLOYALTY_PLUGIN_URL' ) || define( 'YAYLOYALTY_PLUGIN_URL', 'https://example.test/' );
+
+		$module = \Mockery::mock();
+		$module->shouldReceive( 'ok' )->andReturn( $is_ok );
+		$module->shouldReceive( 'data_fields', 'trigger', 'action', 'template' )->times( $is_ok ? null : 0 )->andReturn( true );
+
+		$registrar = \Mockery::mock();
+		$registrar->shouldReceive( 'module' )->once()->andReturn( $module );
+
+		( new Declarations( new Adapter( \Mockery::mock( CustomerReader::class ), null, true ) ) )->register( $registrar );
+	}
+
+	private function row( string $type, string $source, int $points, int $user_id = 7 ): LedgerEntry {
+		return new LedgerEntry( 1, $user_id, $points, $points, $type, $source );
+	}
+}
