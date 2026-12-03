@@ -14,6 +14,7 @@
  * Requires PHP: 7.4
  * WC requires at least: 10.0
  * WC tested up to: 11.3.1
+ * Requires Plugins:  woocommerce
  *
  * @package yaycommerce/yayloyalty
  */
