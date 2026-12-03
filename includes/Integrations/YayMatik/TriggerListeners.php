@@ -59,7 +59,11 @@ final class TriggerListeners {
             'yayloyalty_points_earned',
             $entry->get_user_id(),
             static function () use ( $entry ): array {
-                return [ 'points' => $entry->get_points() ];
+                // Not a fact: YayMatik counts equal payloads in one request once, so two equal awards need different ids.
+                return [
+                    'points'   => $entry->get_points(),
+                    'event_id' => (string) $entry->get_id(),
+                ];
             }
         );
     }

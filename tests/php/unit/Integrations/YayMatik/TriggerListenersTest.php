@@ -63,8 +63,21 @@ final class TriggerListenersTest extends TestCase {
 
 		$this->assertSame(
 			[
-				[ 'yayloyalty_points_earned', [ 'user_id' => 7, 'points' => 25 ] ],
-				[ 'yayloyalty_points_earned', [ 'user_id' => 7, 'points' => 10 ] ],
+				[ 'yayloyalty_points_earned', [ 'user_id' => 7, 'points' => 25, 'event_id' => '1' ] ],
+				[ 'yayloyalty_points_earned', [ 'user_id' => 7, 'points' => 10, 'event_id' => '1' ] ],
+			],
+			$this->fired
+		);
+	}
+
+	public function test_two_equal_awards_fire_with_different_event_ids() {
+		$this->listeners->on_ledger_recorded( $this->row( 'earn', 'order', 20, 7, 41 ) );
+		$this->listeners->on_ledger_recorded( $this->row( 'earn', 'order', 20, 7, 42 ) );
+
+		$this->assertSame(
+			[
+				[ 'yayloyalty_points_earned', [ 'user_id' => 7, 'points' => 20, 'event_id' => '41' ] ],
+				[ 'yayloyalty_points_earned', [ 'user_id' => 7, 'points' => 20, 'event_id' => '42' ] ],
 			],
 			$this->fired
 		);
@@ -180,7 +193,7 @@ final class TriggerListenersTest extends TestCase {
 		( new Declarations( new Adapter( \Mockery::mock( CustomerReader::class ), null, true ) ) )->register( $registrar );
 	}
 
-	private function row( string $type, string $source, int $points, int $user_id = 7 ): LedgerEntry {
-		return new LedgerEntry( 1, $user_id, $points, $points, $type, $source );
+	private function row( string $type, string $source, int $points, int $user_id = 7, int $id = 1 ): LedgerEntry {
+		return new LedgerEntry( $id, $user_id, $points, $points, $type, $source );
 	}
 }
