@@ -164,6 +164,28 @@ final class TriggerListenersTest extends TestCase {
 		];
 	}
 
+	public function test_reminders_are_claimed_when_yaymatik_has_no_trigger_check() {
+		$this->assertFalse( is_callable( [ 'YayMatik\\Extension\\YayMatik', 'is_trigger_active' ] ) );
+		$this->assertTrue( $this->listeners->is_claiming_reminders( false ) );
+	}
+
+	/**
+	 * In its own process, so the fake YayMatik class doesn't reach the test above.
+	 *
+	 * @runInSeparateProcess
+	 * @preserveGlobalState disabled
+	 */
+	public function test_reminders_are_claimed_only_for_an_active_workflow_or_the_email() {
+		require_once __DIR__ . '/FakeYayMatik.php';
+
+		\YayMatik\Extension\YayMatik::$active = [ 'yayloyalty_points_earned' ];
+		$this->assertFalse( $this->listeners->is_claiming_reminders( false ) );
+		$this->assertTrue( $this->listeners->is_claiming_reminders( true ), 'The WooCommerce email still needs the claim.' );
+
+		\YayMatik\Extension\YayMatik::$active = [ 'yayloyalty_points_expiring' ];
+		$this->assertTrue( $this->listeners->is_claiming_reminders( false ) );
+	}
+
 	public function test_nothing_is_hooked_unless_the_module_registered() {
 		$this->register_module( false );
 

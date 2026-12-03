@@ -37,7 +37,7 @@ final class TriggerListeners {
         add_action( 'yayloyalty_ledger_recorded', [ $this, 'on_ledger_recorded' ] );
         add_action( 'yayloyalty_tier_changed', [ $this, 'on_tier_changed' ], 10, 4 );
         add_action( Emails::POINTS_EXPIRING_SOON_ACTION, [ $this, 'on_points_expiring' ], 10, 3 );
-        add_filter( ExpiryReminders::CLAIM_FILTER, '__return_true' );
+        add_filter( ExpiryReminders::CLAIM_FILTER, [ $this, 'is_claiming_reminders' ] );
     }
 
     /**
@@ -112,6 +112,18 @@ final class TriggerListeners {
                 ];
             }
         );
+    }
+
+    /**
+     * Claims for a workflow only when an active one uses the trigger, since a claimed reminder is spent. Never takes
+     * back the claim of the WooCommerce email. A YayMatik without the check counts as in use.
+     *
+     * @param mixed $is_claiming Whether the Points expiring soon email is on.
+     */
+    public function is_claiming_reminders( $is_claiming ): bool {
+        $check = [ 'YayMatik\\Extension\\YayMatik', 'is_trigger_active' ];
+
+        return $is_claiming || ! is_callable( $check ) || call_user_func( $check, 'yayloyalty_points_expiring' );
     }
 
     /** By threshold, since a deleted tier's rank goes stale. No tier, or an id with no row, counts as 0 points, so nobody reaches a tier at 0. */
