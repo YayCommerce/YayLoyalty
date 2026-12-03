@@ -43,6 +43,9 @@ final class ReferenceType {
     /** yayloyalty_tiers id, for a tier's entry bonus. */
     public const TIER = 'tier';
 
+    /** Hash of an automation run's step key (IdempotencyKey::for_automation()), for points a workflow awards. */
+    public const AUTOMATION = 'automation';
+
     /** @return string[] */
     public static function all(): array {
         return [
@@ -56,6 +59,7 @@ final class ReferenceType {
             self::IMPORT,
             self::SOCIAL,
             self::TIER,
+            self::AUTOMATION,
         ];
     }
 
