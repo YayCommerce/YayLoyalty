@@ -110,13 +110,13 @@ final class TriggerListeners {
         );
     }
 
-    /** A tier id with no row counts as no tier. */
+    /** A tier id with no row counts as no tier. A tier at 0 points is where everyone starts, so nobody reaches it. */
     private function is_upward( int $from_tier_id, int $to_tier_id ): bool {
         $tiers = ( $this->find_tiers )( [ $from_tier_id, $to_tier_id ] );
         $from  = $tiers[ $from_tier_id ] ?? null;
         $to    = $tiers[ $to_tier_id ] ?? null;
 
-        return null !== $to && ( null === $from || $to->get_tier_rank() > $from->get_tier_rank() );
+        return null !== $to && $to->get_threshold() > 0 && ( null === $from || $to->get_tier_rank() > $from->get_tier_rank() );
     }
 
     /**

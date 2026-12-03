@@ -46,7 +46,7 @@ The page builders differ from the plugins above: Bricks and Divi are themes, whi
 YayMatik details:
 - **Two emails for one event.** The WooCommerce "Points earned" and "Points expiring soon" emails keep going out beside a workflow's own. A merchant who uses the "Points balance email" or "Points expiring reminder" template turns the matching WooCommerce email off. A workflow's award itself sends no YayLoyalty email.
 - **Expiry reminders** are claimed while YayMatik's module is registered, even with the WooCommerce email off. With no active workflow on the trigger, that claim is spent and nobody is reminded for that date.
-- **"Customer reached a tier"** fires only for an upward move with the reason `earn`, `adjustment` or `manual`, and never for a CSV import. On Lite, or with tiers off, `setup_issue` makes YayMatik refuse Activate. Its texts say "PRO" because `scripts/validate-build.php` fails a Lite zip on the word "Pro".
+- **"Customer reached a tier"** fires only for an upward move with the reason `earn`, `adjustment` or `manual`, and never for a CSV import or a tier whose threshold is 0 (the starting tier). A customer who drops and climbs back starts it again. On Lite, or with tiers off, `setup_issue` makes YayMatik refuse Activate. Its texts say "PRO" because `scripts/validate-build.php` fails a Lite zip on the word "Pro".
 - **"Customer earned points"** fires for every positive EARN row except a tier entry bonus.
 
 ## Multi-currency

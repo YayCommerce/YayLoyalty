@@ -34,13 +34,17 @@ final class TriggerListenersTest extends TestCase {
 			}
 		);
 
-		// Tier 1 < 2 < 3; tier 99 has no row.
+		// Tier 10 (the starting tier, at 0 points) < 1 < 2 < 3; tier 99 has no row.
 		$this->listeners = new TriggerListeners(
 			static function ( array $ids ): array {
 				$tiers = [];
 
 				foreach ( array_intersect( [ 1, 2, 3 ], $ids ) as $id ) {
 					$tiers[ $id ] = new Tier( $id, 'Tier ' . $id, $id * 100, $id, '1.00', 0, '#000000', '', '', 1 === $id ? '2026-01-01 00:00:00' : null );
+				}
+
+				if ( in_array( 10, $ids, true ) ) {
+					$tiers[10] = new Tier( 10, 'Starting tier', 0, 0, '1.00', 0, '#000000', '', '', null );
 				}
 
 				return $tiers;
@@ -81,6 +85,8 @@ final class TriggerListenersTest extends TestCase {
 	public function tier_changes(): array {
 		return [
 			'first tier'                  => [ null, 2, 'earn', true ],
+			'starting tier'               => [ null, 10, 'earn', false ],
+			'up from the starting tier'   => [ 10, 2, 'earn', true ],
 			'up by earning'               => [ 2, 3, 'earn', true ],
 			'up by staff adjustment'      => [ 2, 3, 'adjustment', true ],
 			'up by staff assignment'      => [ 2, 3, 'manual', true ],
@@ -95,6 +101,14 @@ final class TriggerListenersTest extends TestCase {
 			'tier deleted'                => [ 1, 2, 'tier_deleted', false ],
 			'refund'                      => [ 2, 3, 'refund', false ],
 		];
+	}
+
+	public function test_a_customer_who_drops_and_climbs_back_starts_it_again() {
+		$this->listeners->on_tier_changed( 7, 2, 3, 'earn' );
+		$this->listeners->on_tier_changed( 7, 3, 2, 'adjustment' );
+		$this->listeners->on_tier_changed( 7, 2, 3, 'earn' );
+
+		$this->assertSame( [ '3', '3' ], array_column( array_column( $this->fired, 1 ), 'tier' ) );
 	}
 
 	public function test_an_import_never_starts_tier_reached_even_when_it_paid_a_bonus() {
