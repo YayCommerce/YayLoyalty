@@ -85,31 +85,31 @@ Done means YayMatik's value-stack checks pass with the real YayLoyalty installed
   - `helpers.md` and `testing.md`: `award_automation()`, the filter, the new tests in Coverage
 
 ## Verify
-- `yayh test run unit --id=P-13` → exit 0
-- `yayh test run integration --id=P-13` → exit 0
-- `yayh test run js --id=P-13` → exit 0
-- `pnpm --filter @yayloyalty/admin-page exec tsc --noEmit` → exit 0
-- `pnpm --filter @yayloyalty/admin-page lint` → exit 0
-- `vendor/bin/phpcs includes/Integrations/YayMatik` → exit 0
-- `award_points`: guest, `is_test`, no key (skipped, nothing awarded), gate skip, exception, and a duplicate returning the first outputs (unit)
-- `IdempotencyKey` accepts the new qualifier only with the new reference type, on an EARN key (unit)
-- Data fields: guest, missing row, tiers off, Lite with `tiers_enabled` left on (unit)
-- `tier_setup_issue`: Lite, Pro with tiers off, Pro with tiers on (unit)
-- Listeners: EARN only, and not a `tier_bonus` row; tier upward only, by reason list, and not for an import row, also when it paid an entry bonus; `days_left` rounds up and is at least 1; nothing is hooked unless the module registered (unit)
-- One EARN row per step key across a retry and a replay, also after the customer opted out in between; balance, lots and tier points correct; a refund of an unrelated order leaves it alone; the award doesn't count toward today's earning limit (integration)
-- Expiry: with the email off, a due reminder is claimed and relayed once the filter says so, and not claimed without it (integration)
-- A ledger row with source `automation` parses and reads "Awarded by a workflow" (js)
-- PHPStan, once, from a config outside both repos, level 5, with YayMatik's `stubs/yaymatik-extension-api.php` in `scanFiles`, on `includes/Integrations/YayMatik`: report the result (manual)
-- Both zips, Pro first: `./scripts/run.sh release pro <version> --no-prompt`, then `lite`. Then `YAYLOYALTY_WP_CLI="wp --path=<test site>" YAYLOYALTY_WP_CLI_ARGS="--skip-plugins=yayloyalty" php scripts/validate-build.php <zip> <lite|pro> --require-boot` → no FAIL for either. The release stamps the version in the working tree; don't commit that (manual)
-- Value stack on YayMatik's wp-env site (manual):
+- ✅ `yayh test run unit --id=P-13` → exit 0
+- ✅ `yayh test run integration --id=P-13` → exit 0
+- ✅ `yayh test run js --id=P-13` → exit 0
+- ✅ `pnpm --filter @yayloyalty/admin-page exec tsc --noEmit` → exit 0
+- ❌ `pnpm --filter @yayloyalty/admin-page lint` → exit 0 — fails the same on `dev`: `no-empty` at `apps/admin/src/lib/api/api.ts:153`, a file this branch leaves alone
+- ✅ `vendor/bin/phpcs includes/Integrations/YayMatik` → exit 0
+- ✅ `award_points`: guest, `is_test`, no key (skipped, nothing awarded), gate skip, exception, and a duplicate returning the first outputs (unit)
+- ✅ `IdempotencyKey` accepts the new qualifier only with the new reference type, on an EARN key (unit)
+- ✅ Data fields: guest, missing row, tiers off, Lite with `tiers_enabled` left on (unit)
+- ✅ `tier_setup_issue`: Lite, Pro with tiers off, Pro with tiers on (unit)
+- ✅ Listeners: EARN only, and not a `tier_bonus` row; tier upward only, by reason list, and not for an import row, also when it paid an entry bonus; `days_left` rounds up and is at least 1; nothing is hooked unless the module registered (unit)
+- ✅ One EARN row per step key across a retry and a replay, also after the customer opted out in between; balance, lots and tier points correct; a refund of an unrelated order leaves it alone; the award doesn't count toward today's earning limit (integration)
+- ✅ Expiry: with the email off, a due reminder is claimed and relayed once the filter says so, and not claimed without it (integration)
+- ✅ A ledger row with source `automation` parses and reads "Awarded by a workflow" (js)
+- ✅ PHPStan, once, from a config outside both repos, level 5, with YayMatik's `stubs/yaymatik-extension-api.php` in `scanFiles`, on `includes/Integrations/YayMatik`: report the result (manual) — level 5: no errors
+- ✅ Both zips, Pro first: `./scripts/run.sh release pro <version> --no-prompt`, then `lite`. Then `YAYLOYALTY_WP_CLI="wp --path=<test site>" YAYLOYALTY_WP_CLI_ARGS="--skip-plugins=yayloyalty" php scripts/validate-build.php <zip> <lite|pro> --require-boot` → no FAIL for either. The release stamps the version in the working tree; don't commit that (manual) — 1.1.0: Pro 20 and Lite 24 checks passed, boot included
+- ⬜ Value stack on YayMatik's wp-env site (manual): — run so far with the Pro tree on this worktree's own wp-env site, with a copy of YayMatik: all cells PASS, `yayloyalty: installed`. Left: the Lite zip, and YayMatik's own site
   1. Its plugin folder must be named exactly `yayloyalty`, or `check-ecosystem` runs the scaffold. The Lite zip unpacks to that; the Pro zip unpacks to `yayloyalty-pro`, so rename it. A local `YayLoyalty` folder doesn't count either.
   2. Unzip outside both repos, then `docker cp <dir>/yayloyalty <YayMatik's wp-env cli container>:/var/www/html/wp-content/plugins/`. Nothing is written to the YayMatik checkout.
   3. From the YayMatik checkout: `pnpm wp-env run cli wp plugin activate yayloyalty`, then `pnpm wp-env run cli wp eval '\YayLoyalty\Helpers\SettingsHelper::update_settings( [ "enabled" => true ] );'` (a fresh install starts paused). Role `customer` must not be excluded. On Pro, keep tiers off or without entry bonuses: the cells add about 1,000 points to one customer, and a bonus would break "points awarded once per run".
   4. `./run.sh check-ecosystem --wp-env` → every `value` line PASS, and the last lines say `yayloyalty: installed`. Run it with Lite, then with Pro.
-- `wp yaymatik extension check yayloyalty` on the dev site → no problem. There, set `YAYMATIK_IS_DEVELOPMENT` to true and add the guarded `YAYMATIK_DEV_ECOSYSTEM_OFF` `yayloyalty` (manual)
-- `./run.sh ecosystem-fire <trigger> --wp-env` for `yayloyalty_points_earned`, `yayloyalty_tier_reached` and `yayloyalty_points_expiring`, each with its template's workflow active → the run completes. The tier one needs Pro with tiers on, since Lite refuses Activate. If the scaffold loads beside the plugin, YayLoyalty registers first, and YayMatik records one diagnostic for the scaffold (manual)
-- The real listeners, which `ecosystem-fire` bypasses: with the points balance workflow active, complete a customer's order → one run, whose `points` is that order's points (manual)
-- Lite site, YayMatik › Workflows: the step picker shows "Customer reached a tier" with "(YayLoyalty PRO)" in its description. Use template "Tier reward coupon" → a draft opens. Activate → refused with "Needs YayLoyalty PRO with tiers turned on." (manual)
+- ✅ `wp yaymatik extension check yayloyalty` on the dev site → no problem. There, set `YAYMATIK_IS_DEVELOPMENT` to true and add the guarded `YAYMATIK_DEV_ECOSYSTEM_OFF` `yayloyalty` (manual) — no problems with Pro and with Lite, on this worktree's wp-env site
+- ⬜ `./run.sh ecosystem-fire <trigger> --wp-env` for `yayloyalty_points_earned`, `yayloyalty_tier_reached` and `yayloyalty_points_expiring`, each with its template's workflow active → the run completes. The tier one needs Pro with tiers on, since Lite refuses Activate. If the scaffold loads beside the plugin, YayLoyalty registers first, and YayMatik records one diagnostic for the scaffold (manual) — not run; each trigger was started by its real event instead and its run completed
+- ✅ The real listeners, which `ecosystem-fire` bypasses: with the points balance workflow active, complete a customer's order → one run, whose `points` is that order's points (manual) — a 20-point order started one run with `points` 20; a CSV import started no tier run
+- ⬜ Lite site, YayMatik › Workflows: the step picker shows "Customer reached a tier" with "(YayLoyalty PRO)" in its description. Use template "Tier reward coupon" → a draft opens. Activate → refused with "Needs YayLoyalty PRO with tiers turned on." (manual) — checked without the editor: the description text, and Activate refused with that sentence. Left: the step picker and Use template
 
 ## YayMatik asks
 Reported to YayMatik, not worked around here.
