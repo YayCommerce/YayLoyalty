@@ -15,10 +15,13 @@ defined( 'ABSPATH' ) || exit;
  * The expiry job's reminder step: claims each due Points expiring soon reminder, then relays it to the
  * email. Inactivity mode announces each customer's date once (customers.reminder_for), batch mode each
  * lot once (lots.reminded_at), several lots due together in one email. Claim-then-send makes a reminder at-most-once: a failed send is dropped, never doubled. Nothing
- * is claimed while expiry is off, the stored dates are stale or the email is switched off, so turning
- * the email on later still reaches customers inside their window.
+ * is claimed while expiry is off, the stored dates are stale or the email is switched off (unless CLAIM_FILTER
+ * says otherwise), so turning the email on later still reaches customers inside their window.
  */
 final class ExpiryReminders {
+
+    /** Filter: whether due reminders are claimed and relayed. Default: the Points expiring soon email is on. */
+    public const CLAIM_FILTER = 'yayloyalty_claim_expiry_reminders';
 
     /** @var CustomerRepository */
     private $customers;
@@ -44,7 +47,7 @@ final class ExpiryReminders {
             : $this->customers->reminder_due_user_ids( $now, $horizon, ExpiryRunner::BATCH_SIZE );
 
         // Checked only when someone is due: it builds WooCommerce's mailer, which constructs every email.
-        if ( empty( $user_ids ) || ! self::is_email_enabled() ) {
+        if ( empty( $user_ids ) || ! self::is_claiming() ) {
             return false;
         }
 
@@ -79,6 +82,15 @@ final class ExpiryReminders {
         }
 
         return $claim;
+    }
+
+    private static function is_claiming(): bool {
+        /**
+         * Filters whether due expiry reminders are claimed and relayed. A claimed reminder is spent, whoever took it.
+         *
+         * @param bool $is_claiming Whether the Points expiring soon email is on.
+         */
+        return (bool) apply_filters( self::CLAIM_FILTER, self::is_email_enabled() ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.DynamicHooknameFound -- the constant holds the prefixed name; the sniff cannot read it.
     }
 
     /** Whether the merchant has the Points expiring soon email switched on in WooCommerce. */
