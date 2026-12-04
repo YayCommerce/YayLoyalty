@@ -162,10 +162,6 @@ final class ReferralListRepository {
         return $counts;
     }
 
-    /**
-     * @param array<string, mixed> $row
-     * @return array<string, mixed>
-     */
     /** Excludes a referral whose advocate and friend were both erased: nobody is left for it to explain. */
     private static function not_fully_erased_sql(): string {
         global $wpdb;
@@ -173,6 +169,10 @@ final class ReferralListRepository {
         return $wpdb->prepare( 'NOT ( r.advocate_user_id >= %d AND COALESCE( r.friend_user_id, 0 ) >= %d )', AnonymousId::BASE, AnonymousId::BASE );
     }
 
+    /**
+     * @param array<string, mixed> $row
+     * @return array<string, mixed>
+     */
     private function shape_row( array $row ): array {
         $referral = Referral::from_row( $row );
 

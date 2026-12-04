@@ -122,9 +122,10 @@ final class CustomerRestController extends AbstractRestController {
         $erased   = AnonymousId::is_anonymous( $user_id );
 
         if ( null === $identity && $erased ) {
-            $identity = [
-                'display_name' => AnonymousId::label(),
-                'email'        => '',
+            $erased_identity = $this->meta->deleted_identity( $user_id );
+            $identity        = [
+                'display_name' => $erased_identity['name'],
+                'email'        => $erased_identity['email'],
             ];
         }
 

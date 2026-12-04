@@ -134,17 +134,24 @@ final class PersonalDataExporter {
      */
     private static function redemptions( array $redemptions ): array {
         $rewards = new RewardRepository();
+        $names   = [];
         $items   = [];
 
         foreach ( $redemptions as $redemption ) {
-            $reward  = $rewards->find_reward( $redemption->get_reward_id() );
+            $reward_id = $redemption->get_reward_id();
+
+            if ( ! array_key_exists( $reward_id, $names ) ) {
+                $reward              = $rewards->find_reward( $reward_id );
+                $names[ $reward_id ] = null === $reward ? '' : $reward->get_name();
+            }
+
             $items[] = self::item(
                 'yayloyalty-redemptions',
                 __( 'Rewards redeemed', 'yayloyalty' ),
                 'yayloyalty-redemption-' . (int) $redemption->get_id(),
                 [
                     __( 'Date', 'yayloyalty' )        => Dates::to_site_date( $redemption->get_created_at() ),
-                    __( 'Reward', 'yayloyalty' )      => null === $reward ? '' : $reward->get_name(),
+                    __( 'Reward', 'yayloyalty' )      => $names[ $reward_id ],
                     __( 'Coupon code', 'yayloyalty' ) => (string) $redemption->get_coupon_code(),
                     __( 'Points', 'yayloyalty' )      => (string) $redemption->get_points(),
                     __( 'Value', 'yayloyalty' )       => trim( $redemption->get_value() . ' ' . $redemption->get_currency() ),
