@@ -129,7 +129,8 @@ if ( ! wp_installing() ) {
     // Creates the customer row at signup, not at the first ledger event, so a new user shows in the admin list right away.
     add_action( 'user_register', [ \YayLoyalty\Engine\CustomerActivityListener::class, 'on_user_register' ], 10, 1 );
 
-    // Tools › Erase Personal Data: detaches the customer's loyalty record.
+    // Tools › Export and Erase Personal Data: the customer's loyalty record.
+    add_filter( 'wp_privacy_personal_data_exporters', [ \YayLoyalty\Engine\Privacy\PersonalDataExporter::class, 'add' ] );
     add_filter( 'wp_privacy_personal_data_erasers', [ \YayLoyalty\Engine\Privacy\PersonalDataEraser::class, 'add' ] );
 
     // Records membership_started and points_adjusted activity.

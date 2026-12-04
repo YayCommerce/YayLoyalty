@@ -50,7 +50,7 @@ Decided while planning (from the code):
   - `OrderListener::on_stageable()` and `on_awardable()` return early when the order's customer has `_yayloyalty_erased_at` and the order's `get_date_created()` is earlier, so the guest-order claim (`AccountClaimOrder`), which calls them directly, is gated too. `route()` also skips `yayloyalty_order_awarded` for such an order.
   - `PendingPoints::release()` still stamps the order released but subtracts nothing from the account: the pre-erase figure left with the erased record.
   - Refunds and cancels need no other change: `Reversal` follows `earn_rows_for_order()` to the moved rows.
-- [ ] T5 **Register the exporter.** — `includes/Engine/Privacy/PersonalDataExporter.php` (new), `yayloyalty.php`. [size: M] [after: T3]
+- [x] T5 **Register the exporter.** — `includes/Engine/Privacy/PersonalDataExporter.php` (new), `yayloyalty.php`. [size: M] [after: T3]
   - `PersonalDataExporter` registers `wp_privacy_personal_data_exporters`, resolving the user ids with `PersonalDataEraser::user_ids_for()`.
   - Page 1 has the group "Loyalty points" (balance, lifetime earned and redeemed, joined date, last activity).
   - Each page adds one repository page (100 rows, `AbstractRepository::MAX_PER_PAGE`) each of "Points history" (`LedgerRepository::paginate_for_user()`, labelled by `ShopperActivityRow::history_rows()`), "Rewards redeemed" (reward, coupon code, points, value and currency, from `RedemptionRepository::paginate_for_user()`) and "Loyalty activity" (non-staff-only rows from `CustomerMetaRepository::paginate_activity()`), until all three are exhausted.
