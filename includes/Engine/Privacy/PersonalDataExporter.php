@@ -12,11 +12,7 @@ use YayLoyalty\Utils\Dates;
 
 defined( 'ABSPATH' ) || exit;
 
-/**
- * Tools › Export Personal Data: the loyalty summary on page 1, then one page each of points history,
- * redeemed rewards and activity per request, for the account with that email and any deleted account
- * whose snapshot kept it. Pages are as large as a repository page, so 5,000 rows never fill one request.
- */
+/** Tools › Export Personal Data: the loyalty summary, then one page each of points history, redeemed rewards and activity. */
 final class PersonalDataExporter {
 
     private const ID = 'yayloyalty';
@@ -96,7 +92,7 @@ final class PersonalDataExporter {
         ];
 
         /**
-         * Fields added to the loyalty summary of a personal data export. Internal seam: Pro adds tier, birthday and referrals.
+         * Fields added to the loyalty summary of a personal data export.
          *
          * @param array<string, string> $fields Label => value.
          * @param int                   $user_id

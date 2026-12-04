@@ -125,8 +125,8 @@ final class RedemptionRepository extends AbstractRepository {
     }
 
     /** @throws QueryException When the write fails. */
-    public function reassign_user( int $from, int $to ): int {
-        return $this->reassign_user_rows( $from, $to );
+    public function reassign_user( int $from, int $to ): void {
+        $this->reassign_user_rows( $from, $to );
     }
 
     /**

@@ -293,8 +293,8 @@ class CustomerRepository extends AbstractRepository implements CustomerReader {
      *
      * @throws QueryException When the write fails.
      */
-    public function reassign_user( int $from, int $to ): int {
-        return $this->reassign_user_rows(
+    public function reassign_user( int $from, int $to ): void {
+        $this->reassign_user_rows(
             $from,
             $to,
             'user_id',

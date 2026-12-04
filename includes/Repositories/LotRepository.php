@@ -63,7 +63,7 @@ class LotRepository {
      *
      * @throws QueryException When the write fails.
      */
-    public function reassign_user( int $from, int $to ): int {
+    public function reassign_user( int $from, int $to ): void {
         global $wpdb;
 
         $result = $wpdb->query( // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- a direct query: the plugin's own table has no WordPress API.
@@ -73,8 +73,6 @@ class LotRepository {
         if ( false === $result ) {
             throw new QueryException( 'update', esc_html( $wpdb->last_error ), esc_html( $this->table() ) );
         }
-
-        return (int) $result;
     }
 
     /**

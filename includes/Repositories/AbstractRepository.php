@@ -192,10 +192,9 @@ abstract class AbstractRepository {
      * Moves every row of $from to $to in one statement, for a privacy erase. $also is extra SET SQL whose placeholders $also_args bind.
      *
      * @param array<int, int|string> $also_args
-     * @return int Rows moved.
      * @throws QueryException When the write fails.
      */
-    protected function reassign_user_rows( int $from, int $to, string $column = 'user_id', string $also = '', array $also_args = [] ): int {
+    protected function reassign_user_rows( int $from, int $to, string $column = 'user_id', string $also = '', array $also_args = [] ): void {
         global $wpdb;
 
         $table  = esc_sql( $this->table() );
@@ -213,8 +212,6 @@ abstract class AbstractRepository {
         if ( false === $result ) {
             throw new QueryException( 'update', esc_html( $wpdb->last_error ), esc_html( $this->table() ) );
         }
-
-        return (int) $result;
     }
 
     /**

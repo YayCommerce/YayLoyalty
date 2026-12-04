@@ -67,10 +67,10 @@ class CustomerMetaRepository extends AbstractRepository {
      *
      * @throws \YayLoyalty\Database\QueryException When a write fails.
      */
-    public function reassign_user( int $from, int $to ): int {
+    public function reassign_user( int $from, int $to ): void {
         global $wpdb;
 
-        $moved = $this->reassign_user_rows( $from, $to );
+        $this->reassign_user_rows( $from, $to );
 
         $rows = $wpdb->get_results( // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- a direct query: the plugin's own table has no WordPress API.
             $wpdb->prepare(
@@ -86,8 +86,6 @@ class CustomerMetaRepository extends AbstractRepository {
             $blanked = CustomerMeta::from_row( $row )->without_identity()->to_row();
             $this->update( (int) $row['id'], [ 'meta_value' => $blanked['meta_value'] ], [ '%s' ] ); // phpcs:ignore WordPress.DB.SlowDBQuery -- a column of the plugin's own table.
         }
-
-        return $moved;
     }
 
     /**

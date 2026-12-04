@@ -32,8 +32,6 @@ final class PrivacyReferrals {
     }
 
     /**
-     * Runs inside the erase's transaction: a failed write rolls the whole erase back.
-     *
      * @param int $user_id
      * @param int $anonymous_id
      */
