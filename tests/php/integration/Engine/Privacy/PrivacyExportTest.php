@@ -42,7 +42,23 @@ final class PrivacyExportTest extends WP_UnitTestCase {
     }
 
     public function test_the_export_has_points_history_and_pro_fields() {
+        global $wpdb;
+
         ( new CustomerRepository() )->set_birthday( $this->user_id, 4, 12 );
+        $wpdb->insert( // phpcs:ignore WordPress.DB
+            Table::name( 'redemptions' ),
+            [
+                'user_id'     => $this->user_id,
+                'reward_id'   => 1,
+                'points'      => 100,
+                'value'       => '5.0000',
+                'currency'    => 'USD',
+                'coupon_code' => 'yl-export',
+                'status'      => 'applied',
+                'created_at'  => Dates::now(),
+                'updated_at'  => Dates::now(),
+            ]
+        );
 
         $result = PersonalDataExporter::export( self::EMAIL, 1 );
         $groups = array_unique( array_column( $result['data'], 'group_id' ) );
@@ -51,6 +67,7 @@ final class PrivacyExportTest extends WP_UnitTestCase {
         $this->assertContains( 'yayloyalty-points', $groups );
         $this->assertContains( 'yayloyalty-history', $groups );
         $this->assertContains( 'yayloyalty-activity', $groups );
+        $this->assertContains( 'yayloyalty-redemptions', $groups );
         $this->assertSame( '120', $this->summary_value( $result, 'Points balance' ) );
         $this->assertSame( '04-12', $this->summary_value( $result, 'Birthday' ) );
     }

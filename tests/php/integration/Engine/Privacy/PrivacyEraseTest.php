@@ -71,6 +71,7 @@ final class PrivacyEraseTest extends WP_UnitTestCase {
         $customers = new CustomerRepository();
         $this->ledger->adjust( $this->user_id, 50, 'grant', 1 );
         $old_code = $customers->assign_referral_code( $this->user_id );
+        $customers->update( $this->user_id, [ 'joined_at' => '2020-01-01 00:00:00' ], [ '%s' ] );
 
         PersonalDataEraser::erase( self::EMAIL );
         $anonymous_id = $this->anonymous_customer()->get_user_id();
@@ -85,6 +86,7 @@ final class PrivacyEraseTest extends WP_UnitTestCase {
 
         $this->ledger->adjust( $this->user_id, 10, 'after', 1 );
         $this->assertSame( 10, $customers->find_by_user_id( $this->user_id )->get_balance() );
+        $this->assertNotSame( '2020-01-01 00:00:00', $customers->find_by_user_id( $this->user_id )->get_joined_at() );
         $this->assertNotSame( $old_code, $customers->assign_referral_code( $this->user_id ) );
     }
 
