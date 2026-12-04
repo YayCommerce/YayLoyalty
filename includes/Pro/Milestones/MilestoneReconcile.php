@@ -91,12 +91,7 @@ final class MilestoneReconcile {
             }
         }
 
-        $points = OrderReversalListener::points_moved( $outcomes );
-
-        if ( $points > 0 ) {
-            /* translators: 1: points, 2: reason, e.g. "refund #12" */
-            $order->add_order_note( sprintf( __( 'Reversed %1$d points (%2$s).', 'yayloyalty' ), $points, $reason ) );
-        }
+        OrderReversalListener::note_reversed( $order, $outcomes, $reason );
     }
 
     /**

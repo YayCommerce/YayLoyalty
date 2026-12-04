@@ -9,7 +9,6 @@ use YayLoyalty\Enums\CampaignTrigger;
 use YayLoyalty\Enums\LedgerSource;
 use YayLoyalty\Enums\ReferenceType;
 use YayLoyalty\Models\Campaign;
-use YayLoyalty\Utils\PointsMath;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -40,9 +39,7 @@ final class MilestoneHandler implements TriggerHandler {
             return true;
         }
 
-        $min = PurchaseHandler::min_subtotal( $campaign->get_config() );
-
-        return $min <= 0 || PointsMath::snap( $ctx->get_order_subtotal() * $ctx->get_to_base_factor() ) >= $min;
+        return PurchaseHandler::meets_min_subtotal( $campaign->get_config(), $ctx );
     }
 
     public function compute_points( Campaign $campaign, Context $ctx ): Breakdown {

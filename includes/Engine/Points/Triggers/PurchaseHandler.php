@@ -31,17 +31,20 @@ final class PurchaseHandler implements TriggerHandler {
     }
 
     public function is_eligible( Campaign $campaign, Context $ctx ): bool {
-        $config = $campaign->get_config();
+        return self::meets_min_subtotal( $campaign->get_config(), $ctx );
+    }
 
+    /**
+     * Whether the order's subtotal, in base currency, reaches this config's min_subtotal.
+     *
+     * @param array<string, mixed> $config
+     */
+    public static function meets_min_subtotal( array $config, Context $ctx ): bool {
         $min = self::min_subtotal( $config );
 
         // Snapped, so float error at an exact converted boundary ($10.00 at 0.00004 is 249999.99999999997 ₫)
         // never fails the minimum.
-        if ( $min > 0 && PointsMath::snap( $ctx->get_order_subtotal() * $ctx->get_to_base_factor() ) < $min ) {
-            return false;
-        }
-
-        return true;
+        return $min <= 0 || PointsMath::snap( $ctx->get_order_subtotal() * $ctx->get_to_base_factor() ) >= $min;
     }
 
     public function compute_points( Campaign $campaign, Context $ctx ): Breakdown {
