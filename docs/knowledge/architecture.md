@@ -1,7 +1,7 @@
 ---
 area: architecture
 updated: 2026-12-04
-updated_ref: a97c438f
+updated_ref: 223c3ea3
 covers: [yayloyalty.php, YayLoyaltyPluginAdapter.php, includes/YayLoyalty.php, includes/Access/, includes/Database/, includes/Models/, includes/Repositories/, includes/Services/, includes/Controllers/, includes/Engine/, includes/Enums/, includes/Pro/YayLoyaltyPro.php, includes/Pro/Referrals/, includes/Pro/Social/, includes/Pro/Repositories/, includes/Pro/Database/, includes/Pro/Controllers/, includes/Pro/Enums/, includes/Pro/Models/, includes/Pro/Birthday/, includes/Pro/Helpers/, includes/Pro/Emails/, includes/Pro/Services/, includes/Pro/Storefront/, includes/Pro/Privacy/, assets/storefront/]
 ---
 
@@ -85,6 +85,7 @@ Tools › Export and Erase Personal Data (`Engine/Privacy/`, registered in `yayl
 
 - **Erase detaches, never deletes.** `LedgerService::detach_customer()` moves the record to a fresh anonymous id (`Utils/AnonymousId.php`: from 9×10¹⁵, below 2⁵³ so the SPA's numbers hold it) in one transaction under the customer lock: `customers` (birthday, referral code and pending cleared), `ledger` (the key's user segment and a user reference rewritten, notes cleared), `lots`, `redemptions`, `customer_meta` (snapshot name, email and adjustment notes blanked). Point values never change, so every store total stays the same. `yayloyalty_customer_detached( $user_id, $anonymous_id )` fires inside the transaction; Pro's `Pro/Privacy/PrivacyReferrals.php` rejects open referrals (`erased`) and moves both sides. A table keyed by user id must join `detach_customer()`.
 - **Every identity fallback reads "Erased customer"** for an anonymous id (`CustomerMetaRepository::deleted_identity()`, `CustomerRestController::format_customer()`). The referral-code lookup joins `wp_users`, so the old code credits nobody.
+- **Erased records stay in every points total but out of the people lists.** The Customers list and its counts (`CustomerRepository::where_fragments()`), bulk adjust and the dashboard's member count (`DashboardRepository::count_members()`) leave out anonymous ids unless the list asks `erased=show`. A referral whose advocate and friend were both erased leaves the store-wide Referrals list and its status counts (`ReferralListRepository`). Adjusting an erased record's points is refused (`CustomerRestController::adjust_points()`).
 - **The account starts over** at 0 the next time it earns. `_yayloyalty_erased_at` keeps orders created before the erase off the new record: `OrderListener::on_stageable()` / `on_awardable()` skip them (the guest-order claim included) and `PendingPoints::release()` subtracts nothing. Refunds and cancels follow the earn rows to the anonymous record.
 - **A downgrade to Lite** erases without Pro, so the Pro `referrals` table keeps the old id on its rows.
 - **Export** is paginated at 100 rows per repository page: the summary on page 1 (Pro adds tier, birthday, referral code and referrals through `yayloyalty_privacy_export_fields`), then points history, rewards redeemed and non-staff activity.
