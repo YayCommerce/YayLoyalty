@@ -39,6 +39,10 @@ final class IdempotencyKeyTest extends TestCase {
 			'reward id with leading zero'  => [ 'redeem', 7, 'order', 1, 'reward_05' ],
 			'reward id with trailing line' => [ 'redeem', 7, 'order', 1, "reward_5\n" ],
 			'expire day with dashes'       => [ 'expire', 7, 'user', 7, '2026-11-12' ],
+			'milestone campaign zero'      => [ 'earn', 7, 'order', 1, 'ms_0_1' ],
+			'milestone step zero'          => [ 'earn', 7, 'order', 1, 'ms_12_0' ],
+			'milestone step leading zero'  => [ 'earn', 7, 'order', 1, 'ms_12_05' ],
+			'milestone on a redeem key'    => [ 'redeem', 7, 'order', 1, 'ms_12_1' ],
 		];
 	}
 
@@ -73,6 +77,31 @@ final class IdempotencyKeyTest extends TestCase {
 			'import on another ref'    => [ 7, 'order', 1, 'import' ],
 			'no user'                  => [ 0, 'import', 1, 'import' ],
 		];
+	}
+
+	/**
+	 * @group P-13
+	 */
+	public function test_a_milestone_step_composes_earn_and_refund_earn_keys() {
+		$qualifier = IdempotencyKey::milestone_qualifier( 12, 10 );
+
+		$this->assertSame( 'earn:7:order:1234:ms_12_10', IdempotencyKey::for_earn( 7, 'order', 1234, $qualifier ) );
+		$this->assertSame( 'refund_earn:7:refund:88:ms_12_10', IdempotencyKey::compose( 'refund_earn', 7, 'refund', 88, $qualifier ) );
+	}
+
+	/**
+	 * @group P-13
+	 */
+	public function test_parses_a_milestone_qualifier_back() {
+		$this->assertSame(
+			[
+				'campaign_id' => 12,
+				'step'        => 10,
+			],
+			IdempotencyKey::parse_milestone( IdempotencyKey::milestone_qualifier( 12, 10 ) )
+		);
+		$this->assertNull( IdempotencyKey::parse_milestone( 'purchase' ) );
+		$this->assertNull( IdempotencyKey::parse_milestone( "ms_12_10\n" ) );
 	}
 
 	public function test_reads_the_qualifier_back_from_a_key() {

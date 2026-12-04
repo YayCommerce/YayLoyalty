@@ -28,12 +28,15 @@ final class IdempotencyKey {
 
     private const IMPORT_QUALIFIER = 'import';
 
+    /** A milestone step's earn qualifier: `ms_{campaign id}_{step}`. */
+    private const MILESTONE_PATTERN = '/^ms_([1-9][0-9]*)_([1-9][0-9]*)$/D';
+
     /**
      * @param string $type           A LedgerType constant.
      * @param int    $user_id        Whose balance moves.
      * @param string $reference_type A ReferenceType constant.
      * @param int    $reference_id   The id in that namespace (order id, comment id, user id, year, redemption id).
-     * @param string $qualifier      A CampaignTrigger for earn/refund_earn rows, or TIER_BONUS for an earn row referencing a tier; a RewardType, or `reward_{id}` for one reward's row, for redeem/refund_redeem rows; the UTC `Ymd` run day for expire rows; and `import` for an imported row's adjust key. Any build's, so a Pro value still composes after a downgrade.
+     * @param string $qualifier      A CampaignTrigger for earn/refund_earn rows, TIER_BONUS for an earn row referencing a tier, or a milestone_qualifier(); a RewardType, or `reward_{id}` for one reward's row, for redeem/refund_redeem rows; the UTC `Ymd` run day for expire rows; and `import` for an imported row's adjust key. Any build's, so a Pro value still composes after a downgrade.
      * @throws \InvalidArgumentException When any part is outside its vocabulary or an id is not positive.
      */
     public static function compose( string $type, int $user_id, string $reference_type, int $reference_id, string $qualifier ): string {
@@ -74,10 +77,14 @@ final class IdempotencyKey {
         return $key;
     }
 
-    /** A CampaignTrigger, or TIER_BONUS on an earn row referencing a tier. */
+    /** A CampaignTrigger, a milestone_qualifier(), or TIER_BONUS on an earn row referencing a tier. */
     private static function is_earn_qualifier( string $type, string $reference_type, string $qualifier ): bool {
         if ( self::TIER_BONUS === $qualifier ) {
             return LedgerType::EARN === $type && ReferenceType::TIER === $reference_type;
+        }
+
+        if ( null !== self::parse_milestone( $qualifier ) ) {
+            return true;
         }
 
         return CampaignTrigger::is_known( $qualifier );
@@ -95,6 +102,27 @@ final class IdempotencyKey {
      */
     public static function for_earn( int $user_id, string $reference_type, int $reference_id, string $trigger ): string {
         return self::compose( LedgerType::EARN, $user_id, $reference_type, $reference_id, $trigger );
+    }
+
+    /** One milestone campaign step's earn qualifier, so an order can pay several steps and campaigns of one trigger. */
+    public static function milestone_qualifier( int $campaign_id, int $step ): string {
+        return 'ms_' . $campaign_id . '_' . $step;
+    }
+
+    /**
+     * The campaign and step a milestone qualifier names, or null for any other qualifier.
+     *
+     * @return array{campaign_id: int, step: int}|null
+     */
+    public static function parse_milestone( string $qualifier ): ?array {
+        if ( 1 !== preg_match( self::MILESTONE_PATTERN, $qualifier, $matches ) ) {
+            return null;
+        }
+
+        return [
+            'campaign_id' => (int) $matches[1],
+            'step'        => (int) $matches[2],
+        ];
     }
 
     /**
