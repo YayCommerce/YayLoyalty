@@ -95,8 +95,8 @@ Done means every "Done when" check in the R-15 brief passes in Verify, and Lite 
   - `FirstOrderConfig`, `OrderCountConfig` and `SpendMilestoneConfig` interfaces go in `campaign.schema.ts`, and `CREATABLE_CAMPAIGN_TRIGGERS` gets the three.
   - Three cards and seeds go in `campaign-templates.ts`: `{points:100,min_subtotal:0}`, `{points:200,order_count:5,repeat:false}` and `{points:500,spend_amount:500,repeat:false}`.
   - `EarnFieldsUnknown` stays for unknown triggers.
-- [ ] T7 Storefront: — `includes/Pro/Milestones/MilestoneEarnRow.php` (new), `includes/Engine/Storefront/ShopperActivityRow.php`, `includes/Pro/YayLoyaltyPro.php` [size: S] [after: T4]
-  - **Ways to earn.** `MilestoneEarnRow` hooks `yayloyalty_launcher_earn_rows` and adds a row per live campaign of the three triggers with points > 0, reading campaigns with `CampaignRepository::live_for_trigger()`. The value is `LauncherCopy::points_gain()`. The labels are "First order", "Place %d orders" and "Spend %s", with the amount from `LauncherCopy::money()`. With Repeat on, the description says "Every %d orders." or "Every %s spent.".
+- [x] T7 Storefront: — `includes/Pro/Milestones/MilestoneEarnRow.php` (new), `includes/Engine/Storefront/ShopperActivityRow.php`, `includes/Pro/YayLoyaltyPro.php` [size: S] [after: T4]
+  - **Ways to earn.** `MilestoneEarnRow` hooks `yayloyalty_launcher_earn_rows` and adds a row per live campaign of the three triggers with points > 0, reading campaigns with `CampaignRepository::live_for_trigger()`. The value is `LauncherCopy::points_gain()`. The labels are "First order", "Place %d orders" and "Spend %s", with the amount from `LauncherCopy::money( LauncherCopy::from_base() )`, so a shopper in another currency sees it converted. With Repeat on, the description says "Every %d orders." or "Every %s spent.".
   - **My Points.** `ShopperActivityRow::earn_label()` reads `LedgerSource::MILESTONE` as "Milestone bonus".
 - [ ] T8 Knowledge: — `docs/knowledge/helpers.md`, `docs/knowledge/architecture.md` [size: S] [risk: 1]
   - `helpers.md` lists `evaluate_each`, `award_step`, `Reversal::whole`, `IdempotencyKey::milestone_qualifier` and `earn_rows_by_source`.

@@ -1,0 +1,70 @@
+<?php
+namespace YayLoyalty\Pro\Milestones;
+
+use YayLoyalty\Engine\Storefront\LauncherCopy;
+use YayLoyalty\Enums\CampaignTrigger;
+use YayLoyalty\Models\Campaign;
+use YayLoyalty\Repositories\CampaignRepository;
+use YayLoyalty\Utils\Dates;
+
+defined( 'ABSPATH' ) || exit;
+
+/** A "Ways to earn" row per live milestone campaign that pays points. */
+final class MilestoneEarnRow {
+
+    public function register(): void {
+        add_filter( 'yayloyalty_launcher_earn_rows', [ $this, 'add_rows' ] );
+    }
+
+    /**
+     * @param array[] $rows Each row as the yayloyalty_launcher_earn_rows filter documents it (LauncherEarnRules::member_rows()).
+     * @return array[]
+     */
+    public function add_rows( array $rows ): array {
+        $campaigns = new CampaignRepository();
+        $now       = Dates::now();
+
+        foreach ( MilestoneHandler::TRIGGERS as $trigger ) {
+            foreach ( $campaigns->live_for_trigger( $trigger, $now ) as $campaign ) {
+                if ( $campaign->flat_points() > 0 ) {
+                    $rows[] = self::row( $trigger, $campaign );
+                }
+            }
+        }
+
+        return $rows;
+    }
+
+    private static function row( string $trigger, Campaign $campaign ): array {
+        $config      = $campaign->get_config();
+        $repeat      = ! empty( $config['repeat'] );
+        $count       = (int) ( $config['order_count'] ?? 0 );
+        $spend       = LauncherCopy::money( LauncherCopy::from_base( (float) ( $config['spend_amount'] ?? 0 ) ) );
+        $description = '';
+
+        switch ( $trigger ) {
+            case CampaignTrigger::ORDER_COUNT:
+                /* translators: %d: number of orders */
+                $label = sprintf( __( 'Place %d orders', 'yayloyalty' ), $count );
+                /* translators: %d: number of orders */
+                $description = $repeat ? sprintf( __( 'Every %d orders.', 'yayloyalty' ), $count ) : '';
+                break;
+            case CampaignTrigger::SPEND_MILESTONE:
+                /* translators: %s: amount, as "$500" */
+                $label = sprintf( __( 'Spend %s', 'yayloyalty' ), $spend );
+                /* translators: %s: amount, as "$500" */
+                $description = $repeat ? sprintf( __( 'Every %s spent.', 'yayloyalty' ), $spend ) : '';
+                break;
+            default:
+                $label = __( 'First order', 'yayloyalty' );
+        }
+
+        return [
+            'trigger'     => $trigger,
+            'label'       => $label,
+            'value'       => LauncherCopy::points_gain( $campaign->flat_points() ),
+            'description' => $description,
+            'url'         => '',
+        ];
+    }
+}
