@@ -7,7 +7,7 @@ roadmap: R-9
 design:
 type: feat
 branch: feat/p-14-privacy-export-and-erase-for-loyalty-data
-pr:
+pr: 270
 editions: [pro, lite]
 created: 2026-12-04
 ---
