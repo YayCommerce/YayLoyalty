@@ -1,6 +1,7 @@
 <?php
 namespace YayLoyalty\Engine\Earning;
 
+use YayLoyalty\Engine\Privacy\ErasedAccount;
 use YayLoyalty\Models\LedgerEntry;
 use YayLoyalty\Repositories\CustomerRepository;
 use YayLoyalty\Utils\Dates;
@@ -76,7 +77,8 @@ final class PendingPoints {
         // The order's customer now, not at staging: a reassigned order releases from its new owner (floored at 0).
         $user_id = (int) $order->get_customer_id();
 
-        if ( $user_id > 0 ) {
+        // A pre-erase order's figure left with the erased record, which holds no pending points.
+        if ( $user_id > 0 && ! ErasedAccount::predates_erase( $order ) ) {
             $this->customers->apply_pending_delta( $user_id, -$pending );
         }
 

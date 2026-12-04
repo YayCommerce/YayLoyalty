@@ -41,19 +41,19 @@ Decided while planning (from the code):
 - [x] T2 **Show the moved record as "Erased customer".** — `includes/Utils/AnonymousId.php`, `includes/Repositories/CustomerMetaRepository.php`, `includes/Controllers/CustomerRestController.php`. [size: S] [after: T1]
   - `CustomerMetaRepository::deleted_identity()` returns `__( 'Erased customer', 'yayloyalty' )` and an empty email for an anonymous id.
   - `CustomerRestController::format_customer()` passes `AnonymousId::label()` as the identity when the user is gone and the id is anonymous, so the customer drawer shows the label too. `CustomerItemFormatter` stays free of `__()`, as its docblock requires.
-- [ ] T3 **Register the eraser.** — `includes/Engine/Privacy/PersonalDataEraser.php` (new), `includes/Engine/Privacy/ErasedAccount.php` (new), `includes/Repositories/CustomerMetaRepository.php`, and registration next to the user hooks in `yayloyalty.php:126`. [size: M] [after: T1] [risk: 3]
+- [x] T3 **Register the eraser.** — `includes/Engine/Privacy/PersonalDataEraser.php` (new), `includes/Engine/Privacy/ErasedAccount.php` (new), `includes/Repositories/CustomerMetaRepository.php`, and registration next to the user hooks in `yayloyalty.php:126`. [size: M] [after: T1] [risk: 3]
   - `PersonalDataEraser` registers `wp_privacy_personal_data_erasers`. It resolves the email to a user id: `get_user_by( 'email' )`, or else the new `CustomerMetaRepository::user_id_by_deleted_email()`, a `LIKE` on the JSON-encoded `"email":"…"` fragment of `account_deleted` rows, through `$wpdb->esc_like` and `prepare`.
   - It calls `LedgerService::detach_customer()`. For a live account it stores `_yayloyalty_erased_at` (UTC, `Dates::now()`) in user meta through `ErasedAccount`, which holds the meta key, `mark( int )` and `predates_erase( \WC_Order )`.
   - It answers `items_removed` true only when a row moved. No record or a second erase gives `items_removed: false` and no error.
   - It is one page (`done: true`): every move is a set-based UPDATE.
-- [ ] T4 **Gate pre-erase orders.** — `includes/Engine/Earning/Listeners/OrderListener.php`, using `ErasedAccount::predates_erase()` from T3. [size: S] [after: T3] [risk: 3]
-  - `OrderListener::route()` returns early when the order's customer has `_yayloyalty_erased_at` and the order's `get_date_created()` is earlier. Stage, award and release are all skipped.
-  - Refunds and cancels need no change: `Reversal` follows `earn_rows_for_order()` to the moved rows.
+- [x] T4 **Gate pre-erase orders.** — `includes/Engine/Earning/Listeners/OrderListener.php`, `includes/Engine/Earning/PendingPoints.php`, using `ErasedAccount::predates_erase()` from T3. [size: S] [after: T3] [risk: 3]
+  - `OrderListener::on_stageable()` and `on_awardable()` return early when the order's customer has `_yayloyalty_erased_at` and the order's `get_date_created()` is earlier, so the guest-order claim (`AccountClaimOrder`), which calls them directly, is gated too. `route()` also skips `yayloyalty_order_awarded` for such an order.
+  - `PendingPoints::release()` still stamps the order released but subtracts nothing from the account: the pre-erase figure left with the erased record.
+  - Refunds and cancels need no other change: `Reversal` follows `earn_rows_for_order()` to the moved rows.
 - [ ] T5 **Register the exporter.** — `includes/Engine/Privacy/PersonalDataExporter.php` (new), `yayloyalty.php`. [size: M] [after: T3]
-  - `PersonalDataExporter` registers `wp_privacy_personal_data_exporters`, resolving the user id as T3 does.
-  - Page 1 has the group "Loyalty points" (balance, lifetime earned and redeemed, joined date, last activity) plus every redemption (reward, coupon code, value, currency, date) from `RedemptionRepository::paginate_for_user()`.
-  - Each page adds up to 500 rows of the group "Points history" from `LedgerRepository::paginate_for_user()`.
-  - The last page adds the group "Loyalty activity": the non-staff-only `customer_meta` rows.
+  - `PersonalDataExporter` registers `wp_privacy_personal_data_exporters`, resolving the user ids with `PersonalDataEraser::user_ids_for()`.
+  - Page 1 has the group "Loyalty points" (balance, lifetime earned and redeemed, joined date, last activity).
+  - Each page adds one repository page (100 rows, `AbstractRepository::MAX_PER_PAGE`) each of "Points history" (`LedgerRepository::paginate_for_user()`, labelled by `ShopperActivityRow::history_rows()`), "Rewards redeemed" (reward, coupon code, points, value and currency, from `RedemptionRepository::paginate_for_user()`) and "Loyalty activity" (non-staff-only rows from `CustomerMetaRepository::paginate_activity()`), until all three are exhausted.
   - Pro adds fields to "Loyalty points" through `apply_filters( 'yayloyalty_privacy_export_fields', array $fields, int $user_id )`. Lite names no Pro.
 - [ ] T6 **Pro: referrals and export fields.** — `includes/Pro/Privacy/PrivacyReferrals.php` (new), `includes/Pro/Repositories/ReferralRepository.php`, `includes/Pro/Enums/ReferralRejectReason.php`, `includes/Pro/YayLoyaltyPro.php`, `apps/admin/src/pro/referral/referrals.copy.ts`. [size: M] [after: T5] [risk: 3]
   - `PrivacyReferrals` hooks `yayloyalty_customer_detached`. It moves `advocate_user_id` and `friend_user_id` from the old id to the new one, and rejects `pending`/`on_hold` rows naming the old id with `ReferralRejectReason::ERASED` (added to `all()`).
@@ -75,7 +75,7 @@ Decided while planning (from the code):
 - Erasing a deleted account's email blanks `email` and `display_name` in its `account_deleted` row and moves it to the anonymous id (integration)
 - Erasing twice, or an email with no loyalty data, returns `items_removed: false` with no error (integration)
 - The export includes the groups "Loyalty points" (with redemption coupons), "Points history" and "Loyalty activity". On Pro, tier, birthday, referral code and referrals are present. With the export filter unhooked (Lite), they are absent and the export still completes (integration)
-- A customer with 5,000 ledger rows exports in 10 history pages of at most 500 rows, and erases in one call (integration)
+- A customer with 5,000 ledger rows exports in 50 pages of at most 100 history rows, and erases in one call (integration)
 - On Pro, a pending referral naming the erased user is rejected with reason `erased`, and a later on-hold payout credits nobody (integration)
 - `AnonymousId::is_anonymous()` and the idempotency-key user-segment rewrite (unit)
 - `yayh test run all` → exit 0
