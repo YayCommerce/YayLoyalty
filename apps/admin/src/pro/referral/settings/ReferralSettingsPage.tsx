@@ -297,7 +297,7 @@ export function ReferralSettingsPage() {
     return <ReferralSettingsSkeleton />;
   }
 
-  if (query.isError) {
+  if (query.isLoadingError) {
     return <ErrorState message={COPY.loadFailed()} onRetry={() => query.refetch()} />;
   }
 

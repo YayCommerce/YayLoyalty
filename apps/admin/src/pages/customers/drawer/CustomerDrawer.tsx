@@ -54,7 +54,7 @@ export default function CustomerDrawer() {
       }}
     >
       <SheetContent side="right" className="w-full gap-0 p-0 sm:max-w-195">
-        {!isValidId || query.isError ? (
+        {!isValidId || query.isLoadingError ? (
           <div className="flex flex-1 flex-col gap-4 p-5">
             {/* Radix Dialog needs a title and a description. Not CustomerDrawerHeader: its skeleton
                 would suggest this is still loading. */}

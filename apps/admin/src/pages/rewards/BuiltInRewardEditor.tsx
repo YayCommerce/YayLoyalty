@@ -25,13 +25,13 @@ import { rewardCouponCodeCopy } from './reward-coupon-code.copy';
  */
 export default function BuiltInRewardEditor() {
   // Only the built-in's type: rows a downgraded site keeps from Pro are never fetched.
-  const { data, isPending, isError, refetch } = useRewardsQuery({ type: 'flexible_discount' });
+  const { data, isPending, isLoadingError, refetch } = useRewardsQuery({ type: 'flexible_discount' });
 
   if (isPending) {
     return <Skeleton className="h-32 w-full" />;
   }
 
-  if (isError) {
+  if (isLoadingError) {
     return <ErrorState message={__('Could not load rewards.', 'yayloyalty')} onRetry={() => refetch()} />;
   }
 

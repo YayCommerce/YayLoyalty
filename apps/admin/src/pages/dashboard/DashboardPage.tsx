@@ -71,11 +71,11 @@ export default function DashboardPage() {
 
       {data && <DashboardNoticeStrip notices={data.notices} />}
 
-      {query.isError && (
+      {query.isLoadingError && (
         <ErrorState message={__('Could not load the dashboard.', 'yayloyalty')} onRetry={() => query.refetch()} />
       )}
 
-      {query.isPending && !query.isError && <DashboardSkeleton />}
+      {query.isPending && <DashboardSkeleton />}
 
       {data && (
         <div className={cn('flex flex-col gap-4', isDimmed && 'opacity-60 transition-opacity')}>

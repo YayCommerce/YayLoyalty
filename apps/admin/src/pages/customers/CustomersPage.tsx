@@ -116,7 +116,7 @@ export default function CustomersPage() {
       description={
         customersQuery.isPending ? (
           <Skeleton tone="page" className="h-4 w-32" />
-        ) : customersQuery.isError ? null : (
+        ) : customersQuery.isLoadingError ? null : (
           sprintf(
             /* translators: %d: number of program members. */
             __('%d program members', 'yayloyalty'),
@@ -125,7 +125,7 @@ export default function CustomersPage() {
         )
       }
     >
-      {customersQuery.isError ? (
+      {customersQuery.isLoadingError ? (
         // No empty state underneath: that would claim the request both failed and answered.
         <ErrorState message={__('Could not load customers.', 'yayloyalty')} onRetry={() => customersQuery.refetch()} />
       ) : (

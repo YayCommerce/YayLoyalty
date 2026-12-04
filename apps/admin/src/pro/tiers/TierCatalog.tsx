@@ -47,7 +47,7 @@ const tierLimitMessage = () =>
  * Rank follows threshold, so there is no drag; changing a threshold moves the row.
  */
 export function TierCatalog() {
-  const { data: tiers, isPending, isError, refetch } = useTiersQuery();
+  const { data: tiers, isPending, isLoadingError, refetch } = useTiersQuery();
   const [formTarget, setFormTarget] = useState<TierFormTarget>();
   const [deleteTarget, setDeleteTarget] = useState<Tier>();
   const [search, setSearch] = useState('');
@@ -58,7 +58,11 @@ export function TierCatalog() {
   const query = search.trim().toLowerCase();
   const shown = tiers?.filter((tier) => tier.name.toLowerCase().includes(query)) ?? [];
   const addButton = (
-    <Button size="sm" disabled={isPending || isError || atLimit} onClick={() => setFormTarget({ mode: 'create' })}>
+    <Button
+      size="sm"
+      disabled={isPending || isLoadingError || atLimit}
+      onClick={() => setFormTarget({ mode: 'create' })}
+    >
       {__('Add new tier', 'yayloyalty')}
     </Button>
   );
@@ -90,9 +94,9 @@ export function TierCatalog() {
         </div>
       </div>
 
-      {isError && <ErrorState message={__('Could not load tiers.', 'yayloyalty')} onRetry={() => refetch()} />}
+      {isLoadingError && <ErrorState message={__('Could not load tiers.', 'yayloyalty')} onRetry={() => refetch()} />}
 
-      {!isError && (
+      {!isLoadingError && (
         <div className="overflow-hidden rounded-lg border">
           <div className="overflow-x-auto">
             <Table>

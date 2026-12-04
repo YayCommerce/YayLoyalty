@@ -34,7 +34,7 @@ export function CustomerReferralsTab({
   const query = useCustomerReferralsQuery(userId, page);
   const data = query.data;
 
-  if (query.isError) {
+  if (query.isLoadingError) {
     return <ErrorState message={REFERRALS_COPY.loadError()} onRetry={() => query.refetch()} />;
   }
 
