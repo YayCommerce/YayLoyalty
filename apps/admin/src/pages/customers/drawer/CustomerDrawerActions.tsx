@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { YayLoyaltyToolTip } from '@/components/ui/custom/tooltip';
 import { ADJUST_POINTS_ERROR_FALLBACK, adjustPointsSuccessToast } from '../components/customers-adjust-points.copy';
 import { CustomersAdjustPointsDialog } from '../components/CustomersAdjustPointsDialog';
-import { ACTION_ADJUST_POINTS, DELETED_ACCOUNT_ACTION_REASON } from './customer-drawer.copy';
+import { ACTION_ADJUST_POINTS, DELETED_ACCOUNT_ACTION_REASON, ERASED_ACTION_REASON } from './customer-drawer.copy';
 import { CustomerDrawerExportLedgerButton } from './CustomerDrawerExportLedgerButton';
 
 /**
@@ -19,7 +19,11 @@ import { CustomerDrawerExportLedgerButton } from './CustomerDrawerExportLedgerBu
 export function CustomerDrawerActions({ customer }: { customer: Customer }) {
   const [isAdjustOpen, setIsAdjustOpen] = useState(false);
   const adjustMutation = useAdjustPointsMutation(customer.user_id);
-  const isDeleted = !!customer.deleted_at;
+  const blockedReason = customer.deleted_at
+    ? DELETED_ACCOUNT_ACTION_REASON()
+    : customer.erased
+      ? ERASED_ACTION_REASON()
+      : null;
 
   // The drawer's own detail query (same key, same cache): the dialog reads and re-checks the record the drawer shows.
   const customerQuery = useCustomerQuery(customer.user_id);
@@ -27,9 +31,9 @@ export function CustomerDrawerActions({ customer }: { customer: Customer }) {
   return (
     <>
       <Can cap={CAP.MANAGE_POINTS} disable>
-        {isDeleted ? (
+        {blockedReason ? (
           <YayLoyaltyToolTip
-            content={DELETED_ACCOUNT_ACTION_REASON()}
+            content={blockedReason}
             trigger={
               <span className="inline-flex">
                 <Button disabled>{ACTION_ADJUST_POINTS()}</Button>

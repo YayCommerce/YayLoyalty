@@ -92,6 +92,34 @@ final class PrivacyEraseTest extends WP_UnitTestCase {
         $this->assertNotSame( $old_code, $customers->assign_referral_code( $this->user_id ) );
     }
 
+    public function test_the_customers_list_hides_erased_records_and_their_points_cannot_be_adjusted() {
+        $this->ledger->adjust( $this->user_id, 50, 'grant', 1 );
+        $members_before = ( new DashboardRepository() )->count_members( Dates::offset( DAY_IN_SECONDS ) );
+        PersonalDataEraser::erase( self::EMAIL );
+        $anonymous_id = $this->anonymous_customer()->get_user_id();
+
+        $listed = function ( array $params ) {
+            $request = new WP_REST_Request( 'GET', '/yayloyalty/v1/customers' );
+            $request->set_query_params( $params + [ 'per_page' => 100 ] );
+
+            return array_column( rest_get_server()->dispatch( $request )->get_data()['data'], 'erased', 'user_id' );
+        };
+
+        $this->assertArrayNotHasKey( $anonymous_id, $listed( [] ) );
+        $this->assertTrue( $listed( [ 'erased' => 'show' ] )[ $anonymous_id ] );
+        $this->assertSame( $members_before - 1, ( new DashboardRepository() )->count_members( Dates::offset( DAY_IN_SECONDS ) ) );
+
+        $adjust = new WP_REST_Request( 'POST', '/yayloyalty/v1/customers/' . $anonymous_id . '/adjust' );
+        $adjust->set_body_params(
+            [
+                'points' => 10,
+                'note'   => 'try',
+            ]
+        );
+        $this->assertSame( 400, rest_get_server()->dispatch( $adjust )->get_status() );
+        $this->assertSame( 50, $this->balance( $anonymous_id ) );
+    }
+
     public function test_a_pre_erase_order_stays_with_the_erased_record() {
         $refunded = $this->order( 'completed' );
         $later    = $this->order( 'on-hold' );

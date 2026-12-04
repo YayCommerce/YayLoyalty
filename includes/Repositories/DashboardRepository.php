@@ -3,6 +3,7 @@ namespace YayLoyalty\Repositories;
 
 use YayLoyalty\Enums\LedgerType;
 use YayLoyalty\Models\LedgerEntry;
+use YayLoyalty\Utils\AnonymousId;
 use YayLoyalty\Utils\Dates;
 use YayLoyalty\Utils\Sql;
 use YayLoyalty\Utils\Table;
@@ -18,12 +19,12 @@ defined( 'ABSPATH' ) || exit;
  */
 class DashboardRepository {
 
-    /** Customers whose loyalty row existed before $before_utc. */
+    /** Customers whose loyalty row existed before $before_utc, without erased records. */
     public function count_members( string $before_utc ): int {
         global $wpdb;
 
         return (int) $wpdb->get_var( // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- a direct query: the plugin's own table has no WordPress API.
-            $wpdb->prepare( 'SELECT COUNT(*) FROM `' . esc_sql( Table::name( 'customers' ) ) . '` WHERE joined_at < %s', $before_utc )
+            $wpdb->prepare( 'SELECT COUNT(*) FROM `' . esc_sql( Table::name( 'customers' ) ) . '` WHERE joined_at < %s AND user_id < %d', $before_utc, AnonymousId::BASE )
         );
     }
 

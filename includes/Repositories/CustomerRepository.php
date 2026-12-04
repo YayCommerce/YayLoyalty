@@ -859,6 +859,10 @@ class CustomerRepository extends AbstractRepository implements CustomerReader {
 
         $where = [];
 
+        if ( empty( $criteria['include_erased'] ) ) {
+            $where[] = $wpdb->prepare( 'c.user_id < %d', AnonymousId::BASE );
+        }
+
         if ( '' !== $criteria['search'] ) {
             $like    = '%' . $wpdb->esc_like( $criteria['search'] ) . '%';
             $where[] = $wpdb->prepare( '(u.display_name LIKE %s OR u.user_email LIKE %s)', $like, $like );

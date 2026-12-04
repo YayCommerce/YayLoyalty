@@ -111,6 +111,31 @@ final class PrivacyExportTest extends WP_UnitTestCase {
         $this->assertTrue( AnonymousId::is_anonymous( $referral->get_advocate_user_id() ) );
     }
 
+    public function test_the_referrals_list_hides_a_referral_only_once_both_sides_are_erased() {
+        $friend_email = 'export-friend@example.test';
+        $friend_id    = self::factory()->user->create(
+            [
+                'role'       => 'customer',
+                'user_email' => $friend_email,
+            ]
+        );
+        ( new LedgerService( new LedgerRepository(), new CustomerRepository(), new CampaignRepository() ) )->adjust( $friend_id, 10, 'grant', 1 );
+        ( new ReferralRepository() )->insert_pending( $this->user_id, $friend_id, 'PRIVREF2', [], Dates::offset( DAY_IN_SECONDS ) );
+
+        $listed = static function (): array {
+            $envelope = rest_get_server()->dispatch( new \WP_REST_Request( 'GET', '/yayloyalty/v1/referrals' ) )->get_data();
+
+            return [ count( $envelope['data'] ), $envelope['totalItems'] ];
+        };
+
+        PersonalDataEraser::erase( self::EMAIL );
+        $this->assertSame( [ 1, 1 ], $listed() );
+
+        PersonalDataEraser::erase( $friend_email );
+        $this->assertSame( [ 0, 0 ], $listed() );
+        $this->assertSame( [], ( new \YayLoyalty\Pro\Repositories\ReferralListRepository() )->count_by_status() );
+    }
+
     /** @return string|null The summary field's value, or null when the export has no such field. */
     private function summary_value( array $result, string $name ): ?string {
         foreach ( wp_list_filter( $result['data'], [ 'group_id' => 'yayloyalty-points' ] ) as $item ) {

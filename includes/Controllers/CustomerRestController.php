@@ -146,6 +146,10 @@ final class CustomerRestController extends AbstractRestController {
             return $this->error_invalid_arguments( __( 'An adjustment must be a non-zero number of points.', 'yayloyalty' ) );
         }
 
+        if ( AnonymousId::is_anonymous( (int) $request['id'] ) ) {
+            return $this->error_invalid_arguments( __( 'This record was erased by a privacy request, so its points cannot be adjusted.', 'yayloyalty' ) );
+        }
+
         // actor_id comes from the session, never the request body.
         $entry = $this->ledger_service->adjust(
             (int) $request['id'],

@@ -12,6 +12,8 @@ export interface CustomerListFilters {
   expiringSoon: ExpiringSoonValue;
   /** Mirrors CustomerRowFilters' `tier` param, the source of truth: comma-separated tier ids and/or `none`; '' is no filter. */
   tier: string;
+  /** Also list records a privacy erase moved to an anonymous id; hidden by default. */
+  showErased: boolean;
 }
 
 export const DEFAULT_CUSTOMER_LIST_FILTERS: CustomerListFilters = {
@@ -19,6 +21,7 @@ export const DEFAULT_CUSTOMER_LIST_FILTERS: CustomerListFilters = {
   balanceRange: 'any',
   expiringSoon: 'off',
   tier: '',
+  showErased: false,
 };
 
 export const BALANCE_RANGE_OPTIONS: { value: BalanceRangeValue; label: string }[] = [
