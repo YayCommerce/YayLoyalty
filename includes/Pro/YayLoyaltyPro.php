@@ -26,6 +26,7 @@ use YayLoyalty\Pro\Database\ProInstaller;
 use YayLoyalty\Pro\Emails\ProEmails;
 use YayLoyalty\Pro\Helpers\CustomerSegmentsHelper;
 use YayLoyalty\Pro\Integrations\YayMail\ProYayMail;
+use YayLoyalty\Pro\Privacy\PrivacyReferrals;
 use YayLoyalty\Pro\Referrals\ReferralAttribution;
 use YayLoyalty\Pro\Referrals\ReferralCartSync;
 use YayLoyalty\Pro\Referrals\ReferralCodeAssigner;
@@ -158,6 +159,7 @@ final class YayLoyaltyPro {
         $customers = new CustomerRepository();
         $referrals = new ReferralRepository();
         ( new ReferralAttribution( $customers, $referrals ) )->register();
+        ( new PrivacyReferrals( $referrals, $customers ) )->register();
         AccountReferrals::register();
         ( new ReferralCodeAssigner( $customers ) )->register();
         ( new ReferralEarnRow() )->register();

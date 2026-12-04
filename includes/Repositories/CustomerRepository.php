@@ -66,6 +66,15 @@ class CustomerRepository extends AbstractRepository implements CustomerReader {
         return null === $user_id ? null : (int) $user_id;
     }
 
+    /** The member's referral code, or null when none was created yet. */
+    public function find_referral_code( int $user_id ): ?string {
+        global $wpdb;
+
+        $code = $wpdb->get_var( $wpdb->prepare( 'SELECT referral_code FROM `' . esc_sql( $this->table() ) . '` WHERE user_id = %d', $user_id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- the plugin's own table; the identifier is escaped.
+
+        return is_string( $code ) && '' !== $code ? $code : null;
+    }
+
     /**
      * The member's referral code, created on first use: 8 characters with no look-alikes, never their name.
      *
@@ -77,9 +86,9 @@ class CustomerRepository extends AbstractRepository implements CustomerReader {
         $table = esc_sql( $this->table() );
 
         for ( $attempt = 0; $attempt < 6; $attempt++ ) {
-            $code = $wpdb->get_var( $wpdb->prepare( "SELECT referral_code FROM `{$table}` WHERE user_id = %d", $user_id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- the plugin's own table; the identifier is escaped.
+            $code = $this->find_referral_code( $user_id );
 
-            if ( is_string( $code ) && '' !== $code ) {
+            if ( null !== $code ) {
                 return $code;
             }
 

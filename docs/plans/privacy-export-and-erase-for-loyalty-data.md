@@ -55,13 +55,13 @@ Decided while planning (from the code):
   - Page 1 has the group "Loyalty points" (balance, lifetime earned and redeemed, joined date, last activity).
   - Each page adds one repository page (100 rows, `AbstractRepository::MAX_PER_PAGE`) each of "Points history" (`LedgerRepository::paginate_for_user()`, labelled by `ShopperActivityRow::history_rows()`), "Rewards redeemed" (reward, coupon code, points, value and currency, from `RedemptionRepository::paginate_for_user()`) and "Loyalty activity" (non-staff-only rows from `CustomerMetaRepository::paginate_activity()`), until all three are exhausted.
   - Pro adds fields to "Loyalty points" through `apply_filters( 'yayloyalty_privacy_export_fields', array $fields, int $user_id )`. Lite names no Pro.
-- [ ] T6 **Pro: referrals and export fields.** — `includes/Pro/Privacy/PrivacyReferrals.php` (new), `includes/Pro/Repositories/ReferralRepository.php`, `includes/Pro/Enums/ReferralRejectReason.php`, `includes/Pro/YayLoyaltyPro.php`, `apps/admin/src/pro/referral/referrals.copy.ts`. [size: M] [after: T5] [risk: 3]
+- [x] T6 **Pro: referrals and export fields.** — `includes/Pro/Privacy/PrivacyReferrals.php` (new), `includes/Pro/Repositories/ReferralRepository.php`, `includes/Pro/Models/Referral.php`, `includes/Repositories/CustomerRepository.php` (read-only `find_referral_code()`), `includes/Pro/Enums/ReferralRejectReason.php`, `includes/Pro/YayLoyaltyPro.php`, `apps/admin/src/pro/referral/referrals.copy.ts`. [size: M] [after: T5] [risk: 3]
   - `PrivacyReferrals` hooks `yayloyalty_customer_detached`. It moves `advocate_user_id` and `friend_user_id` from the old id to the new one, and rejects `pending`/`on_hold` rows naming the old id with `ReferralRejectReason::ERASED` (added to `all()`).
-  - It hooks `yayloyalty_privacy_export_fields` to add tier name, birthday, referral code and the referrals list (friend and advocate shown with `deleted_identity()`).
+  - It hooks `yayloyalty_privacy_export_fields` to add tier name, birthday, referral code and the referrals list: each referral's shopper-facing status (`ReferralAccountText::status()`) and date, never the other person's identity, which is not the requester's data.
   - The SPA reject-reason copy gains "Customer data erased".
-- [ ] T7 **Tests.** — `tests/php/integration/Engine/Privacy/` (new), `tests/php/unit/Utils/AnonymousIdTest.php` (new) [size: M] [after: T6]
+- [ ] T7 **Tests.** — `tests/php/integration/Engine/Privacy/PrivacyEraseTest.php` (new), `tests/php/integration/Engine/Privacy/PrivacyExportTest.php` (new), `tests/php/unit/Utils/AnonymousIdTest.php` (new) [size: M] [after: T6]
   - An integration suite `tests/php/integration/Engine/Privacy/` covers the Verify checks.
-  - A unit test covers `AnonymousId::is_anonymous()` and the key-segment rewrite.
+  - A unit test covers `AnonymousId::is_anonymous()` and its range; the key rewrite is SQL and is proven by the integration suite.
 - [ ] T8 **Knowledge.** — `docs/knowledge/known-issues.md`, `docs/knowledge/architecture.md`, `docs/knowledge/helpers.md`, `includes/Services/CustomerActivityService.php` [size: S] [risk: 1]
   - Remove the privacy entry from `docs/knowledge/known-issues.md:25` and the `TODO(privacy-eraser)` at `CustomerActivityService.php:64`.
   - Add the detach flow, the anonymous id range and the new hooks to `docs/knowledge/architecture.md`.
@@ -77,7 +77,7 @@ Decided while planning (from the code):
 - The export includes the groups "Loyalty points" (with redemption coupons), "Points history" and "Loyalty activity". On Pro, tier, birthday, referral code and referrals are present. With the export filter unhooked (Lite), they are absent and the export still completes (integration)
 - A customer with 5,000 ledger rows exports in 50 pages of at most 100 history rows, and erases in one call (integration)
 - On Pro, a pending referral naming the erased user is rejected with reason `erased`, and a later on-hold payout credits nobody (integration)
-- `AnonymousId::is_anonymous()` and the idempotency-key user-segment rewrite (unit)
+- `AnonymousId::is_anonymous()` and the range staying below 2⁵³ (unit); the idempotency-key rewrite is SQL, so the first integration check proves it
 - `yayh test run all` → exit 0
 - `composer lint` → no new errors over the dev baseline
 - `pnpm --filter @yayloyalty/admin-page exec tsc --noEmit` → exit 0
