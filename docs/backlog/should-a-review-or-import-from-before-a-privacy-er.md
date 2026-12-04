@@ -2,12 +2,13 @@
 id: BL-45
 title: Should a review or import from before a privacy erase earn into the account's new loyalty record?
 kind: decision
-status: open
+status: decided
 from: P-14
 affects: []
 default: Only orders are gated. A review approved before the erase and re-approved after it earns again on the new record, and re-running a pre-erase import file credits the new record, because the erase moved the old idempotency keys to the anonymous id.
-decision:
+decision: Gate reviews by the review's date like orders (ReviewListener::on_approved); leave imports, an admin re-running an old file is their own action.
 created: 2026-12-04
+settled: 2026-12-04
 ---
 # BL-45 Should a review or import from before a privacy erase earn into the account's new loyalty record?
 

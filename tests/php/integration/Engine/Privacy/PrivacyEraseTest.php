@@ -6,6 +6,9 @@ use WP_UnitTestCase;
 use YayLoyalty\Engine\Earning\EarningService;
 use YayLoyalty\Engine\Privacy\PersonalDataEraser;
 use YayLoyalty\Enums\ActivityEvent;
+use YayLoyalty\Enums\CampaignTrigger;
+use YayLoyalty\Enums\Status;
+use YayLoyalty\Models\Campaign;
 use YayLoyalty\Repositories\CampaignRepository;
 use YayLoyalty\Repositories\CustomerMetaRepository;
 use YayLoyalty\Repositories\CustomerRepository;
@@ -144,6 +147,40 @@ final class PrivacyEraseTest extends WP_UnitTestCase {
         $this->assertSame( 0, ( new CustomerRepository() )->find_by_user_id( $this->user_id )->get_pending_points() );
         $this->assertSame( [], ( new LedgerRepository() )->earn_rows_for_order( $later ) );
         $this->assertFalse( EarningService::is_missing_points( wc_get_order( $later ), new LedgerRepository() ) );
+    }
+
+    public function test_a_review_written_before_the_erase_never_earns_into_the_new_record() {
+        ( new CampaignRepository() )->insert( new Campaign( null, 'Review', 'privacy-review', CampaignTrigger::REVIEW, Status::ACTIVE, 0, Campaign::default_config( CampaignTrigger::REVIEW ), [], null, null ) );
+        $review = function ( int $ago ): int {
+            $product = new \WC_Product_Simple();
+            $product->set_regular_price( '10' );
+            $product->save();
+            $id = (int) wp_insert_comment(
+                [
+                    'comment_post_ID'  => $product->get_id(),
+                    'user_id'          => $this->user_id,
+                    'comment_type'     => 'review',
+                    'comment_content'  => 'Good',
+                    'comment_approved' => 0,
+                    'comment_date_gmt' => gmdate( 'Y-m-d H:i:s', time() - $ago ),
+                ]
+            );
+            update_comment_meta( $id, 'verified', 1 );
+            wp_set_comment_status( $id, 'approve' );
+
+            return $id;
+        };
+
+        $old = $review( HOUR_IN_SECONDS );
+        $this->assertGreaterThan( 0, $this->balance( $this->user_id ) );
+        PersonalDataEraser::erase( self::EMAIL );
+
+        wp_set_comment_status( $old, 'hold' );
+        wp_set_comment_status( $old, 'approve' );
+        $this->assertSame( 0, $this->balance( $this->user_id ) );
+
+        $review( -MINUTE_IN_SECONDS );
+        $this->assertGreaterThan( 0, $this->balance( $this->user_id ) );
     }
 
     public function test_erasing_a_deleted_accounts_email_blanks_its_snapshot() {
