@@ -84,10 +84,15 @@ final class LedgerService {
      * @param bool|null   $counts_toward_tier Whether the row counts toward tier points; null lets its type decide.
      *
      * @throws \InvalidArgumentException When points is zero or the type is bad.
+     * @throws \DomainException When the record was erased by a privacy request: its points stay as they were.
      */
     public function adjust( int $user_id, int $points, string $note, int $actor_id, bool $adjust_lifetime = true, ?string $customer_note = null, ?bool $counts_toward_tier = null ): LedgerEntry {
         if ( 0 === $points ) {
             throw new \InvalidArgumentException( 'YayLoyalty: an adjustment of zero points is meaningless.' );
+        }
+
+        if ( AnonymousId::is_anonymous( $user_id ) ) {
+            throw new \DomainException( 'YayLoyalty: an erased record cannot be adjusted.' );
         }
 
         $draft = new LedgerEntry(

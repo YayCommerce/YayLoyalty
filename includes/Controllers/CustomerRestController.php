@@ -147,20 +147,20 @@ final class CustomerRestController extends AbstractRestController {
             return $this->error_invalid_arguments( __( 'An adjustment must be a non-zero number of points.', 'yayloyalty' ) );
         }
 
-        if ( AnonymousId::is_anonymous( (int) $request['id'] ) ) {
+        try {
+            // actor_id comes from the session, never the request body.
+            $entry = $this->ledger_service->adjust(
+                (int) $request['id'],
+                $points,
+                (string) $request['note'],
+                get_current_user_id(),
+                (bool) $request['adjust_lifetime'],
+                isset( $request['customer_note'] ) ? (string) $request['customer_note'] : null,
+                isset( $request['adjust_tier'] ) ? (bool) $request['adjust_tier'] : null
+            );
+        } catch ( \DomainException $erased ) {
             return $this->error_invalid_arguments( __( 'This record was erased by a privacy request, so its points cannot be adjusted.', 'yayloyalty' ) );
         }
-
-        // actor_id comes from the session, never the request body.
-        $entry = $this->ledger_service->adjust(
-            (int) $request['id'],
-            $points,
-            (string) $request['note'],
-            get_current_user_id(),
-            (bool) $request['adjust_lifetime'],
-            isset( $request['customer_note'] ) ? (string) $request['customer_note'] : null,
-            isset( $request['adjust_tier'] ) ? (bool) $request['adjust_tier'] : null
-        );
 
         if ( (bool) $request['notify'] ) {
             Emails::relay_adjustment( $entry );
