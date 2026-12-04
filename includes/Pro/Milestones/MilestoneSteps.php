@@ -15,8 +15,11 @@ final class MilestoneSteps {
 
     private const SPEND_SCALE = 1000;
 
+    /** The most steps of one campaign one order pays, so a tiny step on a big order stays quick; the rest are not paid. */
+    public const MAX_PER_ORDER = 100;
+
     /**
-     * The steps an order crossed, lowest first.
+     * The steps an order crossed, lowest first, at most MAX_PER_ORDER.
      *
      * @param array<string, mixed> $config The campaign's config.
      * @param float                $before The standing without the order (first order: 1 when another order counts, else 0).
@@ -42,6 +45,10 @@ final class MilestoneSteps {
 
             if ( $before < $threshold && $threshold <= $after ) {
                 $steps[] = $step;
+            }
+
+            if ( self::MAX_PER_ORDER === count( $steps ) ) {
+                break;
             }
         }
 

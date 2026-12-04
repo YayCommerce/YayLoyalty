@@ -2,12 +2,13 @@
 id: BL-46
 title: Cap how many spend milestone steps one order can pay?
 kind: decision
-status: open
+status: decided
 from: P-13
 affects: []
 default: No cap; spend_amount min 0.01, so a tiny step with Repeat writes one row, note and email per step crossed
-decision:
+decision: Cap at 100 steps of one campaign per order (MilestoneSteps::MAX_PER_ORDER); steps past the cap are not paid. Chosen by the user before the P-13 PR.
 created: 2026-12-04
+settled: 2026-12-04
 ---
 # BL-46 Cap how many spend milestone steps one order can pay?
 

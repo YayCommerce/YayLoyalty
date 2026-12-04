@@ -69,6 +69,14 @@ final class MilestoneStepsTest extends TestCase {
 		$this->assertSame( [ 300 ], $this->spend( 0.2, 0.3, [ 'spend_amount' => 0.1, 'repeat' => true ] ) );
 	}
 
+	public function test_one_order_pays_at_most_the_step_cap() {
+		$steps = $this->spend( 0, 5000, [ 'spend_amount' => 1, 'repeat' => true ] );
+
+		$this->assertCount( MilestoneSteps::MAX_PER_ORDER, $steps );
+		$this->assertSame( [ 1000, 100000 ], [ $steps[0], end( $steps ) ] );
+		$this->assertCount( MilestoneSteps::MAX_PER_ORDER, $this->spend( 0, 1000000000, [ 'spend_amount' => 0.01, 'repeat' => true ] ) );
+	}
+
 	public function test_a_first_order_pays_step_one_only_without_an_earlier_order() {
 		$this->assertSame( [ 1 ], MilestoneSteps::crossed( CampaignTrigger::FIRST_ORDER, [], 0.0, 1.0 ) );
 		$this->assertSame( [], MilestoneSteps::crossed( CampaignTrigger::FIRST_ORDER, [], 1.0, 1.0 ) );
