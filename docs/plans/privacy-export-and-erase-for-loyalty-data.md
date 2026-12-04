@@ -59,7 +59,7 @@ Decided while planning (from the code):
   - `PrivacyReferrals` hooks `yayloyalty_customer_detached`. It moves `advocate_user_id` and `friend_user_id` from the old id to the new one, and rejects `pending`/`on_hold` rows naming the old id with `ReferralRejectReason::ERASED` (added to `all()`).
   - It hooks `yayloyalty_privacy_export_fields` to add tier name, birthday, referral code and the referrals list: each referral's shopper-facing status (`ReferralAccountText::status()`) and date, never the other person's identity, which is not the requester's data.
   - The SPA reject-reason copy gains "Customer data erased".
-- [ ] T7 **Tests.** — `tests/php/integration/Engine/Privacy/PrivacyEraseTest.php` (new), `tests/php/integration/Engine/Privacy/PrivacyExportTest.php` (new), `tests/php/unit/Utils/AnonymousIdTest.php` (new) [size: M] [after: T6]
+- [x] T7 **Tests.** — `tests/php/integration/Engine/Privacy/PrivacyEraseTest.php` (new), `tests/php/integration/Engine/Privacy/PrivacyExportTest.php` (new), `tests/php/unit/Utils/AnonymousIdTest.php` (new) [size: M] [after: T6]
   - An integration suite `tests/php/integration/Engine/Privacy/` covers the Verify checks.
   - A unit test covers `AnonymousId::is_anonymous()` and its range; the key rewrite is SQL and is proven by the integration suite.
 - [ ] T8 **Knowledge.** — `docs/knowledge/known-issues.md`, `docs/knowledge/architecture.md`, `docs/knowledge/helpers.md`, `includes/Services/CustomerActivityService.php` [size: S] [risk: 1]
