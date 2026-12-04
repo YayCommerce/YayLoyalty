@@ -103,24 +103,24 @@ Done means every "Done when" check in the R-15 brief passes in Verify, and Lite 
   - `architecture.md` covers the milestone pass and reconcile, and that partial refunds skip milestone rows.
 
 ## Verify
-- [ ] **Keys.** `ms_12_10` composes an earn key and a refund_earn key. `ms_0_1`, `ms_12_0` and `ms_12_05` are rejected. `parse_milestone` round-trips. (unit)
-- [ ] **Step maths.** Order count 5 with Repeat: 4→5 pays `[5]`, 9→10 pays `[10]`, and 5→6 pays `[]`. Spend 500 with Repeat: 400→1100 pays `[1, 2]`. Without Repeat, 600→700 pays `[]` (already past). Exactly at a step pays it. (unit)
-- [ ] **First order.** A shopper's first completed order pays the First order campaign once. Re-completing the order writes nothing. A shopper with an earlier refunded order earns nothing. (integration)
-- [ ] **Order count.** With "5th order, Repeat", the 5th and 10th completed orders each pay, and the 6th pays nothing. (integration)
-- [ ] **Several rows per order.** One order that takes spend from 400 to 1100 with a 500-step Repeat campaign writes two rows, `ms_<id>_1` and `ms_<id>_2`. The same order also pays a First order campaign. (integration)
-- [ ] **No back-pay.** A shopper already past a one-time milestone earns nothing on the next order. A campaign created after the crossing order completed pays nothing. (integration)
-- [ ] **Partial refund.** A partial refund that drops net spend under a paid step reverses that step's whole row, and leaves a step still reached alone. A refund that keeps spend above the step reverses nothing. A later order crossing the step again pays it again. (integration)
-- [ ] **Cancel and full refund.** Cancelling or fully refunding the crossing order reverses its milestone rows whole. Deleting a partial refund restores the step it reversed. (integration)
-- [ ] **Purchase points unchanged.** Purchase points on an order that also paid a milestone are still clawed back pro rata on a partial refund. (integration)
-- [ ] **Tier and guests.** The VIP multiplier applies to a milestone row. A guest order writes no milestone row. (integration)
-- [ ] **Existing suites.** `yayh test run unit` → exit 0
-- [ ] **Integration suite.** `yayh test run integration` → exit 0
-- [ ] **Lint.** `composer lint` → no new errors over the known baseline
-- [ ] **Types.** `pnpm --filter @yayloyalty/admin-page exec tsc --noEmit` → exit 0
-- [ ] **SPA lint.** `pnpm --filter @yayloyalty/admin-page lint` → exit 0
-- [ ] **Editor (manual).** In the Pro SPA, go to Campaigns → Add, then each of First order, Order count reached and Spend milestone reached. Fill the fields, save, reload, and the values are kept. Bad values are refused: order number 0, or spend amount 0. Opening an existing stored campaign of each type shows the fields, not "no editor yet". `wp db query "SELECT trigger_type, config FROM wp_yayloyalty_campaigns ORDER BY id DESC LIMIT 3"` shows the typed config.
-- [ ] **Storefront (manual).** With one live campaign of each type, the launcher's Ways to earn shows three rows ("First order", "Place 5 orders", "Spend $500"). After a qualifying order, My Points shows a separate "Milestone bonus" row next to the order's points row.
-- [ ] **Lite build (manual).** `./scripts/run.sh build lite && ./scripts/run.sh release lite 0.0.0-test --no-prompt` validates, and its campaign chooser has none of the three types. On a site switched from Pro to Lite, the stored milestone campaigns still list and load, and completing an order writes no milestone row.
+- [x] **Keys.** `ms_12_10` composes an earn key and a refund_earn key. `ms_0_1`, `ms_12_0` and `ms_12_05` are rejected. `parse_milestone` round-trips. (unit) ✅ — proof: `yayh test run unit --id=P-13` → OK (11 tests), IdempotencyKeyTest
+- [x] **Step maths.** Order count 5 with Repeat: 4→5 pays `[5]`, 9→10 pays `[10]`, and 5→6 pays `[]`. Spend 500 with Repeat: 400→1100 pays `[1, 2]`. Without Repeat, 600→700 pays `[]` (already past). Exactly at a step pays it. (unit) ✅ — proof: `yayh test run unit --id=P-13` → OK, MilestoneStepsTest (incl. a 10,000,000 step)
+- [x] **First order.** A shopper's first completed order pays the First order campaign once. Re-completing the order writes nothing. A shopper with an earlier refunded order earns nothing. (integration) ✅ — proof: `yayh test run integration --id=P-13` → OK (14 tests), MilestoneEarningTest
+- [x] **Order count.** With "5th order, Repeat", the 5th and 10th completed orders each pay, and the 6th pays nothing. (integration) ✅ — proof: `yayh test run integration --id=P-13` → OK (14 tests), MilestoneEarningTest
+- [x] **Several rows per order.** One order that takes spend from 400 to 1100 with a 500-step Repeat campaign writes two rows, `ms_<id>_1` and `ms_<id>_2`. The same order also pays a First order campaign. (integration) ✅ — proof: `yayh test run integration --id=P-13` → OK (14 tests), MilestoneEarningTest
+- [x] **No back-pay.** A shopper already past a one-time milestone earns nothing on the next order. A campaign created after the crossing order completed pays nothing. (integration) ✅ — proof: `yayh test run integration --id=P-13` → OK (14 tests), MilestoneEarningTest
+- [x] **Partial refund.** A partial refund that drops net spend under a paid step reverses that step's whole row, and leaves a step still reached alone. A refund that keeps spend above the step reverses nothing. A later order crossing the step again pays it again. (integration) ✅ — proof: `yayh test run integration --id=P-13` → OK (14 tests), MilestoneEarningTest
+- [x] **Cancel and full refund.** Cancelling or fully refunding the crossing order reverses its milestone rows whole. Deleting a partial refund restores the step it reversed. (integration) ✅ — proof: `yayh test run integration --id=P-13` → OK (14 tests), MilestoneEarningTest
+- [x] **Purchase points unchanged.** Purchase points on an order that also paid a milestone are still clawed back pro rata on a partial refund. (integration) ✅ — proof: `yayh test run integration --id=P-13` → OK (14 tests), MilestoneEarningTest
+- [x] **Tier and guests.** The VIP multiplier applies to a milestone row. A guest order writes no milestone row. (integration) ✅ — proof: `yayh test run integration --id=P-13` → OK (14 tests), MilestoneEarningTest
+- [x] **Existing suites.** `yayh test run unit` → exit 0 ✅ — proof: `yayh test run unit` → OK (173 tests)
+- [x] **Integration suite.** `yayh test run integration` → exit 0 ✅ — proof: `yayh check --plan=P-13` → tests passed (unit, integration, js)
+- [ ] **Lint.** `composer lint` → no new errors over the known baseline ⬜ — product PHP adds no errors (per-file phpcs vs base: 0); the 3 new test files use tabs like all 55 test files, which phpcs already fails on base (2749 errors in 64 files)
+- [x] **Types.** `pnpm --filter @yayloyalty/admin-page exec tsc --noEmit` → exit 0 ✅ — proof: `tsc --noEmit` → exit 0
+- [ ] **SPA lint.** `pnpm --filter @yayloyalty/admin-page lint` → exit 0 ⬜ — 1 error, pre-existing in untouched `src/lib/api/api.ts:153` (no-empty); changed files: eslint 0 errors, prettier clean
+- [ ] **Editor (manual).** In the Pro SPA, go to Campaigns → Add, then each of First order, Order count reached and Spend milestone reached. Fill the fields, save, reload, and the values are kept. Bad values are refused: order number 0, or spend amount 0. Opening an existing stored campaign of each type shows the fields, not "no editor yet". `wp db query "SELECT trigger_type, config FROM wp_yayloyalty_campaigns ORDER BY id DESC LIMIT 3"` shows the typed config. ⏭️ not run (browser check, in the PR How to test)
+- [ ] **Storefront (manual).** With one live campaign of each type, the launcher's Ways to earn shows three rows ("First order", "Place 5 orders", "Spend $500"). After a qualifying order, My Points shows a separate "Milestone bonus" row next to the order's points row. ⏭️ not run (browser check, in the PR How to test)
+- [ ] **Lite build (manual).** `./scripts/run.sh build lite && ./scripts/run.sh release lite 0.0.0-test --no-prompt` validates, and its campaign chooser has none of the three types. On a site switched from Pro to Lite, the stored milestone campaigns still list and load, and completing an order writes no milestone row. ⏭️ not run (build/release blocked by the session permission check); `git diff` of Lite code names no Pro class
 
 ## Risks
 - **Gross vs net spend.** "Lifetime spend" (gross) and spend milestones (net) can disagree after a refund. T6's field help says "after refunds".
