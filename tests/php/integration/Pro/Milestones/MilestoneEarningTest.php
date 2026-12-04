@@ -3,6 +3,8 @@ namespace YayTests\Integration\Pro\Milestones;
 
 use WP_UnitTestCase;
 use YayLoyalty\Engine\Earning\IdempotencyKey;
+use YayLoyalty\Engine\Emails\Emails;
+use YayLoyalty\Engine\Emails\PointsEarnedEmail;
 use YayLoyalty\Engine\Points\Multiplier;
 use YayLoyalty\Engine\Points\PointsEngine;
 use YayLoyalty\Enums\CampaignTrigger;
@@ -105,6 +107,27 @@ final class MilestoneEarningTest extends WP_UnitTestCase {
 			],
 			$this->paid()
 		);
+	}
+
+	public function test_an_order_paying_several_steps_sends_one_email_with_their_total() {
+		$this->campaign( CampaignTrigger::FIRST_ORDER, [ 'points' => 100 ] );
+		$this->spend_campaign( true );
+		$relayed = [];
+		add_action(
+			Emails::POINTS_EARNED_ACTION,
+			function ( $entry_id ) use ( &$relayed ) {
+				$relayed[] = ( new LedgerRepository() )->find( (int) $entry_id );
+			}
+		);
+
+		$this->order( 1100 );
+
+		$milestones = array_values( array_filter( $relayed, fn( LedgerEntry $row ): bool => LedgerSource::MILESTONE === $row->get_source() ) );
+		$this->assertCount( 1, $milestones, 'Three steps, one email.' );
+
+		$values = ( new \ReflectionMethod( PointsEarnedEmail::class, 'placeholder_values' ) );
+		$values->setAccessible( true );
+		$this->assertSame( SettingsHelper::format_number( 1100 ), $values->invoke( new PointsEarnedEmail(), $milestones[0] )['points'] );
 	}
 
 	public function test_a_step_already_passed_is_not_back_paid() {

@@ -2,12 +2,13 @@
 id: BL-47
 title: Should each milestone step send the generic Points earned email?
 kind: decision
-status: open
+status: decided
 from: P-13
 affects: []
 default: Yes: each paid step fires AWARDED_ACTION like any award, so one order can send purchase plus milestone emails
-decision:
+decision: One Points earned email per order for its milestone steps, reporting the order's milestone total (Emails::relay_milestones). Chosen by the user before the P-13 PR.
 created: 2026-12-04
+settled: 2026-12-04
 ---
 # BL-47 Should each milestone step send the generic Points earned email?
 

@@ -5,6 +5,7 @@ use YayLoyalty\Enums\LedgerSource;
 use YayLoyalty\Enums\LedgerType;
 use YayLoyalty\Helpers\SettingsHelper;
 use YayLoyalty\Models\LedgerEntry;
+use YayLoyalty\Repositories\LedgerRepository;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -45,7 +46,30 @@ class PointsEarnedEmail extends LedgerEntryEmail {
 
     /** @return array{points: string, points_label: string, balance: string} */
     protected function placeholder_values( LedgerEntry $entry ): array {
-        return self::earned_amounts( $entry );
+        $points = self::reported_points( $entry );
+
+        return [
+            'points'       => SettingsHelper::format_number( $points ),
+            'points_label' => SettingsHelper::points_label( $points ),
+        ] + self::earned_amounts( $entry );
+    }
+
+    /** The row's points; for a milestone row, every milestone point its order still holds, since one email reports them all. */
+    private static function reported_points( LedgerEntry $entry ): int {
+        if ( LedgerSource::MILESTONE !== $entry->get_source() || ! $entry->get_own_order_id() ) {
+            return $entry->get_points();
+        }
+
+        $ledger = new LedgerRepository();
+        $points = 0;
+
+        foreach ( $ledger->earn_rows_for_order( (int) $entry->get_own_order_id() ) as $row ) {
+            if ( LedgerSource::MILESTONE === $row->get_source() && $row->get_user_id() === $entry->get_user_id() ) {
+                $points += max( 0, $row->get_points() - $ledger->sum_refunded_for( $row, false ) );
+            }
+        }
+
+        return $points;
     }
 
     /** Previews have no real award, so they show a made-up one, greeting whoever is looking. */
@@ -79,6 +103,14 @@ class PointsEarnedEmail extends LedgerEntryEmail {
                 }
                 break;
 
+            case LedgerSource::MILESTONE:
+                if ( '' !== $order_number ) {
+                    /* translators: 1: points with label, e.g. "50 Points"; 2: order number. */
+                    $format = __( 'You earned %1$s for reaching a milestone with order #%2$s.', 'yayloyalty' );
+                    $extra  = [ $order_number ];
+                }
+                break;
+
             case LedgerSource::SIGNUP:
                 /* translators: %s: points with label, e.g. "50 Points". */
                 $format = __( 'You earned %s for creating an account.', 'yayloyalty' );
@@ -90,7 +122,7 @@ class PointsEarnedEmail extends LedgerEntryEmail {
                 break;
         }
 
-        $points = '<strong>' . esc_html( SettingsHelper::points_text( $entry->get_points() ) ) . '</strong>';
+        $points = '<strong>' . esc_html( SettingsHelper::points_text( self::reported_points( $entry ) ) ) . '</strong>';
         $text   = vsprintf( esc_html( $format ), array_merge( [ $points ], array_map( 'esc_html', $extra ) ) );
 
         /**

@@ -5,6 +5,8 @@ use YayLoyalty\Engine\Earning\EarningService;
 use YayLoyalty\Engine\Earning\IdempotencyKey;
 use YayLoyalty\Engine\Earning\Listeners\ListenerGuard;
 use YayLoyalty\Engine\Earning\Listeners\OrderListener;
+use YayLoyalty\Engine\Earning\Outcome;
+use YayLoyalty\Engine\Emails\Emails;
 use YayLoyalty\Engine\Points\ContextFactory;
 use YayLoyalty\Engine\Points\PointsEngine;
 use YayLoyalty\Enums\CampaignTrigger;
@@ -66,6 +68,7 @@ final class MilestoneAwards {
 
         $before = MilestoneStanding::for_user( $user_id, (int) $order->get_id() );
         $after  = MilestoneStanding::for_user( $user_id, null );
+        $last   = null;
 
         foreach ( $results as $trigger => $trigger_results ) {
             foreach ( $trigger_results as $result ) {
@@ -77,8 +80,16 @@ final class MilestoneAwards {
                     $outcome   = $this->service->award_step( $trigger, $result, $ctx, $qualifier, fn(): bool => $this->holds( $user_id, $qualifier ) );
 
                     OrderListener::note_earned( $order, $outcome );
+
+                    if ( Outcome::AWARDED === $outcome->get_status() && null !== $outcome->get_entry() ) {
+                        $last = $outcome->get_entry();
+                    }
                 }
             }
+        }
+
+        if ( null !== $last ) {
+            Emails::relay_milestones( $last );
         }
     }
 
