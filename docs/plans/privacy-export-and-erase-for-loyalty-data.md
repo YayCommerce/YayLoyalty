@@ -1,7 +1,7 @@
 ---
 id: P-14
 title: Privacy export and erase for loyalty data
-status: in-progress
+status: done
 from: BS-10
 roadmap: R-9
 design:

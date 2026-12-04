@@ -69,6 +69,7 @@ Goal: Ship 1.1.0, then start 1.1.1, the stabilise-and-control release: milestone
 - target: 1.1.1
 - brief: docs/briefs/R-9-privacy-export-and-erase-for-loyalty-data.md
 - started: 2026-12-04
+- built: 2026-12-04
 
 ### R-15 Milestone triggers award points: first order, order count, spend milestone
 - status: todo
