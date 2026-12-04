@@ -51,7 +51,7 @@ export function DashboardProPanels({
         chartControls: <DashboardCampaignBreakdownToggle on={breakdown} onChange={setBreakdown} />,
         extraSeries,
         // A failed Pro request must not masquerade as "no campaigns yet".
-        sidePanels: query.isError ? (
+        sidePanels: query.isLoadingError ? (
           <ErrorState message={__('Could not load the Pro panels.', 'yayloyalty')} onRetry={() => query.refetch()} />
         ) : query.isPending ? (
           <ProSidePanelsSkeleton />

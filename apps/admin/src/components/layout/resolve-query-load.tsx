@@ -15,11 +15,11 @@ export function resolveQueryLoad<T>(
     return { screen: screens.skeleton };
   }
 
-  if (query.isError) {
-    if (isNotFoundError(query.error)) {
-      return { screen: <NotFoundPage /> };
-    }
+  if (query.isError && isNotFoundError(query.error)) {
+    return { screen: <NotFoundPage /> };
+  }
 
+  if (query.isLoadingError) {
     return {
       screen: (
         <PageLayout className={screens.className} title={screens.title}>

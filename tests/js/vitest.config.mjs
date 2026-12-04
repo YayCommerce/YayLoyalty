@@ -8,6 +8,7 @@ export default defineConfig( {
 			'@': fileURLToPath( new URL( '../../apps/admin/src', import.meta.url ) ),
 			// A dependency of apps/admin only, so tests outside it cannot resolve it by name.
 			'@wordpress/date': fileURLToPath( new URL( '../../apps/admin/node_modules/@wordpress/date', import.meta.url ) ),
+			'@tanstack/react-query': fileURLToPath( new URL( '../../apps/admin/node_modules/@tanstack/react-query', import.meta.url ) ),
 		},
 	},
 	test: {

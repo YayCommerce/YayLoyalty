@@ -54,7 +54,7 @@ function RewardEditorContent({ id }: { id: number }) {
     return <RewardEditorModalState title={EDIT_TITLE()} error={__('This reward does not exist.', 'yayloyalty')} />;
   }
 
-  if (rewardQuery.isError) {
+  if (rewardQuery.isLoadingError) {
     return (
       <RewardEditorModalState
         title={EDIT_TITLE()}
@@ -175,7 +175,7 @@ function RewardCreatorContent({ type, duplicateFromId }: { type: CatalogRewardTy
     return <RewardCreatorForm type={type} />;
   }
 
-  if (sourceQuery.isError) {
+  if (sourceQuery.isLoadingError) {
     return (
       <RewardEditorModalState
         title={ADD_TITLE()}

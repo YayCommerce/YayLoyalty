@@ -103,7 +103,7 @@ interface CampaignGroup {
 export function CampaignTable() {
   const navigate = useNavigate();
 
-  const { data, isPending, isError, refetch } = useCampaignsQuery({ perPage: 100 });
+  const { data, isPending, isLoadingError, refetch } = useCampaignsQuery({ perPage: 100 });
   const allRows = useMemo(() => (data?.data ?? []).map(toDisplayCampaign), [data]);
 
   const [statusFilter, setStatusFilter] = useState<DisplayStatus | undefined>();
@@ -345,7 +345,7 @@ export function CampaignTable() {
           </div>
 
           {/* Not dismissible: the storefront would keep promising points while nothing is awarded. */}
-          {!isPending && !isError && !hasActivePurchaseCampaign && (
+          {!isPending && !isLoadingError && !hasActivePurchaseCampaign && (
             <Alert variant="outline" className="gap-y-2">
               <InfoIcon />
               <AlertTitle className="line-clamp-none text-base">
@@ -384,9 +384,11 @@ export function CampaignTable() {
 
           {isPending && <CampaignTableSkeleton />}
 
-          {isError && <ErrorState message={__('Could not load campaigns.', 'yayloyalty')} onRetry={() => refetch()} />}
+          {isLoadingError && (
+            <ErrorState message={__('Could not load campaigns.', 'yayloyalty')} onRetry={() => refetch()} />
+          )}
 
-          {!isPending && !isError && groups.length === 0 && (
+          {!isPending && !isLoadingError && groups.length === 0 && (
             <Empty>
               <EmptyHeader>
                 <EmptyTitle>{__('No campaigns match this filter', 'yayloyalty')}</EmptyTitle>
@@ -395,7 +397,7 @@ export function CampaignTable() {
             </Empty>
           )}
 
-          {!isPending && !isError && groups.length > 0 && (
+          {!isPending && !isLoadingError && groups.length > 0 && (
             <div className="overflow-hidden rounded-lg border">
               <div className="overflow-x-auto">
                 <Table>

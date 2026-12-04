@@ -156,7 +156,7 @@ export function StoreLedger() {
               }
             />
 
-            {query.isError ? (
+            {query.isLoadingError ? (
               <ErrorState message={LOAD_ERROR()} onRetry={() => query.refetch()} />
             ) : (
               <>
