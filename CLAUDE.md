@@ -34,7 +34,7 @@ This repo uses the **yay** harness. Work through its skills so every developer a
 - Product PHP runs on PHP 7.4+. `.claude/rules/yay-wordpress.md` lists what that rules out.
 <!-- yay:managed:end -->
 
-<!-- yay:project:start ref=e7ef27b updated=2026-11-25 -->
+<!-- yay:project:start ref=a97c438f updated=2026-12-04 -->
 ## What this is
 A WooCommerce loyalty program: shoppers earn points for orders, sign-ups and reviews, and spend them as a discount at checkout (classic and block). Merchants run it from a React admin SPA under the shared YayCommerce menu. One repo ships two editions: **Pro** (default) and **Lite**, which is Pro without `includes/Pro/` and with the SPA built as `lite`. Pro adds triggers, reward types, batch expiry, birthday points, a daily earning limit, segments and reports, all attached through filters.
 
@@ -68,7 +68,7 @@ Run from the repo root on Node 22 (`nvm use`). pnpm only; `apps/admin` rejects n
 ## Hard rules
 1. Lite names Pro in exactly one place, the guarded `YayLoyaltyPro::boot()` in `includes/YayLoyalty.php`; Pro attaches only through filters. `scripts/validate-build.php` fails a Lite zip that names Pro elsewhere.
 2. SPA Pro code lives in `apps/admin/src/pro/`, is imported only through `src/pro/index.ts`, and renders only behind the build-time `IS_PRO_BUILD` with a ternary. `<ProGate>` alone ships Pro code into Lite and the validator misses it.
-3. Only `LedgerService` writes ledger rows, balances and lots, inside `Transaction::run`, with a key from `IdempotencyKey`. Construct it only in the five places its docblock lists. Money is a string; dates are stored UTC.
+3. Only `LedgerService` writes ledger rows, balances and lots, inside `Transaction::run`, with a key from `IdempotencyKey`. Construct it only in the places its docblock lists. Money is a string; dates are stored UTC.
 4. Hook a Pro gate or handler before `RedemptionService::build()` / `EarningService::build()` run, or it is never applied.
 5. Migrations in `Installer::run_migrations()` must be idempotent: every version bump re-runs install.
 6. Keep Pro values recognisable in Lite (`all_known()`), so a downgraded site doesn't reject stored Pro rows.
