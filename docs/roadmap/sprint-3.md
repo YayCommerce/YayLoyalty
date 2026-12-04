@@ -30,7 +30,8 @@ Goal: 1.1.1: features agree when used together (tiers, renewals, referrals, lice
 - editions: pro
 - from: BL-39
 - why: requested 2026-12-04 for 1.1.1: features must agree when used together; open decisions BL-39 (which tier one order's awards use) and BL-22 (renewal skipped by a gate or the daily limit earns nothing)
-- acceptance: Every award from one order uses one tier, decided and documented, and a renewal skipped by the daily limit earns what the decision says; both proven with tiers, renewals and the daily limit on together
+- acceptance: Every award from one order uses the tier the customer had when the order was placed, even when that order promotes them; a renewal whose campaign is skipped by a condition or the daily limit earns the normal order points instead of nothing
+- brief: docs/briefs/R-25-feature-harmony-tier-and-renewal-awards.md
 
 ### R-26 Feature harmony: referral discount, unlicensed Pro and queued emails
 - status: todo
@@ -39,7 +40,8 @@ Goal: 1.1.1: features agree when used together (tiers, renewals, referrals, lice
 - editions: free, pro
 - from: BL-14
 - why: requested 2026-12-04 for 1.1.1: open decisions BL-14 (friend removes the referral discount), BL-15 (what unlicensed Pro still does) and BL-41 (deactivating drops queued loyalty emails)
-- acceptance: A friend who removes the referral discount sees the agreed behaviour, an expired Pro licence behaves as the suite policy says, and deactivating then reactivating the plugin loses no queued loyalty email
+- acceptance: A friend who removes the referral discount doesn't get it back in that session; Pro with no active key earns no points and sends no loyalty emails, with an admin notice, and resumes when a key is activated; queued loyalty emails survive deactivate and reactivate
+- brief: docs/briefs/R-26-feature-harmony-referral-discount-unlicensed-pro-a.md
 
 ### R-27 Storefront display settings
 - status: todo
@@ -47,4 +49,5 @@ Goal: 1.1.1: features agree when used together (tiers, renewals, referrals, lice
 - target: 1.1.1
 - editions: free, pro
 - why: requested 2026-12-04 for 1.1.1: admins can toggle only the product and thank-you messages; the launcher can't be turned off, the redeem card always shows on cart and checkout, and My Points sections can't be hidden
-- acceptance: On one settings screen, in Lite and Pro, a merchant turns each storefront element on or off (launcher, redeem card on cart and on checkout separately, new-points notice, product and thank-you messages, each My Points section) and the storefront follows on classic and block pages; existing stores keep everything they show today
+- acceptance: On Design › Visibility, in Lite and Pro, a merchant turns off the launcher, the redeem card on cart and on checkout separately, the new-points notice, and each My Points section, and the storefront follows on classic and block pages; an upgraded store shows exactly what it showed before
+- brief: docs/briefs/R-27-storefront-display-settings.md

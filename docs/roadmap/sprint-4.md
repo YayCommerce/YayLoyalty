@@ -21,6 +21,7 @@ Goal: Holiday sprint, kept light: shortcode, block and widget parity with a rede
 - editions: free, pro
 - why: requested 2026-12-04 for 1.1.1: the redeem card has Elementor, Bricks and Divi widgets but no WordPress block, and shortcodes, blocks and widgets take different options
 - acceptance: Each placement (balance, ways to earn, ways to redeem, redeem card) exists as a shortcode, a block and an Elementor, Bricks and Divi widget with the same options (title, which parts show), and renders the same in each; a placement on a page where the program is off renders nothing
+- brief: docs/briefs/R-28-shortcode-block-and-widget-parity-with-a-redeem-ca.md
 
 ### R-29 Compatibility matrix before tagging
 - status: todo
@@ -29,3 +30,4 @@ Goal: Holiday sprint, kept light: shortcode, block and widget parity with a rede
 - editions: free, pro
 - why: requested 2026-12-04 for 1.1.1: features must stay compatible; every bug fixed since 1.1.0 sat where two features or a checkout and an integration meet
 - acceptance: Before 1.1.1 is tagged, one recorded run covers Lite and Pro, classic and block checkout, with YayPricing and YayCurrency on and off, across earning, redeeming, tiers, referrals and free rewards, with no open failure
+- brief: docs/briefs/R-29-compatibility-matrix-before-tagging.md

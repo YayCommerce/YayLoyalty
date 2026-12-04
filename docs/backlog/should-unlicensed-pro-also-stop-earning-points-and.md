@@ -2,12 +2,13 @@
 id: BL-15
 title: Should unlicensed Pro also stop earning points and sending loyalty emails, not only the storefront?
 kind: decision
-status: open
+status: decided
 from: P-6
 affects: [R-26]
 default: Only the storefront is hidden; earning, emails and the admin keep working so nothing is lost when the key is activated
-decision:
+decision: While Pro has no active licence key (never activated or revoked), it stops earning points and sending loyalty emails as well as hiding the storefront; an expired licence is not affected (product owner, 2026-12-04; R-26)
 created: 2026-11-18
+settled: 2026-12-04
 ---
 # BL-15 Should unlicensed Pro also stop earning points and sending loyalty emails, not only the storefront?
 

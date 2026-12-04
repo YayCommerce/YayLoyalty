@@ -85,4 +85,6 @@ Goal: Ship 1.1.0, then start 1.1.1, the stabilise-and-control release: milestone
 - target: 1.1.1
 - editions: pro
 - why: requested 2026-12-04 for 1.1.1: Design › Custom CSS saves but nothing renders it (TODO(custom-css) in DesignSchema), so merchants think the plugin is broken
-- acceptance: A Pro merchant either doesn't see a Custom CSS box, or CSS typed there applies on the storefront; stored CSS can't read page data or load outside resources
+- acceptance: CSS a Pro merchant types in Design › Custom CSS applies to the launcher and the other YayLoyalty storefront elements, the field no longer says it isn't applied, and CSS that would load outside resources is removed on save
+- title: Apply the Pro custom CSS safely on the storefront
+- brief: docs/briefs/R-24-hide-or-render-the-pro-custom-css-field.md
