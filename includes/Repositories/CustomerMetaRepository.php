@@ -1,6 +1,7 @@
 <?php
 namespace YayLoyalty\Repositories;
 
+use YayLoyalty\Database\QueryException;
 use YayLoyalty\Enums\ActivityEvent;
 use YayLoyalty\Models\CustomerMeta;
 use YayLoyalty\Utils\AnonymousId;
@@ -63,9 +64,9 @@ class CustomerMetaRepository extends AbstractRepository {
     }
 
     /**
-     * Moves a user's rows to $to and blanks the name and email their account_deleted snapshot kept, and adjustment notes.
+     * Moves a user's rows to $to and blanks the name and email their account_deleted snapshot kept, and adjustment notes, in one UPDATE.
      *
-     * @throws \YayLoyalty\Database\QueryException When a write fails.
+     * @throws QueryException When a write fails.
      */
     public function reassign_user( int $from, int $to ): void {
         global $wpdb;
@@ -82,9 +83,30 @@ class CustomerMetaRepository extends AbstractRepository {
             ARRAY_A
         );
 
-        foreach ( (array) $rows as $row ) {
-            $blanked = CustomerMeta::from_row( $row )->without_identity()->to_row();
-            $this->update( (int) $row['id'], [ 'meta_value' => $blanked['meta_value'] ], [ '%s' ] ); // phpcs:ignore WordPress.DB.SlowDBQuery -- a column of the plugin's own table.
+        if ( empty( $rows ) ) {
+            return;
+        }
+
+        $ids   = [];
+        $cases = [];
+
+        foreach ( $rows as $row ) {
+            $ids[]   = (int) $row['id'];
+            $cases[] = (int) $row['id'];
+            $cases[] = CustomerMeta::from_row( $row )->without_identity()->to_row()['meta_value'];
+        }
+
+        // phpcs:disable WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- the CASE and IN lists are fixed-count placeholders; every value is bound below.
+        $result = $wpdb->query( // phpcs:ignore PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.DirectDatabaseQuery -- a direct query: the plugin's own table has no WordPress API.
+            $wpdb->prepare(
+                'UPDATE `' . esc_sql( $this->table() ) . '` SET meta_value = CASE id' . str_repeat( ' WHEN %d THEN %s', count( $ids ) ) . ' END WHERE id IN (' . Sql::in_placeholders( $ids, '%d' ) . ')',
+                array_merge( $cases, $ids )
+            )
+        );
+        // phpcs:enable WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
+
+        if ( false === $result ) {
+            throw new QueryException( 'update', esc_html( $wpdb->last_error ), esc_html( $this->table() ) );
         }
     }
 
@@ -173,7 +195,7 @@ class CustomerMetaRepository extends AbstractRepository {
             'meta_key IN (' . Sql::in_placeholders( $event_types ) . ')',
             $event_types
         );
-        // phpcs:enable WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare
+        // phpcs:enable WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
 
         $where = array_merge(
             $where,

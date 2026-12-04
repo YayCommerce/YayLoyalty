@@ -49,6 +49,7 @@ final class PrivacyEraseTest extends WP_UnitTestCase {
 
     public function test_erasing_keeps_store_totals_and_leaves_no_row_or_key_on_the_old_id() {
         $this->ledger->adjust( $this->user_id, 300, 'Called about Jane Doe', 1, true, 'Thanks Jane' );
+        $this->ledger->adjust( $this->user_id, -20, 'Jane asked to undo one', 1 );
         ( new CustomerRepository() )->set_birthday( $this->user_id, 4, 12 );
         $this->insert_redemption( $this->user_id );
         $totals = $this->totals();
@@ -66,7 +67,8 @@ final class PrivacyEraseTest extends WP_UnitTestCase {
         $this->assertSame( 0, $this->count_rows( 'ledger', 'idempotency_key LIKE %s', '%:' . $this->user_id . ':%' ) );
 
         $anonymous = $this->anonymous_customer();
-        $this->assertSame( 300, $anonymous->get_balance() );
+        $this->assertSame( 280, $anonymous->get_balance() );
+        $this->assertSame( 0, $this->count_rows( 'customer_meta', 'meta_value LIKE %s', '%Jane%' ) );
         $this->assertNull( $anonymous->get_birthday_month() );
         $this->assertSame( 0, $this->count_rows( 'ledger', 'user_id = %d AND ( note IS NOT NULL OR customer_note IS NOT NULL )', $anonymous->get_user_id() ) );
     }
