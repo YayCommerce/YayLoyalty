@@ -62,7 +62,7 @@ Decided while planning (from the code):
 - [x] T7 **Tests.** — `tests/php/integration/Engine/Privacy/PrivacyEraseTest.php` (new), `tests/php/integration/Engine/Privacy/PrivacyExportTest.php` (new), `tests/php/unit/Utils/AnonymousIdTest.php` (new) [size: M] [after: T6]
   - An integration suite `tests/php/integration/Engine/Privacy/` covers the Verify checks.
   - A unit test covers `AnonymousId::is_anonymous()` and its range; the key rewrite is SQL and is proven by the integration suite.
-- [ ] T8 **Knowledge.** — `docs/knowledge/known-issues.md`, `docs/knowledge/architecture.md`, `docs/knowledge/helpers.md`, `includes/Services/CustomerActivityService.php` [size: S] [risk: 1]
+- [x] T8 **Knowledge.** — `docs/knowledge/known-issues.md`, `docs/knowledge/architecture.md`, `docs/knowledge/helpers.md`, `includes/Services/CustomerActivityService.php` [size: S] [risk: 1]
   - Remove the privacy entry from `docs/knowledge/known-issues.md:25` and the `TODO(privacy-eraser)` at `CustomerActivityService.php:64`.
   - Add the detach flow, the anonymous id range and the new hooks to `docs/knowledge/architecture.md`.
   - Add `AnonymousId` and `ErasedAccount` to `docs/knowledge/helpers.md`.

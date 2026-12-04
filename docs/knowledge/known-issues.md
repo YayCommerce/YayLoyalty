@@ -22,7 +22,6 @@ phpcs runs `PHPCompatibilityWP` with `testVersion 7.4-`, but it doesn't flag PHP
 
 ## Unfinished or missing
 
-- **No privacy exporter or eraser** for the `customer_meta` activity snapshot: `TODO(privacy-eraser)` in `includes/Services/CustomerActivityService.php`.
 - **A custom CSS design field must not render yet**: `TODO(custom-css)` in `includes/Helpers/DesignSchema.php` (CSS exfiltration risk).
 - `CustomerFactsReader` loads every paid order of a customer to compute facts: `TODO(customer-facts-query)` in `includes/Engine/Points/CustomerFactsReader.php`.
 
