@@ -3,6 +3,7 @@ namespace YayLoyalty\Repositories;
 
 use YayLoyalty\Enums\ActivityEvent;
 use YayLoyalty\Models\CustomerMeta;
+use YayLoyalty\Utils\AnonymousId;
 use YayLoyalty\Utils\Sql;
 
 defined( 'ABSPATH' ) || exit;
@@ -40,12 +41,19 @@ class CustomerMetaRepository extends AbstractRepository {
     }
 
     /**
-     * A deleted member's name and email from their account_deleted snapshot, or '' for each.
+     * A deleted member's name and email from their account_deleted snapshot, or '' for each. An erased record reads AnonymousId::label().
      * Every screen that lists a deleted member uses it, so the name matches everywhere.
      *
      * @return array{name: string, email: string}
      */
     public function deleted_identity( int $user_id ): array {
+        if ( AnonymousId::is_anonymous( $user_id ) ) {
+            return [
+                'name'  => AnonymousId::label(),
+                'email' => '',
+            ];
+        }
+
         $deletion = $this->latest( $user_id, ActivityEvent::ACCOUNT_DELETED );
 
         return null !== $deletion ? $deletion->snapshot_identity() : [

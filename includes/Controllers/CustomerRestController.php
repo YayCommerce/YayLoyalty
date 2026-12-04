@@ -12,6 +12,7 @@ use YayLoyalty\Repositories\CustomerRepository;
 use YayLoyalty\Repositories\LedgerRepository;
 use YayLoyalty\Repositories\RedemptionRepository;
 use YayLoyalty\Services\LedgerService;
+use YayLoyalty\Utils\AnonymousId;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -117,9 +118,18 @@ final class CustomerRestController extends AbstractRestController {
         // Also gated on the WP user being gone now, so a reinstated id self-heals with no "undelete" event.
         $deletion = false === $user ? $this->meta->latest( $user_id, ActivityEvent::ACCOUNT_DELETED ) : null;
 
+        $identity = CustomerItemFormatter::live_identity( $user );
+
+        if ( null === $identity && AnonymousId::is_anonymous( $user_id ) ) {
+            $identity = [
+                'display_name' => AnonymousId::label(),
+                'email'        => '',
+            ];
+        }
+
         return CustomerItemFormatter::format(
             $base,
-            CustomerItemFormatter::live_identity( $user ),
+            $identity,
             $this->ledger->count_for_user( $user_id ),
             $activity_count,
             $this->redemptions->count_for_user( $user_id ),
