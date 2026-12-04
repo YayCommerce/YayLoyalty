@@ -1,6 +1,7 @@
 <?php
 namespace YayLoyalty\Pro\Milestones;
 
+use YayLoyalty\Engine\Earning\Reversal;
 use YayLoyalty\Enums\OrderStatus;
 
 defined( 'ABSPATH' ) || exit;
@@ -31,7 +32,9 @@ final class MilestoneStanding {
 
         foreach ( $orders as $order ) {
             if ( (string) $order->get_currency() === $currency ) {
-                $spend += (float) $order->get_total() - (float) $order->get_total_refunded();
+                // The cached refunded total can still count a deleted refund: read the stored refunds when it shows any.
+                $refunded = (float) $order->get_total_refunded() > 0 ? Reversal::refund_state( $order )[1] : 0.0;
+                $spend   += (float) $order->get_total() - $refunded;
             }
         }
 

@@ -49,6 +49,11 @@ final class MilestoneSteps {
         return CampaignTrigger::SPEND_MILESTONE === $trigger ? PointsMath::snap( $step * self::unit( $trigger, $config ) ) : (float) $step;
     }
 
+    /** Whether the config has a step size, so it can pay. */
+    public static function has_steps( string $trigger, array $config ): bool {
+        return self::unit( $trigger, $config ) > 0;
+    }
+
     /** The k-th step: an order count's step is its count, the others' is k. */
     private static function step( string $trigger, float $unit, int $k ): int {
         return CampaignTrigger::ORDER_COUNT === $trigger ? (int) round( $k * $unit ) : $k;

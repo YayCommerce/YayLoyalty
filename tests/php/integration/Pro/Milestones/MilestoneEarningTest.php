@@ -143,6 +143,34 @@ final class MilestoneEarningTest extends WP_UnitTestCase {
 		$this->assertSame( [], $this->paid() );
 	}
 
+	public function test_another_orders_cancel_never_spends_the_key_of_its_own_rows() {
+		$this->spend_campaign( true );
+		$first = $this->order( 450 );
+		$this->order( 100 );
+		$this->assertCount( 1, $this->paid(), 'The second order crosses step 1.' );
+
+		wc_get_order( $first )->update_status( 'cancelled' );
+		$this->assertSame( [], $this->paid(), 'Spend 100 no longer reaches step 1.' );
+
+		wc_get_order( $first )->update_status( 'completed' );
+		$this->assertCount( 1, $this->paid(), 'Completing the first order again crosses step 1 again.' );
+
+		wc_get_order( $first )->update_status( 'cancelled' );
+		$this->assertSame( [], $this->paid() );
+	}
+
+	public function test_a_deleted_refund_restores_no_step_the_shopper_no_longer_reaches() {
+		$this->spend_campaign( true );
+		$order_id = $this->order( 600 );
+		$first    = $this->refund( $order_id, 200 );
+		$this->refund( $order_id, 300 );
+
+		wc_get_order( $first )->delete( true );
+		do_action( 'woocommerce_refund_deleted', $first, $order_id );
+
+		$this->assertSame( [], $this->paid(), 'Spend 300 is still under step 1.' );
+	}
+
 	public function test_cancelling_the_crossing_order_reverses_its_steps() {
 		$this->spend_campaign( true );
 		$order_id = $this->order( 1100 );

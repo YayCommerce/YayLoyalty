@@ -26,7 +26,7 @@ final class MilestoneEarnRow {
 
         foreach ( MilestoneHandler::TRIGGERS as $trigger ) {
             foreach ( $campaigns->live_for_trigger( $trigger, $now ) as $campaign ) {
-                if ( $campaign->flat_points() > 0 ) {
+                if ( $campaign->flat_points() > 0 && MilestoneSteps::has_steps( $trigger, $campaign->get_config() ) ) {
                     $rows[] = self::row( $trigger, $campaign );
                 }
             }

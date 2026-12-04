@@ -37,12 +37,22 @@ final class MilestoneReconcile {
         return new self( Reversal::build(), new LedgerRepository(), new CampaignRepository() );
     }
 
+    /** After a deleted refund too, at 20, once Lite restored what it reversed: a restored step may no longer be reached. */
     public function register(): void {
         add_action( 'yayloyalty_order_reversed', [ $this, 'on_order_reversed' ] );
+        add_action( 'woocommerce_refund_deleted', [ $this, 'on_refund_deleted' ], 20, 2 );
     }
 
     public function on_order_reversed( \WC_Order $order ): void {
         ListenerGuard::for_order( 'MilestoneReconcile', 'milestone reconcile', (int) $order->get_id(), fn() => $this->reconcile( $order ) );
+    }
+
+    public function on_refund_deleted( int $refund_id, int $order_id ): void {
+        $order = wc_get_order( $order_id );
+
+        if ( $order instanceof \WC_Order ) {
+            $this->on_order_reversed( $order );
+        }
     }
 
     private function reconcile( \WC_Order $order ): void {
@@ -80,11 +90,12 @@ final class MilestoneReconcile {
             $reached = CampaignTrigger::SPEND_MILESTONE === $trigger ? PointsMath::snap( $standing['spend'] ) : (float) $standing['count'];
 
             if ( $reached < MilestoneSteps::threshold( $trigger, $campaign->get_config(), $step['step'] ) ) {
-                $outcome = $this->reversal->whole( $earn, $reference_type, $reference_id );
+                $outcome = ReferenceType::REFUND === $reference_type ? $this->reversal->whole( $earn, $reference_type, $reference_id ) : null;
 
-                // The refund already took back this step once, from a row since re-earned: key this reversal on the order.
-                if ( Outcome::DUPLICATE === $outcome->get_status() && ReferenceType::ORDER !== $reference_type ) {
-                    $outcome = $this->reversal->whole( $earn, ReferenceType::ORDER, (int) $order->get_id() );
+                // Without a refund, or when the refund already took back this step from a row since re-earned, the key is the
+                // earn's own order: unique to that row, so another order's cancel never spends it.
+                if ( null === $outcome || Outcome::DUPLICATE === $outcome->get_status() ) {
+                    $outcome = $this->reversal->whole( $earn, ReferenceType::ORDER, (int) $earn->get_order_id() );
                 }
 
                 $outcomes[] = $outcome;
@@ -95,7 +106,7 @@ final class MilestoneReconcile {
     }
 
     /**
-     * What the reversal rows are keyed on: the order's latest refund, or the order itself when it is cancelled or trashed or has no refund.
+     * What the reversal rows are keyed on: the order's latest refund, or ORDER (keyed on each earn's own order) when it is cancelled or trashed or has no refund.
      *
      * @return array{0: string, 1: int, 2: string} [ reference type, reference id, the note's reason ]
      */
