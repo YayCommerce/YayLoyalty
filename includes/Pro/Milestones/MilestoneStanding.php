@@ -1,0 +1,61 @@
+<?php
+namespace YayLoyalty\Pro\Milestones;
+
+use YayLoyalty\Enums\OrderStatus;
+
+defined( 'ABSPATH' ) || exit;
+
+/** A shopper's milestone standing, read now: completed orders, their spend net of refunds, and whether an earlier order counts. */
+final class MilestoneStanding {
+
+    /**
+     * Spend counts only orders in the store currency.
+     *
+     * @param int|null $without_order_id An order left out, to read the standing before it.
+     * @return array{count: int, spend: float, has_earlier_order: bool}
+     */
+    public static function for_user( int $user_id, ?int $without_order_id ): array {
+        if ( $user_id <= 0 ) {
+            return [
+                'count'             => 0,
+                'spend'             => 0.0,
+                'has_earlier_order' => false,
+            ];
+        }
+
+        $exclude  = $without_order_id ? [ $without_order_id ] : [];
+        $currency = (string) get_option( 'woocommerce_currency' );
+        // TODO(customer-facts-query): as CustomerFactsReader, count and sum in SQL if long histories get slow.
+        $orders = self::orders( $user_id, OrderStatus::paid(), $exclude, -1 );
+        $spend  = 0.0;
+
+        foreach ( $orders as $order ) {
+            if ( (string) $order->get_currency() === $currency ) {
+                $spend += (float) $order->get_total() - (float) $order->get_total_refunded();
+            }
+        }
+
+        return [
+            'count'             => count( $orders ),
+            'spend'             => $spend,
+            'has_earlier_order' => [] !== $orders || [] !== self::orders( $user_id, [ 'refunded' ], $exclude, 1 ),
+        ];
+    }
+
+    /**
+     * @param string[] $statuses
+     * @param int[]    $exclude
+     * @return \WC_Order[]
+     */
+    private static function orders( int $user_id, array $statuses, array $exclude, int $limit ): array {
+        return (array) wc_get_orders(
+            [
+                'customer_id' => $user_id,
+                'status'      => $statuses,
+                'exclude'     => $exclude, // phpcs:ignore WordPressVIPMinimum.Performance.WPQueryParams.PostNotIn_exclude -- at most one order id.
+                'limit'       => $limit,
+                'return'      => 'objects',
+            ]
+        );
+    }
+}
