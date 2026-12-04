@@ -4,7 +4,7 @@ title: Should unlicensed Pro also stop earning points and sending loyalty emails
 kind: decision
 status: open
 from: P-6
-affects: []
+affects: [R-26]
 default: Only the storefront is hidden; earning, emails and the admin keep working so nothing is lost when the key is activated
 decision:
 created: 2026-11-18
@@ -12,7 +12,7 @@ created: 2026-11-18
 # BL-15 Should unlicensed Pro also stop earning points and sending loyalty emails, not only the storefront?
 
 <!-- yay:links -->
-[P-6](../plans/my-account-referrals-tab-and-ways-to-earn-row.md)
+[P-6](../plans/my-account-referrals-tab-and-ways-to-earn-row.md) · [R-26](../roadmap/sprint-3.md#r-26-feature-harmony-referral-discount-unlicensed-pro-and-queued-emails)
 <!-- /yay:links -->
 
 <!-- idea: why it matters, who asked, and any links. Promote it with /yay:roadmap or /yay:brainstorm --from=BL-15.

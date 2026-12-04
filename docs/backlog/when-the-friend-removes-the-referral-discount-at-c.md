@@ -4,7 +4,7 @@ title: When the friend removes the referral discount at checkout, should it come
 kind: decision
 status: open
 from: P-4
-affects: []
+affects: [R-26]
 default: No: it stays off for the rest of that session and returns in a new session
 decision:
 created: 2026-11-18
@@ -12,7 +12,7 @@ created: 2026-11-18
 # BL-14 When the friend removes the referral discount at checkout, should it come back?
 
 <!-- yay:links -->
-[P-4](../plans/referral-friend-discount-hold-and-advocate-payout.md)
+[P-4](../plans/referral-friend-discount-hold-and-advocate-payout.md) · [R-26](../roadmap/sprint-3.md#r-26-feature-harmony-referral-discount-unlicensed-pro-and-queued-emails)
 <!-- /yay:links -->
 
 <!-- idea: why it matters, who asked, and any links. Promote it with /yay:roadmap or /yay:brainstorm --from=BL-14.

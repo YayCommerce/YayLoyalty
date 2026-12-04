@@ -1,6 +1,6 @@
 ## Sprint 2 (2026-11-27 → 2026-12-10)
 
-Goal: Ship 1.1.0, then finish 1.1.1 (milestone triggers fire, privacy export and erase) and start the referral follow-ups: fraud flags and the monthly cap, referral emails with the advocate coupon, and the Lite upsell.
+Goal: Ship 1.1.0, then start 1.1.1, the stabilise-and-control release: milestone triggers fire, privacy export and erase, and the Pro custom CSS field stops pretending to work.
 
 ### R-2 VIP tiers
 - status: done
@@ -78,3 +78,11 @@ Goal: Ship 1.1.0, then finish 1.1.1 (milestone triggers fire, privacy export and
 - acceptance: A shopper earns a first-order, Nth-order or spend-milestone campaign's points once when the qualifying order completes, and a refund that takes them back under the milestone reverses them
 - target: 1.1.1
 - brief: docs/briefs/R-15-milestone-triggers-award-points-first-order-order.md
+
+### R-24 Hide or render the Pro custom CSS field
+- status: todo
+- size: S
+- target: 1.1.1
+- editions: pro
+- why: requested 2026-12-04 for 1.1.1: Design › Custom CSS saves but nothing renders it (TODO(custom-css) in DesignSchema), so merchants think the plugin is broken
+- acceptance: A Pro merchant either doesn't see a Custom CSS box, or CSS typed there applies on the storefront; stored CSS can't read page data or load outside resources

@@ -4,7 +4,7 @@ title: When replace_purchase is on and a gate or the daily limit skips the renew
 kind: decision
 status: open
 from: P-7
-affects: []
+affects: [R-25]
 default: The order earns nothing: 'instead of order points' holds whenever the paying campaign is set to replace them
 decision:
 created: 2026-11-19
@@ -12,7 +12,7 @@ created: 2026-11-19
 # BL-22 When replace_purchase is on and a gate or the daily limit skips the renewal award, should the order earn its order points instead of nothing?
 
 <!-- yay:links -->
-[P-7](../plans/more-ways-to-earn-social-and-subscription-renewals.md)
+[P-7](../plans/more-ways-to-earn-social-and-subscription-renewals.md) · [R-25](../roadmap/sprint-3.md#r-25-feature-harmony-tier-and-renewal-awards)
 <!-- /yay:links -->
 
 <!-- idea: why it matters, who asked, and any links. Promote it with /yay:roadmap or /yay:brainstorm --from=BL-22.

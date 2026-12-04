@@ -1,6 +1,6 @@
 ## Sprint 4 (2026-12-25 → 2027-01-07)
 
-Goal: Holiday sprint, kept light: Elementor 4 atomic widgets; the rest is spare capacity for fixes.
+Goal: Holiday sprint, kept light: shortcode, block and widget parity with a redeem card block, then the compatibility run, and ship 1.1.1 (~2027-01-07).
 
 ### R-4 Referral program
 - status: done
@@ -13,3 +13,19 @@ Goal: Holiday sprint, kept light: Elementor 4 atomic widgets; the rest is spare 
 - started: 2026-11-17
 - built: 2026-11-18
 - merged: 2026-11-18
+
+### R-28 Shortcode, block and widget parity with a redeem card block
+- status: todo
+- size: L
+- target: 1.1.1
+- editions: free, pro
+- why: requested 2026-12-04 for 1.1.1: the redeem card has Elementor, Bricks and Divi widgets but no WordPress block, and shortcodes, blocks and widgets take different options
+- acceptance: Each placement (balance, ways to earn, ways to redeem, redeem card) exists as a shortcode, a block and an Elementor, Bricks and Divi widget with the same options (title, which parts show), and renders the same in each; a placement on a page where the program is off renders nothing
+
+### R-29 Compatibility matrix before tagging
+- status: todo
+- size: M
+- target: 1.1.1
+- editions: free, pro
+- why: requested 2026-12-04 for 1.1.1: features must stay compatible; every bug fixed since 1.1.0 sat where two features or a checkout and an integration meet
+- acceptance: Before 1.1.1 is tagged, one recorded run covers Lite and Pro, classic and block checkout, with YayPricing and YayCurrency on and off, across earning, redeeming, tiers, referrals and free rewards, with no open failure
