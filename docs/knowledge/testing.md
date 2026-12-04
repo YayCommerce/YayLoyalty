@@ -51,7 +51,7 @@ Run one test with `vendor/bin/phpunit -c tests/php/unit.xml.dist --filter <Name>
 | unit | layer | priority | tests | source |
 |---|---|---|---|---|
 | `ClawbackMath::owed` | unit | critical | `tests/php/unit/Engine/Earning/ClawbackMathTest.php` @baseline | `includes/Engine/Earning/ClawbackMath.php` |
-| `IdempotencyKey::compose`, `for_earn`, `for_import`, `qualifier_of` | unit | critical | `tests/php/unit/Engine/Earning/IdempotencyKeyTest.php` @baseline @P-8 | `includes/Engine/Earning/IdempotencyKey.php` |
+| `IdempotencyKey::compose`, `for_earn`, `for_import`, `for_automation`, `qualifier_of` | unit | critical | `tests/php/unit/Engine/Earning/IdempotencyKeyTest.php` @baseline @P-8 @P-13 | `includes/Engine/Earning/IdempotencyKey.php` |
 | `ExpiryPolicy` date maths and `customer_expires_at` | unit | critical | `tests/php/unit/Engine/Expiry/ExpiryPolicyTest.php` @baseline | `includes/Engine/Expiry/ExpiryPolicy.php` |
 | `LotService::record` open and take order | unit | critical | `tests/php/unit/Services/LotServiceTest.php` @baseline | `includes/Services/LotService.php` |
 | `RewardCoupons::percent_for_cap`, `in_currency` | unit | critical | `tests/php/unit/Engine/Redemption/RewardCouponsTest.php` @baseline | `includes/Engine/Redemption/RewardCoupons.php` (fix `6342a296`) |
@@ -74,6 +74,11 @@ Run one test with `vendor/bin/phpunit -c tests/php/unit.xml.dist --filter <Name>
 | Divi module slugs never equal a loyalty shortcode tag | unit | critical | `tests/php/unit/Integrations/PageBuilders/DiviModuleSlugsTest.php` @P-2 | `includes/Integrations/PageBuilders/Divi/` |
 | Page builders load no builder class on a site without one | integration | critical | `tests/php/integration/Integrations/PageBuilders/PageBuildersIntegrationTest.php` @P-2 | `includes/Integrations/PageBuilders/PageBuildersIntegration.php` |
 | Page builder elements print the real shortcodes, nothing live when paused | integration | important | `tests/php/integration/Integrations/PageBuilders/PlacementWidgetsTest.php` @P-2 | `includes/Integrations/PageBuilders/PlacementWidgets.php` |
+| `EarningService::award_automation` once per step, gates after the key, daily limit | integration | critical | `tests/php/integration/Engine/Earning/AwardAutomationTest.php` @P-13 | `includes/Engine/Earning/EarningService.php` |
+| `ExpiryReminders::CLAIM_FILTER` with the email off | integration | critical | `tests/php/integration/Engine/Expiry/ExpiryClaimFilterTest.php` @P-13 | `includes/Engine/Expiry/ExpiryReminders.php` |
+| YayMatik `Adapter` award outcomes, fields, setup issue | unit | critical | `tests/php/unit/Integrations/YayMatik/AdapterTest.php` @P-13 | `includes/Integrations/YayMatik/Adapter.php` |
+| YayMatik `TriggerListeners` rules, nothing hooked unless registered | unit | critical | `tests/php/unit/Integrations/YayMatik/TriggerListenersTest.php` @P-13 | `includes/Integrations/YayMatik/TriggerListeners.php` |
+| SPA label of an `automation` ledger row | js | important | `tests/js/lib/helpers/ledger.helper.test.ts` @P-13 | `apps/admin/src/lib/helpers/ledger.helper.ts` |
 | `Dates::site_day_to_utc` invalid day | unit | important | bug: B-1 | `includes/Utils/Dates.php` |
 | `Dates` site-day and DST helpers | unit | critical | candidate | `includes/Utils/Dates.php` |
 | `LotService::rebuild` / `backfill` | unit | critical | candidate | `includes/Services/LotService.php` |

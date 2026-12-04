@@ -96,6 +96,9 @@ function describeEarn(entry: LedgerEntry): string {
           )
         : __('Tier bonus', 'yayloyalty');
 
+    case 'automation':
+      return __('Awarded by a workflow', 'yayloyalty');
+
     default:
       return __('Points earned', 'yayloyalty');
   }

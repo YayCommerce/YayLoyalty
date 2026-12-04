@@ -102,9 +102,10 @@ class LedgerRepository extends AbstractRepository {
             $where   .= ' AND source = %s';
             $values[] = $source;
         } else {
-            // A referral payout is the merchant's fixed reward for another customer's order, not the customer's own earning today.
-            $where   .= ' AND source <> %s';
+            // A referral payout or a workflow's award is the merchant's fixed reward, not the customer's own earning today.
+            $where   .= ' AND source NOT IN ( %s, %s )';
             $values[] = LedgerSource::REFERRAL;
+            $values[] = LedgerSource::AUTOMATION;
         }
 
         return $this->sum_points(

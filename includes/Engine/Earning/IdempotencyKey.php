@@ -24,6 +24,9 @@ final class IdempotencyKey {
     /** The qualifier of a tier's one-time entry bonus: an earn row referencing that tier. Not a CampaignTrigger. */
     public const TIER_BONUS = 'tier_bonus';
 
+    /** The qualifier of a workflow's award: an earn row referencing that automation step. Not a CampaignTrigger. */
+    public const AUTOMATION = 'automation';
+
     private const SEPARATOR = ':';
 
     private const IMPORT_QUALIFIER = 'import';
@@ -33,7 +36,7 @@ final class IdempotencyKey {
      * @param int    $user_id        Whose balance moves.
      * @param string $reference_type A ReferenceType constant.
      * @param int    $reference_id   The id in that namespace (order id, comment id, user id, year, redemption id).
-     * @param string $qualifier      A CampaignTrigger for earn/refund_earn rows, or TIER_BONUS for an earn row referencing a tier; a RewardType, or `reward_{id}` for one reward's row, for redeem/refund_redeem rows; the UTC `Ymd` run day for expire rows; and `import` for an imported row's adjust key. Any build's, so a Pro value still composes after a downgrade.
+     * @param string $qualifier      A CampaignTrigger for earn/refund_earn rows, TIER_BONUS for an earn row referencing a tier, or AUTOMATION for one referencing an automation step; a RewardType, or `reward_{id}` for one reward's row, for redeem/refund_redeem rows; the UTC `Ymd` run day for expire rows; and `import` for an imported row's adjust key. Any build's, so a Pro value still composes after a downgrade.
      * @throws \InvalidArgumentException When any part is outside its vocabulary or an id is not positive.
      */
     public static function compose( string $type, int $user_id, string $reference_type, int $reference_id, string $qualifier ): string {
@@ -49,6 +52,10 @@ final class IdempotencyKey {
 
         if ( $reference_id < 1 ) {
             throw new \InvalidArgumentException( 'YayLoyalty: an idempotency key needs a positive reference id.' );
+        }
+
+        if ( ReferenceType::AUTOMATION === $reference_type && ( LedgerType::EARN !== $type || self::AUTOMATION !== $qualifier ) ) {
+            throw new \InvalidArgumentException( esc_html( sprintf( 'YayLoyalty: an automation reference needs an earn key with the "%s" qualifier.', self::AUTOMATION ) ) );
         }
 
         $is_redeem = in_array( $type, [ LedgerType::REDEEM, LedgerType::REFUND_REDEEM ], true );
@@ -74,10 +81,14 @@ final class IdempotencyKey {
         return $key;
     }
 
-    /** A CampaignTrigger, or TIER_BONUS on an earn row referencing a tier. */
+    /** A CampaignTrigger, TIER_BONUS on an earn row referencing a tier, or AUTOMATION on one referencing an automation step. */
     private static function is_earn_qualifier( string $type, string $reference_type, string $qualifier ): bool {
         if ( self::TIER_BONUS === $qualifier ) {
             return LedgerType::EARN === $type && ReferenceType::TIER === $reference_type;
+        }
+
+        if ( self::AUTOMATION === $qualifier ) {
+            return LedgerType::EARN === $type && ReferenceType::AUTOMATION === $reference_type;
         }
 
         return CampaignTrigger::is_known( $qualifier );
@@ -95,6 +106,15 @@ final class IdempotencyKey {
      */
     public static function for_earn( int $user_id, string $reference_type, int $reference_id, string $trigger ): string {
         return self::compose( LedgerType::EARN, $user_id, $reference_type, $reference_id, $trigger );
+    }
+
+    /**
+     * A workflow award's key: one per user per automation step.
+     *
+     * @throws \InvalidArgumentException As compose().
+     */
+    public static function for_automation( int $user_id, int $reference_id ): string {
+        return self::for_earn( $user_id, ReferenceType::AUTOMATION, $reference_id, self::AUTOMATION );
     }
 
     /**
