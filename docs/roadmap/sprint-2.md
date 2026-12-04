@@ -79,6 +79,7 @@ Goal: Ship 1.1.0, then start 1.1.1, the stabilise-and-control release: milestone
 - target: 1.1.1
 - brief: docs/briefs/R-15-milestone-triggers-award-points-first-order-order.md
 - started: 2026-12-04
+- built: 2026-12-04
 
 ### R-24 Hide or render the Pro custom CSS field
 - status: todo

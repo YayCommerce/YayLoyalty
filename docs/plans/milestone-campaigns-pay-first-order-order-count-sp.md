@@ -1,7 +1,7 @@
 ---
 id: P-13
 title: Milestone campaigns pay: first order, order count, spend milestone
-status: in-progress
+status: done
 from: BS-9
 roadmap: R-15
 design:
