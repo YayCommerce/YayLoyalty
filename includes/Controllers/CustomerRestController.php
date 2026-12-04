@@ -119,8 +119,9 @@ final class CustomerRestController extends AbstractRestController {
         $deletion = false === $user ? $this->meta->latest( $user_id, ActivityEvent::ACCOUNT_DELETED ) : null;
 
         $identity = CustomerItemFormatter::live_identity( $user );
+        $erased   = AnonymousId::is_anonymous( $user_id );
 
-        if ( null === $identity && AnonymousId::is_anonymous( $user_id ) ) {
+        if ( null === $identity && $erased ) {
             $identity = [
                 'display_name' => AnonymousId::label(),
                 'email'        => '',
@@ -133,7 +134,8 @@ final class CustomerRestController extends AbstractRestController {
             $this->ledger->count_for_user( $user_id ),
             $activity_count,
             $this->redemptions->count_for_user( $user_id ),
-            $deletion
+            $deletion,
+            $erased
         );
     }
 

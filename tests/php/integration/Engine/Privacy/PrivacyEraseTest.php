@@ -81,6 +81,7 @@ final class PrivacyEraseTest extends WP_UnitTestCase {
         $this->assertSame( 200, $response->get_status() );
         $this->assertSame( AnonymousId::label(), $response->get_data()['name'] );
         $this->assertSame( '', $response->get_data()['email'] );
+        $this->assertTrue( $response->get_data()['erased'] );
 
         $this->assertNull( $customers->find_by_user_id( $this->user_id ) );
         $this->assertNull( $customers->find_user_by_referral_code( $old_code ) );

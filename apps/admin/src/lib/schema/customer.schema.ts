@@ -118,6 +118,8 @@ export const customerSchema = customerListRowSchema.omit({ tier_id: true }).exte
   updated_at: z.string().nullable(),
   /** Derived from the latest account_deleted activity row while the WP user is gone. Never a column. */
   deleted_at: z.string().nullable(),
+  /** A record a privacy erase moved to an anonymous id. */
+  erased: z.boolean(),
   counts: customerCountsSchema,
   loose_ends: looseEndsSchema.nullable(),
   expiry: drawerExpirySchema.nullable(),

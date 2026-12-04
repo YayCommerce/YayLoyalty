@@ -74,6 +74,12 @@ final class CustomerItemSchema {
                 'context'     => [ 'view' ],
                 'readonly'    => true,
             ],
+            'erased'            => [
+                'description' => __( 'True for a record a privacy erase moved to an anonymous id.', 'yayloyalty' ),
+                'type'        => 'boolean',
+                'context'     => [ 'view' ],
+                'readonly'    => true,
+            ],
             'counts'                   => [
                 'description' => __( 'Row counts behind the drawer tab labels.', 'yayloyalty' ),
                 'type'        => 'object',
