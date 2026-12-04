@@ -90,6 +90,31 @@ class CustomerMetaRepository extends AbstractRepository {
         return $moved;
     }
 
+    /**
+     * The deleted accounts whose account_deleted snapshot kept this email, matched on the JSON the snapshot was stored as.
+     *
+     * @return int[]
+     */
+    public function user_ids_by_deleted_email( string $email ): array {
+        global $wpdb;
+
+        if ( '' === $email ) {
+            return [];
+        }
+
+        $fragment = trim( (string) wp_json_encode( [ 'email' => $email ] ), '{}' );
+
+        $ids = $wpdb->get_col( // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- a direct query: the plugin's own table has no WordPress API.
+            $wpdb->prepare(
+                'SELECT DISTINCT user_id FROM `' . esc_sql( $this->table() ) . '` WHERE meta_key = %s AND meta_value LIKE %s',
+                ActivityEvent::ACCOUNT_DELETED,
+                '%' . $wpdb->esc_like( $fragment ) . '%'
+            )
+        );
+
+        return array_map( 'intval', (array) $ids );
+    }
+
     /** Whether at least one row exists for (user_id, meta_key). It is the once-only write guard. */
     public function has( int $user_id, string $meta_key ): bool {
         global $wpdb;
