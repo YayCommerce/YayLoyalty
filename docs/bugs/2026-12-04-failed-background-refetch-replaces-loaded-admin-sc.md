@@ -7,7 +7,7 @@ editions: [lite,pro]
 found_in: 1.1.0
 fixed_in:
 branch: fix/b-7-failed-background-refetch-replaces-loaded-admi
-pr:
+pr: 266
 created: 2026-12-04
 ---
 # B-7 Failed background refetch replaces loaded admin screens with an error and drops unsaved edits
