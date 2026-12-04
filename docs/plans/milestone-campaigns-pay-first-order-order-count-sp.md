@@ -72,15 +72,16 @@ Done means every "Done when" check in the R-15 brief passes in Verify, and Lite 
   - `Reversal::refund()` skips milestone rows unless the order is fully refunded.
   - `Reversal::whole( LedgerEntry $earn, string $reference_type, int $reference_id ): Outcome` is added.
 - [x] T3 Pro: `MilestoneStanding::for_user( int $user_id, ?int $without_order_id ): array{count:int, spend:float, has_earlier_order:bool}` reads the standing (Approach). `MilestoneSteps::crossed( string $trigger, array $config, before, after ): int[]` is the pure step maths, and `MilestoneSteps::threshold( string $trigger, array $config, int $step ): float` gives a step's threshold. Unit tests cover the step maths: repeat on and off, two spend steps in one order, exactly at the step, already past. — `includes/Pro/Milestones/MilestoneStanding.php` (new), `includes/Pro/Milestones/MilestoneSteps.php` (new), `tests/php/unit/Pro/Milestones/MilestoneStepsTest.php` (new) [size: M] [risk: 3]
-- [ ] T4 Pro: — `includes/Pro/Milestones/MilestoneHandler.php` (new), `includes/Pro/YayLoyaltyPro.php` [size: S] [after: T2]
+- [x] T4 Pro: — `includes/Pro/Milestones/MilestoneHandler.php` (new), `includes/Pro/YayLoyaltyPro.php` [size: S] [after: T2]
   - `MilestoneHandler implements TriggerHandler` is constructed with a trigger.
   - Its `is_eligible` needs a user and an order. First order also needs `PurchaseHandler::min_subtotal()` to be met, compared as purchase does: snapped subtotal × to-base factor.
   - It pays flat `points` at reference `ORDER` with source `MILESTONE`, and advertises flat `points`.
   - `register_trigger_handlers()` registers it for the three triggers.
   - `add_campaign_config_schema()` types the keys:
     - First order: `min_subtotal` as `number`, min 0.
-    - Order count: `order_count` as `int`, min 1, required; `repeat` as `bool`.
-    - Spend milestone: `spend_amount` as `number`, min 0.01, required; `repeat` as `bool`.
+    - Order count: `order_count` as `int`, min 1; `repeat` as `bool`.
+    - Spend milestone: `spend_amount` as `number`, min 0.01; `repeat` as `bool`.
+    - Campaign configs don't enforce `required` (only rewards do), so a config missing its step size pays nothing (`MilestoneSteps`).
 - [ ] T5 Pro: `MilestoneAwards` and `MilestoneReconcile` (Approach), each `register()`ed in Pro boot and wrapped in `ListenerGuard::for_order`. — `includes/Pro/Milestones/MilestoneAwards.php` (new), `includes/Pro/Milestones/MilestoneReconcile.php` (new), `includes/Pro/YayLoyaltyPro.php`, `tests/php/integration/Pro/Milestones/MilestoneEarningTest.php` (new) [size: L] [risk: 3] [after: T4] [tier: deep]
   - **Awards.** `MilestoneAwards` gets `EarningService::build()`. It adds the order note "Earned %1$d points (campaign: %2$s)." per paid step, the existing string. A held-back step gets the existing limit notes.
   - **Reconcile.** `MilestoneReconcile` gets `Reversal::build()`, finds a row's campaign with `CampaignRepository::find_campaign()`, and leaves a row whose campaign is gone. It adds "Reversed %1$d points (%2$s)." to the reversed order.

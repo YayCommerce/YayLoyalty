@@ -26,6 +26,7 @@ use YayLoyalty\Pro\Database\ProInstaller;
 use YayLoyalty\Pro\Emails\ProEmails;
 use YayLoyalty\Pro\Helpers\CustomerSegmentsHelper;
 use YayLoyalty\Pro\Integrations\YayMail\ProYayMail;
+use YayLoyalty\Pro\Milestones\MilestoneHandler;
 use YayLoyalty\Pro\Referrals\ReferralAttribution;
 use YayLoyalty\Pro\Referrals\ReferralCartSync;
 use YayLoyalty\Pro\Referrals\ReferralCodeAssigner;
@@ -263,8 +264,8 @@ final class YayLoyaltyPro {
     }
 
     /**
-     * Typed config specs for the campaign triggers Pro adds. Birthday's, social's and renewal's keys are the only ones their configs may hold.
-     * The other three type only `points`, which must be whole; add_config_keys() lists the rest of their keys.
+     * Typed config specs for the campaign triggers Pro adds. Birthday's, social's and renewal's keys are the only ones their configs may hold;
+     * add_config_keys() lists the milestones' keys.
      *
      * @param array<string, array<string, array<string, mixed>>> $schema
      * @return array<string, array<string, array<string, mixed>>>
@@ -275,9 +276,33 @@ final class YayLoyaltyPro {
             'min'  => 0,
         ];
 
-        foreach ( [ CampaignTrigger::FIRST_ORDER, CampaignTrigger::ORDER_COUNT, CampaignTrigger::SPEND_MILESTONE ] as $trigger ) {
-            $schema[ $trigger ] = [ 'points' => $points ];
-        }
+        $repeat = [ 'type' => 'bool' ];
+
+        $schema[ CampaignTrigger::FIRST_ORDER ] = [
+            'points'       => $points,
+            'min_subtotal' => [
+                'type' => 'number',
+                'min'  => 0,
+            ],
+        ];
+
+        $schema[ CampaignTrigger::ORDER_COUNT ] = [
+            'points'      => $points,
+            'order_count' => [
+                'type' => 'int',
+                'min'  => 1,
+            ],
+            'repeat'      => $repeat,
+        ];
+
+        $schema[ CampaignTrigger::SPEND_MILESTONE ] = [
+            'points'       => $points,
+            'spend_amount' => [
+                'type' => 'number',
+                'min'  => 0.01,
+            ],
+            'repeat'       => $repeat,
+        ];
 
         $schema[ CampaignTrigger::BIRTHDAY ] = [
             'points'      => $points,
@@ -315,6 +340,10 @@ final class YayLoyaltyPro {
         $registry->register( new SocialHandler() );
         // Unconditional: the registry is built at boot, and the handler checks for WooCommerce Subscriptions itself.
         $registry->register( new RenewalHandler() );
+
+        foreach ( MilestoneHandler::TRIGGERS as $trigger ) {
+            $registry->register( new MilestoneHandler( $trigger ) );
+        }
     }
 
     /** The handlers that spend Pro's reward types as virtual coupons on the cart: two discounts, free shipping and a free product. */
