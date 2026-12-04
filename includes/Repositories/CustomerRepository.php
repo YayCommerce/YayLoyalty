@@ -197,7 +197,11 @@ class CustomerRepository extends AbstractRepository implements CustomerReader {
         return $customer;
     }
 
-    /** The row under a row lock, or null when it is gone. Call inside a transaction. */
+    /**
+     * The row under a row lock, or null when it is gone. Call inside a transaction.
+     *
+     * @throws QueryException When the read fails, such as a lock wait timeout.
+     */
     public function find_for_update( int $user_id ): ?Customer {
         global $wpdb;
 
@@ -208,6 +212,10 @@ class CustomerRepository extends AbstractRepository implements CustomerReader {
             ),
             ARRAY_A
         );
+
+        if ( ! is_array( $row ) && '' !== $wpdb->last_error ) {
+            throw new QueryException( 'select', esc_html( $wpdb->last_error ), esc_html( $this->table() . ' (find_for_update)' ) );
+        }
 
         return is_array( $row ) ? Customer::from_row( $row ) : null;
     }

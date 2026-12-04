@@ -3,6 +3,7 @@ namespace YayTests\Integration\Engine\Privacy;
 
 use WP_REST_Request;
 use WP_UnitTestCase;
+use YayLoyalty\Engine\Earning\EarningService;
 use YayLoyalty\Engine\Privacy\PersonalDataEraser;
 use YayLoyalty\Enums\ActivityEvent;
 use YayLoyalty\Repositories\CampaignRepository;
@@ -113,6 +114,7 @@ final class PrivacyEraseTest extends WP_UnitTestCase {
         $this->assertSame( 25, $this->balance( $this->user_id ) );
         $this->assertSame( 0, ( new CustomerRepository() )->find_by_user_id( $this->user_id )->get_pending_points() );
         $this->assertSame( [], ( new LedgerRepository() )->earn_rows_for_order( $later ) );
+        $this->assertFalse( EarningService::is_missing_points( wc_get_order( $later ), new LedgerRepository() ) );
     }
 
     public function test_erasing_a_deleted_accounts_email_blanks_its_snapshot() {

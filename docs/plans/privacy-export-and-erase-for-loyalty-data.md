@@ -46,9 +46,10 @@ Decided while planning (from the code):
   - It calls `LedgerService::detach_customer()`. For a live account it stores `_yayloyalty_erased_at` (UTC, `Dates::now()`) in user meta through `ErasedAccount`, which holds the meta key, `mark( int )` and `predates_erase( \WC_Order )`.
   - It answers `items_removed` true only when a row moved. No record or a second erase gives `items_removed: false` and no error.
   - It is one page (`done: true`): every move is a set-based UPDATE.
-- [x] T4 **Gate pre-erase orders.** — `includes/Engine/Earning/Listeners/OrderListener.php`, `includes/Engine/Earning/PendingPoints.php`, using `ErasedAccount::predates_erase()` from T3. [size: S] [after: T3] [risk: 3]
+- [x] T4 **Gate pre-erase orders.** — `includes/Engine/Earning/Listeners/OrderListener.php`, `includes/Engine/Earning/PendingPoints.php`, `includes/Engine/Earning/EarningService.php`, using `ErasedAccount::predates_erase()` from T3. [size: S] [after: T3] [risk: 3]
   - `OrderListener::on_stageable()` and `on_awardable()` return early when the order's customer has `_yayloyalty_erased_at` and the order's `get_date_created()` is earlier, so the guest-order claim (`AccountClaimOrder`), which calls them directly, is gated too. `route()` also skips `yayloyalty_order_awarded` for such an order.
   - `PendingPoints::release()` still stamps the order released but subtracts nothing from the account: the pre-erase figure left with the erased record.
+  - `EarningService::is_missing_points()` answers false for such an order, so the order screen's "grant missing points" never offers it.
   - Refunds and cancels need no other change: `Reversal` follows `earn_rows_for_order()` to the moved rows.
 - [x] T5 **Register the exporter.** — `includes/Engine/Privacy/PersonalDataExporter.php` (new), `yayloyalty.php`. [size: M] [after: T3]
   - `PersonalDataExporter` registers `wp_privacy_personal_data_exporters`, resolving the user ids with `PersonalDataEraser::user_ids_for()`.
@@ -91,3 +92,4 @@ Decided while planning (from the code):
 - **Guest orders claimed after an erase.** An order created before the erase and claimed into the account later is skipped by the same date gate. That is intended.
 - **WooCommerce orders keep `customer_id`.** Anonymising orders stays WooCommerce's own eraser setting, which is out of scope in the brief.
 - **Multisite.** Tables are per blog. The eraser runs per site, as WordPress's tools do.
+- Open: BL-45 whether a review or import from before the erase may earn into the new record. Default: only orders are gated, so a re-approved pre-erase review or a re-run pre-erase import credits the new record.
