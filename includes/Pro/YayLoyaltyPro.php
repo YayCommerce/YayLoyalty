@@ -26,7 +26,9 @@ use YayLoyalty\Pro\Database\ProInstaller;
 use YayLoyalty\Pro\Emails\ProEmails;
 use YayLoyalty\Pro\Helpers\CustomerSegmentsHelper;
 use YayLoyalty\Pro\Integrations\YayMail\ProYayMail;
+use YayLoyalty\Pro\Milestones\MilestoneAwards;
 use YayLoyalty\Pro\Milestones\MilestoneHandler;
+use YayLoyalty\Pro\Milestones\MilestoneReconcile;
 use YayLoyalty\Pro\Referrals\ReferralAttribution;
 use YayLoyalty\Pro\Referrals\ReferralCartSync;
 use YayLoyalty\Pro\Referrals\ReferralCodeAssigner;
@@ -171,6 +173,8 @@ final class YayLoyaltyPro {
         ( new ReferralRunner( $referrals, $referral_payout, $referral_lifecycle ) )->register();
         ( new RenewalTriggers() )->register();
         ( new SocialEarnRow() )->register();
+        MilestoneAwards::build()->register();
+        MilestoneReconcile::build()->register();
         add_action( 'template_redirect', [ SocialClaim::class, 'maybe_claim' ] );
 
         /** Fires once Pro has attached its hooks. Pro-internal; absent from Lite. */

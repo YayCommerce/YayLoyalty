@@ -184,36 +184,53 @@ final class OrderListener {
      * order would say so) and for a plain duplicate (a re-fired status).
      */
     private function note( \WC_Order $order, Outcome $outcome ): void {
-        $entry = $outcome->get_entry();
+        if ( self::note_earned( $order, $outcome ) ) {
+            return;
+        }
 
         switch ( $outcome->get_status() ) {
-            case Outcome::AWARDED:
-                $campaign = $outcome->get_evaluation() ? $outcome->get_evaluation()->get_campaign() : null;
-                /* translators: 1: points, 2: campaign name */
-                $order->add_order_note( sprintf( __( 'Earned %1$d points (campaign: %2$s).', 'yayloyalty' ), $entry->get_points(), $campaign ? $campaign->get_name() : '-' ) );
-
-                // EarningService::AWARD_POINTS_FILTER lowered the award below what the campaign evaluated.
-                $held_back = $outcome->held_back();
-
-                if ( $held_back > 0 ) {
-                    /* translators: %d: points */
-                    $order->add_order_note( sprintf( __( '%d points were held back by an earning limit.', 'yayloyalty' ), $held_back ) );
-                }
-                break;
             case Outcome::SKIPPED:
-                if ( EarningService::REASON_LIMIT_REACHED === $outcome->get_reason() ) {
-                    /* translators: %d: points */
-                    $order->add_order_note( sprintf( __( 'No points earned: an earning limit held back all %d points.', 'yayloyalty' ), $outcome->held_back() ) );
-                } elseif ( ProgramGate::REASON_NO_CUSTOMER !== $outcome->get_reason() ) {
+                if ( ProgramGate::REASON_NO_CUSTOMER !== $outcome->get_reason() ) {
                     /* translators: %s: reason code */
                     $order->add_order_note( sprintf( __( 'No points earned: %s.', 'yayloyalty' ), $outcome->get_reason() ) );
                 }
                 break;
             case Outcome::DUPLICATE:
-                if ( $this->ledger->sum_refunded_for( $entry ) > 0 ) {
+                if ( $this->ledger->sum_refunded_for( $outcome->get_entry() ) > 0 ) {
                     $order->add_order_note( __( 'Points for this order were reversed earlier and are not awarded again (adjust manually if needed).', 'yayloyalty' ) );
                 }
                 break;
         }
+    }
+
+    /**
+     * Notes an award and what an earning limit held back of it; false, noting nothing, for any other outcome.
+     * Public for awards written outside this listener on the same order.
+     */
+    public static function note_earned( \WC_Order $order, Outcome $outcome ): bool {
+        if ( Outcome::AWARDED === $outcome->get_status() ) {
+            $campaign = $outcome->get_evaluation() ? $outcome->get_evaluation()->get_campaign() : null;
+            /* translators: 1: points, 2: campaign name */
+            $order->add_order_note( sprintf( __( 'Earned %1$d points (campaign: %2$s).', 'yayloyalty' ), $outcome->get_entry()->get_points(), $campaign ? $campaign->get_name() : '-' ) );
+
+            // EarningService::AWARD_POINTS_FILTER lowered the award below what the campaign evaluated.
+            $held_back = $outcome->held_back();
+
+            if ( $held_back > 0 ) {
+                /* translators: %d: points */
+                $order->add_order_note( sprintf( __( '%d points were held back by an earning limit.', 'yayloyalty' ), $held_back ) );
+            }
+
+            return true;
+        }
+
+        if ( Outcome::SKIPPED === $outcome->get_status() && EarningService::REASON_LIMIT_REACHED === $outcome->get_reason() ) {
+            /* translators: %d: points */
+            $order->add_order_note( sprintf( __( 'No points earned: an earning limit held back all %d points.', 'yayloyalty' ), $outcome->held_back() ) );
+
+            return true;
+        }
+
+        return false;
     }
 }

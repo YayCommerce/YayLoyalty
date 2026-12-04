@@ -1,0 +1,297 @@
+<?php
+namespace YayTests\Integration\Pro\Milestones;
+
+use WP_UnitTestCase;
+use YayLoyalty\Engine\Earning\IdempotencyKey;
+use YayLoyalty\Engine\Points\Multiplier;
+use YayLoyalty\Engine\Points\PointsEngine;
+use YayLoyalty\Enums\CampaignTrigger;
+use YayLoyalty\Enums\LedgerSource;
+use YayLoyalty\Enums\Status;
+use YayLoyalty\Helpers\SettingsHelper;
+use YayLoyalty\Models\Campaign;
+use YayLoyalty\Models\LedgerEntry;
+use YayLoyalty\Repositories\CampaignRepository;
+use YayLoyalty\Repositories\LedgerRepository;
+use YayLoyalty\Utils\Dates;
+
+/**
+ * A completed order pays each milestone step it takes its shopper to, once; refunds take back the steps the
+ * shopper no longer reaches, whole.
+ *
+ * @group P-13
+ */
+final class MilestoneEarningTest extends WP_UnitTestCase {
+
+	/** @var int */
+	private $user_id;
+
+	public function set_up() {
+		parent::set_up();
+		SettingsHelper::update_settings( [ 'max_points_per_day' => null ] );
+		$this->user_id = self::factory()->user->create( [ 'role' => 'customer' ] );
+	}
+
+	public function test_a_first_order_pays_once() {
+		$campaign = $this->campaign( CampaignTrigger::FIRST_ORDER, [ 'points' => 100 ] );
+		$order_id = $this->order( 60 );
+
+		wc_get_order( $order_id )->update_status( 'processing' );
+		wc_get_order( $order_id )->update_status( 'completed' );
+		$this->order( 60 );
+
+		$this->assertSame( [ 'ms_' . $campaign . '_1' => 100 ], $this->paid() );
+	}
+
+	public function test_an_earlier_refunded_order_counts_as_the_first() {
+		wc_get_order( $this->order( 60 ) )->update_status( 'refunded' );
+		$this->campaign( CampaignTrigger::FIRST_ORDER, [ 'points' => 100 ] );
+
+		$this->order( 60 );
+
+		$this->assertSame( [], $this->paid() );
+	}
+
+	public function test_an_order_count_with_repeat_pays_every_fifth_order() {
+		$campaign = $this->campaign(
+			CampaignTrigger::ORDER_COUNT,
+			[
+				'points'      => 200,
+				'order_count' => 5,
+				'repeat'      => true,
+			]
+		);
+
+		for ( $i = 1; $i <= 6; $i++ ) {
+			$this->order( 10 );
+		}
+
+		$this->assertSame( [ 'ms_' . $campaign . '_5' => 200 ], $this->paid() );
+
+		for ( $i = 7; $i <= 10; $i++ ) {
+			$this->order( 10 );
+		}
+
+		$this->assertSame( 2, count( $this->paid() ) );
+	}
+
+	public function test_one_order_pays_two_spend_steps() {
+		$this->order( 400 );
+		$campaign = $this->spend_campaign( true );
+
+		$order_id = $this->order( 700 );
+
+		$this->assertSame(
+			[
+				'ms_' . $campaign . '_1' => 500,
+				'ms_' . $campaign . '_2' => 500,
+			],
+			$this->paid()
+		);
+		$this->assertCount( 2, $this->milestone_rows( $order_id ) );
+	}
+
+	public function test_one_order_pays_a_first_order_and_spend_steps() {
+		$first = $this->campaign( CampaignTrigger::FIRST_ORDER, [ 'points' => 100 ] );
+		$spend = $this->spend_campaign( true );
+
+		$this->order( 1100 );
+
+		$this->assertSame(
+			[
+				'ms_' . $first . '_1' => 100,
+				'ms_' . $spend . '_1' => 500,
+				'ms_' . $spend . '_2' => 500,
+			],
+			$this->paid()
+		);
+	}
+
+	public function test_a_step_already_passed_is_not_back_paid() {
+		$this->order( 600 );
+		$this->spend_campaign( false );
+
+		$this->order( 100 );
+
+		$this->assertSame( [], $this->paid() );
+	}
+
+	public function test_a_partial_refund_reverses_only_the_steps_no_longer_reached() {
+		$campaign = $this->spend_campaign( true );
+		$this->order( 600 );
+		$second = $this->order( 500 );
+
+		$this->refund( $second, 50 );
+		$this->assertSame( 2, count( $this->paid() ), 'Spend 1050 still reaches step 2.' );
+
+		$this->refund( $second, 200 );
+		$this->assertSame( [ 'ms_' . $campaign . '_1' => 500 ], $this->paid() );
+
+		$this->order( 250 );
+		$this->assertSame( 2, count( $this->paid() ), 'A later order crossing step 2 again pays it again.' );
+	}
+
+	public function test_a_step_re_earned_after_a_refund_is_reversed_again_by_the_same_order() {
+		$this->spend_campaign( true );
+		$first = $this->order( 600 );
+		$this->refund( $first, 200 );
+		$this->order( 200 );
+		$this->assertCount( 1, $this->paid(), 'Spend 600 re-earns step 1 on the second order.' );
+
+		wc_get_order( $first )->update_status( 'refunded' );
+
+		$this->assertSame( [], $this->paid() );
+	}
+
+	public function test_cancelling_the_crossing_order_reverses_its_steps() {
+		$this->spend_campaign( true );
+		$order_id = $this->order( 1100 );
+		$this->assertCount( 2, $this->paid() );
+
+		wc_get_order( $order_id )->update_status( 'cancelled' );
+
+		$this->assertSame( [], $this->paid() );
+	}
+
+	public function test_a_full_refund_reverses_its_steps() {
+		$this->spend_campaign( true );
+		$order_id = $this->order( 600 );
+		$this->assertCount( 1, $this->paid() );
+
+		$this->refund( $order_id, 600 );
+
+		$this->assertSame( [], $this->paid() );
+	}
+
+	public function test_deleting_a_partial_refund_restores_the_step() {
+		$this->spend_campaign( true );
+		$order_id  = $this->order( 600 );
+		$refund_id = $this->refund( $order_id, 200 );
+		$this->assertSame( [], $this->paid() );
+
+		wc_get_order( $refund_id )->delete( true );
+		do_action( 'woocommerce_refund_deleted', $refund_id, $order_id );
+
+		$this->assertSame( 1, count( $this->paid() ) );
+	}
+
+	public function test_purchase_points_are_still_clawed_back_pro_rata() {
+		$this->spend_campaign( true );
+		$order_id = $this->order( 600 );
+
+		$this->refund( $order_id, 300 );
+
+		$purchase = null;
+
+		foreach ( ( new LedgerRepository() )->earn_rows_for_order( $order_id ) as $row ) {
+			if ( LedgerSource::ORDER === $row->get_source() ) {
+				$purchase = $row;
+			}
+		}
+
+		$this->assertSame( 600, $purchase->get_points() );
+		$this->assertSame( 300, ( new LedgerRepository() )->sum_refunded_for( $purchase, false ) );
+	}
+
+	public function test_the_tier_multiplier_applies_to_a_milestone_row() {
+		$this->campaign( CampaignTrigger::FIRST_ORDER, [ 'points' => 100 ] );
+		add_filter( PointsEngine::MULTIPLIER_FILTER, fn() => new Multiplier( '2.00', null ) );
+
+		$this->order( 60 );
+
+		$this->assertSame( [ 200 ], array_values( $this->paid() ) );
+	}
+
+	public function test_a_guest_order_writes_no_milestone_row() {
+		$this->campaign( CampaignTrigger::FIRST_ORDER, [ 'points' => 100 ] );
+
+		$order_id = $this->order( 60, 0 );
+
+		$this->assertSame( [], $this->milestone_rows( $order_id ) );
+	}
+
+	/**
+	 * The shopper's live milestone rows: qualifier => points, for rows not wholly taken back.
+	 *
+	 * @return array<string, int>
+	 */
+	private function paid(): array {
+		$ledger = new LedgerRepository();
+		$paid   = [];
+
+		foreach ( $ledger->earn_rows_by_source( $this->user_id, LedgerSource::MILESTONE ) as $row ) {
+			if ( $row->get_points() > $ledger->sum_refunded_for( $row, false ) ) {
+				$paid[ IdempotencyKey::qualifier_of( (string) $row->get_idempotency_key() ) ] = $row->get_points();
+			}
+		}
+
+		ksort( $paid );
+
+		return $paid;
+	}
+
+	/** @return LedgerEntry[] */
+	private function milestone_rows( int $order_id ): array {
+		return array_values(
+			array_filter(
+				( new LedgerRepository() )->earn_rows_for_order( $order_id ),
+				fn( LedgerEntry $row ): bool => LedgerSource::MILESTONE === $row->get_source()
+			)
+		);
+	}
+
+	/** Refunds $amount off the order's one line, so purchase points have a refunded base to scale by. */
+	private function refund( int $order_id, float $amount ): int {
+		$items = wc_get_order( $order_id )->get_items();
+
+		$refund = wc_create_refund(
+			[
+				'order_id'   => $order_id,
+				'amount'     => $amount,
+				'line_items' => [
+					(int) key( $items ) => [
+						'qty'          => 0,
+						'refund_total' => $amount,
+					],
+				],
+			]
+		);
+
+		return (int) $refund->get_id();
+	}
+
+	/** A completed order of one $total line, for the shopper unless $user_id is given (0 for a guest). */
+	private function order( float $total, ?int $user_id = null ): int {
+		$product = new \WC_Product_Simple();
+		$product->set_regular_price( (string) $total );
+		$product->save();
+
+		$order = wc_create_order( [ 'customer_id' => $user_id ?? $this->user_id ] );
+		$order->add_product( $product, 1 );
+		$order->calculate_totals();
+		$order->set_date_created( time() - MINUTE_IN_SECONDS );
+		$order->save();
+		$order->update_status( 'completed' );
+
+		return (int) $order->get_id();
+	}
+
+	private function spend_campaign( bool $repeat ): int {
+		return $this->campaign(
+			CampaignTrigger::SPEND_MILESTONE,
+			[
+				'points'       => 500,
+				'spend_amount' => 500,
+				'repeat'       => $repeat,
+			]
+		);
+	}
+
+	private function campaign( string $trigger, array $config ): int {
+		$now = Dates::now();
+
+		return ( new CampaignRepository() )->insert(
+			new Campaign( null, $trigger, $trigger . '-' . wp_rand(), $trigger, Status::ACTIVE, 0, $config, [], null, null, false, null, $now, $now )
+		);
+	}
+}

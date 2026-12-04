@@ -253,7 +253,7 @@ final class OrderReversalListener {
      *
      * @param Outcome[] $outcomes
      */
-    private static function points_moved( array $outcomes ): int {
+    public static function points_moved( array $outcomes ): int {
         $points = 0;
 
         foreach ( $outcomes as $outcome ) {
