@@ -189,6 +189,35 @@ abstract class AbstractRepository {
     }
 
     /**
+     * Moves every row of $from to $to in one statement, for a privacy erase. $also is extra SET SQL whose placeholders $also_args bind.
+     *
+     * @param array<int, int|string> $also_args
+     * @return int Rows moved.
+     * @throws QueryException When the write fails.
+     */
+    protected function reassign_user_rows( int $from, int $to, string $column = 'user_id', string $also = '', array $also_args = [] ): int {
+        global $wpdb;
+
+        $table  = esc_sql( $this->table() );
+        $column = esc_sql( $column );
+
+        // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- $also is a fixed fragment from a subclass; every value is bound below.
+        $result = $wpdb->query( // phpcs:ignore PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.DirectDatabaseQuery
+            $wpdb->prepare(
+                "UPDATE `{$table}` SET `{$column}` = %d{$also} WHERE `{$column}` = %d",
+                array_merge( [ $to ], $also_args, [ $from ] )
+            )
+        );
+        // phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
+
+        if ( false === $result ) {
+            throw new QueryException( 'update', esc_html( $wpdb->last_error ), esc_html( $this->table() ) );
+        }
+
+        return (int) $result;
+    }
+
+    /**
      * @param array $args {
      *     @type int      $page      1-based. Default 1.
      *     @type int      $per_page  Capped at MAX_PER_PAGE. Default 20.

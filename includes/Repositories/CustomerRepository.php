@@ -5,6 +5,7 @@ use YayLoyalty\Database\QueryException;
 use YayLoyalty\Database\Transaction;
 use YayLoyalty\Enums\LotStatus;
 use YayLoyalty\Models\Customer;
+use YayLoyalty\Utils\AnonymousId;
 use YayLoyalty\Utils\Dates;
 use YayLoyalty\Utils\Sql;
 use YayLoyalty\Utils\Table;
@@ -174,6 +175,23 @@ class CustomerRepository extends AbstractRepository implements CustomerReader {
     public function lock_and_get( int $user_id ): Customer {
         global $wpdb;
 
+        $customer = $this->find_for_update( $user_id );
+
+        if ( null === $customer ) {
+            throw new QueryException(
+                'select',
+                esc_html( $wpdb->last_error ),
+                esc_html( sprintf( '%s: no row to lock for user %d — was ensure_row() called?', $this->table(), $user_id ) )
+            );
+        }
+
+        return $customer;
+    }
+
+    /** The row under a row lock, or null when it is gone. Call inside a transaction. */
+    public function find_for_update( int $user_id ): ?Customer {
+        global $wpdb;
+
         $row = $wpdb->get_row( // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- a locking read must reach the database, never a cache.
             $wpdb->prepare(
                 'SELECT * FROM `' . esc_sql( $this->table() ) . '` WHERE user_id = %d FOR UPDATE',
@@ -182,15 +200,7 @@ class CustomerRepository extends AbstractRepository implements CustomerReader {
             ARRAY_A
         );
 
-        if ( ! is_array( $row ) ) {
-            throw new QueryException(
-                'select',
-                esc_html( $wpdb->last_error ),
-                esc_html( sprintf( '%s: no row to lock for user %d — was ensure_row() called?', $this->table(), $user_id ) )
-            );
-        }
-
-        return Customer::from_row( $row );
+        return is_array( $row ) ? Customer::from_row( $row ) : null;
     }
 
     /**
@@ -245,6 +255,43 @@ class CustomerRepository extends AbstractRepository implements CustomerReader {
         if ( false === $result ) {
             throw new QueryException( 'update', esc_html( $wpdb->last_error ), esc_html( $this->table() . ' (apply_delta)' ) );
         }
+    }
+
+    /**
+     * The next unused anonymous id, read under a lock so two erases never take the same one. Call inside a transaction.
+     *
+     * @throws QueryException When the read fails.
+     */
+    public function next_anonymous_id(): int {
+        global $wpdb;
+
+        $max = $wpdb->get_var( // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- a locking read must reach the database, never a cache.
+            $wpdb->prepare(
+                'SELECT MAX(user_id) FROM `' . esc_sql( $this->table() ) . '` WHERE user_id >= %d FOR UPDATE',
+                AnonymousId::BASE
+            )
+        );
+
+        if ( '' !== $wpdb->last_error ) {
+            throw new QueryException( 'select', esc_html( $wpdb->last_error ), esc_html( $this->table() . ' (next_anonymous_id)' ) );
+        }
+
+        return null === $max ? AnonymousId::BASE : (int) $max + 1;
+    }
+
+    /**
+     * Moves the member row to $to without its birthday, referral code or pending points.
+     *
+     * @throws QueryException When the write fails.
+     */
+    public function reassign_user( int $from, int $to ): int {
+        return $this->reassign_user_rows(
+            $from,
+            $to,
+            'user_id',
+            ', birthday_month = NULL, birthday_day = NULL, referral_code = NULL, pending_points = 0, updated_at = %s',
+            [ Dates::now() ]
+        );
     }
 
     /**

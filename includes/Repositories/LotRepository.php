@@ -59,6 +59,25 @@ class LotRepository {
     }
 
     /**
+     * Moves a user's lots to $to. Allocations hang off the lot, so they follow.
+     *
+     * @throws QueryException When the write fails.
+     */
+    public function reassign_user( int $from, int $to ): int {
+        global $wpdb;
+
+        $result = $wpdb->query( // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- a direct query: the plugin's own table has no WordPress API.
+            $wpdb->prepare( 'UPDATE `' . esc_sql( $this->table() ) . '` SET user_id = %d WHERE user_id = %d', $to, $from ) // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- the table is an escaped identifier.
+        );
+
+        if ( false === $result ) {
+            throw new QueryException( 'update', esc_html( $wpdb->last_error ), esc_html( $this->table() ) );
+        }
+
+        return (int) $result;
+    }
+
+    /**
      * A user's open lots in spend order.
      *
      * @param string $order 'ASC' for oldest first, 'DESC' for newest first, by created_at then id.

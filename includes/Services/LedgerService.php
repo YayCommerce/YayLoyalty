@@ -12,19 +12,23 @@ use YayLoyalty\Enums\ReferenceType;
 use YayLoyalty\Models\Customer;
 use YayLoyalty\Models\LedgerEntry;
 use YayLoyalty\Repositories\CampaignRepository;
+use YayLoyalty\Repositories\CustomerMetaRepository;
 use YayLoyalty\Repositories\CustomerRepository;
 use YayLoyalty\Repositories\LedgerRepository;
 use YayLoyalty\Repositories\LotRepository;
+use YayLoyalty\Repositories\RedemptionRepository;
+use YayLoyalty\Utils\AnonymousId;
 use YayLoyalty\Utils\Dates;
 
 defined( 'ABSPATH' ) || exit;
 
 /**
  * The only writer of the ledger and the customer aggregates, EarningService's award included.
- * Enforced by convention: it is constructed in exactly six places, Engine\RestAPI::controllers(),
+ * Enforced by convention: it is constructed in exactly seven places, Engine\RestAPI::controllers(),
  * Engine\Earning\EarningService::build(), Engine\Earning\Reversal::build(),
- * Engine\Expiry\ExpiryRunner::run(), Engine\Redemption\RedemptionService::build() and
- * Pro\Services\TierEvaluator::build() (the tier entry bonus). Name a seventh here before adding it.
+ * Engine\Expiry\ExpiryRunner::run(), Engine\Redemption\RedemptionService::build(),
+ * Pro\Services\TierEvaluator::build() (the tier entry bonus) and Engine\Privacy\PersonalDataEraser
+ * (detach_customer()). Name an eighth here before adding it.
  * Manual rows enter through adjust() and record(). System rows enter through earn(),
  * refund_earn(), restore_refund(), expire(), redeem() and import(), which add the idempotency-key duplicate branch.
  * Lock order: the customer row, then, for an earn row, its campaign row shared, which
@@ -198,6 +202,48 @@ final class LedgerService {
         ReferenceType::assert( $draft->get_reference_type() );
 
         return $this->write_keyed( $draft, $points_under_lock, $skip_reason );
+    }
+
+    /**
+     * Moves a member's whole loyalty record to a fresh anonymous id, for a privacy erase: the customer row,
+     * ledger, lots, redemptions and activity log, in one transaction under the customer lock. No point
+     * value changes, so every store total stays the same. `yayloyalty_customer_detached` fires inside
+     * the transaction, so a listener's write rolls back with it.
+     *
+     * @return int|null The anonymous id, or null when the user has no loyalty record.
+     * @throws \YayLoyalty\Database\QueryException When a write fails; nothing is moved.
+     */
+    public function detach_customer( int $user_id ): ?int {
+        if ( AnonymousId::is_anonymous( $user_id ) || null === $this->customers->find_by_user_id( $user_id ) ) {
+            return null;
+        }
+
+        return Transaction::run(
+            function () use ( $user_id ): ?int {
+                // A concurrent erase may have moved the row since the check above.
+                if ( null === $this->customers->find_for_update( $user_id ) ) {
+                    return null;
+                }
+
+                $anonymous_id = $this->customers->next_anonymous_id();
+
+                $this->customers->reassign_user( $user_id, $anonymous_id );
+                $this->ledger->reassign_user( $user_id, $anonymous_id );
+                ( new LotRepository() )->reassign_user( $user_id, $anonymous_id );
+                ( new RedemptionRepository() )->reassign_user( $user_id, $anonymous_id );
+                ( new CustomerMetaRepository() )->reassign_user( $user_id, $anonymous_id );
+
+                /**
+                 * Fires when a member's loyalty record moves to an anonymous id, inside the erase's transaction.
+                 *
+                 * @param int $user_id      The account the record left.
+                 * @param int $anonymous_id The id it now has.
+                 */
+                do_action( 'yayloyalty_customer_detached', $user_id, $anonymous_id );
+
+                return $anonymous_id;
+            }
+        );
     }
 
     /**

@@ -7,7 +7,7 @@ use YayLoyalty\Utils\Sql;
 
 defined( 'ABSPATH' ) || exit;
 
-/** yayloyalty_customer_meta. Append-only: nothing here calls update() or delete(). */
+/** yayloyalty_customer_meta. Append-only, except reassign_user() for a privacy erase: nothing else calls update() or delete(). */
 class CustomerMetaRepository extends AbstractRepository {
 
     protected function table_slug(): string {
@@ -52,6 +52,34 @@ class CustomerMetaRepository extends AbstractRepository {
             'name'  => '',
             'email' => '',
         ];
+    }
+
+    /**
+     * Moves a user's rows to $to and blanks the name and email their account_deleted snapshot kept, and adjustment notes.
+     *
+     * @throws \YayLoyalty\Database\QueryException When a write fails.
+     */
+    public function reassign_user( int $from, int $to ): int {
+        global $wpdb;
+
+        $moved = $this->reassign_user_rows( $from, $to );
+
+        $rows = $wpdb->get_results( // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- a direct query: the plugin's own table has no WordPress API.
+            $wpdb->prepare(
+                'SELECT * FROM `' . esc_sql( $this->table() ) . '` WHERE user_id = %d AND meta_key IN ( %s, %s )',
+                $to,
+                ActivityEvent::ACCOUNT_DELETED,
+                ActivityEvent::POINTS_ADJUSTED
+            ),
+            ARRAY_A
+        );
+
+        foreach ( (array) $rows as $row ) {
+            $blanked = CustomerMeta::from_row( $row )->without_identity()->to_row();
+            $this->update( (int) $row['id'], [ 'meta_value' => $blanked['meta_value'] ], [ '%s' ] ); // phpcs:ignore WordPress.DB.SlowDBQuery -- a column of the plugin's own table.
+        }
+
+        return $moved;
     }
 
     /** Whether at least one row exists for (user_id, meta_key). It is the once-only write guard. */
