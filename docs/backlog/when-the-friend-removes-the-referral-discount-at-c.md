@@ -2,12 +2,13 @@
 id: BL-14
 title: When the friend removes the referral discount at checkout, should it come back?
 kind: decision
-status: open
+status: decided
 from: P-4
 affects: [R-26]
 default: No: it stays off for the rest of that session and returns in a new session
-decision:
+decision: No: the removed referral coupon stays off while the cart session lasts and returns in a new session if the order still qualifies. Product owner, 2026-12-04; R-26
 created: 2026-11-18
+settled: 2026-12-04
 ---
 # BL-14 When the friend removes the referral discount at checkout, should it come back?
 

@@ -6,7 +6,7 @@ status: decided
 from: P-6
 affects: [R-26]
 default: Only the storefront is hidden; earning, emails and the admin keep working so nothing is lost when the key is activated
-decision: While Pro has no active licence key (never activated or revoked), it stops earning points and sending loyalty emails as well as hiding the storefront; an expired licence is not affected (product owner, 2026-12-04; R-26)
+decision: While Pro has no active licence key (never activated, revoked or deactivated) it hides the storefront and stops earning and loyalty emails for new events; work started while the key was active (orders placed before the pause, referral payouts and tier reviews that came due, queued emails) is finished when the key is activated again. An expired key keeps everything working. Product owner, 2026-12-04; R-26
 created: 2026-11-18
 settled: 2026-12-04
 ---

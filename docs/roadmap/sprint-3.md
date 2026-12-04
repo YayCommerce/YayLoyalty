@@ -40,7 +40,7 @@ Goal: 1.1.1: features agree when used together (tiers, renewals, referrals, lice
 - editions: free, pro
 - from: BL-14
 - why: requested 2026-12-04 for 1.1.1: open decisions BL-14 (friend removes the referral discount), BL-15 (what unlicensed Pro still does) and BL-41 (deactivating drops queued loyalty emails)
-- acceptance: A friend who removes the referral discount doesn't get it back in that session; Pro with no active key earns no points and sends no loyalty emails, with an admin notice, and resumes when a key is activated; queued loyalty emails survive deactivate and reactivate
+- acceptance: A removed referral discount stays off for that cart session; Pro with no active key earns nothing for new events and sends no loyalty email, with an admin notice; on activation, work started before the pause finishes (orders placed before it earn, due referral payouts are paid, queued emails go out); queued emails also survive deactivate and reactivate
 - brief: docs/briefs/R-26-feature-harmony-referral-discount-unlicensed-pro-a.md
 
 ### R-27 Storefront display settings

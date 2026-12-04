@@ -2,12 +2,13 @@
 id: BL-41
 title: Deactivating the plugin drops queued loyalty emails
 kind: decision
-status: open
+status: decided
 from: B-5
 affects: [R-26]
 default: keep: ExpiryRunner::unschedule_all() clears group yayloyalty, including queued adjust/grant/referral emails
-decision:
+decision: Keep queued loyalty emails across deactivation and send them on reactivation, dropping any more than 7 days late. Product owner, 2026-12-04; R-26
 created: 2026-12-01
+settled: 2026-12-04
 ---
 # BL-41 Deactivating the plugin drops queued loyalty emails
 

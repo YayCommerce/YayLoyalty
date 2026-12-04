@@ -15,7 +15,7 @@
 - [ ] Tools › Export Personal Data includes a customer's loyalty data, and erasing anonymises it while the store's point totals stay the same
 - [ ] CSS a Pro merchant saves in Design › Custom CSS applies on the storefront, and parts that would load outside resources are removed on save
 - [ ] Every award from one order uses the tier held when the order was placed, and a renewal whose campaign is skipped earns the normal order points, with tiers, renewals and the daily limit all on
-- [ ] A removed referral discount stays off for that session; Pro with no active key earns nothing and sends no loyalty email, with an admin notice, while an expired key keeps working; a queued loyalty email survives deactivate and reactivate
+- [ ] A removed referral discount stays off for that cart session; Pro with no active key earns nothing for new events and sends no loyalty email, with an admin notice; when the key is activated, work started before the pause finishes (orders placed before it earn, due referral payouts are paid, queued emails go out); an expired key keeps everything working; a queued loyalty email survives deactivate and reactivate
 - [ ] In Lite and Pro, each storefront element can be turned off on one settings screen, and the storefront follows on classic and block pages
 - [ ] A store upgraded from 1.1.0 shows exactly what it showed before until the merchant changes a display setting
 - [ ] The balance, ways to earn, ways to redeem and redeem card each exist as a shortcode, a block and an Elementor, Bricks and Divi widget with the same options, and render the same
@@ -49,6 +49,7 @@
 | 2 | Ship an early 1.1.1 just for the milestone campaigns? | No | No; 1.1.1 ships once at the end of Sprint 4. Product owner, 2026-12-04 |
 | 3 | Which tier do all awards from one order use (BL-39)? | The tier the customer had when the order was placed | The tier when the order was placed. Product owner, 2026-12-04 |
 | 4 | When the daily limit skips a renewal award that replaces order points, does the order earn its order points (BL-22)? | Yes, the order points, still under the daily limit | Yes, normal order points. Product owner, 2026-12-04 |
-| 5 | When the friend removes the referral discount at checkout, does it come back (BL-14)? | No; it stays off for that checkout | |
-| 6 | Does Pro with no active key (never activated or revoked) also stop earning and loyalty emails (BL-15)? | Only hide the storefront | Stop earning and emails too; an expired key is not affected. Product owner, 2026-12-04 |
-| 7 | Does the Custom CSS box get hidden or applied? | Apply it safely | Apply safely. Product owner, 2026-12-04 |
+| 5 | When the friend removes the referral discount at checkout, does it come back (BL-14)? | No; it stays off for that checkout | No while the cart session lasts; back in a new session. Product owner, 2026-12-04 |
+| 6 | Does Pro with no active key (never activated or revoked) also stop earning and loyalty emails (BL-15)? | Only hide the storefront | Stop earning and emails too; an expired key is not affected. Product owner, 2026-12-04; work started while the key was active (orders placed, due referral payouts, tier reviews, queued emails) finishes when the key is activated again |
+| 7 | Do loyalty emails queued when the plugin is deactivated survive (BL-41)? | Keep them, drop any more than 7 days late | Keep them. Product owner, 2026-12-04 |
+| 8 | Does the Custom CSS box get hidden or applied? | Apply it safely | Apply safely. Product owner, 2026-12-04 |
