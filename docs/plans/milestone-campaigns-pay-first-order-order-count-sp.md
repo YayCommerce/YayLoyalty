@@ -98,7 +98,7 @@ Done means every "Done when" check in the R-15 brief passes in Verify, and Lite 
 - [x] T7 Storefront: — `includes/Pro/Milestones/MilestoneEarnRow.php` (new), `includes/Engine/Storefront/ShopperActivityRow.php`, `includes/Pro/YayLoyaltyPro.php` [size: S] [after: T4]
   - **Ways to earn.** `MilestoneEarnRow` hooks `yayloyalty_launcher_earn_rows` and adds a row per live campaign of the three triggers with points > 0, reading campaigns with `CampaignRepository::live_for_trigger()`. The value is `LauncherCopy::points_gain()`. The labels are "First order", "Place %d orders" and "Spend %s", with the amount from `LauncherCopy::money( LauncherCopy::from_base() )`, so a shopper in another currency sees it converted. With Repeat on, the description says "Every %d orders." or "Every %s spent.".
   - **My Points.** `ShopperActivityRow::earn_label()` reads `LedgerSource::MILESTONE` as "Milestone bonus".
-- [ ] T8 Knowledge: — `docs/knowledge/helpers.md`, `docs/knowledge/architecture.md` [size: S] [risk: 1]
+- [x] T8 Knowledge: — `docs/knowledge/helpers.md`, `docs/knowledge/architecture.md` [size: S] [risk: 1]
   - `helpers.md` lists `evaluate_each`, `award_step`, `Reversal::whole`, `IdempotencyKey::milestone_qualifier` and `earn_rows_by_source`.
   - `architecture.md` covers the milestone pass and reconcile, and that partial refunds skip milestone rows.
 
