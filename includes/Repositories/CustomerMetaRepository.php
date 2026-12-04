@@ -89,7 +89,7 @@ class CustomerMetaRepository extends AbstractRepository {
     }
 
     /**
-     * The deleted accounts whose account_deleted snapshot kept this email, matched on the JSON the snapshot was stored as.
+     * The deleted accounts whose account_deleted snapshot kept this email, in any case, matched on the JSON the snapshot was stored as.
      *
      * @return int[]
      */
@@ -104,9 +104,9 @@ class CustomerMetaRepository extends AbstractRepository {
 
         $ids = $wpdb->get_col( // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- a direct query: the plugin's own table has no WordPress API.
             $wpdb->prepare(
-                'SELECT DISTINCT user_id FROM `' . esc_sql( $this->table() ) . '` WHERE meta_key = %s AND meta_value LIKE %s',
+                'SELECT DISTINCT user_id FROM `' . esc_sql( $this->table() ) . '` WHERE meta_key = %s AND LOWER( meta_value ) LIKE %s',
                 ActivityEvent::ACCOUNT_DELETED,
-                '%' . $wpdb->esc_like( $fragment ) . '%'
+                '%' . $wpdb->esc_like( strtolower( $fragment ) ) . '%'
             )
         );
 

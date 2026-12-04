@@ -183,6 +183,14 @@ final class PrivacyEraseTest extends WP_UnitTestCase {
         $this->assertGreaterThan( 0, $this->balance( $this->user_id ) );
     }
 
+    public function test_a_deleted_accounts_email_matches_in_any_case() {
+        $this->ledger->adjust( $this->user_id, 40, 'grant', 1 );
+        require_once ABSPATH . 'wp-admin/includes/user.php';
+        wp_delete_user( $this->user_id );
+
+        $this->assertSame( [ $this->user_id ], ( new CustomerMetaRepository() )->user_ids_by_deleted_email( strtoupper( self::EMAIL ) ) );
+    }
+
     public function test_erasing_a_deleted_accounts_email_blanks_its_snapshot() {
         $this->ledger->adjust( $this->user_id, 40, 'grant', 1 );
         require_once ABSPATH . 'wp-admin/includes/user.php';
