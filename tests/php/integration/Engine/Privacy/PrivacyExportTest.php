@@ -69,6 +69,7 @@ final class PrivacyExportTest extends WP_UnitTestCase {
         $this->assertContains( 'yayloyalty-activity', $groups );
         $this->assertContains( 'yayloyalty-redemptions', $groups );
         $this->assertSame( '120', $this->summary_value( $result, 'Points balance' ) );
+        $this->assertSame( '0', $this->summary_value( $result, 'Pending points' ) );
         $this->assertSame( '04-12', $this->summary_value( $result, 'Birthday' ) );
     }
 

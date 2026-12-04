@@ -85,6 +85,7 @@ final class PersonalDataExporter {
 
         $fields = [
             __( 'Points balance', 'yayloyalty' )           => (string) $customer->get_balance(),
+            __( 'Pending points', 'yayloyalty' )           => (string) $customer->get_pending_points(),
             __( 'Lifetime points earned', 'yayloyalty' )   => (string) $customer->get_lifetime_earned(),
             __( 'Lifetime points redeemed', 'yayloyalty' ) => (string) $customer->get_lifetime_redeemed(),
             __( 'Joined', 'yayloyalty' )                   => Dates::to_site_date( $customer->get_joined_at() ),
