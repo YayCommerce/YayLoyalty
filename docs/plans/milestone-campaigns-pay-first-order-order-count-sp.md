@@ -86,7 +86,7 @@ Done means every "Done when" check in the R-15 brief passes in Verify, and Lite 
   - **Awards.** `MilestoneAwards` gets `EarningService::build()` and `PointsEngine::build()` (for `evaluate_each()`). It adds the order note "Earned %1$d points (campaign: %2$s)." per paid step, and a held-back step gets the existing limit notes, through `OrderListener::note_earned()`, split out of its private `note()`.
   - **Reconcile.** `MilestoneReconcile` gets `Reversal::build()`, finds a row's campaign with `CampaignRepository::find_campaign()`, and leaves a row whose campaign is gone. It adds "Reversed %1$d points (%2$s)." to the reversed order, summed with `OrderReversalListener::points_moved()`, now public.
   - **Tests.** The integration test `MilestoneEarningTest` covers each Verify row marked (integration).
-- [ ] T6 SPA (Pro only, in the Pro campaign editor): — `apps/admin/src/pro/campaigns/editor/CampaignEditorEarnMilestone.tsx` (new), `apps/admin/src/pro/campaigns/editor/CampaignEditorEarn.tsx`, `apps/admin/src/lib/schema/campaign.schema.ts`, `apps/admin/src/pro/campaigns/add/campaign-templates.ts` [size: M] [after: T4]
+- [x] T6 SPA (Pro only, in the Pro campaign editor): — `apps/admin/src/pro/campaigns/editor/CampaignEditorEarnMilestone.tsx` (new), `apps/admin/src/pro/campaigns/editor/CampaignEditorEarn.tsx`, `apps/admin/src/lib/schema/campaign.schema.ts`, `apps/admin/src/pro/campaigns/add/campaign-templates.ts` [size: M] [after: T4]
   - `CampaignEditorEarnMilestone.tsx` holds the three field sets:
     - First order: Award, then Minimum order as a `MoneyInput`.
     - Order count: Award, Order number, Repeat every N orders.

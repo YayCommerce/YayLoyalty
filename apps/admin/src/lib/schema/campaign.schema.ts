@@ -14,8 +14,16 @@ export const LITE_CAMPAIGN_TRIGGERS = ['purchase', 'signup', 'review'] as const;
 /** Lite's triggers; the Lite build's POST accepts only these, while Pro adds more through the yayloyalty_campaign_triggers filter that CampaignTrigger::is_valid() reads. */
 export type LiteCampaignTrigger = (typeof LITE_CAMPAIGN_TRIGGERS)[number];
 
-/** The triggers the create form has an editor for: Lite's three, plus birthday, social and renewal in the Pro build. */
-export const CREATABLE_CAMPAIGN_TRIGGERS = [...LITE_CAMPAIGN_TRIGGERS, 'birthday', 'social', 'renewal'] as const;
+/** The triggers the create form has an editor for: Lite's three, plus the Pro build's. */
+export const CREATABLE_CAMPAIGN_TRIGGERS = [
+  ...LITE_CAMPAIGN_TRIGGERS,
+  'birthday',
+  'social',
+  'renewal',
+  'first_order',
+  'order_count',
+  'spend_milestone',
+] as const;
 
 export type CreatableCampaignTrigger = (typeof CREATABLE_CAMPAIGN_TRIGGERS)[number];
 
@@ -370,6 +378,31 @@ export interface RenewalConfig {
   points?: number;
   /** True: the renewal order earns these points instead of its order points. */
   replace_purchase?: boolean;
+}
+
+/** Mirrors YayLoyaltyPro::add_campaign_config_schema()['first_order'], the source of truth. */
+export interface FirstOrderConfig {
+  points?: number;
+  /** Store currency; 0 pays any first order. */
+  min_subtotal?: number;
+}
+
+/** Mirrors YayLoyaltyPro::add_campaign_config_schema()['order_count'], the source of truth. */
+export interface OrderCountConfig {
+  points?: number;
+  /** From 1: the completed order that pays. */
+  order_count?: number;
+  /** True: every multiple of order_count pays. */
+  repeat?: boolean;
+}
+
+/** Mirrors YayLoyaltyPro::add_campaign_config_schema()['spend_milestone'], the source of truth. */
+export interface SpendMilestoneConfig {
+  points?: number;
+  /** Store currency, above 0: net spend of completed orders. */
+  spend_amount?: number;
+  /** True: every multiple of spend_amount pays. */
+  repeat?: boolean;
 }
 
 /** PHP's FILTER_VALIDATE_URL host rule: ASCII labels of letters, digits and inner hyphens. */
