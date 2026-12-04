@@ -195,9 +195,19 @@ abstract class AbstractRepository {
      * @throws QueryException When the write fails.
      */
     protected function reassign_user_rows( int $from, int $to, string $column = 'user_id', string $also = '', array $also_args = [] ): void {
+        self::reassign_table_rows( $this->table(), $from, $to, $column, $also, $also_args );
+    }
+
+    /**
+     * reassign_user_rows() for a repository that doesn't extend this class.
+     *
+     * @param array<int, int|string> $also_args
+     * @throws QueryException When the write fails.
+     */
+    public static function reassign_table_rows( string $table_name, int $from, int $to, string $column = 'user_id', string $also = '', array $also_args = [] ): void {
         global $wpdb;
 
-        $table  = esc_sql( $this->table() );
+        $table  = esc_sql( $table_name );
         $column = esc_sql( $column );
 
         // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- $also is a fixed fragment from a subclass; every value is bound below.
@@ -210,7 +220,7 @@ abstract class AbstractRepository {
         // phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
 
         if ( false === $result ) {
-            throw new QueryException( 'update', esc_html( $wpdb->last_error ), esc_html( $this->table() ) );
+            throw new QueryException( 'update', esc_html( $wpdb->last_error ), esc_html( $table_name ) );
         }
     }
 
