@@ -25,7 +25,7 @@ final class MilestoneStanding {
 
         $exclude  = $without_order_id ? [ $without_order_id ] : [];
         $currency = (string) get_option( 'woocommerce_currency' );
-        // TODO(customer-facts-query): as CustomerFactsReader, count and sum in SQL if long histories get slow.
+        // TODO(customer-facts-query): count and sum in SQL if long histories get slow.
         $orders = self::orders( $user_id, OrderStatus::paid(), $exclude, -1 );
         $spend  = 0.0;
 
