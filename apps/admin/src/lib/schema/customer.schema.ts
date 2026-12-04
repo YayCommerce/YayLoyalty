@@ -103,6 +103,8 @@ export const customerListRowSchema = z.object({
   expires_at: z.string().nullable(),
   /** May name a deleted tier; null while the customer has no tier. */
   tier_id: z.number().int().nullable(),
+  /** A record a privacy erase moved to an anonymous id. */
+  erased: z.boolean(),
 });
 
 export type CustomerListRow = z.infer<typeof customerListRowSchema>;

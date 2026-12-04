@@ -57,6 +57,50 @@ final class ReferralRepository extends AbstractRepository {
     }
 
     /**
+     * Referrals $advocate_user_id made, oldest first.
+     *
+     * @return Referral[]
+     */
+    public function for_advocate( int $advocate_user_id ): array {
+        global $wpdb;
+
+        $rows = $wpdb->get_results( $wpdb->prepare( 'SELECT * FROM `' . esc_sql( $this->table() ) . '` WHERE advocate_user_id = %d ORDER BY id', $advocate_user_id ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- the plugin's own table; the identifier is escaped.
+
+        return array_values( array_filter( array_map( [ $this, 'hydrate' ], (array) $rows ), fn( $referral ) => $referral instanceof Referral ) );
+    }
+
+    /**
+     * For a privacy erase: rejects the user's open referrals as advocate and their pending one as friend, then moves both sides to $to.
+     * A held referral whose friend is erased stays held, so the advocate is still paid for the completed first order.
+     *
+     * @throws QueryException When a write fails.
+     */
+    public function detach_user( int $from, int $to ): void {
+        global $wpdb;
+
+        $result = $wpdb->query( // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- a direct query: the plugin's own table has no WordPress API.
+            $wpdb->prepare(
+                'UPDATE `' . esc_sql( $this->table() ) . '` SET status = %s, reject_reason = %s, updated_at = %s WHERE ( advocate_user_id = %d AND status IN ( %s, %s ) ) OR ( friend_user_id = %d AND status = %s )', // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- the table is an escaped identifier.
+                ReferralStatus::REJECTED,
+                ReferralRejectReason::ERASED,
+                Dates::now(),
+                $from,
+                ReferralStatus::PENDING,
+                ReferralStatus::ON_HOLD,
+                $from,
+                ReferralStatus::PENDING
+            )
+        );
+
+        if ( false === $result ) {
+            throw new QueryException( 'update', esc_html( $wpdb->last_error ), esc_html( $this->table() ) );
+        }
+
+        $this->reassign_user_rows( $from, $to, 'advocate_user_id' );
+        $this->reassign_user_rows( $from, $to, 'friend_user_id' );
+    }
+
+    /**
      * Up to $limit referrals in $status after $after_id, by id; with $date_column, only those whose date has passed.
      *
      * @param string|null $date_column `hold_until`, `coupon_expires_at`, or null for no date condition.

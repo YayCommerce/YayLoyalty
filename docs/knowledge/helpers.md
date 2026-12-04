@@ -1,7 +1,7 @@
 ---
 area: helpers
-updated: 2026-11-25
-updated_ref: e7ef27b
+updated: 2026-12-04
+updated_ref: a97c438f
 covers: [includes/Utils/, includes/Helpers/, includes/Database/Transaction.php, includes/Access/, includes/Services/, includes/Controllers/AbstractRestController.php, includes/Engine/Earning/, includes/Engine/Expiry/ExpiryRunner.php, includes/Engine/Emails/Emails.php, includes/Engine/Storefront/, includes/Engine/Points/, apps/admin/src/lib/, apps/admin/src/hooks/, apps/admin/src/components/layout/]
 ---
 
@@ -21,7 +21,10 @@ covers: [includes/Utils/, includes/Helpers/, includes/Database/Transaction.php, 
 - `Engine\Earning\IdempotencyKey::compose|for_earn|for_import` (`includes/Engine/Earning/IdempotencyKey.php`): the key for any new ledger write.
 - `Repositories\CustomerReader` (`includes/Repositories/CustomerReader.php`): depend on this when code may read a customer but must never write one.
 - `Database\Installer::install_locked($still_needed)` (`includes/Database/Installer.php`): run the idempotent install under the upgrade mutex; Pro's `ProInstaller` uses it.
-- `Repositories\CustomerRepository::find_user_by_referral_code($code)`: the existing user who owns a referral code.
+- `Repositories\CustomerRepository::find_user_by_referral_code($code)`: the existing user who owns a referral code. `find_referral_code($user_id)` reads a member's code without creating one.
+- `Repositories\CustomerRepository::find_for_update($user_id)`: the row under a lock, or null when it is gone; `lock_and_get()` is the throwing form.
+- `Utils\AnonymousId::is_anonymous|label` (`includes/Utils/AnonymousId.php`): whether a user id is an erased record's, and the "Erased customer" label every screen shows for one.
+- `Engine\Privacy\ErasedAccount::predates_erase($order)` (`includes/Engine/Privacy/ErasedAccount.php`): an order that belongs to the account's erased record, which must never earn into its new one.
 - `Repositories\CustomerRepository::assign_referral_code($user_id)`: a member's referral code, created when the row is created (Pro) or on first use (8 characters, no look-alikes, retried on a collision).
 - Pro `Repositories\ReferralListRepository::paginate|count_by_status|counts_for_advocate` (`includes/Pro/Repositories/ReferralListRepository.php`): the admin's referral list and one advocate's totals. `ReferralRepository::find_for_update()` locks a referral before an admin decision.
 
@@ -93,4 +96,4 @@ covers: [includes/Utils/, includes/Helpers/, includes/Database/Transaction.php, 
 
 Public: `yayloyalty_points_awarded` (after commit), `yayloyalty_points_redeemed`, `yayloyalty_ledger_recorded`, `yayloyalty_pro_booted`, `yayloyalty_redeem_card` (renders the card), `yayloyalty_yaymail_register_emails`, `yayloyalty_yaymail_register_shortcodes`.
 
-Seams Pro attaches through (documented "Internal seam, not a public API"): `yayloyalty_earning_gates`, `yayloyalty_redemption_gates`, `yayloyalty_register_trigger_handlers`, `yayloyalty_register_reward_handlers`, `yayloyalty_award_points` (can only lower), `yayloyalty_points_left_today`, `yayloyalty_order_award_triggers`, `yayloyalty_order_awarded` (after a completed order's awards, not for a claimed guest order), `yayloyalty_order_reversed` (after a refund, cancel, trash or refunded status is reversed), `yayloyalty_campaign_conditions_evaluator`, `yayloyalty_reward_conditions_match`, `yayloyalty_rest_controllers`, `yayloyalty_rest_item_schema`, `yayloyalty_campaign_config_schema`, `yayloyalty_reward_config_schema`, `yayloyalty_localize_admin_data`, `yayloyalty_plugin_name`, `yayloyalty_cart_coupons_removed_all` (the Store API removed every coupon; `StoreApiAdapter`). Others: `yayloyalty_table_schemas`, `yayloyalty_run_migrations`, `yayloyalty_currency_rate`, `yayloyalty_context_to_base_factor`.
+Seams Pro attaches through (documented "Internal seam, not a public API"): `yayloyalty_earning_gates`, `yayloyalty_redemption_gates`, `yayloyalty_register_trigger_handlers`, `yayloyalty_register_reward_handlers`, `yayloyalty_award_points` (can only lower), `yayloyalty_points_left_today`, `yayloyalty_order_award_triggers`, `yayloyalty_order_awarded` (after a completed order's awards, not for a claimed guest order), `yayloyalty_order_reversed` (after a refund, cancel, trash or refunded status is reversed), `yayloyalty_campaign_conditions_evaluator`, `yayloyalty_reward_conditions_match`, `yayloyalty_rest_controllers`, `yayloyalty_rest_item_schema`, `yayloyalty_campaign_config_schema`, `yayloyalty_reward_config_schema`, `yayloyalty_localize_admin_data`, `yayloyalty_plugin_name`, `yayloyalty_cart_coupons_removed_all` (the Store API removed every coupon; `StoreApiAdapter`), `yayloyalty_customer_detached` (inside a privacy erase's transaction), `yayloyalty_privacy_export_fields` (the export's summary fields). Others: `yayloyalty_table_schemas`, `yayloyalty_run_migrations`, `yayloyalty_currency_rate`, `yayloyalty_context_to_base_factor`.

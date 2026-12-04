@@ -36,7 +36,7 @@ export function CustomersFilterBar({
   showTiers: boolean;
 }) {
   // Search lives in the bar, so it is not counted on the Filter button.
-  const panelCount = countActiveFilters({ ...filters, search: '' });
+  const panelCount = countActiveFilters({ ...filters, search: '' }) + (filters.showErased ? 1 : 0);
   // Opens on its own when filters arrive already set, such as the dashboard's deep link.
   const [panelOpen, setPanelOpen] = useState(panelCount > 0);
 

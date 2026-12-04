@@ -5,6 +5,7 @@ use YayLoyalty\Enums\CustomerFilters;
 use YayLoyalty\Repositories\CustomerMetaRepository;
 use YayLoyalty\Repositories\CustomerRepository;
 use YayLoyalty\Repositories\TierRepository;
+use YayLoyalty\Utils\AnonymousId;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -86,6 +87,13 @@ final class CustomerListFormatter {
                 'default'           => '',
                 'sanitize_callback' => 'sanitize_text_field',
             ],
+            'erased'        => [
+                'description'       => __( '"show" also lists records a privacy erase moved to an anonymous id.', 'yayloyalty' ),
+                'type'              => 'string',
+                'enum'              => [ 'hide', CustomerRowFilters::SHOW_ERASED ],
+                'default'           => 'hide',
+                'sanitize_callback' => 'sanitize_text_field',
+            ],
         ];
     }
 
@@ -116,6 +124,7 @@ final class CustomerListFormatter {
             'last_activity_at' => $row['last_activity_at'],
             'expires_at'       => $row['expires_at'],
             'tier_id'          => null === $row['tier_id'] ? null : (int) $row['tier_id'],
+            'erased'           => AnonymousId::is_anonymous( $user_id ),
         ];
     }
 

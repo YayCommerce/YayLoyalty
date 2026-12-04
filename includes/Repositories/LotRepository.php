@@ -59,6 +59,15 @@ class LotRepository {
     }
 
     /**
+     * Moves a user's lots to $to. Allocations hang off the lot, so they follow.
+     *
+     * @throws QueryException When the write fails.
+     */
+    public function reassign_user( int $from, int $to ): void {
+        AbstractRepository::reassign_table_rows( $this->table(), $from, $to );
+    }
+
+    /**
      * A user's open lots in spend order.
      *
      * @param string $order 'ASC' for oldest first, 'DESC' for newest first, by created_at then id.

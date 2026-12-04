@@ -61,13 +61,15 @@ Goal: Ship 1.1.0, then start 1.1.1, the stabilise-and-control release: milestone
 - merged: 2026-11-25
 
 ### R-9 Privacy export and erase for loyalty data
-- status: todo
+- status: in-progress
 - size: M
 - editions: free, pro
 - why: known-issues.md: no privacy exporter or eraser for the customer activity snapshot (TODO(privacy-eraser) in CustomerActivityService)
 - acceptance: Tools › Export Personal Data includes a customer's points, history and activity; erasing anonymises their loyalty record while the store's points totals stay the same
 - target: 1.1.1
 - brief: docs/briefs/R-9-privacy-export-and-erase-for-loyalty-data.md
+- started: 2026-12-04
+- built: 2026-12-04
 
 ### R-15 Milestone triggers award points: first order, order count, spend milestone
 - status: todo

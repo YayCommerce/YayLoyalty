@@ -1,7 +1,7 @@
 ---
 area: known-issues
 updated: 2026-12-04
-updated_ref: 9122bdcf
+updated_ref: a97c438f
 covers: [phpcs.xml.dist, YayLoyaltyPluginAdapter.php, tests/integration/bootstrap.php, includes/Pro/YayLoyaltyPro.php, includes/Engine/ActDeact.php, includes/Engine/Emails/EmailThrottle.php, includes/Engine/Storefront/, includes/Engine/Earning/Listeners/, includes/Services/CustomerActivityService.php, includes/Helpers/DesignSchema.php]
 ---
 
@@ -22,7 +22,6 @@ phpcs runs `PHPCompatibilityWP` with `testVersion 7.4-`, but it doesn't flag PHP
 
 ## Unfinished or missing
 
-- **No privacy exporter or eraser** for the `customer_meta` activity snapshot: `TODO(privacy-eraser)` in `includes/Services/CustomerActivityService.php`.
 - **A custom CSS design field must not render yet**: `TODO(custom-css)` in `includes/Helpers/DesignSchema.php` (CSS exfiltration risk).
 - `CustomerFactsReader` loads every paid order of a customer to compute facts: `TODO(customer-facts-query)` in `includes/Engine/Points/CustomerFactsReader.php`.
 

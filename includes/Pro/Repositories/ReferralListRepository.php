@@ -4,6 +4,7 @@ namespace YayLoyalty\Pro\Repositories;
 use YayLoyalty\Pro\Enums\ReferralStatus;
 use YayLoyalty\Pro\Models\Referral;
 use YayLoyalty\Repositories\CustomerMetaRepository;
+use YayLoyalty\Utils\AnonymousId;
 use YayLoyalty\Utils\Dates;
 use YayLoyalty\Utils\Table;
 
@@ -23,7 +24,7 @@ final class ReferralListRepository {
     /**
      * Newest first, or by hold end (oldest first) for the Approvals queue.
      *
-     * @param array{page?: int, per_page?: int, status?: string, search?: string, orderby?: string, advocate?: int} $args
+     * @param array{page?: int, per_page?: int, status?: string, search?: string, orderby?: string, advocate?: int, hide_fully_erased?: bool} $args
      * @return array{items: array<int, array<string, mixed>>, total: int, page: int, per_page: int}
      */
     public function paginate( array $args ): array {
@@ -41,6 +42,10 @@ final class ReferralListRepository {
 
         if ( ! empty( $args['advocate'] ) ) {
             $where[] = $wpdb->prepare( 'r.advocate_user_id = %d', (int) $args['advocate'] );
+        }
+
+        if ( ! empty( $args['hide_fully_erased'] ) ) {
+            $where[] = self::not_fully_erased_sql();
         }
 
         if ( '' !== $search ) {
@@ -76,7 +81,7 @@ final class ReferralListRepository {
     }
 
     /**
-     * Referrals per status over the whole store. Statuses with none are absent.
+     * Referrals per status over the whole store, without those whose advocate and friend were both erased. Statuses with none are absent.
      *
      * @return array<string, int>
      */
@@ -84,7 +89,7 @@ final class ReferralListRepository {
         global $wpdb;
 
         $rows   = $wpdb->get_results( // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- a direct query: the plugin's own table has no WordPress API.
-            'SELECT status, COUNT(*) AS row_count FROM `' . esc_sql( Table::name( 'referrals' ) ) . '` GROUP BY status', // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- no values; the identifier is escaped.
+            'SELECT status, COUNT(*) AS row_count FROM `' . esc_sql( Table::name( 'referrals' ) ) . '` r WHERE ' . self::not_fully_erased_sql() . ' GROUP BY status', // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- the fragment is prepared; the identifier is escaped.
             ARRAY_A
         );
         $counts = [];
@@ -155,6 +160,13 @@ final class ReferralListRepository {
         }
 
         return $counts;
+    }
+
+    /** Excludes a referral whose advocate and friend were both erased: nobody is left for it to explain. */
+    private static function not_fully_erased_sql(): string {
+        global $wpdb;
+
+        return $wpdb->prepare( 'NOT ( r.advocate_user_id >= %d AND COALESCE( r.friend_user_id, 0 ) >= %d )', AnonymousId::BASE, AnonymousId::BASE );
     }
 
     /**

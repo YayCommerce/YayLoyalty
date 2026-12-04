@@ -1,8 +1,8 @@
 ---
 area: architecture
-updated: 2026-11-25
-updated_ref: 6766565
-covers: [yayloyalty.php, YayLoyaltyPluginAdapter.php, includes/YayLoyalty.php, includes/Access/, includes/Database/, includes/Models/, includes/Repositories/, includes/Services/, includes/Controllers/, includes/Engine/, includes/Enums/, includes/Pro/YayLoyaltyPro.php, includes/Pro/Referrals/, includes/Pro/Social/, includes/Pro/Repositories/, includes/Pro/Database/, includes/Pro/Controllers/, includes/Pro/Enums/, includes/Pro/Models/, includes/Pro/Birthday/, includes/Pro/Helpers/, includes/Pro/Emails/, includes/Pro/Services/, includes/Pro/Storefront/, assets/storefront/]
+updated: 2026-12-04
+updated_ref: 73d7ad78
+covers: [yayloyalty.php, YayLoyaltyPluginAdapter.php, includes/YayLoyalty.php, includes/Access/, includes/Database/, includes/Models/, includes/Repositories/, includes/Services/, includes/Controllers/, includes/Engine/, includes/Enums/, includes/Pro/YayLoyaltyPro.php, includes/Pro/Referrals/, includes/Pro/Social/, includes/Pro/Repositories/, includes/Pro/Database/, includes/Pro/Controllers/, includes/Pro/Enums/, includes/Pro/Models/, includes/Pro/Birthday/, includes/Pro/Helpers/, includes/Pro/Emails/, includes/Pro/Services/, includes/Pro/Storefront/, includes/Pro/Privacy/, assets/storefront/]
 ---
 
 # Architecture
@@ -34,12 +34,12 @@ A second copy of the plugin (both editions active) defines `plugin_init` first; 
 | Layer | Rule | Example |
 |---|---|---|
 | `Models/` | Typed rows (`from_row`, `to_row`, `to_array` in snake_case). Never touch the DB. Money is a string. | `includes/Models/AbstractModel.php` |
-| `Repositories/` | All SQL for exactly one table, via `$wpdb`; throw `QueryException`; never open a transaction. Ledger and customer meta repos are append-only. | `includes/Repositories/AbstractRepository.php` |
+| `Repositories/` | All SQL for exactly one table, via `$wpdb`; throw `QueryException`; never open a transaction. Ledger and customer meta repos are append-only, except `reassign_user()` for a privacy erase. | `includes/Repositories/AbstractRepository.php` |
 | `Services/` | Cross-table invariants. | `includes/Services/LedgerService.php` |
 | `Controllers/` | REST, `yayloyalty/v1`. | `includes/Controllers/BaseRestController.php` |
 | `Engine/` | WooCommerce-facing behaviour: earning, redemption, expiry, emails, storefront, admin order screens. | `includes/Engine/` |
 
-- **`LedgerService` is the only writer of ledger rows, balances, lots and lot allocations** (lots through `LotService`, which only it constructs). It is constructed in exactly five places, listed in its docblock: `Engine/RestAPI.php`, `Engine/Earning/EarningService.php`, `Engine/Earning/Reversal.php`, `Engine/Expiry/ExpiryRunner.php`, `Engine/Redemption/RedemptionService.php`. It fires `yayloyalty_ledger_recorded` after each row.
+- **`LedgerService` is the only writer of ledger rows, balances, lots and lot allocations** (lots through `LotService`, which only it constructs). It is constructed in exactly seven places, listed in its docblock: `Engine/RestAPI.php`, `Engine/Earning/EarningService.php`, `Engine/Earning/Reversal.php`, `Engine/Expiry/ExpiryRunner.php`, `Engine/Redemption/RedemptionService.php`, Pro `Services/TierEvaluator.php` and `Engine/Privacy/PersonalDataEraser.php`. It fires `yayloyalty_ledger_recorded` after each row.
 - Other `customers` columns are written outside it on purpose: pending points (`PendingPoints` → `CustomerRepository::apply_pending_delta`), expiry clearing (`ExpiryRunner` → `clear_expiry`), birthdays (Pro `BirthdayFields` → `set_birthday`), and row creation on `user_register` (`CustomerActivityListener`). Never the balance.
 - `TierEvaluator` (Pro) is the only writer of the customer tier columns; it runs after the ledger commit. Every mode qualifies on tier points (`LedgerRepository::window_total()`, the ledger's `counts_toward_tier` or the row's type), not `customers.lifetime_earned`. [The decision record](../decisions/2026-11-04-tier-evaluator-sole-writer.md) says why.
 - `CustomerReader` is the read-only interface handed to code that must not write (the redemption quote path).
@@ -71,13 +71,24 @@ A second copy of the plugin (both editions active) defines `plugin_init` first; 
 
 **Order item meta:** `_yayloyalty_reward_id`, `_yayloyalty_original_price` on a free product line (`RewardCartLines`); `_yayloyalty_free_shipping_reward`, `_yayloyalty_original_cost`, `_yayloyalty_original_taxes` on a shipping line (`RewardShipping`).
 
-**User meta:** `_yayloyalty_opted_out`, `_yayloyalty_email_sends` (`EmailThrottle`), `yayloyalty_dashboard_dismissed`, Pro's `yayloyalty_birthday_month` / `_day`.
+**User meta:** `_yayloyalty_opted_out`, `_yayloyalty_email_sends` (`EmailThrottle`), `yayloyalty_dashboard_dismissed`, `_yayloyalty_erased_at` (`Engine/Privacy/ErasedAccount.php`: when the account's loyalty data was erased), Pro's `yayloyalty_birthday_month` / `_day`.
 
 **Cookies:** Pro's `yayloyalty_ref` (`CODE.<visit unix time>` from a `?yl_ref=` link, so signup is checked against the current cookie window; HttpOnly, SameSite=Lax, cleared at signup) — `Pro/Referrals/ReferralAttribution.php`.
 
 **Transients:** `yayloyalty_dashboard_v2_<range>` (5 min, only above 10,000 members; flushed on every ledger and campaign write; bump the key when the payload shape changes) — `Services/Dashboard/DashboardCache.php`.
 
 **WC session:** `yayloyalty_redeem_points`, `yayloyalty_redeem_rewards`, `yayloyalty_redeem_dropped` (`Engine/Redemption/SessionIntent.php`); `yayloyalty_shipping_before_reward` (`Engine/Redemption/RewardShipping.php`).
+
+## Privacy
+
+Tools › Export and Erase Personal Data (`Engine/Privacy/`, registered in `yayloyalty.php`). Both find the account by email, plus any deleted account whose `account_deleted` snapshot kept that email, in any case (`CustomerMetaRepository::user_ids_by_deleted_email()`).
+
+- **Erase detaches, never deletes.** `LedgerService::detach_customer()` moves the record to a fresh anonymous id (`Utils/AnonymousId.php`: from 9×10¹⁵, below 2⁵³ so the SPA's numbers hold it) in one transaction under the customer lock: `customers` (birthday, referral code and pending cleared), `ledger` (the key's user segment and a user reference rewritten, notes cleared), `lots`, `redemptions`, `customer_meta` (snapshot name, email and adjustment notes blanked). Point values never change, so every store total stays the same. `yayloyalty_customer_detached( $user_id, $anonymous_id )` fires inside the transaction; Pro's `Pro/Privacy/PrivacyReferrals.php` rejects the user's open referrals as advocate and their `pending` one as friend (`erased`), then moves both sides; an `on_hold` referral whose friend is erased stays held, so the advocate is still paid. A table keyed by user id must join `detach_customer()`.
+- **Every identity fallback reads "Erased customer"** for an anonymous id (`CustomerMetaRepository::deleted_identity()`, `CustomerRestController::format_customer()`). The referral-code lookup joins `wp_users`, so the old code credits nobody.
+- **Erased records stay in every points total but out of the people lists.** The Customers list and its counts (`CustomerRepository::where_fragments()`), bulk adjust and the dashboard's member count (`DashboardRepository::count_members()`) leave out anonymous ids unless the list asks `erased=show`. A referral whose advocate and friend were both erased leaves the store-wide Referrals list and its status counts (`ReferralListRepository`). Adjusting an erased record's points is refused in `LedgerService::adjust()` (a `DomainException`, which REST turns into a 400).
+- **The account starts over** at 0 the next time it earns. `_yayloyalty_erased_at` keeps orders created before the erase off the new record: `OrderListener::on_stageable()` / `on_awardable()` skip them (the guest-order claim included) and `PendingPoints::release()` subtracts nothing. A product review written before the erase earns nothing when re-approved (`ReviewListener::on_approved()`); a re-run import file still credits the new record. Refunds and cancels follow the earn rows to the anonymous record.
+- **A downgrade to Lite** erases without Pro, so the Pro `referrals` table keeps the old id on its rows.
+- **Export** is paginated at 100 rows per repository page: the summary on page 1 (Pro adds tier, birthday, referral code and referrals through `yayloyalty_privacy_export_fields`), then points history, rewards redeemed and non-staff activity.
 
 ## REST
 

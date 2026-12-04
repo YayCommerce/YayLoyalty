@@ -54,7 +54,7 @@ export function ActivityLogTabRows({
         date: row.date,
         icon: EVENT_ICONS[row.eventType],
         title: row.title,
-        subLines: [row.subLine, `${row.time} · ${row.actorLabel}`],
+        subLines: [row.subLine, row.actorLabel ? `${row.time} · ${row.actorLabel}` : row.time],
         trailing: row.isStaffOnly && (
           <Badge variant="outline" className="text-[10px] tracking-wide">
             {STAFF_ONLY_LABEL()}

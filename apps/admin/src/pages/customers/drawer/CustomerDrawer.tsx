@@ -39,7 +39,9 @@ export default function CustomerDrawer() {
   const listRow = (location.state as { row?: CustomerListRow } | null)?.row;
   const search = searchParams.toString();
   // The '' fallback is never rendered: everything that reads this waits for `query.data`.
-  const firstName = query.data ? query.data.name.split(' ')[0] || query.data.name : '';
+  const firstName = query.data
+    ? (query.data.erased ? query.data.name : query.data.name.split(' ')[0] || query.data.name)
+    : '';
 
   function close() {
     // Route-relative: back to whichever list opened the drawer, Customers or the Ledger.
@@ -93,8 +95,12 @@ export default function CustomerDrawer() {
                           deletedAt={query.data.deleted_at}
                           keptEntries={query.data.loose_ends.kept_ledger_entries}
                         />
-                        <CustomerDrawerDeletedActions userId={query.data.user_id} />
-                        <CustomerDrawerLooseEnds looseEnds={query.data.loose_ends} balance={query.data.balance} />
+                        <CustomerDrawerDeletedActions userId={query.data.user_id} erased={query.data.erased} />
+                        <CustomerDrawerLooseEnds
+                          looseEnds={query.data.loose_ends}
+                          balance={query.data.balance}
+                          erased={query.data.erased}
+                        />
                       </>
                     )}
                     {query.data.expiry && (

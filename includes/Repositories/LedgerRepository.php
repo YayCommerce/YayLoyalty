@@ -400,6 +400,25 @@ class LedgerRepository extends AbstractRepository {
         return $this->select_entries( 'user_id = %d', [ $user_id ], max( 1, $limit ), true );
     }
 
+    /**
+     * Moves a user's rows to $to: the user segment of each idempotency key, a reference to the user and both notes go with them.
+     * Points and balance_after are untouched, so every total stays the same.
+     *
+     * @throws QueryException When the write fails.
+     */
+    public function reassign_user( int $from, int $to ): void {
+        $this->reassign_user_rows(
+            $from,
+            $to,
+            'user_id',
+            // A row that references the user carries the id twice in its key: `<type>:<user>:user:<user>:<qualifier>`.
+            ", idempotency_key = CASE WHEN reference_type = %s THEN CONCAT( SUBSTRING_INDEX( idempotency_key, ':', 1 ), ':', %d, ':', %s, ':', %d, ':', SUBSTRING_INDEX( idempotency_key, ':', -1 ) )"
+                . " ELSE CONCAT( SUBSTRING_INDEX( idempotency_key, ':', 1 ), ':', %d, SUBSTRING( idempotency_key, CHAR_LENGTH( SUBSTRING_INDEX( idempotency_key, ':', 2 ) ) + 1 ) ) END"
+                . ', reference_id = CASE WHEN reference_type = %s THEN %d ELSE reference_id END, note = NULL, customer_note = NULL',
+            [ ReferenceType::USER, $to, ReferenceType::USER, $to, $to, ReferenceType::USER, $to ]
+        );
+    }
+
     /** COUNT(*) of a user's ledger rows, cheaper than paginate_for_user() when only the total is needed. */
     public function count_for_user( int $user_id ): int {
         return $this->count_where_user( $user_id );

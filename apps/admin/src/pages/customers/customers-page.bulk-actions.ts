@@ -79,7 +79,8 @@ export function useCustomersBulkActions({
     try {
       const controller = new AbortController();
       abortRef.current = controller;
-      const selected = await resolveSelectedRows(controller.signal);
+      // An erased record's points can't be adjusted: the preview count already leaves them out.
+      const selected = (await resolveSelectedRows(controller.signal)).filter((row) => !row.erased);
 
       if (selected.length === 0) {
         toast.error(__('No selected customers to adjust.', 'yayloyalty'));

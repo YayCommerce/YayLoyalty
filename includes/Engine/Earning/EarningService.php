@@ -6,6 +6,7 @@ use YayLoyalty\Engine\Points\Context;
 use YayLoyalty\Engine\Points\ContextFactory;
 use YayLoyalty\Engine\Points\PointsEngine;
 use YayLoyalty\Engine\Points\Result;
+use YayLoyalty\Engine\Privacy\ErasedAccount;
 use YayLoyalty\Enums\CampaignTrigger;
 use YayLoyalty\Enums\LedgerSource;
 use YayLoyalty\Enums\LedgerType;
@@ -231,7 +232,7 @@ final class EarningService {
     public static function is_missing_points( \WC_Order $order, LedgerRepository $ledger ): bool {
         $own_rows = array_filter( $ledger->earn_rows_for_order( (int) $order->get_id() ), static fn( LedgerEntry $row ): bool => null !== $row->get_own_order_id() );
 
-        return self::is_awardable_order( $order ) && [] === $own_rows;
+        return self::is_awardable_order( $order ) && [] === $own_rows && ! ErasedAccount::predates_erase( $order );
     }
 
     /** The gate reason that stops the order's customer earning today (paused, opted out, excluded role), or null. */

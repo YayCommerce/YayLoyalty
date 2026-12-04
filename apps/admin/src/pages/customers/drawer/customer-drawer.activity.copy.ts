@@ -21,6 +21,7 @@ export function activityMembershipStartedSubLine(points: string): string {
   );
 }
 export function activityPointsAdjustedSubLine(points: string, note: string): string {
+  if ('' === note) return points;
   return sprintf(
     /* translators: 1: the signed points change, such as +500; 2: the admin's note. */
     __('%1$s · "%2$s"', 'yayloyalty'),
