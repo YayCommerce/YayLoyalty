@@ -1,0 +1,93 @@
+---
+id: P-14
+title: Privacy export and erase for loyalty data
+status: in-progress
+from: BS-10
+roadmap: R-9
+design:
+type: feat
+branch: feat/p-14-privacy-export-and-erase-for-loyalty-data
+pr:
+editions: [pro, lite]
+created: 2026-12-04
+---
+# P-14 Privacy export and erase for loyalty data
+
+<!-- yay:links -->
+[BS-10](../brainstorms/2026-12-04-privacy-export-and-erase-for-loyalty-data.md) · [R-9](../roadmap/sprint-2.md#r-9-privacy-export-and-erase-for-loyalty-data) · [R-9 brief](../briefs/R-9-privacy-export-and-erase-for-loyalty-data.md)
+<!-- /yay:links -->
+
+## Goal
+A store owner can answer a privacy request from Tools › Export Personal Data and Tools › Erase Personal Data. The export includes the customer's points, history (with the redemption coupons used) and activity. On Pro it also includes tier, birthday, referral code and referrals.
+
+Erasing anonymises the loyalty record. Every row moves from the account's user id to a fresh anonymous id (BS-10, "Re-key to anon id"), and the store's points totals stay exactly the same. The account starts again at 0 with a new referral code. The old code credits nobody. Orders placed before the erase never earn into the new record or take from it.
+
+Done means every R-9 brief "Done when" check below passes on Pro and Lite.
+
+Decided while planning (from the code):
+- **Anonymous id.** It is the next id above `9000000000000000000`, read as `MAX(user_id) + 1` in that range from `yayloyalty_customers` under `FOR UPDATE` inside the transaction. There is no new option. `IdempotencyKey::compose()` accepts it, because it is positive and below `PHP_INT_MAX`.
+- **No orphan cleanup exists.** No query in `includes/` deletes rows whose user is gone (`grep "DELETE FROM"` finds none). Expiry and emails already skip users that `get_userdata()` can't find (`LoyaltyEmail.php:116`, `PointsExpiringSoonEmail.php:50`). That was the brainstorm's main open risk, and it is cleared.
+- **"Erased customer" label.** It comes from `CustomerMetaRepository::deleted_identity()` when the id is anonymous. That method is already the one fallback for the Customers list (`CustomerListFormatter.php:132`) and the Pro referrals list (`ReferralListRepository.php:174`), so both read it with no SPA change.
+- **Pending points.** On the moved record, `pending_points` is set to 0 (pending isn't real points). The order gate (T4) skips stage, award and release for pre-erase orders, so nothing later subtracts from the new record.
+- **Open Pro referrals.** A `pending` or `on_hold` referral that names the erased user is rejected with a new reason `erased`. Nobody is credited after an erase. Finished referrals keep their status and read "Erased customer".
+- **Tier.** `tier_id` stays on the moved record, because a tier isn't personal data. Birthday, `referral_code`, `note` and `customer_note` are cleared.
+
+## Tasks
+- [ ] T1 **Detach a customer in the ledger layer.** — `includes/Utils/AnonymousId.php` (new), `includes/Services/LedgerService.php`, `includes/Repositories/CustomerRepository.php`, `LedgerRepository.php`, `LotRepository.php`, `RedemptionRepository.php`, `CustomerMetaRepository.php`. [size: M] [risk: 3] [tier: deep]
+  - Add `AnonymousId` with `BASE`, `is_anonymous( int )` and `next()`, the locking MAX read.
+  - Add one `reassign_user( int $from, int $to )` per repository: `CustomerRepository` (also NULLs `birthday_month/day` and `referral_code`, and sets `pending_points = 0`), `LedgerRepository` (also rewrites the key's user segment `<type>:<from>:` → `<type>:<to>:`, sets `reference_id` where `reference_type` is the user reference, and NULLs `note` and `customer_note`), `LotRepository`, `RedemptionRepository`, and `CustomerMetaRepository`. On the meta repository it also blanks `email` and `display_name` in `account_deleted` rows. Update its "append-only" docblock: this is the one update.
+  - Add `LedgerService::detach_customer( int $user_id ): ?int`. Inside `Transaction::run`, under `lock_and_get()`, it moves every table, then fires `do_action( 'yayloyalty_customer_detached', $from, $to )` inside the transaction so a Pro write rolls back with it. It returns the anonymous id, or null when the user has no row.
+  - Name the eraser as the seventh construction site in LedgerService's docblock.
+- [ ] T2 **Show the moved record as "Erased customer".** — `includes/Repositories/CustomerMetaRepository.php`, `includes/Controllers/CustomerItemFormatter.php`, `includes/Controllers/CustomerRestController.php`. [size: S] [after: T1]
+  - `CustomerMetaRepository::deleted_identity()` returns `__( 'Erased customer', 'yayloyalty' )` and an empty email for an anonymous id.
+  - `CustomerItemFormatter::format()` uses the same fallback when the live identity is null and there's no deletion row, so the customer drawer shows the label too.
+- [ ] T3 **Register the eraser.** — `includes/Engine/Privacy/PersonalDataEraser.php` (new), `includes/Engine/Privacy/ErasedAccount.php` (new), `includes/Repositories/CustomerMetaRepository.php`, and registration next to the user hooks in `yayloyalty.php:126`. [size: M] [after: T1] [risk: 3]
+  - `PersonalDataEraser` registers `wp_privacy_personal_data_erasers`. It resolves the email to a user id: `get_user_by( 'email' )`, or else the new `CustomerMetaRepository::user_id_by_deleted_email()`, a `LIKE` on the JSON-encoded `"email":"…"` fragment of `account_deleted` rows, through `$wpdb->esc_like` and `prepare`.
+  - It calls `LedgerService::detach_customer()`. For a live account it stores `_yayloyalty_erased_at` (UTC, `Dates::now()`) in user meta through `ErasedAccount`, which holds the meta key, `mark( int )` and `predates_erase( \WC_Order )`.
+  - It answers `items_removed` true only when a row moved. No record or a second erase gives `items_removed: false` and no error.
+  - It is one page (`done: true`): every move is a set-based UPDATE.
+- [ ] T4 **Gate pre-erase orders.** — `includes/Engine/Earning/Listeners/OrderListener.php`, using `ErasedAccount::predates_erase()` from T3. [size: S] [after: T3] [risk: 3]
+  - `OrderListener::route()` returns early when the order's customer has `_yayloyalty_erased_at` and the order's `get_date_created()` is earlier. Stage, award and release are all skipped.
+  - Refunds and cancels need no change: `Reversal` follows `earn_rows_for_order()` to the moved rows.
+- [ ] T5 **Register the exporter.** — `includes/Engine/Privacy/PersonalDataExporter.php` (new), `yayloyalty.php`. [size: M] [after: T3]
+  - `PersonalDataExporter` registers `wp_privacy_personal_data_exporters`, resolving the user id as T3 does.
+  - Page 1 has the group "Loyalty points" (balance, lifetime earned and redeemed, joined date, last activity) plus every redemption (reward, coupon code, value, currency, date) from `RedemptionRepository::paginate_for_user()`.
+  - Each page adds up to 500 rows of the group "Points history" from `LedgerRepository::paginate_for_user()`.
+  - The last page adds the group "Loyalty activity": the non-staff-only `customer_meta` rows.
+  - Pro adds fields to "Loyalty points" through `apply_filters( 'yayloyalty_privacy_export_fields', array $fields, int $user_id )`. Lite names no Pro.
+- [ ] T6 **Pro: referrals and export fields.** — `includes/Pro/Privacy/PrivacyReferrals.php` (new), `includes/Pro/Repositories/ReferralRepository.php`, `includes/Pro/Enums/ReferralRejectReason.php`, `includes/Pro/YayLoyaltyPro.php`, `apps/admin/src/pro/referral/referrals.copy.ts`. [size: M] [after: T5] [risk: 3]
+  - `PrivacyReferrals` hooks `yayloyalty_customer_detached`. It moves `advocate_user_id` and `friend_user_id` from the old id to the new one, and rejects `pending`/`on_hold` rows naming the old id with `ReferralRejectReason::ERASED` (added to `all()`).
+  - It hooks `yayloyalty_privacy_export_fields` to add tier name, birthday, referral code and the referrals list (friend and advocate shown with `deleted_identity()`).
+  - The SPA reject-reason copy gains "Customer data erased".
+- [ ] T7 **Tests.** — `tests/php/integration/Engine/Privacy/` (new), `tests/php/unit/Utils/AnonymousIdTest.php` (new) [size: M] [after: T6]
+  - An integration suite `tests/php/integration/Engine/Privacy/` covers the Verify checks.
+  - A unit test covers `AnonymousId::is_anonymous()` and the key-segment rewrite.
+- [ ] T8 **Knowledge.** — `docs/knowledge/known-issues.md`, `docs/knowledge/architecture.md`, `docs/knowledge/helpers.md`, `includes/Services/CustomerActivityService.php` [size: S] [risk: 1]
+  - Remove the privacy entry from `docs/knowledge/known-issues.md:25` and the `TODO(privacy-eraser)` at `CustomerActivityService.php:64`.
+  - Add the detach flow, the anonymous id range and the new hooks to `docs/knowledge/architecture.md`.
+  - Add `AnonymousId` and `ErasedAccount` to `docs/knowledge/helpers.md`.
+
+## Verify
+- Erasing a customer with a balance, lots, redemptions and activity leaves `DashboardRepository::net_balance()`, `liability_points()` and `sum_issued()`/`sum_redeemed()` over all time unchanged, and no row keeps the old user id or a key containing `:<old id>:` (integration)
+- The moved record lists as "Erased customer", with empty email, NULL birthday, notes and referral code, on GET `customers` and GET `customers/<anon id>` (integration)
+- After an erase, the same account has no customer row. Its first earn creates a 0-based record with a new `joined_at`. `find_user_by_referral_code( old code )` returns null, and on Pro the account gets a new code (integration)
+- An order placed before the erase and refunded after it writes its clawback onto the anonymous record and leaves the new record's balance and pending unchanged. Completing a pre-erase order after the erase awards nothing (integration)
+- Erasing a deleted account's email blanks `email` and `display_name` in its `account_deleted` row and moves it to the anonymous id (integration)
+- Erasing twice, or an email with no loyalty data, returns `items_removed: false` with no error (integration)
+- The export includes the groups "Loyalty points" (with redemption coupons), "Points history" and "Loyalty activity". On Pro, tier, birthday, referral code and referrals are present. With the export filter unhooked (Lite), they are absent and the export still completes (integration)
+- A customer with 5,000 ledger rows exports in 10 history pages of at most 500 rows, and erases in one call (integration)
+- On Pro, a pending referral naming the erased user is rejected with reason `erased`, and a later on-hold payout credits nobody (integration)
+- `AnonymousId::is_anonymous()` and the idempotency-key user-segment rewrite (unit)
+- `yayh test run all` → exit 0
+- `composer lint` → no new errors over the dev baseline
+- `pnpm --filter @yayloyalty/admin-page exec tsc --noEmit` → exit 0
+- Manual check: on the dev site, Tools › Erase Personal Data for a customer with points, then Tools › Export Personal Data for the same email, completes. The Customers list shows "Erased customer" and the dashboard totals are unchanged.
+- `./scripts/run.sh release lite <ver> --no-prompt` → the validator passes, and Lite names no Pro
+
+## Risks
+- **Personal data and money.** A bug in T1 could leave rows on the old id (the account keeps old points) or break key uniqueness. It all runs in one `Transaction::run`, so a failure rolls back. The integration test asserts that no row keeps the old id. Rollback: revert the PR. Erased records stay anonymous, which is the point of an erase.
+- **A future user-keyed table** must join `detach_customer()`. The T1 docblock names the tables, and the integration test checks each one.
+- **Downgrade to Lite.** Without Pro, the referrals table isn't re-keyed and its rows keep naming the old id. That is accepted, and noted in architecture.md.
+- **Guest orders claimed after an erase.** An order created before the erase and claimed into the account later is skipped by the same date gate. That is intended.
+- **WooCommerce orders keep `customer_id`.** Anonymising orders stays WooCommerce's own eraser setting, which is out of scope in the brief.
+- **Multisite.** Tables are per blog. The eraser runs per site, as WordPress's tools do.
