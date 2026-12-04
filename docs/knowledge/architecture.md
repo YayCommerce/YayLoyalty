@@ -1,7 +1,7 @@
 ---
 area: architecture
 updated: 2026-12-04
-updated_ref: 06f69217
+updated_ref: 301ef4dc
 covers: [yayloyalty.php, YayLoyaltyPluginAdapter.php, includes/YayLoyalty.php, includes/Access/, includes/Database/, includes/Models/, includes/Repositories/, includes/Services/, includes/Controllers/, includes/Engine/, includes/Enums/, includes/Pro/YayLoyaltyPro.php, includes/Pro/Referrals/, includes/Pro/Social/, includes/Pro/Repositories/, includes/Pro/Database/, includes/Pro/Controllers/, includes/Pro/Enums/, includes/Pro/Models/, includes/Pro/Birthday/, includes/Pro/Milestones/, includes/Pro/Helpers/, includes/Pro/Emails/, includes/Pro/Services/, includes/Pro/Storefront/, assets/storefront/]
 ---
 
@@ -108,7 +108,7 @@ Pro adds controllers through `yayloyalty_rest_controllers` (campaign preview and
 - Scoring uses the order's creation date (`Context::occurred_at`), never "now".
 - Gates: `ProgramGate` (program paused, no customer, opted out, excluded role) first, then Pro gates. Guests (no user id) never earn at completion; a signed-in shopper can claim a guest order placed with their email from My Points (`Storefront/AccountClaimOrder.php`).
 - Every listener body runs inside `ListenerGuard`, so a failure never breaks a WooCommerce save.
-- **Milestones** (`Pro/Milestones/`): on `yayloyalty_order_awarded`, `MilestoneAwards` reads the shopper's standing without and with the order (`MilestoneStanding`: completed orders, their spend net of refunds in the store currency, and whether another order is completed or refunded), and pays each step the order crosses (`MilestoneSteps`, `before < threshold <= after`) for every campaign `evaluate_each()` returns, one row per step keyed `earn:<user>:order:<order>:ms_<campaign>_<step>`, skipped when the shopper still holds that step. No back-pay, guests never. On `yayloyalty_order_reversed`, `MilestoneReconcile` takes back whole every order count or spend step the shopper no longer reaches, on any of their orders, keyed on the order's latest refund (so deleting it restores the step), else on the earn's own order; a deleted refund is reconciled again (`woocommerce_refund_deleted` at 20). `Reversal::refund()` skips milestone rows on a partial refund; a full refund, cancel or trash reverses them whole as any row.
+- **Milestones** (`Pro/Milestones/`): on `yayloyalty_order_awarded`, `MilestoneAwards` reads the shopper's standing without and with the order (`MilestoneStanding`: completed orders, their spend net of refunds in the store currency, and whether another order is completed or refunded), and pays each step the order crosses (`MilestoneSteps`, `before < threshold <= after`) for every campaign `evaluate_each()` returns, one row per step keyed `earn:<user>:order:<order>:ms_<campaign>_<step>` (the step is its threshold: the count, or a spend amount in thousandths, so editing a campaign never moves a paid step), skipped when the shopper still holds that step. No back-pay, guests never. On `yayloyalty_order_reversed`, `MilestoneReconcile` takes back whole every order count or spend step the shopper no longer reaches, on any of their orders, keyed on the order's latest refund (so deleting it restores the step), else on the earn's own order; a deleted refund is reconciled again (`woocommerce_refund_deleted` at 20). `Reversal::refund()` skips milestone rows on a partial refund; a full refund, cancel or trash reverses them whole as any row.
 
 ## Redemption
 

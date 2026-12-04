@@ -7,10 +7,13 @@ use YayLoyalty\Utils\PointsMath;
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Milestone step maths. A first order has step 1; an order count's step is the count; a spend's step k has the
- * threshold k × spend_amount. A step is crossed when before < threshold <= after.
+ * Milestone step maths. A first order has step 1; an order count's step is the count; a spend's k-th step is its
+ * threshold k × spend_amount in thousandths, so a paid step keeps its amount when spend_amount is edited.
+ * A step is crossed when before < threshold <= after.
  */
 final class MilestoneSteps {
+
+    private const SPEND_SCALE = 1000;
 
     /**
      * The steps an order crossed, lowest first.
@@ -34,19 +37,20 @@ final class MilestoneSteps {
 
         // Candidates either side of the division's float error, kept only when their threshold is crossed.
         for ( $k = max( 1, (int) floor( $before / $unit ) ); $k <= $last; $k++ ) {
-            $threshold = self::threshold( $trigger, $config, self::step( $trigger, $unit, $k ) );
+            $step      = self::step( $trigger, $unit, $k );
+            $threshold = self::threshold( $trigger, $step );
 
             if ( $before < $threshold && $threshold <= $after ) {
-                $steps[] = self::step( $trigger, $unit, $k );
+                $steps[] = $step;
             }
         }
 
         return $steps;
     }
 
-    /** The standing a step needs: the count for an order count, k × spend_amount for a spend, 1 for a first order. */
-    public static function threshold( string $trigger, array $config, int $step ): float {
-        return CampaignTrigger::SPEND_MILESTONE === $trigger ? PointsMath::snap( $step * self::unit( $trigger, $config ) ) : (float) $step;
+    /** The standing a step needs: the count for an order count, the amount for a spend, 1 for a first order. */
+    public static function threshold( string $trigger, int $step ): float {
+        return CampaignTrigger::SPEND_MILESTONE === $trigger ? PointsMath::snap( $step / self::SPEND_SCALE ) : (float) $step;
     }
 
     /** Whether the config has a step size, so it can pay. */
@@ -54,9 +58,16 @@ final class MilestoneSteps {
         return self::unit( $trigger, $config ) > 0;
     }
 
-    /** The k-th step: an order count's step is its count, the others' is k. */
+    /** The k-th step: an order count's is its count, a spend's its amount in thousandths, a first order's 1. */
     private static function step( string $trigger, float $unit, int $k ): int {
-        return CampaignTrigger::ORDER_COUNT === $trigger ? (int) round( $k * $unit ) : $k;
+        switch ( $trigger ) {
+            case CampaignTrigger::ORDER_COUNT:
+                return (int) round( $k * $unit );
+            case CampaignTrigger::SPEND_MILESTONE:
+                return (int) round( PointsMath::snap( $k * $unit ) * self::SPEND_SCALE );
+            default:
+                return $k;
+        }
     }
 
     /** The distance between steps; 0 for a trigger or config that has none. */

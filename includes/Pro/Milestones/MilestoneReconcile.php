@@ -89,7 +89,7 @@ final class MilestoneReconcile {
             $trigger = $campaign->get_trigger();
             $reached = CampaignTrigger::SPEND_MILESTONE === $trigger ? PointsMath::snap( $standing['spend'] ) : (float) $standing['count'];
 
-            if ( $reached < MilestoneSteps::threshold( $trigger, $campaign->get_config(), $step['step'] ) ) {
+            if ( $reached < MilestoneSteps::threshold( $trigger, $step['step'] ) ) {
                 $outcome = ReferenceType::REFUND === $reference_type ? $this->reversal->whole( $earn, $reference_type, $reference_id ) : null;
 
                 // Without a refund, or when the refund already took back this step from a row since re-earned, the key is the

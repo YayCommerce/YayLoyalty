@@ -83,8 +83,8 @@ final class MilestoneEarningTest extends WP_UnitTestCase {
 
 		$this->assertSame(
 			[
-				'ms_' . $campaign . '_1' => 500,
-				'ms_' . $campaign . '_2' => 500,
+				'ms_' . $campaign . '_1000000' => 500,
+				'ms_' . $campaign . '_500000'  => 500,
 			],
 			$this->paid()
 		);
@@ -99,9 +99,9 @@ final class MilestoneEarningTest extends WP_UnitTestCase {
 
 		$this->assertSame(
 			[
-				'ms_' . $first . '_1' => 100,
-				'ms_' . $spend . '_1' => 500,
-				'ms_' . $spend . '_2' => 500,
+				'ms_' . $first . '_1'       => 100,
+				'ms_' . $spend . '_1000000' => 500,
+				'ms_' . $spend . '_500000'  => 500,
 			],
 			$this->paid()
 		);
@@ -125,10 +125,24 @@ final class MilestoneEarningTest extends WP_UnitTestCase {
 		$this->assertSame( 2, count( $this->paid() ), 'Spend 1050 still reaches step 2.' );
 
 		$this->refund( $second, 200 );
-		$this->assertSame( [ 'ms_' . $campaign . '_1' => 500 ], $this->paid() );
+		$this->assertSame( [ 'ms_' . $campaign . '_500000' => 500 ], $this->paid() );
 
 		$this->order( 250 );
 		$this->assertSame( 2, count( $this->paid() ), 'A later order crossing step 2 again pays it again.' );
+	}
+
+	public function test_a_raised_spend_amount_never_takes_back_steps_paid_under_the_old_one() {
+		$campaign = $this->spend_campaign( true );
+		$order_id = $this->order( 1100 );
+		$this->assertCount( 2, $this->paid() );
+
+		( new CampaignRepository() )->update( $campaign, [ 'config' => wp_json_encode( [ 'points' => 500, 'spend_amount' => 5000, 'repeat' => true ] ) ] );
+		$this->refund( $order_id, 1 );
+
+		$this->assertCount( 2, $this->paid(), 'Spend 1099 still reaches the 500 and 1000 steps it was paid for.' );
+
+		$this->refund( $order_id, 200 );
+		$this->assertSame( [ 'ms_' . $campaign . '_500000' => 500 ], $this->paid() );
 	}
 
 	public function test_a_step_re_earned_after_a_refund_is_reversed_again_by_the_same_order() {

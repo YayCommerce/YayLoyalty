@@ -39,7 +39,7 @@ final class MilestoneStepsTest extends TestCase {
 	}
 
 	public function test_one_order_can_cross_two_spend_steps() {
-		$this->assertSame( [ 1, 2 ], $this->spend( 400, 1100, self::SPEND_REPEAT ) );
+		$this->assertSame( [ 500000, 1000000 ], $this->spend( 400, 1100, self::SPEND_REPEAT ) );
 	}
 
 	public function test_a_spend_already_past_a_one_time_step_pays_nothing() {
@@ -57,16 +57,16 @@ final class MilestoneStepsTest extends TestCase {
 	}
 
 	public function test_reaching_a_step_exactly_pays_it() {
-		$this->assertSame( [ 1 ], $this->spend( 499.99, 500.0, self::SPEND_REPEAT ) );
-		$this->assertSame( [ 2 ], $this->spend( 999.99, 0.1 + 0.2 + 999.7, self::SPEND_REPEAT ) );
+		$this->assertSame( [ 500000 ], $this->spend( 499.99, 500.0, self::SPEND_REPEAT ) );
+		$this->assertSame( [ 1000000 ], $this->spend( 999.99, 0.1 + 0.2 + 999.7, self::SPEND_REPEAT ) );
 	}
 
 	public function test_a_large_step_is_paid_only_when_reached() {
 		$config = [ 'spend_amount' => 10000000 ];
 
-		$this->assertSame( [ 1 ], $this->spend( 9999999, 10000000, $config ) );
+		$this->assertSame( [ 10000000000 ], $this->spend( 9999999, 10000000, $config ) );
 		$this->assertSame( [], $this->spend( 0, 9999996, $config ) );
-		$this->assertSame( [ 3 ], $this->spend( 0.2, 0.3, [ 'spend_amount' => 0.1, 'repeat' => true ] ) );
+		$this->assertSame( [ 300 ], $this->spend( 0.2, 0.3, [ 'spend_amount' => 0.1, 'repeat' => true ] ) );
 	}
 
 	public function test_a_first_order_pays_step_one_only_without_an_earlier_order() {
@@ -79,9 +79,11 @@ final class MilestoneStepsTest extends TestCase {
 		$this->assertSame( [], $this->spend( 0, 900, [] ) );
 	}
 
-	public function test_threshold_of_a_spend_step_is_its_multiple() {
-		$this->assertSame( 1000.0, MilestoneSteps::threshold( CampaignTrigger::SPEND_MILESTONE, self::SPEND_REPEAT, 2 ) );
-		$this->assertSame( 10.0, MilestoneSteps::threshold( CampaignTrigger::ORDER_COUNT, self::COUNT_REPEAT, 10 ) );
+	public function test_a_spend_step_is_its_amount_in_thousandths() {
+		$this->assertSame( 1000.0, MilestoneSteps::threshold( CampaignTrigger::SPEND_MILESTONE, 1000000 ) );
+		$this->assertSame( 0.125, MilestoneSteps::threshold( CampaignTrigger::SPEND_MILESTONE, 125 ) );
+		$this->assertSame( [ 125 ], $this->spend( 0, 0.125, [ 'spend_amount' => 0.125 ] ) );
+		$this->assertSame( 10.0, MilestoneSteps::threshold( CampaignTrigger::ORDER_COUNT, 10 ) );
 	}
 
 	private function orders( float $before, float $after, array $config ): array {
