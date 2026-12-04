@@ -70,7 +70,8 @@ final class ReferralRepository extends AbstractRepository {
     }
 
     /**
-     * For a privacy erase: rejects the user's open referrals so nobody is paid for them, then moves both sides to $to.
+     * For a privacy erase: rejects the user's open referrals as advocate and their pending one as friend, then moves both sides to $to.
+     * A held referral whose friend is erased stays held, so the advocate is still paid for the completed first order.
      *
      * @throws QueryException When a write fails.
      */
@@ -79,14 +80,15 @@ final class ReferralRepository extends AbstractRepository {
 
         $result = $wpdb->query( // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- a direct query: the plugin's own table has no WordPress API.
             $wpdb->prepare(
-                'UPDATE `' . esc_sql( $this->table() ) . '` SET status = %s, reject_reason = %s, updated_at = %s WHERE ( advocate_user_id = %d OR friend_user_id = %d ) AND status IN ( %s, %s )', // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- the table is an escaped identifier.
+                'UPDATE `' . esc_sql( $this->table() ) . '` SET status = %s, reject_reason = %s, updated_at = %s WHERE ( advocate_user_id = %d AND status IN ( %s, %s ) ) OR ( friend_user_id = %d AND status = %s )', // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- the table is an escaped identifier.
                 ReferralStatus::REJECTED,
                 ReferralRejectReason::ERASED,
                 Dates::now(),
                 $from,
-                $from,
                 ReferralStatus::PENDING,
-                ReferralStatus::ON_HOLD
+                ReferralStatus::ON_HOLD,
+                $from,
+                ReferralStatus::PENDING
             )
         );
 
