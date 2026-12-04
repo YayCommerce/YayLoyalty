@@ -205,10 +205,7 @@ final class LedgerService {
     }
 
     /**
-     * Moves a member's whole loyalty record to a fresh anonymous id, for a privacy erase: the customer row,
-     * ledger, lots, redemptions and activity log, in one transaction under the customer lock. No point
-     * value changes, so every store total stays the same. `yayloyalty_customer_detached` fires inside
-     * the transaction, so a listener's write rolls back with it.
+     * Moves a member's whole loyalty record to a fresh anonymous id for a privacy erase, under the customer lock; no point value changes.
      *
      * @return int|null The anonymous id, or null when the user has no loyalty record.
      * @throws \YayLoyalty\Database\QueryException When a write fails; nothing is moved.
