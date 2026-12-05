@@ -3,6 +3,9 @@
 ## What and why
 <!-- One paragraph. Link the artifact: P-<n> for a plan, B-<n> for a bug, R-<n> for a roadmap item. -->
 
+## Picture
+<!-- What was promised, so the build is reviewed against it: the plan's confirmed ## Picture (or "Rests on: brief R-<n>" and the lines the direction added), the mockup path, and each question sent to the product owner (BL-<n>, the default built). "none: nothing customers see" when the preview was skipped. -->
+
 ## Changes
 -
 

@@ -1,4 +1,4 @@
-<!-- Kit-managed by the yay plugin 0.31.0. Run /yay:harness-update instead of editing; put repo-specific notes in another docs/ file. -->
+<!-- Kit-managed by the yay plugin 0.36.0. Run /yay:harness-update instead of editing; put repo-specific notes in another docs/ file. -->
 # From roadmap to release
 
 A worked example: shipping **v1.0.0** of this plugin with three features, from the roadmap to the release tag. Lines starting with `/yay:` are typed into Claude Code; lines starting with `yayh` are run in the terminal.
@@ -41,7 +41,7 @@ Don't remember a command? Type `/yay:go` followed by what you want in plain word
 ## 2. Build each item
 
 ```
-/yay:brainstorm --from=R-1       # 2-4 approaches and a recommendation → BS-1 (you choose)
+/yay:brainstorm --from=R-1       # 2-4 approaches; shows a picture of the result and discusses it until it matches → BS-1
 /yay:design --from=BS-1          # only when users will see new UI → UX-1
 /yay:plan --from=BS-1            # tasks, tests, verify checks → P-1
 /yay:implement P-1               # its own worktree and branch, a commit per task, tests, review, PR
@@ -51,7 +51,7 @@ Do the same for R-2 and R-3. A small item can go straight to `/yay:implement R-2
 
 ## 3. The developer's part
 
-- **Review and merge each PR** into `dev` on GitHub. Nothing merges on its own.
+- **Review and merge each PR** into `dev-1.1.1` on GitHub. Nothing merges on its own.
 - **Where am I?**
   ```
   yayh status          # everything in flight, most urgent first, with the command that moves each on
@@ -68,14 +68,6 @@ Do the same for R-2 and R-3. A small item can go straight to `/yay:implement R-2
   /yay:issue "what's needed, in your words"   # asks 1-3 questions, shows the draft, posts it → #12 + BL-3
   /yay:fix "#12 …"  or  /yay:implement "#12 …"  # the PR says Closes #12
   ```
-- **Tell the lead or the team:**
-  ```
-  /yay:report idea "your notes, in any order"   # an idea: the problem, the idea, what you need
-  /yay:report done --from=P-1                   # what you finished, in what users will notice
-  /yay:report feature "customers keep asking…"  # a feature pitch: who, what they'd see, why, size
-  /yay:report guide "how to set up gift wrap"   # a how-to with numbered steps (--for=devs allows commands)
-  ```
-  One plain page (a private link) plus paste-ready text, short, with no code or jargon. Kept in `.yay/reports/`, never committed. Add `--lang=vi` for a Vietnamese report, or set `language` once in `.yay/config.json`.
 
 ## 4. Release v1.0.0
 

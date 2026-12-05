@@ -13,7 +13,7 @@ settled: 2026-12-04
 # BL-15 Should unlicensed Pro also stop earning points and sending loyalty emails, not only the storefront?
 
 <!-- yay:links -->
-[P-6](../plans/my-account-referrals-tab-and-ways-to-earn-row.md) · [R-26](../roadmap/sprint-3.md#r-26-feature-harmony-referral-discount-unlicensed-pro-and-queued-emails)
+[P-6](../plans/my-account-referrals-tab-and-ways-to-earn-row.md) · [R-26](../roadmap/sprint-3.md#r-26-feature-harmony-referral-discount-unlicensed-pro-and-queued-emails) · [R-26 brief](../briefs/R-26-feature-harmony-referral-discount-unlicensed-pro-a.md)
 <!-- /yay:links -->
 
 <!-- idea: why it matters, who asked, and any links. Promote it with /yay:roadmap or /yay:brainstorm --from=BL-15.
