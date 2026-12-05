@@ -13,7 +13,7 @@ settled: 2026-12-04
 # BL-22 When replace_purchase is on and a gate or the daily limit skips the renewal award, should the order earn its order points instead of nothing?
 
 <!-- yay:links -->
-[P-7](../plans/more-ways-to-earn-social-and-subscription-renewals.md) · [R-25](../roadmap/sprint-3.md#r-25-feature-harmony-tier-and-renewal-awards)
+[P-7](../plans/more-ways-to-earn-social-and-subscription-renewals.md) · [R-25](../roadmap/sprint-3.md#r-25-feature-harmony-tier-and-renewal-awards) · [R-25 brief](../briefs/R-25-feature-harmony-tier-and-renewal-awards.md)
 <!-- /yay:links -->
 
 <!-- idea: why it matters, who asked, and any links. Promote it with /yay:roadmap or /yay:brainstorm --from=BL-22.

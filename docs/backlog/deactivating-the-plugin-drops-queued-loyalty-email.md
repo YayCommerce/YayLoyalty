@@ -13,7 +13,7 @@ settled: 2026-12-04
 # BL-41 Deactivating the plugin drops queued loyalty emails
 
 <!-- yay:links -->
-[B-5](../bugs/2026-12-01-adjust-points-with-notify-shows-failed-although-th.md) · [R-26](../roadmap/sprint-3.md#r-26-feature-harmony-referral-discount-unlicensed-pro-and-queued-emails)
+[B-5](../bugs/2026-12-01-adjust-points-with-notify-shows-failed-although-th.md) · [R-26](../roadmap/sprint-3.md#r-26-feature-harmony-referral-discount-unlicensed-pro-and-queued-emails) · [R-26 brief](../briefs/R-26-feature-harmony-referral-discount-unlicensed-pro-a.md)
 <!-- /yay:links -->
 
 <!-- idea: why it matters, who asked, and any links. Promote it with /yay:roadmap or /yay:brainstorm --from=BL-41.

@@ -13,7 +13,7 @@ settled: 2026-12-04
 # BL-39 Should every award from one order use the tier the customer had when the order was placed?
 
 <!-- yay:links -->
-[R-2](../roadmap/sprint-2.md#r-2-vip-tiers) · [R-25](../roadmap/sprint-3.md#r-25-feature-harmony-tier-and-renewal-awards)
+[R-2](../roadmap/sprint-2.md#r-2-vip-tiers) · [R-25](../roadmap/sprint-3.md#r-25-feature-harmony-tier-and-renewal-awards) · [R-25 brief](../briefs/R-25-feature-harmony-tier-and-renewal-awards.md)
 <!-- /yay:links -->
 
 <!-- idea: why it matters, who asked, and any links. Promote it with /yay:roadmap or /yay:brainstorm --from=BL-39.
