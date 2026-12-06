@@ -1,4 +1,4 @@
-<!-- Kit-managed by the yay plugin 0.36.0. Run /yay:harness-update instead of editing; put repo-specific notes in another docs/ file. -->
+<!-- Kit-managed by the yay plugin 0.37.0. Run /yay:harness-update instead of editing; put repo-specific notes in another docs/ file. -->
 # From roadmap to release
 
 A worked example: shipping **v1.0.0** of this plugin with three features, from the roadmap to the release tag. Lines starting with `/yay:` are typed into Claude Code; lines starting with `yayh` are run in the terminal.
@@ -6,7 +6,7 @@ A worked example: shipping **v1.0.0** of this plugin with three features, from t
 The skill table and the git rules are in the "How we work here" block of [`CLAUDE.md`](../CLAUDE.md) and in `.claude/rules/yay-git.md`. Every skill shows its options as you type it.
 
 ```
-/yay:roadmap --add="X; Y; Z" --target=1.0.0  →  /yay:roadmap --target=1.0.0  →  /yay:implement R-1 (each item)
+/yay:roadmap add "X; Y; Z" --target=1.0.0  →  /yay:roadmap --target=1.0.0  →  /yay:implement R-1 (each item)
 → merge the PRs  →  /yay:release --bundle  →  /yay:release 1.0.0  →  merge  →  /yay:release --tag-only  →  /yay:archive
 ```
 
@@ -21,29 +21,29 @@ Don't remember a command? Type `/yay:go` followed by what you want in plain word
 ## 1. Put the release's features on the roadmap
 
 ```
-/yay:roadmap --add="Feature X [M]; Feature Y [S]; Feature Z [L]" --target=1.0.0   # → R-1, R-2, R-3, one PR
-/yay:roadmap --target=1.0.0          # fits 1.0.0 into the sprints against capacity; says the earliest release sprint
+/yay:roadmap add "Feature X [M]; Feature Y [S]; Feature Z [L]" --target=1.0.0   # → R-1, R-2, R-3, one PR
+/yay:roadmap --target=1.0.0          # says when 1.0.0 can be released (an estimate) and what to cut if that's too late,
                                      # and writes docs/roadmap/release-1.0.0.md, the release brief
 ```
 
+- The roadmap is where you learn the direction before you brainstorm or build: read it. The README holds the vision (where the plugin is going), and each version has its own file, `v<x.y.z>.md`, which opens with its missions (what that release gives customers, one line each) and then lists its items; an item may point at one of them with `- mission:`. Items with no version yet are in `later.md`. `/yay:roadmap` (no arguments) plans or re-plans all of it and asks for the vision when there is none.
 - Each item gets an `acceptance:` line: what a user can see or do when it's done. Its plan's Goal and Verify start from it.
 - **Briefs: what each item is, for the developers.** Once the roadmap is written, `/yay:roadmap` offers to brief the new items: it drafts each one from what it found, asks one round of questions on the gaps (edge cases, out of scope, how we know it's done), and writes `docs/briefs/R-<n>-<slug>.md`. Any time later: `/yay:roadmap --brief=R-2 "your notes"`, or `--brief "an idea"` to add the item and brief it at once. Developers' skills read the brief first; items without one work as before.
 - The release brief is written by hand and read by people: the goal, the release criteria `/yay:release` checks, what's out of scope (and what gets cut first if it runs late), the risks, and open questions with the proposal used until they're answered.
 
-- Plain words work too: `/yay:roadmap add X, Y and Z for 1.0.0`. `--target=minor` (or `patch`, `major`) means the next such version.
-- Sizes: S = 1 dev-day, M = 1.5, L = 2.5 (an AI-assisted build plus half a day of review, QA and release). Capacity defaults to 8 dev-days per 2-week sprint. Once 2 items are built, `yayh roadmap pace` compares their sizes with the working days they took and suggests a capacity, and `/yay:roadmap` plans with it.
+- Plain words work too: `/yay:roadmap add X, Y and Z for 1.0.0`. Retargeting and dropping are words as well: `/yay:roadmap R-4 to 1.1.0`, `/yay:roadmap move R-4 to later`, `/yay:roadmap drop R-6`. So are missions: `/yay:roadmap 1.1.0 is also about trust: shoppers see the final price early`. `--target=minor` (or `patch`, `major`) means the next such version.
+- Sizes: S = 1 dev-day, M = 1.5, L = 2.5 (an AI-assisted build plus half a day of review, QA and release). There are no sprints: `yayh roadmap eta` estimates each version's release date from the sizes still open and the pace so far (0.8 dev-days a working day until 2 items are built, then their sizes over the working days they took).
 - Each command opens one `docs(roadmap): …` PR. Merge it.
-- An item reads `done` once its plans are merged (`yayh roadmap sync`), so it isn't reported as slipped while it waits for the release. The release turns it into `shipped:<version>`.
-- When a sprint ends, `/yay:roadmap --close` writes its review (done, slipped, keep and change), carries over what's unfinished, and records the sprint's velocity. After 2 closed sprints, the next plan uses that velocity as the capacity.
-- `/yay:roadmap --status --target=1.0.0` shows what's left for the version, and `/yay:roadmap --status` the current sprint; neither changes anything.
-- Moved a feature to the next version? `/yay:roadmap --retarget=R-3:1.1.0`.
+- An item reads `done` once its plans are merged (`yayh roadmap sync`), so it no longer counts as open work while it waits for the release. The release turns it into `shipped:<version>`.
+- `/yay:roadmap --status --target=1.0.0` shows what's left for the version and its estimated release date, and `/yay:roadmap --status` every open version; neither changes anything.
+- Moved a feature to the next version? `/yay:roadmap R-3 to 1.1.0`.
 
 ## 2. Build each item
 
 ```
-/yay:brainstorm --from=R-1       # 2-4 approaches; shows a picture of the result and discusses it until it matches → BS-1
-/yay:design --from=BS-1          # only when users will see new UI → UX-1
-/yay:plan --from=BS-1            # tasks, tests, verify checks → P-1
+/yay:brainstorm R-1              # 2-4 approaches; shows a picture of the result and discusses it until it matches → BS-1
+/yay:design BS-1                 # only when users will see new UI → UX-1
+/yay:plan BS-1                   # tasks, tests, verify checks → P-1
 /yay:implement P-1               # its own worktree and branch, a commit per task, tests, review, PR
 ```
 
@@ -85,7 +85,7 @@ Send the `release/bundles/<slug>-<version>/` folder to QA or the store. It holds
 
 | ID | What | Where |
 |---|---|---|
-| `R-<n>` | Roadmap item | `docs/roadmap/sprint-<n>.md` (one file per sprint; `v<x.y.z>.md` lists each version) |
+| `R-<n>` | Roadmap item | `docs/roadmap/v<x.y.z>.md` (the version that ships it), or `later.md` |
 | `R-<n>` brief | What one item is, written by the product manager | `docs/briefs/R-<n>-<slug>.md` |
 | `BS-<n>` | Brainstorm | `docs/brainstorms/` |
 | `UX-<n>` | UI/UX design | `docs/designs/` |
