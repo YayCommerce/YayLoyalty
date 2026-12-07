@@ -14,63 +14,63 @@ use YayLoyalty\Pro\Storefront\CustomCss;
  */
 final class CustomCssTest extends WP_UnitTestCase {
 
-	private const CSS = '.yayloyalty-launcher{bottom:96px}';
+    private const CSS = '.yayloyalty-launcher{bottom:96px}';
 
-	public function set_up() {
-		parent::set_up();
-		$GLOBALS['wp_styles'] = null;
-		SettingsHelper::update_settings( [ 'enabled' => true ] );
-		DesignHelper::update_design( [ 'custom_css' => [ 'custom_css' => self::CSS ] ] );
-	}
+    public function set_up() {
+        parent::set_up();
+        $GLOBALS['wp_styles'] = null; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- a fresh style queue per test.
+        SettingsHelper::update_settings( [ 'enabled' => true ] );
+        DesignHelper::update_design( [ 'custom_css' => [ 'custom_css' => self::CSS ] ] );
+    }
 
-	public function tear_down() {
-		$GLOBALS['wp_styles'] = null;
-		parent::tear_down();
-	}
+    public function tear_down() {
+        $GLOBALS['wp_styles'] = null; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- a fresh style queue per test.
+        parent::tear_down();
+    }
 
-	public function test_a_page_with_the_launcher_prints_the_css_once_after_its_style() {
-		wp_enqueue_style( ScriptName::STOREFRONT_STYLE, 'https://example.org/launcher.css', [], '1' );
+    public function test_a_page_with_the_launcher_prints_the_css_once_after_its_style() {
+        wp_enqueue_style( ScriptName::STOREFRONT_STYLE, 'https://example.org/launcher.css', [], '1' );
 
-		( new CustomCss() )->maybe_enqueue();
-		( new CustomCss() )->maybe_enqueue();
-		$html = get_echo( 'wp_print_styles' );
+        ( new CustomCss() )->maybe_enqueue();
+        ( new CustomCss() )->maybe_enqueue();
+        $html = get_echo( 'wp_print_styles' );
 
-		$this->assertSame( 1, substr_count( $html, self::CSS ) );
-		$this->assertGreaterThan( strpos( $html, 'launcher.css' ), strpos( $html, self::CSS ) );
-	}
+        $this->assertSame( 1, substr_count( $html, self::CSS ) );
+        $this->assertGreaterThan( strpos( $html, 'launcher.css' ), strpos( $html, self::CSS ) );
+    }
 
-	public function test_an_element_added_after_the_head_gets_the_css_in_the_footer() {
-		$printer = new CustomCss();
-		$printer->maybe_enqueue();
-		$this->assertFalse( wp_style_is( ScriptName::CUSTOM_CSS_STYLE, 'enqueued' ) );
+    public function test_an_element_added_after_the_head_gets_the_css_in_the_footer() {
+        $printer = new CustomCss();
+        $printer->maybe_enqueue();
+        $this->assertFalse( wp_style_is( ScriptName::CUSTOM_CSS_STYLE, 'enqueued' ) );
 
-		wp_enqueue_style( ScriptName::ACCOUNT_STYLE, 'https://example.org/account.css', [], '1' );
-		$printer->maybe_enqueue();
+        wp_enqueue_style( ScriptName::ACCOUNT_STYLE, 'https://example.org/account.css', [], '1' );
+        $printer->maybe_enqueue();
 
-		$this->assertStringContainsString( self::CSS, get_echo( 'print_late_styles' ) );
-	}
+        $this->assertStringContainsString( self::CSS, get_echo( 'print_late_styles' ) );
+    }
 
-	public function test_a_page_without_a_yayloyalty_element_prints_nothing() {
-		( new CustomCss() )->maybe_enqueue();
+    public function test_a_page_without_a_yayloyalty_element_prints_nothing() {
+        ( new CustomCss() )->maybe_enqueue();
 
-		$this->assertFalse( wp_style_is( ScriptName::CUSTOM_CSS_STYLE, 'registered' ) );
-	}
+        $this->assertFalse( wp_style_is( ScriptName::CUSTOM_CSS_STYLE, 'registered' ) );
+    }
 
-	public function test_an_empty_box_prints_no_style_tag() {
-		DesignHelper::update_design( [ 'custom_css' => [ 'custom_css' => '   ' ] ] );
-		wp_enqueue_style( ScriptName::STOREFRONT_STYLE, 'https://example.org/launcher.css', [], '1' );
+    public function test_an_empty_box_prints_no_style_tag() {
+        DesignHelper::update_design( [ 'custom_css' => [ 'custom_css' => '   ' ] ] );
+        wp_enqueue_style( ScriptName::STOREFRONT_STYLE, 'https://example.org/launcher.css', [], '1' );
 
-		( new CustomCss() )->maybe_enqueue();
+        ( new CustomCss() )->maybe_enqueue();
 
-		$this->assertFalse( wp_style_is( ScriptName::CUSTOM_CSS_STYLE, 'registered' ) );
-	}
+        $this->assertFalse( wp_style_is( ScriptName::CUSTOM_CSS_STYLE, 'registered' ) );
+    }
 
-	public function test_without_a_licence_key_nothing_prints() {
-		delete_option( 'yayloyalty_license_key' );
-		wp_enqueue_style( ScriptName::STOREFRONT_STYLE, 'https://example.org/launcher.css', [], '1' );
+    public function test_without_a_licence_key_nothing_prints() {
+        delete_option( 'yayloyalty_license_key' );
+        wp_enqueue_style( ScriptName::STOREFRONT_STYLE, 'https://example.org/launcher.css', [], '1' );
 
-		( new CustomCss() )->maybe_enqueue();
+        ( new CustomCss() )->maybe_enqueue();
 
-		$this->assertFalse( wp_style_is( ScriptName::CUSTOM_CSS_STYLE, 'registered' ) );
-	}
+        $this->assertFalse( wp_style_is( ScriptName::CUSTOM_CSS_STYLE, 'registered' ) );
+    }
 }
