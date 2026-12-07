@@ -20,6 +20,7 @@ use YayLoyalty\Integrations\YayCurrency\OrderRateSnapshot;
 use YayLoyalty\Models\Campaign;
 use YayLoyalty\Models\LedgerEntry;
 use YayLoyalty\Pro\Milestones\MilestoneEarnRow;
+use YayLoyalty\Pro\Milestones\MilestoneStanding;
 use YayLoyalty\Repositories\CampaignRepository;
 use YayLoyalty\Repositories\CustomerRepository;
 use YayLoyalty\Repositories\LedgerRepository;
@@ -247,20 +248,35 @@ final class MilestoneEarningTest extends WP_UnitTestCase {
 		$this->assertSame( 100, $this->pending_bonus( wc_get_order( $order->get_id() ) ) );
 	}
 
-	public function test_an_order_paid_before_the_account_existed_never_counts_toward_a_milestone() {
-		$old = wc_create_order( [ 'customer_id' => 0 ] );
-		$old->set_total( 600 );
-		$old->set_date_paid( time() - DAY_IN_SECONDS );
-		$old->set_status( 'completed' );
-		$old->save();
-		$old->set_customer_id( $this->user_id );
-		$old->save();
+	public function test_a_checkout_order_paid_before_the_account_existed_never_counts_toward_a_milestone() {
+		$this->earlier_order( 'store-api' );
 		$first = $this->campaign( CampaignTrigger::FIRST_ORDER, [ 'points' => 100 ] );
 		$this->spend_campaign( false );
 
 		$this->order( 60 );
 
-		$this->assertSame( [ 'ms_' . $first . '_1' => 100 ], $this->paid(), 'A guest order assigned later is neither a first order nor spend.' );
+		$this->assertSame( [ 'ms_' . $first . '_1' => 100 ], $this->paid(), 'A guest checkout order assigned later is neither a first order nor spend.' );
+	}
+
+	public function test_an_imported_order_paid_before_the_account_existed_still_counts() {
+		$this->earlier_order( '' );
+		$this->campaign( CampaignTrigger::FIRST_ORDER, [ 'points' => 100 ] );
+		$this->spend_campaign( false );
+
+		$this->order( 60 );
+		$this->assertSame( [], $this->paid(), 'A store moved from another platform keeps its history: $660 was past $500 before this order, and it is not the first.' );
+
+		$this->assertSame( [], array_column( ( new MilestoneEarnRow() )->add_rows( [], [], $this->user_id ), 'label' ), 'Both one-time steps are behind the shopper.' );
+	}
+
+	public function test_a_first_order_behind_a_page_of_assigned_checkout_orders_is_still_found() {
+		$this->earlier_order( '', 2 * DAY_IN_SECONDS );
+
+		for ( $i = 0; $i < 10; $i++ ) {
+			$this->earlier_order( 'checkout', DAY_IN_SECONDS );
+		}
+
+		$this->assertTrue( MilestoneStanding::has_order( $this->user_id ), 'The oldest order, an import, sits on the second page.' );
 	}
 
 	public function test_another_currency_counts_at_the_rate_saved_on_the_order() {
@@ -517,6 +533,19 @@ final class MilestoneEarningTest extends WP_UnitTestCase {
 		$purchase = EarningService::build()->preview( CampaignTrigger::PURCHASE, ContextFactory::from_order( $order ) );
 
 		return PendingPoints::unreleased( $order ) - ( $purchase->is_awarded() ? $purchase->get_points() : 0 );
+	}
+
+	/** A completed $600 order placed and paid $ago before the account and assigned to it later, made by $created_via ('' for an import). */
+	private function earlier_order( string $created_via, int $ago = DAY_IN_SECONDS ): void {
+		$order = wc_create_order( [ 'customer_id' => 0 ] );
+		$order->set_created_via( $created_via );
+		$order->set_total( 600 );
+		$order->set_date_created( time() - $ago );
+		$order->set_date_paid( time() - $ago );
+		$order->set_status( 'completed' );
+		$order->save();
+		$order->set_customer_id( $this->user_id );
+		$order->save();
 	}
 
 	/** A $600 guest order paid a day before the account, then claimed as AccountClaimOrder::claim() records it. */
