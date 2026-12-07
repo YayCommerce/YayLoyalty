@@ -2,9 +2,12 @@
 namespace YayTests\Integration\Pro\Milestones;
 
 use WP_UnitTestCase;
+use YayLoyalty\Engine\Earning\EarningService;
 use YayLoyalty\Engine\Earning\IdempotencyKey;
+use YayLoyalty\Engine\Earning\PendingPoints;
 use YayLoyalty\Engine\Emails\Emails;
 use YayLoyalty\Engine\Emails\PointsEarnedEmail;
+use YayLoyalty\Engine\Points\ContextFactory;
 use YayLoyalty\Engine\Points\Multiplier;
 use YayLoyalty\Engine\Points\PointsEngine;
 use YayLoyalty\Engine\Privacy\ErasedAccount;
@@ -18,6 +21,7 @@ use YayLoyalty\Models\Campaign;
 use YayLoyalty\Models\LedgerEntry;
 use YayLoyalty\Pro\Milestones\MilestoneEarnRow;
 use YayLoyalty\Repositories\CampaignRepository;
+use YayLoyalty\Repositories\CustomerRepository;
 use YayLoyalty\Repositories\LedgerRepository;
 use YayLoyalty\Utils\Dates;
 
@@ -209,6 +213,38 @@ final class MilestoneEarningTest extends WP_UnitTestCase {
 
 		$this->order( 60 );
 		$this->assertSame( [ 'ms_' . $first . '_1' => 100 ], $this->paid(), 'The next order is no longer the first.' );
+	}
+
+	public function test_an_open_order_stages_the_milestones_it_would_pay_as_pending() {
+		$this->campaign( CampaignTrigger::FIRST_ORDER, [ 'points' => 100 ] );
+		$this->spend_campaign( true );
+
+		$first = $this->open_order( 600 );
+		$this->assertSame( 600, $this->pending_bonus( $first ), 'First order and the $500 step.' );
+
+		wc_get_order( $first->get_id() )->update_status( 'completed' );
+		$this->assertSame( 0, ( new CustomerRepository() )->find_by_user_id( $this->user_id )->get_pending_points(), 'Completing releases the whole figure.' );
+
+		$second = $this->open_order( 300 );
+		$this->assertSame( 0, $this->pending_bonus( $second ), '$900 crosses no new step, and First order is behind the shopper.' );
+
+		$third = $this->open_order( 500 );
+		$this->assertSame( 500, $this->pending_bonus( $third ), 'Open orders never count for each other: $1,100 crosses $1,000.' );
+	}
+
+	public function test_an_order_saved_before_its_items_stages_its_milestones_once_it_has_them() {
+		$this->campaign( CampaignTrigger::FIRST_ORDER, [ 'points' => 100 ] );
+		$product = new \WC_Product_Simple();
+		$product->set_regular_price( '60' );
+		$product->save();
+
+		// Saved empty first, as wc_create_order() and the admin's new order screen do.
+		$order = wc_create_order( [ 'customer_id' => $this->user_id ] );
+		$order->add_product( $product, 1 );
+		$order->calculate_totals( false );
+		$order->update_status( 'on-hold' );
+
+		$this->assertSame( 100, $this->pending_bonus( wc_get_order( $order->get_id() ) ) );
 	}
 
 	public function test_an_order_paid_before_the_account_existed_never_counts_toward_a_milestone() {
@@ -457,6 +493,30 @@ final class MilestoneEarningTest extends WP_UnitTestCase {
 		$order->update_status( 'completed' );
 
 		return (int) $order->get_id();
+	}
+
+	/** An on-hold order of one $total line for the shopper, staged as checkout stages it. */
+	private function open_order( float $total ): \WC_Order {
+		$product = new \WC_Product_Simple();
+		$product->set_regular_price( (string) $total );
+		$product->save();
+
+		// Saved once, with its items, as checkout saves it.
+		$order = new \WC_Order();
+		$order->set_customer_id( $this->user_id );
+		$order->add_product( $product, 1 );
+		$order->calculate_totals( false );
+		$order->set_status( 'on-hold' );
+		$order->save();
+
+		return wc_get_order( $order->get_id() );
+	}
+
+	/** What the order staged beyond its purchase preview: the milestone bonus. */
+	private function pending_bonus( \WC_Order $order ): int {
+		$purchase = EarningService::build()->preview( CampaignTrigger::PURCHASE, ContextFactory::from_order( $order ) );
+
+		return PendingPoints::unreleased( $order ) - ( $purchase->is_awarded() ? $purchase->get_points() : 0 );
 	}
 
 	/** A $600 guest order paid a day before the account, then claimed as AccountClaimOrder::claim() records it. */

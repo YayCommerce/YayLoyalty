@@ -35,23 +35,13 @@ final class MilestoneStanding {
             ];
         }
 
-        $exclude  = $without_order_id ? [ $without_order_id ] : [];
-        $currency = (string) get_option( 'woocommerce_currency' );
+        $exclude = $without_order_id ? [ $without_order_id ] : [];
         // TODO(customer-facts-query): count and sum in SQL if long histories get slow.
         $orders = self::orders( $user_id, OrderStatus::paid(), $exclude, -1 );
         $spend  = 0.0;
 
         foreach ( $orders as $order ) {
-            // Units of the order's currency per base unit. Never the live rate: it moves, and reads 1.0 once YayCurrency is off.
-            $rate = (string) $order->get_currency() === $currency ? 1.0 : OrderRateSnapshot::read( $order );
-
-            if ( ! CurrencyRate::is_usable( $rate ) ) {
-                continue;
-            }
-
-            // The cached refunded total can still count a deleted refund: read the stored refunds when it shows any.
-            $refunded = (float) $order->get_total_refunded() > 0 ? Reversal::refund_state( $order )[1] : 0.0;
-            $spend   += ( (float) $order->get_total() - $refunded ) / (float) $rate;
+            $spend += self::spend_of( $order );
         }
 
         return [
@@ -77,9 +67,38 @@ final class MilestoneStanding {
         }
     }
 
+    /**
+     * The standing once an open order completes: one more order, its spend, and an order behind the shopper.
+     *
+     * @param array{count: int, spend: float, has_earlier_order: bool} $standing for_user() without the order.
+     * @return array{count: int, spend: float, has_earlier_order: bool}
+     */
+    public static function with_order( array $standing, \WC_Order $order ): array {
+        return [
+            'count'             => $standing['count'] + 1,
+            'spend'             => $standing['spend'] + self::spend_of( $order ),
+            'has_earlier_order' => true,
+        ];
+    }
+
     /** Whether a First order step is behind the shopper: one completed or refunded order, read with one row. */
     public static function has_order( int $user_id ): bool {
         return $user_id > 0 && [] !== self::orders( $user_id, array_merge( OrderStatus::paid(), [ 'refunded' ] ), [], 1 );
+    }
+
+    /** An order's spend net of refunds in the store currency, at the rate saved on it; 0 for another currency without one. */
+    private static function spend_of( \WC_Order $order ): float {
+        // Units of the order's currency per base unit. Never the live rate: it moves, and reads 1.0 once YayCurrency is off.
+        $rate = (string) $order->get_currency() === (string) get_option( 'woocommerce_currency' ) ? 1.0 : OrderRateSnapshot::read( $order );
+
+        if ( ! CurrencyRate::is_usable( $rate ) ) {
+            return 0.0;
+        }
+
+        // The cached refunded total can still count a deleted refund: read the stored refunds when it shows any.
+        $refunded = (float) $order->get_total_refunded() > 0 ? Reversal::refund_state( $order )[1] : 0.0;
+
+        return ( (float) $order->get_total() - $refunded ) / (float) $rate;
     }
 
     /**

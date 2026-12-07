@@ -155,9 +155,18 @@ final class OrderListener {
 
         PreviewLog::write( 'OrderListener', 'order #' . $order_id . ' stage', $result );
 
-        if ( $result->is_awarded() ) {
+        /**
+         * Filters the points an open order stages as pending: the purchase preview, which Pro adds its order
+         * bonuses to. Internal seam, not a public API.
+         *
+         * @param int       $points The purchase preview; 0 when it awards nothing.
+         * @param \WC_Order $order
+         */
+        $points = (int) apply_filters( 'yayloyalty_order_pending_points', $result->is_awarded() ? $result->get_points() : 0, $order );
+
+        if ( $points > 0 ) {
             $user_id = (int) $order->get_customer_id();
-            $this->pending->stage( $order_id, $user_id > 0 ? $user_id : null, $result->get_points() );
+            $this->pending->stage( $order_id, $user_id > 0 ? $user_id : null, $points );
         }
     }
 
