@@ -154,6 +154,32 @@ final class MilestoneEarningTest extends WP_UnitTestCase {
 		$this->assertSame( [ 'Spend $500' ], $labels( $this->user_id ), 'A refunded first order still counts.' );
 	}
 
+	public function test_ways_to_earn_hides_a_one_time_step_the_viewer_already_reached() {
+		$this->campaign(
+			CampaignTrigger::ORDER_COUNT,
+			[
+				'points'      => 200,
+				'order_count' => 2,
+				'repeat'      => false,
+			]
+		);
+		$this->spend_campaign( false );
+		$labels = fn( int $viewer ): array => array_column( ( new MilestoneEarnRow() )->add_rows( [], [], $viewer ), 'label' );
+
+		$this->order( 300 );
+		$this->assertSame( [ 'Place 2 orders', 'Spend $500' ], $labels( $this->user_id ), 'Neither step is reached yet.' );
+
+		$this->order( 100 );
+		$this->assertSame( [ 'Spend $500' ], $labels( $this->user_id ), 'Two orders reach the one-time count step.' );
+
+		$this->order( 100 );
+		$this->assertSame( [], $labels( $this->user_id ), '$500 spent reaches the one-time spend step.' );
+		$this->assertSame( [ 'Place 2 orders', 'Spend $500' ], $labels( 0 ), 'A guest still sees both.' );
+
+		$this->spend_campaign( true );
+		$this->assertSame( [ 'Spend $500' ], $labels( $this->user_id ), 'A repeating step stays listed.' );
+	}
+
 	public function test_orders_before_an_erase_never_count_toward_a_milestone() {
 		$old = wc_get_order( $this->order( 600 ) );
 		$old->set_date_created( time() - HOUR_IN_SECONDS );

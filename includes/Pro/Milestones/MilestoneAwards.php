@@ -9,7 +9,6 @@ use YayLoyalty\Engine\Earning\Outcome;
 use YayLoyalty\Engine\Emails\Emails;
 use YayLoyalty\Engine\Points\ContextFactory;
 use YayLoyalty\Engine\Points\PointsEngine;
-use YayLoyalty\Enums\CampaignTrigger;
 use YayLoyalty\Enums\LedgerSource;
 use YayLoyalty\Repositories\CampaignRepository;
 use YayLoyalty\Repositories\LedgerRepository;
@@ -73,7 +72,7 @@ final class MilestoneAwards {
         foreach ( $results as $trigger => $trigger_results ) {
             foreach ( $trigger_results as $result ) {
                 $campaign = $result->get_campaign();
-                $steps    = MilestoneSteps::crossed( $trigger, $campaign->get_config(), self::standing( $trigger, $before ), self::standing( $trigger, $after ) );
+                $steps    = MilestoneSteps::crossed( $trigger, $campaign->get_config(), MilestoneStanding::of( $trigger, $before ), MilestoneStanding::of( $trigger, $after ) );
 
                 foreach ( $steps as $step ) {
                     $qualifier = IdempotencyKey::milestone_qualifier( (int) $campaign->get_id(), $step );
@@ -90,22 +89,6 @@ final class MilestoneAwards {
 
         if ( null !== $last ) {
             Emails::relay_milestones( $last );
-        }
-    }
-
-    /**
-     * A trigger's standing as MilestoneSteps compares it; a first order's is 1 once another order counts.
-     *
-     * @param array{count: int, spend: float, has_earlier_order: bool} $standing MilestoneStanding::for_user().
-     */
-    private static function standing( string $trigger, array $standing ): float {
-        switch ( $trigger ) {
-            case CampaignTrigger::SPEND_MILESTONE:
-                return $standing['spend'];
-            case CampaignTrigger::ORDER_COUNT:
-                return (float) $standing['count'];
-            default:
-                return $standing['has_earlier_order'] ? 1.0 : 0.0;
         }
     }
 

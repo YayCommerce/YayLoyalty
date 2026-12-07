@@ -9,7 +9,7 @@ use YayLoyalty\Utils\Dates;
 
 defined( 'ABSPATH' ) || exit;
 
-/** A "Ways to earn" row per live milestone campaign that pays points; First order only to a viewer with no order yet. */
+/** A "Ways to earn" row per live milestone campaign that pays points, left out once a one-time step is behind the viewer. */
 final class MilestoneEarnRow {
 
     public function register(): void {
@@ -25,6 +25,7 @@ final class MilestoneEarnRow {
     public function add_rows( array $rows, array $earn, int $viewer_id ): array {
         $campaigns = new CampaignRepository();
         $now       = Dates::now();
+        $standing  = null;
 
         foreach ( MilestoneHandler::TRIGGERS as $trigger ) {
             $live = $campaigns->live_for_trigger( $trigger, $now );
@@ -34,9 +35,22 @@ final class MilestoneEarnRow {
             }
 
             foreach ( $live as $campaign ) {
-                if ( $campaign->flat_points() > 0 && MilestoneSteps::has_steps( $trigger, $campaign->get_config() ) ) {
-                    $rows[] = self::row( $trigger, $campaign );
+                $config = $campaign->get_config();
+
+                if ( $campaign->flat_points() <= 0 || ! MilestoneSteps::has_steps( $trigger, $config ) ) {
+                    continue;
                 }
+
+                // A one-time step the viewer already reached never pays again (no back-pay). Read the standing once, only for those.
+                if ( CampaignTrigger::FIRST_ORDER !== $trigger && empty( $config['repeat'] ) && $viewer_id > 0 ) {
+                    $standing = $standing ?? MilestoneStanding::for_user( $viewer_id, null );
+
+                    if ( [] !== MilestoneSteps::crossed( $trigger, $config, 0.0, MilestoneStanding::of( $trigger, $standing ) ) ) {
+                        continue;
+                    }
+                }
+
+                $rows[] = self::row( $trigger, $campaign );
             }
         }
 

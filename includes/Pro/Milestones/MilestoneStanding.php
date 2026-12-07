@@ -3,6 +3,7 @@ namespace YayLoyalty\Pro\Milestones;
 
 use YayLoyalty\Engine\Earning\Reversal;
 use YayLoyalty\Engine\Privacy\ErasedAccount;
+use YayLoyalty\Enums\CampaignTrigger;
 use YayLoyalty\Enums\OrderStatus;
 
 defined( 'ABSPATH' ) || exit;
@@ -47,6 +48,22 @@ final class MilestoneStanding {
             'spend'             => $spend,
             'has_earlier_order' => [] !== $orders || [] !== self::orders( $user_id, [ 'refunded' ], $exclude, 1 ),
         ];
+    }
+
+    /**
+     * A trigger's standing as MilestoneSteps compares it; a first order's is 1 once another order counts.
+     *
+     * @param array{count: int, spend: float, has_earlier_order: bool} $standing for_user().
+     */
+    public static function of( string $trigger, array $standing ): float {
+        switch ( $trigger ) {
+            case CampaignTrigger::SPEND_MILESTONE:
+                return $standing['spend'];
+            case CampaignTrigger::ORDER_COUNT:
+                return (float) $standing['count'];
+            default:
+                return $standing['has_earlier_order'] ? 1.0 : 0.0;
+        }
     }
 
     /** Whether a First order step is behind the shopper: one completed or refunded order, read with one row. */
