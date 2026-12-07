@@ -24,9 +24,6 @@ final class MilestoneStanding {
     /** How orders placed at this store's checkout record it (`created_via`): classic and block. */
     private const CHECKOUT_SOURCES = [ 'checkout', 'store-api' ];
 
-    /** Orders read per page while a query wants only a few: most pass the paid-date rule. */
-    private const PAGE_SIZE = 10;
-
     /**
      * Spend is in the store currency: another currency's order counts at the rate saved on it at checkout, and not at all without one.
      *
@@ -131,7 +128,10 @@ final class MilestoneStanding {
             'customer_id' => $user_id,
             'status'      => $statuses,
             'exclude'     => array_merge( $exclude, $claimed ), // phpcs:ignore WordPressVIPMinimum.Performance.WPQueryParams.PostNotIn_exclude -- one order id and the shopper's few claims, read below.
-            'limit'       => $limit > 0 ? self::PAGE_SIZE : -1,
+            'limit'       => $limit,
+            // Newest first, as a later order almost always passes the paid-date rule; by id, so pages never overlap on a shared date.
+            'orderby'     => 'ID',
+            'order'       => 'DESC',
             'return'      => 'objects',
         ];
         $erased_at = ErasedAccount::erased_at( $user_id );
@@ -143,7 +143,7 @@ final class MilestoneStanding {
             $query['date_created'] = '>' . $erased_at;
         }
 
-        // The paid-date rule can't be a query arg, as it holds for checkout orders only: filter the rows, a page at a time when few are wanted.
+        // The paid-date rule can't be a query arg, as it holds for checkout orders only: filter the rows, a page of $limit at a time when few are wanted.
         for ( $page = 1; ; $page++ ) {
             $batch = (array) wc_get_orders( $query + [ 'paged' => $page ] );
 
@@ -153,7 +153,7 @@ final class MilestoneStanding {
                 }
             }
 
-            if ( $limit <= 0 || count( $orders ) >= $limit || count( $batch ) < self::PAGE_SIZE ) {
+            if ( $limit <= 0 || count( $orders ) >= $limit || count( $batch ) < $limit ) {
                 break;
             }
         }

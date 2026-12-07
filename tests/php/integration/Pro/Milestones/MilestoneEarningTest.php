@@ -276,7 +276,7 @@ final class MilestoneEarningTest extends WP_UnitTestCase {
 			$this->earlier_order( 'checkout', DAY_IN_SECONDS );
 		}
 
-		$this->assertTrue( MilestoneStanding::has_order( $this->user_id ), 'The oldest order, an import, sits on the second page.' );
+		$this->assertTrue( MilestoneStanding::has_order( $this->user_id ), 'The oldest order, an import, is read after the ten newer assigned ones.' );
 	}
 
 	public function test_another_currency_counts_at_the_rate_saved_on_the_order() {
