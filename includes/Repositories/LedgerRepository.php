@@ -177,6 +177,16 @@ class LedgerRepository extends AbstractRepository {
         );
     }
 
+    /**
+     * A user's earn rows from one source, oldest first.
+     *
+     * @param string $source A LedgerSource constant.
+     * @return LedgerEntry[]
+     */
+    public function earn_rows_by_source( int $user_id, string $source ): array {
+        return $this->select_entries( 'type = %s AND user_id = %d AND source = %s', [ LedgerType::EARN, $user_id, $source ] );
+    }
+
     /** The earn row a non-order reference paid (a review's comment), or null. */
     public function find_earn_for_reference( string $reference_type, int $reference_id ): ?LedgerEntry {
         return $this->select_entries(
@@ -350,7 +360,8 @@ class LedgerRepository extends AbstractRepository {
     /**
      * The one clawback ↔ earn match rule, as SQL over two aliases of this table. A clawback
      * copies its earn's user, order and campaign, so an order earn is matched by order and
-     * campaign (NULL-safe: one earn row per trigger). Any other earn, such as a review's, is
+     * campaign (NULL-safe: one earn row per trigger), and a milestone earn also by its step's key qualifier
+     * (one row per step). Any other earn, such as a review's, is
      * matched by its reference. Nothing stores the reversed earn's id.
      *
      * @param string $claw An alias from this class only, never input.
@@ -360,12 +371,14 @@ class LedgerRepository extends AbstractRepository {
         return $this->clawback_row_sql( $claw ) . sprintf(
             " AND %2\$s.type = '%3\$s' AND %1\$s.user_id = %2\$s.user_id
              AND (
-               ( %2\$s.order_id IS NOT NULL AND %1\$s.order_id = %2\$s.order_id AND %1\$s.campaign_id <=> %2\$s.campaign_id )
+               ( %2\$s.order_id IS NOT NULL AND %1\$s.order_id = %2\$s.order_id AND %1\$s.campaign_id <=> %2\$s.campaign_id
+                 AND ( %2\$s.source <> '%4\$s' OR SUBSTRING_INDEX( %1\$s.idempotency_key, ':', -1 ) = SUBSTRING_INDEX( %2\$s.idempotency_key, ':', -1 ) ) )
                OR ( %2\$s.order_id IS NULL AND %1\$s.reference_type = %2\$s.reference_type AND %1\$s.reference_id = %2\$s.reference_id )
              )",
             $claw,
             $earn,
-            esc_sql( LedgerType::EARN )
+            esc_sql( LedgerType::EARN ),
+            esc_sql( LedgerSource::MILESTONE )
         );
     }
 

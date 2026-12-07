@@ -5,6 +5,7 @@ use YayLoyalty\Engine\Earning\EarningService;
 use YayLoyalty\Engine\Earning\Outcome;
 use YayLoyalty\Engine\Expiry\ExpiryPolicy;
 use YayLoyalty\Engine\Expiry\ExpiryRunner;
+use YayLoyalty\Enums\LedgerSource;
 use YayLoyalty\Models\LedgerEntry;
 use YayLoyalty\Utils\SingletonTrait;
 
@@ -63,7 +64,8 @@ class Emails {
     public function relay_award( Outcome $awarded ): void {
         $entry_id = self::entry_id( $awarded );
 
-        if ( null === $entry_id ) {
+        // An order's milestone steps get one email, relayed by relay_milestones() once they are all written.
+        if ( null === $entry_id || LedgerSource::MILESTONE === $awarded->get_entry()->get_source() ) {
             return;
         }
 
@@ -74,6 +76,12 @@ class Emails {
          * @param int $entry_id The awarded ledger row.
          */
         do_action( self::POINTS_EARNED_ACTION, $entry_id ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.DynamicHooknameFound -- the constant holds the prefixed name; the sniff cannot read it.
+    }
+
+    /** Passes the last milestone row an order wrote to the Points earned email, which reports the order's milestone points. */
+    public static function relay_milestones( LedgerEntry $last ): void {
+        /** This action is documented in relay_award(). */
+        do_action( self::POINTS_EARNED_ACTION, (int) $last->get_id() ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.DynamicHooknameFound -- the constant holds the prefixed name; the sniff cannot read it.
     }
 
     /** The id of an outcome's ledger row, which an email action passes on, or null when it has none. */

@@ -4,8 +4,11 @@ import {
   BirthdayConfig,
   CreatableCampaignTrigger,
   DEFAULT_CAMPAIGN_CONFIG,
+  FirstOrderConfig,
+  OrderCountConfig,
   RenewalConfig,
   SocialConfig,
+  SpendMilestoneConfig,
 } from '@/lib/schema/campaign.schema';
 import { emptyConditionList } from '@/lib/schema/condition-match.schema';
 import { CampaignFormValues } from '../editor/campaign-editor.form';
@@ -74,6 +77,30 @@ export function getCampaignTemplates(): CampaignTemplate[] {
       trigger: 'social',
       seed: () => emptySeed('social', __('Follow us', 'yayloyalty')),
     },
+    {
+      id: 'first_order',
+      title: __('First order', 'yayloyalty'),
+      description: __("Bonus points on a customer's first completed order.", 'yayloyalty'),
+      example: __('e.g. 100 points on a first order over a minimum', 'yayloyalty'),
+      trigger: 'first_order',
+      seed: () => emptySeed('first_order', __('First order bonus', 'yayloyalty')),
+    },
+    {
+      id: 'order_count',
+      title: __('Order count reached', 'yayloyalty'),
+      description: __('Bonus points when a customer completes a set number of orders.', 'yayloyalty'),
+      example: __('e.g. 200 points on every 5th order', 'yayloyalty'),
+      trigger: 'order_count',
+      seed: () => emptySeed('order_count', __('Order milestone', 'yayloyalty')),
+    },
+    {
+      id: 'spend_milestone',
+      title: __('Spend milestone reached', 'yayloyalty'),
+      description: __("Bonus points when a customer's total spend reaches an amount.", 'yayloyalty'),
+      example: __('e.g. 500 points each time spend passes another 500', 'yayloyalty'),
+      trigger: 'spend_milestone',
+      seed: () => emptySeed('spend_milestone', __('Spend milestone', 'yayloyalty')),
+    },
   ];
 
   if (window.yayLoyaltyAdmin?.has_subscriptions) {
@@ -90,12 +117,15 @@ export function getCampaignTemplates(): CampaignTemplate[] {
   return templates;
 }
 
-/** Config a new campaign starts from. Birthday, social and renewal have no built-in campaign, so no Campaign::default_config() entry. */
+/** Config a new campaign starts from. Pro's triggers have no built-in campaign, so no Campaign::default_config() entry. */
 const SEED_CONFIG: Record<CreatableCampaignTrigger, Record<string, unknown>> = {
   ...DEFAULT_CAMPAIGN_CONFIG,
   birthday: { points: 100, days_before: 0 } satisfies BirthdayConfig,
   social: { network: 'instagram', action: 'follow', url: '', points: 20 } satisfies SocialConfig,
   renewal: { points: 50, replace_purchase: false } satisfies RenewalConfig,
+  first_order: { points: 100, min_subtotal: 0 } satisfies FirstOrderConfig,
+  order_count: { points: 200, order_count: 5, repeat: false } satisfies OrderCountConfig,
+  spend_milestone: { points: 500, spend_amount: 500, repeat: false } satisfies SpendMilestoneConfig,
 };
 
 function emptySeed(trigger: CreatableCampaignTrigger, name: string): CampaignFormValues {

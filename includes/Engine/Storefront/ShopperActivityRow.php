@@ -172,6 +172,9 @@ final class ShopperActivityRow {
             case LedgerSource::BIRTHDAY:
                 return __( 'Birthday bonus', 'yayloyalty' );
 
+            case LedgerSource::MILESTONE:
+                return __( 'Milestone bonus', 'yayloyalty' );
+
             case LedgerSource::TIER_BONUS:
                 $name = $tier_names[ (int) $entry->get_reference_id() ] ?? '';
 

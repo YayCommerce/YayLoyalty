@@ -181,7 +181,7 @@ final class OrderReversalListener {
         list( $restored, $reversed ) = Transaction::run( fn(): array => [ $restore(), $reverse() ] );
 
         $this->note_restored( $order, $restored, $reason );
-        $this->note_reversed( $order, $reversed, $reason );
+        self::note_reversed( $order, $reversed, $reason );
 
         /**
          * Fires once an order's refund, cancel, trash or refunded status is reversed. Internal seam, not a public API.
@@ -198,7 +198,7 @@ final class OrderReversalListener {
      */
     private function note_restored( \WC_Order $order, array $outcomes, string $reason ): void {
         /* translators: 1: points, 2: reason, e.g. "refund #12" */
-        $this->note_points( $order, $outcomes, $reason, __( 'Restored %1$d redeemed points (%2$s).', 'yayloyalty' ) );
+        self::note_points( $order, $outcomes, $reason, __( 'Restored %1$d redeemed points (%2$s).', 'yayloyalty' ) );
     }
 
     /**
@@ -208,7 +208,7 @@ final class OrderReversalListener {
      */
     private function note_debited( \WC_Order $order, array $outcomes, string $reason ): void {
         /* translators: 1: points, 2: reason, e.g. "order restored" */
-        $this->note_points( $order, $outcomes, $reason, __( 'Debited %1$d redeemed points again (%2$s).', 'yayloyalty' ) );
+        self::note_points( $order, $outcomes, $reason, __( 'Debited %1$d redeemed points again (%2$s).', 'yayloyalty' ) );
     }
 
     /**
@@ -216,9 +216,9 @@ final class OrderReversalListener {
      *
      * @param Outcome[] $outcomes
      */
-    private function note_reversed( \WC_Order $order, array $outcomes, string $reason ): void {
+    public static function note_reversed( \WC_Order $order, array $outcomes, string $reason ): void {
         /* translators: 1: points, 2: reason, e.g. "refund #12" */
-        $this->note_points( $order, $outcomes, $reason, __( 'Reversed %1$d points (%2$s).', 'yayloyalty' ) );
+        self::note_points( $order, $outcomes, $reason, __( 'Reversed %1$d points (%2$s).', 'yayloyalty' ) );
     }
 
     /**
@@ -227,7 +227,7 @@ final class OrderReversalListener {
      * @param Outcome[] $outcomes
      * @param string    $template A translated sprintf format taking 1: points, 2: reason.
      */
-    private function note_points( \WC_Order $order, array $outcomes, string $reason, string $template ): void {
+    private static function note_points( \WC_Order $order, array $outcomes, string $reason, string $template ): void {
         self::log_outcomes( (int) $order->get_id(), $reason, $outcomes );
 
         $points = self::points_moved( $outcomes );

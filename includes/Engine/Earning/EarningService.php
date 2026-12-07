@@ -39,6 +39,9 @@ final class EarningService {
     /** Skip reason when the award filter lowered the points to 0. */
     public const REASON_LIMIT_REACHED = 'earning_limit_reached';
 
+    /** award_step()'s skip reason for a step the customer already holds. */
+    public const REASON_ALREADY_PAID = 'already_paid';
+
     /** Fired once an earning limit's cut, partial or whole, is final, with ( Outcome $outcome, string $trigger, Context $ctx ). */
     public const LIMITED_ACTION = 'yayloyalty_award_limited';
 
@@ -167,14 +170,50 @@ final class EarningService {
             return Outcome::skipped( $result->get_reason(), $result );
         }
 
+        return $this->write_award( $result, $ctx, $trigger, $trigger, null );
+    }
+
+    /**
+     * Writes one step of an awarded Result from PointsEngine::evaluate_each(), keyed on $qualifier
+     * (IdempotencyKey::milestone_qualifier()) instead of the trigger, so one order can pay several. The gates
+     * and the award filter apply as in award(). Internal seam, not a public API.
+     *
+     * @param callable(): bool $is_paid Asked under the customer lock: true skips the step as REASON_ALREADY_PAID.
+     * @throws \YayLoyalty\Database\QueryException When a write other than a duplicate fails (rolled back).
+     */
+    public function award_step( string $trigger, Result $result, Context $ctx, string $qualifier, callable $is_paid ): Outcome {
+        if ( ! $result->is_awarded() ) {
+            return Outcome::skipped( $result->get_reason(), $result );
+        }
+
+        $reason = $this->blocked_reason( $trigger, $ctx );
+
+        if ( null !== $reason ) {
+            return Outcome::skipped( $reason, $result );
+        }
+
+        return $this->write_award( $result, $ctx, $trigger, $qualifier, $is_paid );
+    }
+
+    /**
+     * award()'s write: the row, the award filter under the lock, the order's pending points, and the after-commit announcements.
+     *
+     * @param callable(): bool|null $is_paid
+     */
+    private function write_award( Result $result, Context $ctx, string $trigger, string $qualifier, ?callable $is_paid ): Outcome {
         $order_id = $ctx->get_order_id();
+        $was_paid = false;
 
         $outcome = Transaction::run(
-            function () use ( $result, $ctx, $trigger, $order_id ): Outcome {
+            function () use ( $result, $ctx, $trigger, $qualifier, $is_paid, $order_id, &$was_paid ): Outcome {
                 // The filter runs under the lock, after the duplicate check: a re-fired award never counts against its own row.
                 $outcome = $this->ledger->earn(
-                    $this->draft_from( $result, $ctx, $trigger ),
-                    fn(): int => $this->filtered_points( $result, $trigger, $ctx ),
+                    $this->draft_from( $result, $ctx, $qualifier ),
+                    function () use ( $result, $ctx, $trigger, $is_paid, &$was_paid ): int {
+                        $was_paid = null !== $is_paid && $is_paid();
+
+                        return $was_paid ? 0 : $this->filtered_points( $result, $trigger, $ctx );
+                    },
                     self::REASON_LIMIT_REACHED
                 );
 
@@ -189,7 +228,7 @@ final class EarningService {
 
         // A limit that refused the whole award is announced too, so support sees the refusal in the activity log.
         if ( Outcome::SKIPPED === $outcome->get_status() ) {
-            $skipped = Outcome::skipped( $outcome->get_reason(), $result );
+            $skipped = Outcome::skipped( $was_paid ? self::REASON_ALREADY_PAID : $outcome->get_reason(), $result );
 
             if ( self::REASON_LIMIT_REACHED === $skipped->get_reason() && $skipped->held_back() > 0 ) {
                 self::announce_limited( $skipped, $trigger, $ctx );
@@ -405,10 +444,10 @@ final class EarningService {
      * is not an actor), created_at = Dates::now() (the write time; the
      * event time lives on the Context and in the key's reference), and
      * idempotency_key = IdempotencyKey::for_earn( user_id,
-     * reference_type, reference_id, $trigger ), and tier_id/tier_multiplier from the Result's
+     * reference_type, reference_id, $qualifier ), and tier_id/tier_multiplier from the Result's
      * multiplier, null when it is neutral.
      */
-    private function draft_from( Result $result, Context $ctx, string $trigger ): LedgerEntry {
+    private function draft_from( Result $result, Context $ctx, string $qualifier ): LedgerEntry {
         $user_id        = (int) $ctx->get_user_id();
         $reference_type = (string) $result->get_reference_type();
         $reference_id   = (int) $result->get_reference_id();
@@ -431,7 +470,7 @@ final class EarningService {
             null,
             null,
             Dates::now(),
-            IdempotencyKey::for_earn( $user_id, $reference_type, $reference_id, $trigger ),
+            IdempotencyKey::for_earn( $user_id, $reference_type, $reference_id, $qualifier ),
             null,
             $multiplied ? $multiplier->get_tier_id() : null,
             $multiplied ? $multiplier->get_factor() : null

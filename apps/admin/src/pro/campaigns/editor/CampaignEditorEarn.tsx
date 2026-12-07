@@ -14,6 +14,7 @@ import { NumberInputInput, NumberInputRoot, NumberInputUnit } from '@/components
 import { Switch } from '@/components/ui/switch';
 import { triggerLabel } from '../campaign-labels';
 import { CampaignFormValues, useCampaignEditorContext } from './campaign-editor.form';
+import { CampaignEditorEarnMilestone } from './CampaignEditorEarnMilestone';
 import { CampaignEditorEarnPurchase } from './CampaignEditorEarnPurchase';
 import { CampaignEditorEarnRenewal } from './CampaignEditorEarnRenewal';
 import { CampaignEditorEarnSocial } from './CampaignEditorEarnSocial';
@@ -37,6 +38,10 @@ export function CampaignEditorEarn() {
       return <CampaignEditorEarnSocial />;
     case 'renewal':
       return <CampaignEditorEarnRenewal />;
+    case 'first_order':
+    case 'order_count':
+    case 'spend_milestone':
+      return <CampaignEditorEarnMilestone trigger={trigger} />;
     default:
       return <EarnFieldsUnknown trigger={trigger} />;
   }
@@ -190,7 +195,7 @@ function EarnFieldsBirthday() {
 }
 
 /**
- * Fallback for a trigger with no field map (first_order, order_count, spend_milestone). Binds
+ * Fallback for a trigger with no field map (referral, or one a newer build adds). Binds
  * nothing back to config: the seeded clone must round-trip untouched, or
  * this would erase on the client what the server preserves for a downgrade.
  */

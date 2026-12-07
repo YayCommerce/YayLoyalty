@@ -63,6 +63,43 @@ final class PointsEngine {
             return Result::none( Result::REASON_NOT_ELIGIBLE );
         }
 
+        return $this->score( $handler, $campaign, $ctx );
+    }
+
+    /**
+     * Every candidate that matches the event and is eligible, scored as evaluate() scores its pick. For
+     * triggers that pay several campaigns per event (milestones). Internal seam, not a public API.
+     *
+     * @param string  $trigger A CampaignTrigger constant.
+     * @param Context $ctx     The event; liveness is evaluated at its occurred_at.
+     * @return Result[] Awarded Results only, highest priority first.
+     * @throws \InvalidArgumentException When $ctx is an advert, or no handler owns the trigger.
+     */
+    public function evaluate_each( string $trigger, Context $ctx ): array {
+        if ( $ctx->is_advert() ) {
+            throw new \InvalidArgumentException( 'YayLoyalty: evaluate_each() takes an event Context, not Context::advert().' );
+        }
+
+        $handler = $this->registry->get( $trigger );
+        $results = [];
+
+        foreach ( $this->candidates( $trigger, $ctx ) as $campaign ) {
+            if ( ! $this->matches( $campaign, $ctx ) || ! $handler->is_eligible( $campaign, $ctx ) ) {
+                continue;
+            }
+
+            $result = $this->score( $handler, $campaign, $ctx );
+
+            if ( $result->is_awarded() ) {
+                $results[] = $result;
+            }
+        }
+
+        return $results;
+    }
+
+    /** A campaign's points for the event: the handler's points, the caps and the multiplier. */
+    private function score( Triggers\TriggerHandler $handler, Campaign $campaign, Context $ctx ): Result {
         $breakdown = $handler->compute_points( $campaign, $ctx );
         $points    = $this->caps->apply( $breakdown->get_points(), $campaign );
 

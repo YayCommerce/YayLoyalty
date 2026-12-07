@@ -2,12 +2,13 @@
 id: BL-6
 title: Pro triggers first_order, order_count and spend_milestone are offered but have no handler
 kind: deferred
-status: open
+status: planned:P-13
 from: P-3
 affects: [R-15]
 default: 
 decision:
 created: 2026-11-17
+settled: 2026-12-04
 ---
 # BL-6 Pro triggers first_order, order_count and spend_milestone are offered but have no handler
 

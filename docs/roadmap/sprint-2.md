@@ -72,7 +72,7 @@ Goal: Ship 1.1.0, then start 1.1.1, the stabilise-and-control release: milestone
 - built: 2026-12-04
 
 ### R-15 Milestone triggers award points: first order, order count, spend milestone
-- status: todo
+- status: in-progress
 - size: M
 - editions: pro
 - from: BL-6
@@ -80,6 +80,8 @@ Goal: Ship 1.1.0, then start 1.1.1, the stabilise-and-control release: milestone
 - acceptance: A shopper earns a first-order, Nth-order or spend-milestone campaign's points once when the qualifying order completes, and a refund that takes them back under the milestone reverses them
 - target: 1.1.1
 - brief: docs/briefs/R-15-milestone-triggers-award-points-first-order-order.md
+- started: 2026-12-04
+- built: 2026-12-04
 
 ### R-24 Hide or render the Pro custom CSS field
 - status: todo

@@ -4,6 +4,7 @@ namespace YayLoyalty\Engine\Earning;
 use YayLoyalty\Engine\Points\BaseCalculator;
 use YayLoyalty\Engine\Points\ContextFactory;
 use YayLoyalty\Engine\Points\ContextLineItem;
+use YayLoyalty\Enums\LedgerSource;
 use YayLoyalty\Enums\ReferenceType;
 use YayLoyalty\Models\LedgerEntry;
 use YayLoyalty\Repositories\CampaignRepository;
@@ -62,7 +63,7 @@ final class Reversal {
      * nothing, unless it leaves nothing to refund: a fully refunded order owes
      * every point back.
      *
-     * @return Outcome[] One per earn row.
+     * @return Outcome[] One per earn row; none for a milestone row until the order is fully refunded.
      */
     public function refund( \WC_Order $order, int $refund_id ): array {
         list( $refunds, , $is_fully_refunded ) = self::refund_state( $order );
@@ -72,6 +73,11 @@ final class Reversal {
         $outcomes         = [];
 
         foreach ( $this->ledger->earn_rows_for_order( (int) $order->get_id() ) as $earn ) {
+            // A milestone step is taken back whole by Pro's reconcile, not pro rata.
+            if ( LedgerSource::MILESTONE === $earn->get_source() && ! $is_fully_refunded ) {
+                continue;
+            }
+
             list( $original, $refunded ) = $this->bases( $lines, $refunded_by_line, $earn );
 
             $owed       = ClawbackMath::owed( $earn->get_points(), $refunded, $original, $is_fully_refunded );
@@ -113,6 +119,11 @@ final class Reversal {
             fn( LedgerEntry $refund_row ): Outcome => $this->writer->restore_refund( $refund_row, $refund_id ),
             $this->ledger->refund_rows_for_refund( $refund_id )
         );
+    }
+
+    /** Claws back what is left of one earn row, keyed on the given reference. */
+    public function whole( LedgerEntry $earn, string $reference_type, int $reference_id ): Outcome {
+        return $this->writer->refund_earn( $earn, $earn->get_points(), $reference_type, $reference_id );
     }
 
     /** Claws back a review's whole earn; null when the review never earned. */
