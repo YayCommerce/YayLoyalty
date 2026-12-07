@@ -78,7 +78,7 @@ Assumptions:
   - **Page:** in `DesignSettingsPage`'s save callback, `if ( IS_PRO_BUILD )` set a `cssRemoved` state from it (cleared on reset whole tab).
   - **Section:** `DesignCustomCssSection` takes `removedLines: string[]` and shows them under the box in the existing `Alert` (`components/ui/alert.tsx`) with a "Removed for safety:" heading, in a `<pre>`. Its doc comment drops "not yet applied".
   - **Tests:** a Vitest for the helper, `describe` tagged `@P-15`.
-- [ ] T4 Browser spec: a Pro admin saves CSS with an `@import` and an outside `url()`, sees both listed under the box and the cleaned CSS in it, reloads and the notice is gone; the storefront launcher then carries a rule from the saved CSS. Tag `@P-15`. — `tests/e2e/specs/design-custom-css.spec.ts` (new) [size: S] [after: T2, T3]
+- [x] T4 Browser spec: a Pro admin saves CSS with an `@import` and an outside `url()`, sees both listed under the box and the cleaned CSS in it, reloads and the notice is gone; the storefront launcher then carries a rule from the saved CSS. Tag `@P-15`. — `tests/e2e/specs/design-custom-css.spec.ts` (new) [size: S] [after: T2, T3]
 - [ ] T5 Knowledge: — `docs/knowledge/known-issues.md`, `docs/knowledge/helpers.md`, `docs/knowledge/architecture.md` [size: S] [risk: 1] [after: T4]
   - `known-issues.md`: remove the "custom CSS must not render yet" line;
   - `helpers.md`: add `CssSanitizer::clean`;
