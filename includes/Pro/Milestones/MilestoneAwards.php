@@ -39,6 +39,8 @@ final class MilestoneAwards {
 
     public function register(): void {
         add_action( 'yayloyalty_order_awarded', [ $this, 'on_order_awarded' ] );
+        // A claimed order is the shopper's own: it pays the steps it takes them to, as if it had completed in the account.
+        add_action( 'yayloyalty_order_claimed', [ $this, 'on_order_awarded' ] );
     }
 
     public function on_order_awarded( \WC_Order $order ): void {

@@ -134,6 +134,14 @@ final class AccountClaimOrder {
             }
         );
 
+        /**
+         * Fires once a completed order the shopper claimed is awarded, in place of yayloyalty_order_awarded, which
+         * a claim never fires. Internal seam, not a public API.
+         *
+         * @param \WC_Order $order
+         */
+        do_action( 'yayloyalty_order_claimed', $order );
+
         $earned = (int) ( $this->ledger->points_by_orders( [ $order_id ] )[ $order_id ]['net'] ?? 0 );
 
         if ( $earned < 1 ) {

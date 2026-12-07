@@ -15,7 +15,8 @@ defined( 'ABSPATH' ) || exit;
 /**
  * A shopper's milestone standing, read now: completed orders, their spend net of refunds, and whether an earlier order counts.
  * Only the account's own orders count: not one placed before its loyalty data was erased (it belongs to the erased
- * record), one claimed from My Points, or one paid before the account existed (a guest order assigned to it later).
+ * record), or one paid before the account existed (a guest order assigned to it later). A guest order the shopper
+ * claimed from My Points is their own, whenever it was paid.
  */
 final class MilestoneStanding {
 
@@ -87,10 +88,11 @@ final class MilestoneStanding {
      * @return \WC_Order[]
      */
     private static function orders( int $user_id, array $statuses, array $exclude, int $limit ): array {
+        $claimed   = array_diff( AccountClaimOrder::claimed( $user_id ), $exclude );
         $query     = [
             'customer_id' => $user_id,
             'status'      => $statuses,
-            'exclude'     => array_merge( $exclude, AccountClaimOrder::claimed( $user_id ) ), // phpcs:ignore WordPressVIPMinimum.Performance.WPQueryParams.PostNotIn_exclude -- one order id and the shopper's few claims.
+            'exclude'     => array_merge( $exclude, $claimed ), // phpcs:ignore WordPressVIPMinimum.Performance.WPQueryParams.PostNotIn_exclude -- one order id and the shopper's few claims, read below.
             'limit'       => $limit,
             'return'      => 'objects',
         ];
@@ -106,6 +108,21 @@ final class MilestoneStanding {
             $query['date_paid'] = '>=' . Dates::to_timestamp( (string) $user->user_registered );
         }
 
-        return (array) wc_get_orders( $query );
+        $orders = (array) wc_get_orders( $query );
+
+        // Read apart from the paid-date rule, which a claim was usually paid before.
+        foreach ( $claimed as $order_id ) {
+            if ( $limit > 0 && count( $orders ) >= $limit ) {
+                break;
+            }
+
+            $order = wc_get_order( $order_id );
+
+            if ( $order instanceof \WC_Order && (int) $order->get_customer_id() === $user_id && in_array( $order->get_status(), $statuses, true ) && ! ErasedAccount::predates_erase( $order ) ) {
+                $orders[] = $order;
+            }
+        }
+
+        return $orders;
     }
 }

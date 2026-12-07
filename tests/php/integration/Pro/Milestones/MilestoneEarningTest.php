@@ -182,19 +182,33 @@ final class MilestoneEarningTest extends WP_UnitTestCase {
 		$this->assertSame( [ 'Spend $500' ], $labels( $this->user_id ), 'A repeating step stays listed.' );
 	}
 
-	public function test_a_claimed_order_never_counts_toward_a_milestone() {
+	public function test_a_claimed_open_order_pays_its_milestones_when_it_completes() {
 		$first   = $this->campaign( CampaignTrigger::FIRST_ORDER, [ 'points' => 100 ] );
-		$claimed = wc_create_order( [ 'customer_id' => $this->user_id ] );
-		$claimed->set_total( 600 );
-		$claimed->save();
-		// As AccountClaimOrder::claim() records it.
-		update_user_meta( $this->user_id, AccountClaimOrder::CLAIMED_META, [ (int) $claimed->get_id() ] );
+		$spend   = $this->spend_campaign( false );
+		$claimed = $this->claimed_guest_order( 'pending' );
 
 		$claimed->update_status( 'completed' );
-		$this->assertSame( [], $this->paid(), 'Completing a claimed order pays no milestone.' );
+
+		$this->assertSame(
+			[
+				'ms_' . $first . '_1'      => 100,
+				'ms_' . $spend . '_500000' => 500,
+			],
+			$this->paid(),
+			'A claimed order counts as the shopper\'s own, though it was paid before the account existed.'
+		);
+	}
+
+	public function test_claiming_a_completed_order_pays_its_milestones() {
+		$first   = $this->campaign( CampaignTrigger::FIRST_ORDER, [ 'points' => 100 ] );
+		$claimed = $this->claimed_guest_order( 'completed' );
+
+		// As AccountClaimOrder::claim() fires it once the claimed order is awarded.
+		do_action( 'yayloyalty_order_claimed', $claimed );
+		$this->assertSame( [ 'ms_' . $first . '_1' => 100 ], $this->paid() );
 
 		$this->order( 60 );
-		$this->assertSame( [ 'ms_' . $first . '_1' => 100 ], $this->paid(), 'The next order is the first.' );
+		$this->assertSame( [ 'ms_' . $first . '_1' => 100 ], $this->paid(), 'The next order is no longer the first.' );
 	}
 
 	public function test_an_order_paid_before_the_account_existed_never_counts_toward_a_milestone() {
@@ -443,6 +457,20 @@ final class MilestoneEarningTest extends WP_UnitTestCase {
 		$order->update_status( 'completed' );
 
 		return (int) $order->get_id();
+	}
+
+	/** A $600 guest order paid a day before the account, then claimed as AccountClaimOrder::claim() records it. */
+	private function claimed_guest_order( string $status ): \WC_Order {
+		$order = wc_create_order( [ 'customer_id' => 0 ] );
+		$order->set_total( 600 );
+		$order->set_date_paid( time() - DAY_IN_SECONDS );
+		$order->set_status( $status );
+		$order->save();
+		$order->set_customer_id( $this->user_id );
+		$order->save();
+		update_user_meta( $this->user_id, AccountClaimOrder::CLAIMED_META, [ (int) $order->get_id() ] );
+
+		return $order;
 	}
 
 	/** A completed order of $total in $currency for the shopper, with $rate saved as checkout saves it (null: none). */
