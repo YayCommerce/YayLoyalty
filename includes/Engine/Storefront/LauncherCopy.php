@@ -241,10 +241,13 @@ final class LauncherCopy {
      * @param string $multiplier Tier's decimal string.
      */
     public static function tier_multiplier( string $multiplier ): string {
-        $number = false === strpos( $multiplier, '.' ) ? $multiplier : rtrim( rtrim( $multiplier, '0' ), '.' );
-
         /* translators: 1: the multiplier, as "1.5", 2: the store's points label, as "Points". */
-        return sprintf( __( '%1$s× %2$s', 'yayloyalty' ), $number, SettingsHelper::points_label_plural() );
+        return sprintf( __( '%1$s× %2$s', 'yayloyalty' ), self::multiplier_number( $multiplier ), SettingsHelper::points_label_plural() );
+    }
+
+    /** A tier's decimal multiplier without trailing zeros: "1.5" for "1.50", "2" for "2.00". */
+    public static function multiplier_number( string $multiplier ): string {
+        return false === strpos( $multiplier, '.' ) ? $multiplier : rtrim( rtrim( $multiplier, '0' ), '.' );
     }
 
     /** The guest card's heading off a product page. */

@@ -5,6 +5,7 @@ use YayLoyalty\Engine\Earning\EarningService;
 use YayLoyalty\Engine\Earning\Outcome;
 use YayLoyalty\Engine\Earning\PendingPoints;
 use YayLoyalty\Engine\Points\Multiplier;
+use YayLoyalty\Engine\Storefront\LauncherCopy;
 use YayLoyalty\Models\Tier;
 use YayLoyalty\Repositories\TierRepository;
 use YayLoyalty\Utils\Log;
@@ -88,7 +89,6 @@ final class OrderTierSnapshot {
 
     /**
      * Notes once per order per request the tier an award paid at, when it came from the order's snapshot.
-     * A re-fired award writes no row and never gets here.
      *
      * @param mixed $awarded The awarded Outcome.
      */
@@ -113,7 +113,7 @@ final class OrderTierSnapshot {
 
         $order->add_order_note(
             /* translators: 1: tier name, 2: its multiplier, as "1.5" */
-            sprintf( __( 'Points for this order use the %1$s tier (×%2$s), the tier held when it was placed.', 'yayloyalty' ), $name, rtrim( rtrim( $snapshot->get_factor(), '0' ), '.' ) )
+            sprintf( __( 'Points for this order use the %1$s tier (×%2$s), the tier held when it was placed.', 'yayloyalty' ), $name, LauncherCopy::multiplier_number( $snapshot->get_factor() ) )
         );
     }
 
