@@ -14,6 +14,7 @@ use YayLoyalty\Enums\Status;
 use YayLoyalty\Helpers\SettingsHelper;
 use YayLoyalty\Models\Campaign;
 use YayLoyalty\Models\LedgerEntry;
+use YayLoyalty\Pro\Milestones\MilestoneEarnRow;
 use YayLoyalty\Repositories\CampaignRepository;
 use YayLoyalty\Repositories\LedgerRepository;
 use YayLoyalty\Utils\Dates;
@@ -138,6 +139,19 @@ final class MilestoneEarningTest extends WP_UnitTestCase {
 		$this->order( 100 );
 
 		$this->assertSame( [], $this->paid() );
+	}
+
+	public function test_ways_to_earn_hides_first_order_once_the_viewer_has_an_order() {
+		$this->campaign( CampaignTrigger::FIRST_ORDER, [ 'points' => 100 ] );
+		$this->spend_campaign( false );
+		$labels = fn( int $viewer ): array => array_column( ( new MilestoneEarnRow() )->add_rows( [], [], $viewer ), 'label' );
+
+		$this->assertSame( [ 'First order', 'Spend $500' ], $labels( $this->user_id ) );
+		$this->assertSame( [ 'First order', 'Spend $500' ], $labels( 0 ), 'A guest still sees it.' );
+
+		wc_get_order( $this->order( 60 ) )->update_status( 'refunded' );
+
+		$this->assertSame( [ 'Spend $500' ], $labels( $this->user_id ), 'A refunded first order still counts.' );
 	}
 
 	public function test_orders_before_an_erase_never_count_toward_a_milestone() {

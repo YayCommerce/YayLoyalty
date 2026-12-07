@@ -49,6 +49,11 @@ final class MilestoneStanding {
         ];
     }
 
+    /** Whether a First order step is behind the shopper: one completed or refunded order, read with one row. */
+    public static function has_order( int $user_id ): bool {
+        return $user_id > 0 && [] !== self::orders( $user_id, array_merge( OrderStatus::paid(), [ 'refunded' ] ), [], 1 );
+    }
+
     /**
      * @param string[] $statuses
      * @param int[]    $exclude

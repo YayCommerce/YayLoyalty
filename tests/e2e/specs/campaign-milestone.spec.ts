@@ -138,7 +138,7 @@ test.describe( 'Milestone campaigns', { tag: [ '@P-13', '@flow-campaign-mileston
 		expect( Object.values( milestones( customer ) ).reduce( ( a, b ) => a + b, 0 ) ).toBe( 90 );
 	} );
 
-	test( 'the shopper sees milestone bonus rows on My Points and the steps under Ways to earn', async ( { browser, baseURL } ) => {
+	test( 'the shopper sees milestone bonus rows on My Points and the steps still ahead under Ways to earn', async ( { browser, baseURL } ) => {
 		const { id: customer, login } = newCustomer();
 		completedOrder( customer, product );
 
@@ -155,8 +155,9 @@ test.describe( 'Milestone campaigns', { tag: [ '@P-13', '@flow-campaign-mileston
 		await page.goto( '/shop/' );
 		await page.getByRole( 'button', { name: /^Rewards/ } ).click();
 		const panel = page.getByRole( 'dialog', { name: 'Rewards' } );
-		await expect( panel ).toContainText( 'First order' );
 		await expect( panel ).toContainText( 'Place 2 orders' );
+		// The shopper already has a completed order, so First order is behind them.
+		await expect( panel ).not.toContainText( 'First order' );
 		await expect( panel ).toContainText( 'Every 2 orders.' );
 		await expect( panel ).toContainText( /Spend \$100/ );
 

@@ -9,23 +9,31 @@ use YayLoyalty\Utils\Dates;
 
 defined( 'ABSPATH' ) || exit;
 
-/** A "Ways to earn" row per live milestone campaign that pays points. */
+/** A "Ways to earn" row per live milestone campaign that pays points; First order only to a viewer with no order yet. */
 final class MilestoneEarnRow {
 
     public function register(): void {
-        add_filter( 'yayloyalty_launcher_earn_rows', [ $this, 'add_rows' ] );
+        add_filter( 'yayloyalty_launcher_earn_rows', [ $this, 'add_rows' ], 10, 3 );
     }
 
     /**
-     * @param array[] $rows Each row as the yayloyalty_launcher_earn_rows filter documents it (LauncherEarnRules::member_rows()).
+     * @param array[] $rows      Each row as the yayloyalty_launcher_earn_rows filter documents it (LauncherEarnRules::member_rows()).
+     * @param array   $earn      LauncherEarnRules::advertise()'s `earn`.
+     * @param int     $viewer_id The viewer the rows are for; 0 for a guest.
      * @return array[]
      */
-    public function add_rows( array $rows ): array {
+    public function add_rows( array $rows, array $earn, int $viewer_id ): array {
         $campaigns = new CampaignRepository();
         $now       = Dates::now();
 
         foreach ( MilestoneHandler::TRIGGERS as $trigger ) {
-            foreach ( $campaigns->live_for_trigger( $trigger, $now ) as $campaign ) {
+            $live = $campaigns->live_for_trigger( $trigger, $now );
+
+            if ( CampaignTrigger::FIRST_ORDER === $trigger && [] !== $live && MilestoneStanding::has_order( $viewer_id ) ) {
+                continue;
+            }
+
+            foreach ( $live as $campaign ) {
                 if ( $campaign->flat_points() > 0 && MilestoneSteps::has_steps( $trigger, $campaign->get_config() ) ) {
                     $rows[] = self::row( $trigger, $campaign );
                 }
