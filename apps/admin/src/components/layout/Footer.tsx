@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 
@@ -109,14 +109,14 @@ export default function Footer({
               </span>
             </BreadcrumbItem>
             {pathSegments.map((menu, index) => (
-              <>
+              <Fragment key={`${index}-${menu}`}>
                 <BreadcrumbSeparator />
-                <BreadcrumbItem key={menu}>
+                <BreadcrumbItem>
                   <span className={cn('text-foreground', index < pathSegments.length - 1 && 'text-muted-foreground')}>
                     {formatMenuLabel(menu)}
                   </span>
                 </BreadcrumbItem>
-              </>
+              </Fragment>
             ))}
           </BreadcrumbList>
         </Breadcrumb>
