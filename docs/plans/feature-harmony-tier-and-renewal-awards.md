@@ -61,7 +61,7 @@ Data: the tier and its multiplier at placement, as order meta (tierless stored a
   - F2 is an integration test: an order with the meta, completed with Pro unhooked, earns ×1 with no error.
   — `tests/php/integration/Pro/Tiers/OrderTierAwardsTest.php` (new), `tests/php/integration/Pro/Renewals/RenewalEarningTest.php`, `tests/php/unit/Pro/Services/OrderTierSnapshotTest.php` (new) [size: L] [after: T5]
 - [x] T7 Browser spec F3. A Gold customer places a block-checkout order, the admin completes it, and the order notes show the tier note with 150 and 300. Tagged P-16. — `tests/e2e/specs/order-tier-awards.spec.ts` (new) [size: M] [after: T6]
-- [ ] T8 Knowledge. In `architecture.md`, add `_yayloyalty_order_tier` to the order-meta list and the tier-at-placement rule to the earning section. In `integrations.md`, note the Subscriptions renewal path for the snapshot and the fallback. — `docs/knowledge/architecture.md`, `docs/knowledge/integrations.md` [size: S] [risk: 1]
+- [x] T8 Knowledge. In `architecture.md`, add `_yayloyalty_order_tier` to the order-meta list and the tier-at-placement rule to the earning section. In `integrations.md`, note the Subscriptions renewal path for the snapshot and the fallback. — `docs/knowledge/architecture.md`, `docs/knowledge/integrations.md` [size: S] [risk: 1]
 
 ## Verify
 - B1: the brief's example order pays 150 and 300, both rows tier Gold 1.50, and the customer is Platinum afterwards (integration)
