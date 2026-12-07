@@ -1,7 +1,7 @@
 ---
 area: testing
 updated: 2026-12-07
-updated_ref: c1360da4
+updated_ref: eeb02c51
 covers: [tests/php/, tests/js/, tests/unit/, tests/integration/, tests/bootstrap.php, phpunit.xml.dist, phpunit-integration.xml.dist, tests/e2e/.wp-env.json]
 ---
 
@@ -36,6 +36,8 @@ Run one test with `vendor/bin/phpunit -c tests/php/unit.xml.dist --filter <Name>
 
 - **Edition:** unit tests run as Lite. Stub the Pro filter a test needs (`yayloyalty_expiry_modes`, `yayloyalty_campaign_triggers`…). Under Vitest `IS_PRO_BUILD` is false; use `vi.stubEnv( 'VITE_IS_PRO', 'true' )` and re-import for Pro paths. The integration site loads the full tree, so Pro boots.
 - **Signup points:** creating a user with no current user is a self-registration, and the seeded signup campaign awards points. Integration tests that count a balance call `wp_set_current_user( 1 )` before `self::factory()->user->create()`.
+- **Per-request caches:** `TierMultiplier` keeps each customer's tier and each order's snapshot for the request. A test that changes a tier between placing and completing an order fires `yayloyalty_tier_changed` for the customer (as a new request would start empty), or the change is hidden and the test passes for the wrong reason.
+- **Daily limit:** `max_points_per_day` rejects 0, and a new customer may already have earned today (signup). Set it relative to `LedgerRepository::points_earned_on_site_day()` to leave an exact amount (`RenewalEarningTest::leave_today()`).
 - **Partner plugins:** the tests site installs only WooCommerce. A test that needs a partner's function defines a stand-in next to it, guarded by `function_exists` (`tests/php/integration/Pro/Renewals/wcs-renewal-stub.php` for WooCommerce Subscriptions). Pro asks for the partner at call time, so the stand-in works although it loads after boot; it stays defined for the rest of the run.
 - **Transactions:** `Database\Transaction` detects the test suite's open transaction and nests with savepoints, so plugin writes roll back with each test.
 
@@ -61,6 +63,8 @@ Run one test with `vendor/bin/phpunit -c tests/php/unit.xml.dist --filter <Name>
 | Pro tier refund rule (`refund_move`, `ledger_policy`) and the evaluator per mode | unit + integration | critical | `tests/unit/Pro/TierDecisionTest.php`, `tests/integration/Services/TierEvaluatorTest.php` @P-9 (older suites: run one file at a time in wp-env) | `includes/Pro/Services/TierDecision.php`, `TierEvaluator.php` |
 | Adjust `adjust_tier` sent only when set | js | important | `tests/js/lib/api/customer-adjust.api.test.ts` @P-9 | `apps/admin/src/lib/api/customer.api.ts` |
 | `CssSanitizer::clean`: imports, outside `url()`, escape and comment bypasses, `</style`, cleaned on read | unit | critical | `tests/php/unit/Helpers/CssSanitizerTest.php` @P-15 | `includes/Helpers/CssSanitizer.php` |
+| Order awards at the tier held when placed: snapshot writes, every award of one order, refunds, the daily limit | unit + integration | critical | `tests/php/unit/Pro/Services/OrderTierSnapshotTest.php`, `tests/php/integration/Pro/Tiers/OrderTierAwardsTest.php` @P-16 | `includes/Pro/Services/OrderTierSnapshot.php`, `TierMultiplier.php` |
+| Renewal fallback to order points (conditions, dates, daily limit), never both, notes once | integration | critical | `tests/php/integration/Pro/Renewals/RenewalEarningTest.php` @P-16 | `includes/Pro/Renewals/` |
 | Pro custom CSS printed once, after YayLoyalty styles, footer pass, no element, no licence | integration | important | `tests/php/integration/Pro/Storefront/CustomCssTest.php` @P-15 | `includes/Pro/Storefront/CustomCss.php` |
 | `removedCssLines` | js | minor | `tests/js/pro/design/removed-css-lines.test.ts` @P-15 | `apps/admin/src/pro/design/removed-css-lines.ts` |
 | SPA `format.helper` money and UTC dates | js | important | `tests/js/lib/helpers/format.helper.test.ts` @baseline | `apps/admin/src/lib/helpers/format.helper.ts` |
