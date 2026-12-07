@@ -33,7 +33,7 @@ final class CustomCssTest extends WP_UnitTestCase {
 
         ( new CustomCss() )->maybe_enqueue();
         ( new CustomCss() )->maybe_enqueue();
-        $html = get_echo( 'wp_print_styles' );
+        $html = get_echo( [ wp_styles(), 'do_items' ] );
 
         $this->assertSame( 1, substr_count( $html, self::CSS ) );
         $this->assertGreaterThan( strpos( $html, 'launcher.css' ), strpos( $html, self::CSS ) );
