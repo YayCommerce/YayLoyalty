@@ -129,6 +129,28 @@ final class RenewalEarningTest extends WP_UnitTestCase {
 	}
 
 	/** @group P-16 */
+	public function test_no_order_points_promise_when_the_limit_leaves_nothing() {
+		$this->leave_today( 0 );
+		$this->campaign( 50, true, Status::ACTIVE, [ [ 'type' => 'user_role', 'operator' => 'in', 'value' => [ 'wholesale' ] ] ] );
+		$order_id = $this->order( true );
+
+		$this->assertSame( [], ( new LedgerRepository() )->earn_rows_for_order( $order_id ) );
+		$this->assertNotContains( self::NO_CAMPAIGN_NOTE, $this->notes( $order_id ) );
+	}
+
+	/** @group P-16 */
+	public function test_a_still_limited_renewal_re_completed_notes_the_fallback_once() {
+		$this->leave_today( 0 );
+		$this->campaign( 50, true );
+		$order_id = $this->order( true );
+
+		wc_get_order( $order_id )->update_status( 'processing' );
+		wc_get_order( $order_id )->update_status( 'completed' );
+
+		$this->assertCount( 1, preg_grep( '/^The renewal campaign Renewal was skipped/', $this->notes( $order_id ) ) );
+	}
+
+	/** @group P-16 */
 	public function test_a_renewal_the_limit_only_cuts_counts_as_paid() {
 		$this->leave_today( 50 );
 		$this->campaign( 200, true );

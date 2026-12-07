@@ -52,7 +52,7 @@ final class RenewalFallback {
             /* translators: %s: renewal campaign name */
             : __( 'The renewal campaign %s was skipped: the daily earning limit is reached. Order points were held back by the limit too.', 'yayloyalty' );
 
-        $order->add_order_note( sprintf( $note, $campaign->get_name() ) );
+        RenewalTriggers::note_once( $order, sprintf( $note, $campaign->get_name() ) );
 
         if ( Outcome::AWARDED === $fallback->get_status() ) {
             OrderListener::note_earned( $order, $fallback );

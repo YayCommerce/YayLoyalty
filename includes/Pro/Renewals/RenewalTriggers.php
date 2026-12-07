@@ -42,7 +42,7 @@ final class RenewalTriggers {
         $paying    = $result->is_awarded() ? $result->get_campaign() : null;
         $earned    = ( new LedgerRepository() )->earn_rows_for_order( (int) $order->get_id() );
 
-        if ( null === $paying && [] === $earned && self::has_active_replacing( $campaigns ) && null === EarningService::gate_reason( CampaignTrigger::PURCHASE, ContextFactory::from_order( $order ) ) ) {
+        if ( null === $paying && [] === $earned && self::has_active_replacing( $campaigns ) && self::pays_order_points( $order ) ) {
             self::note_once( $order, __( 'No renewal campaign applied (its conditions or dates). This renewal earns order points instead.', 'yayloyalty' ) );
         }
 
@@ -54,7 +54,17 @@ final class RenewalTriggers {
         return array_values( array_unique( $triggers ) );
     }
 
-    private static function note_once( \WC_Order $order, string $note ): void {
+    /** Whether the purchase award would pay: no gate refuses it, a campaign pays, and the daily limit leaves room. */
+    private static function pays_order_points( \WC_Order $order ): bool {
+        if ( ! EarningService::build()->preview( CampaignTrigger::PURCHASE, ContextFactory::from_order( $order ) )->is_awarded() ) {
+            return false;
+        }
+
+        return 0 !== EarningService::points_left_today( (int) $order->get_customer_id() );
+    }
+
+    /** Adds $note unless the order already has it, so a re-completed order isn't noted twice. */
+    public static function note_once( \WC_Order $order, string $note ): void {
         foreach ( wc_get_order_notes( [ 'order_id' => $order->get_id() ] ) as $existing ) {
             if ( $note === $existing->content ) {
                 return;
