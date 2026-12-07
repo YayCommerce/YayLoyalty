@@ -1,16 +1,22 @@
 <?php
 namespace YayLoyalty\Pro\Renewals;
 
+use YayLoyalty\Engine\Earning\EarningService;
 use YayLoyalty\Engine\Points\ContextFactory;
 use YayLoyalty\Engine\Points\PointsEngine;
 use YayLoyalty\Enums\CampaignTrigger;
+use YayLoyalty\Enums\LedgerSource;
+use YayLoyalty\Enums\Status;
+use YayLoyalty\Models\LedgerEntry;
 use YayLoyalty\Repositories\CampaignRepository;
+use YayLoyalty\Repositories\LedgerRepository;
 
 defined( 'ABSPATH' ) || exit;
 
 /**
  * Adds the renewal trigger to a completed renewal order's award triggers, and drops its order points
- * when the renewal campaign that pays it is set to replace them.
+ * when the renewal campaign that pays it is set to replace them. A renewal order that already earned order
+ * points (RenewalFallback) keeps them and never also earns the renewal.
  */
 final class RenewalTriggers {
 
@@ -31,13 +37,41 @@ final class RenewalTriggers {
         $triggers[] = CampaignTrigger::RENEWAL;
 
         // Decided by the campaign that would pay this order, so one whose conditions don't match keeps order points.
-        $result = PointsEngine::build( new CampaignRepository() )->evaluate( CampaignTrigger::RENEWAL, ContextFactory::from_order( $order ) );
-        $paying = $result->is_awarded() ? $result->get_campaign() : null;
+        $campaigns = new CampaignRepository();
+        $result    = PointsEngine::build( $campaigns )->evaluate( CampaignTrigger::RENEWAL, ContextFactory::from_order( $order ) );
+        $paying    = $result->is_awarded() ? $result->get_campaign() : null;
+        $earned    = ( new LedgerRepository() )->earn_rows_for_order( (int) $order->get_id() );
+
+        if ( null === $paying && [] === $earned && self::has_active_replacing( $campaigns ) && null === EarningService::gate_reason( CampaignTrigger::PURCHASE, ContextFactory::from_order( $order ) ) ) {
+            self::note_once( $order, __( 'No renewal campaign applied (its conditions or dates). This renewal earns order points instead.', 'yayloyalty' ) );
+        }
 
         if ( null !== $paying && ! empty( $paying->get_config()['replace_purchase'] ) ) {
-            $triggers = array_diff( $triggers, [ CampaignTrigger::PURCHASE ] );
+            $has_order_points = [] !== array_filter( $earned, static fn( LedgerEntry $row ): bool => LedgerSource::ORDER === $row->get_source() );
+            $triggers         = array_diff( $triggers, [ $has_order_points ? CampaignTrigger::RENEWAL : CampaignTrigger::PURCHASE ] );
         }
 
         return array_values( array_unique( $triggers ) );
+    }
+
+    private static function note_once( \WC_Order $order, string $note ): void {
+        foreach ( wc_get_order_notes( [ 'order_id' => $order->get_id() ] ) as $existing ) {
+            if ( $note === $existing->content ) {
+                return;
+            }
+        }
+
+        $order->add_order_note( $note );
+    }
+
+    /** Whether an active renewal campaign replaces order points; a paused or draft one is not skipped, just off. */
+    private static function has_active_replacing( CampaignRepository $campaigns ): bool {
+        foreach ( $campaigns->all_non_archived() as $campaign ) {
+            if ( CampaignTrigger::RENEWAL === $campaign->get_trigger() && Status::ACTIVE === $campaign->get_status() && ! empty( $campaign->get_config()['replace_purchase'] ) ) {
+                return true;
+            }
+        }
+
+        return false;
     }
 }
