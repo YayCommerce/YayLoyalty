@@ -77,6 +77,7 @@ Data: the tier and its multiplier at placement, as order meta (tierless stored a
 - ✅ E8: a renewal refused one day and re-completed the next never holds both a renewal and an order row (integration) — proof: yayh test run integration --id=P-16 → OK (39 tests), test_a_refused_renewal_re_completed_…, test_a_renewal_that_earned_order_points_never_also_earns_the_renewal
 - ✅ F2: an order with the snapshot meta completes on Lite at ×1 with no error (integration) — proof: yayh test run integration --id=P-16 → OK (39 tests), test_without_the_tier_multiplier_a_snapshot_order_pays_x1
 - ✅ F3: block checkout → completed order shows the tier note and 150/300 in the order notes (e2e) — proof: yayh e2e run --grep "@P-16|@smoke" → 6 passed
+- ✅ Subscriptions renewal paths with the real WooCommerce Subscriptions 9.4.1: an early renewal from My Account keeps its placed tier and falls back once (e2e, skipped without Subscriptions); a failed renewal paid on retry keeps the tier of its creation and pays once (manual) — proof: yayh e2e run --grep "@P-16|@smoke|@flow-renewal-campaign" → 12 passed, 1 skipped (Subscriptions on), 11 passed, 2 skipped (off); `wp eval-file` retry script → 6/6 PASS
 - ✅ `yayh test run unit` → exit 0
 - ✅ `yayh test run integration` → exit 0
 - ✅ `composer lint` → no new errors over the known baseline — proof: the 6 changed product PHP files: vendor/bin/phpcs → exit 0; the repo-wide run fails on the known baseline (known-issues) in files this branch doesn't touch

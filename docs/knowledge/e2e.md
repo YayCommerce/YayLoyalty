@@ -1,7 +1,7 @@
 ---
 area: e2e
 updated: 2026-12-07
-updated_ref: eeb02c51
+updated_ref: 992f7e3f
 covers: [tests/e2e/]
 ---
 
@@ -52,6 +52,8 @@ Both sites load `tests/e2e/mu-plugins/yayloyalty-e2e-memory.php` (a mapping), wh
 
 ## Traps
 
+- With the real WooCommerce Subscriptions installed in the dev site, `renewal-campaign.spec.ts` uses it instead of its mu-plugin stand-in (an mu-plugin loads first, and Subscriptions' unguarded `wcs_order_contains_renewal` would then fatal the site). A stand-in left behind by an aborted run must be deleted from `wp-content/mu-plugins/` by hand.
+- A Lite build left in `assets/dist/` by `./scripts/run.sh release lite` turns every Pro admin route into the SPA's 404 page: rebuild with `./scripts/run.sh build pro`.
 - The WordPress login page focuses the username field on a timer; `fixtures/auth.setup.ts` waits for that focus before typing, or the password lands in the username field.
 - The launcher panel is `aria-modal`: while it's open the trigger leaves the accessibility tree, so read its state through `[data-yl-open]`.
 - The redeem card prints `$5 off`, not `$5.00 off`; the order totals print `$5.00`.
@@ -89,6 +91,7 @@ Both sites load `tests/e2e/mu-plugins/yayloyalty-e2e-memory.php` (a mapping), wh
 | Social claim from My Points: pays once, redirects to the network, Earned after, guest and excluded customers get no claim | customer (a fresh one per test, logged in by form), guest | important | `specs/social-claim.spec.ts` @flow-social-claim | `includes/Pro/Social/SocialClaim.php` |
 | Renewal campaign: card with WooCommerce Subscriptions, earns per renewal order, replaces order points, refunds claw back | admin | important | `specs/renewal-campaign.spec.ts` @flow-renewal-campaign (installs its own mu-plugin stand-in for WooCommerce Subscriptions; the last test skips while another one is active) | `includes/Pro/Renewals/RenewalTriggers.php` |
 | Tier at placement: a Gold customer's block-checkout order, completed on the order screen, pays order and milestone points at Gold with the tier note | admin, customer (a fresh one, logged in by form) | critical | `specs/order-tier-awards.spec.ts` @flow-order-tier-awards (turns tiers on with the seeded Gold, off after) | `includes/Pro/Services/OrderTierSnapshot.php` |
+| Early renewal from My Account ("Renew now" → block checkout's "Renew subscription"): the renewal keeps the tier held when placed, and a replacing campaign that misses earns order points once with the note | admin, customer (a fresh one, logged in by form) | important | `specs/order-tier-awards.spec.ts` @flow-order-tier-early-renewal (skips unless the real WooCommerce Subscriptions is active; it isn't in the repo or CI) | `includes/Pro/Services/OrderTierSnapshot.php`, `includes/Pro/Renewals/RenewalTriggers.php` |
 | Tools import: preview errors, apply, re-upload applies nothing | admin | critical | `specs/tools-import.spec.ts` @flow-tools-import | `apps/admin/src/pages/tools/ToolsImportCard.tsx` |
 | Campaign create, edit, pause | admin | important | candidate | `apps/admin/src/pro/campaigns/editor/CampaignEditor.tsx` |
 | Reward create and edit | admin | important | candidate | `apps/admin/src/pro/rewards/editor/RewardEditor.tsx` |
