@@ -1,7 +1,7 @@
 ---
 id: P-15
 title: Apply the Pro custom CSS safely on the storefront
-status: in-progress
+status: done
 from: BS-11
 roadmap: R-24
 design:
