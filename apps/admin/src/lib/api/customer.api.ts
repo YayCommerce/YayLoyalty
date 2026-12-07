@@ -89,6 +89,7 @@ export type CustomerListParams = {
   expiringSoon?: CustomerExpiringSoon;
   /** Comma-separated tier ids and/or `none`; '' is no filter. */
   tier?: string;
+  showErased?: boolean;
 };
 
 const customerListEnvelopeSchema = paginatedSchema(customerListRowSchema).extend({
@@ -108,6 +109,7 @@ export async function getCustomers(params: CustomerListParams = {}, signal?: Abo
   if (params.balanceRange && params.balanceRange !== 'any') searchParams.balance_range = params.balanceRange;
   if (params.expiringSoon && params.expiringSoon !== 'off') searchParams.expiring_soon = params.expiringSoon;
   if (params.tier) searchParams.tier = params.tier;
+  if (params.showErased) searchParams.erased = 'show';
 
   const payload = await api.get('customers', { searchParams, signal }).json();
 

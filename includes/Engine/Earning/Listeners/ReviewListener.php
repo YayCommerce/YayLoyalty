@@ -4,6 +4,7 @@ namespace YayLoyalty\Engine\Earning\Listeners;
 use YayLoyalty\Engine\Earning\EarningService;
 use YayLoyalty\Engine\Earning\Reversal;
 use YayLoyalty\Engine\Points\ContextFactory;
+use YayLoyalty\Engine\Privacy\ErasedAccount;
 use YayLoyalty\Enums\CampaignTrigger;
 use YayLoyalty\Utils\Log;
 
@@ -79,6 +80,10 @@ final class ReviewListener {
 
     /** Awards the review campaign, scored at the comment's date. */
     public function on_approved( \WP_Comment $comment ): void {
+        if ( ErasedAccount::review_predates_erase( $comment ) ) {
+            return;
+        }
+
         $outcome = $this->service->award( CampaignTrigger::REVIEW, ContextFactory::from_comment( $comment ) );
 
         PreviewLog::write_outcome( 'ReviewListener', 'review #' . $comment->comment_ID, $outcome );

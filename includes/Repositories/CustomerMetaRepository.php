@@ -1,13 +1,15 @@
 <?php
 namespace YayLoyalty\Repositories;
 
+use YayLoyalty\Database\QueryException;
 use YayLoyalty\Enums\ActivityEvent;
 use YayLoyalty\Models\CustomerMeta;
+use YayLoyalty\Utils\AnonymousId;
 use YayLoyalty\Utils\Sql;
 
 defined( 'ABSPATH' ) || exit;
 
-/** yayloyalty_customer_meta. Append-only: nothing here calls update() or delete(). */
+/** yayloyalty_customer_meta. Append-only, except reassign_user() for a privacy erase: nothing else calls update() or delete(). */
 class CustomerMetaRepository extends AbstractRepository {
 
     protected function table_slug(): string {
@@ -40,18 +42,97 @@ class CustomerMetaRepository extends AbstractRepository {
     }
 
     /**
-     * A deleted member's name and email from their account_deleted snapshot, or '' for each.
+     * A deleted member's name and email from their account_deleted snapshot, or '' for each. An erased record reads AnonymousId::label().
      * Every screen that lists a deleted member uses it, so the name matches everywhere.
      *
      * @return array{name: string, email: string}
      */
     public function deleted_identity( int $user_id ): array {
+        if ( AnonymousId::is_anonymous( $user_id ) ) {
+            return [
+                'name'  => AnonymousId::label(),
+                'email' => '',
+            ];
+        }
+
         $deletion = $this->latest( $user_id, ActivityEvent::ACCOUNT_DELETED );
 
         return null !== $deletion ? $deletion->snapshot_identity() : [
             'name'  => '',
             'email' => '',
         ];
+    }
+
+    /**
+     * Moves a user's rows to $to and blanks the name and email their account_deleted snapshot kept, and adjustment notes, in one UPDATE.
+     *
+     * @throws QueryException When a write fails.
+     */
+    public function reassign_user( int $from, int $to ): void {
+        global $wpdb;
+
+        $this->reassign_user_rows( $from, $to );
+
+        $rows = $wpdb->get_results( // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- a direct query: the plugin's own table has no WordPress API.
+            $wpdb->prepare(
+                'SELECT * FROM `' . esc_sql( $this->table() ) . '` WHERE user_id = %d AND meta_key IN ( %s, %s )',
+                $to,
+                ActivityEvent::ACCOUNT_DELETED,
+                ActivityEvent::POINTS_ADJUSTED
+            ),
+            ARRAY_A
+        );
+
+        if ( empty( $rows ) ) {
+            return;
+        }
+
+        $ids   = [];
+        $cases = [];
+
+        foreach ( $rows as $row ) {
+            $ids[]   = (int) $row['id'];
+            $cases[] = (int) $row['id'];
+            $cases[] = CustomerMeta::from_row( $row )->without_identity()->to_row()['meta_value'];
+        }
+
+        // phpcs:disable WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- the CASE and IN lists are fixed-count placeholders; every value is bound below.
+        $result = $wpdb->query( // phpcs:ignore PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.DirectDatabaseQuery -- a direct query: the plugin's own table has no WordPress API.
+            $wpdb->prepare(
+                'UPDATE `' . esc_sql( $this->table() ) . '` SET meta_value = CASE id' . str_repeat( ' WHEN %d THEN %s', count( $ids ) ) . ' END WHERE id IN (' . Sql::in_placeholders( $ids, '%d' ) . ')',
+                array_merge( $cases, $ids )
+            )
+        );
+        // phpcs:enable WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
+
+        if ( false === $result ) {
+            throw new QueryException( 'update', esc_html( $wpdb->last_error ), esc_html( $this->table() ) );
+        }
+    }
+
+    /**
+     * The deleted accounts whose account_deleted snapshot kept this email, in any case, matched on the JSON the snapshot was stored as.
+     *
+     * @return int[]
+     */
+    public function user_ids_by_deleted_email( string $email ): array {
+        global $wpdb;
+
+        if ( '' === $email ) {
+            return [];
+        }
+
+        $fragment = trim( (string) wp_json_encode( [ 'email' => $email ] ), '{}' );
+
+        $ids = $wpdb->get_col( // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- a direct query: the plugin's own table has no WordPress API.
+            $wpdb->prepare(
+                'SELECT DISTINCT user_id FROM `' . esc_sql( $this->table() ) . '` WHERE meta_key = %s AND LOWER( meta_value ) LIKE %s',
+                ActivityEvent::ACCOUNT_DELETED,
+                '%' . $wpdb->esc_like( strtolower( $fragment ) ) . '%'
+            )
+        );
+
+        return array_map( 'intval', (array) $ids );
     }
 
     /** Whether at least one row exists for (user_id, meta_key). It is the once-only write guard. */
@@ -114,7 +195,7 @@ class CustomerMetaRepository extends AbstractRepository {
             'meta_key IN (' . Sql::in_placeholders( $event_types ) . ')',
             $event_types
         );
-        // phpcs:enable WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare
+        // phpcs:enable WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
 
         $where = array_merge(
             $where,

@@ -21,6 +21,9 @@ final class CustomerRowFilters {
         'tier'          => '',
     ];
 
+    /** The `erased` value that lists records a privacy erase moved to an anonymous id; any other value hides them. */
+    public const SHOW_ERASED = 'show';
+
     /** The `tier` token for customers with no tier. */
     public const TIER_NONE = 'none';
 
@@ -35,6 +38,7 @@ final class CustomerRowFilters {
             'balance_range' => (string) $request->get_param( 'balance_range' ),
             'expiring_soon' => (string) $request->get_param( 'expiring_soon' ),
             'tier'          => (string) $request->get_param( 'tier' ),
+            'erased'        => (string) $request->get_param( 'erased' ),
         ];
     }
 
@@ -51,6 +55,7 @@ final class CustomerRowFilters {
      *     expires_is_null: bool,
      *     tier_ids: int[],
      *     tier_none: bool,
+     *     include_erased: bool,
      * }
      */
     public static function to_criteria( array $filters ): array {
@@ -67,6 +72,7 @@ final class CustomerRowFilters {
             'expires_is_null' => $expires_is_null,
             'tier_ids'        => $tier_ids,
             'tier_none'       => $tier_none,
+            'include_erased'  => self::SHOW_ERASED === ( $filters['erased'] ?? '' ),
         ];
     }
 

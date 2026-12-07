@@ -7,6 +7,7 @@ use YayLoyalty\Engine\Earning\Outcome;
 use YayLoyalty\Engine\Earning\PendingPoints;
 use YayLoyalty\Engine\Earning\ProgramGate;
 use YayLoyalty\Engine\Points\ContextFactory;
+use YayLoyalty\Engine\Privacy\ErasedAccount;
 use YayLoyalty\Enums\CampaignTrigger;
 use YayLoyalty\Enums\OrderStatus;
 use YayLoyalty\Repositories\LedgerRepository;
@@ -103,6 +104,10 @@ final class OrderListener {
      */
     private function route( int $order_id, string $to, \WC_Order $order ): void {
         if ( OrderStatus::AWARD === $to ) {
+            if ( ErasedAccount::predates_erase( $order ) ) {
+                return;
+            }
+
             ListenerGuard::for_order( 'OrderListener', 'award', $order_id, fn() => $this->on_awardable( $order ) );
 
             /**
@@ -141,6 +146,10 @@ final class OrderListener {
      * @throws \InvalidArgumentException When the order has no creation date (ListenerGuard::run() catches it).
      */
     public function on_stageable( \WC_Order $order ): void {
+        if ( ErasedAccount::predates_erase( $order ) ) {
+            return;
+        }
+
         $order_id = (int) $order->get_id();
         $result   = $this->service->preview( CampaignTrigger::PURCHASE, ContextFactory::from_order( $order ) );
 
@@ -158,6 +167,10 @@ final class OrderListener {
      * @throws \InvalidArgumentException When the order has no creation date (ListenerGuard::run() catches it).
      */
     public function on_awardable( \WC_Order $order ): void {
+        if ( ErasedAccount::predates_erase( $order ) ) {
+            return;
+        }
+
         $order_id = (int) $order->get_id();
 
         /**

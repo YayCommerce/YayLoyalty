@@ -5,6 +5,7 @@ import { ACTION_ADJUST_POINTS, ACTION_EXPORT_LEDGER, DELETED_ACCOUNT_ACTION_REAS
 import {
   ACTION_ANONYMISE,
   DELETED_ANONYMISE_REASON,
+  DELETED_ANONYMISED_REASON,
   DELETED_EXPORT_REASON,
   WHAT_CAN_STILL_BE_DONE_TITLE,
 } from './customer-drawer.panels.copy';
@@ -30,7 +31,7 @@ function DeletedActionRow({ label, reason, action }: { label: string; reason: st
  * What can still be done for a deleted customer. Each disabled action states its own reason.
  * Export ledger is live, as in the main actions row: a deleted customer's history still matters.
  */
-export function CustomerDrawerDeletedActions({ userId }: { userId: number }) {
+export function CustomerDrawerDeletedActions({ userId, erased }: { userId: number; erased: boolean }) {
   return (
     <div className="flex flex-col gap-3 rounded-md border p-3.5">
       <p className="text-sm font-medium">{WHAT_CAN_STILL_BE_DONE_TITLE()}</p>
@@ -41,7 +42,10 @@ export function CustomerDrawerDeletedActions({ userId }: { userId: number }) {
           reason={DELETED_EXPORT_REASON()}
           action={<CustomerDrawerExportLedgerButton userId={userId} size="sm" />}
         />
-        <DeletedActionRow label={ACTION_ANONYMISE()} reason={DELETED_ANONYMISE_REASON()} />
+        <DeletedActionRow
+          label={ACTION_ANONYMISE()}
+          reason={erased ? DELETED_ANONYMISED_REASON() : DELETED_ANONYMISE_REASON()}
+        />
       </div>
     </div>
   );

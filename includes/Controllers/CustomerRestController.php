@@ -12,6 +12,7 @@ use YayLoyalty\Repositories\CustomerRepository;
 use YayLoyalty\Repositories\LedgerRepository;
 use YayLoyalty\Repositories\RedemptionRepository;
 use YayLoyalty\Services\LedgerService;
+use YayLoyalty\Utils\AnonymousId;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -117,13 +118,25 @@ final class CustomerRestController extends AbstractRestController {
         // Also gated on the WP user being gone now, so a reinstated id self-heals with no "undelete" event.
         $deletion = false === $user ? $this->meta->latest( $user_id, ActivityEvent::ACCOUNT_DELETED ) : null;
 
+        $identity = CustomerItemFormatter::live_identity( $user );
+        $erased   = AnonymousId::is_anonymous( $user_id );
+
+        if ( null === $identity && $erased ) {
+            $erased_identity = $this->meta->deleted_identity( $user_id );
+            $identity        = [
+                'display_name' => $erased_identity['name'],
+                'email'        => $erased_identity['email'],
+            ];
+        }
+
         return CustomerItemFormatter::format(
             $base,
-            CustomerItemFormatter::live_identity( $user ),
+            $identity,
             $this->ledger->count_for_user( $user_id ),
             $activity_count,
             $this->redemptions->count_for_user( $user_id ),
-            $deletion
+            $deletion,
+            $erased
         );
     }
 
@@ -134,16 +147,20 @@ final class CustomerRestController extends AbstractRestController {
             return $this->error_invalid_arguments( __( 'An adjustment must be a non-zero number of points.', 'yayloyalty' ) );
         }
 
-        // actor_id comes from the session, never the request body.
-        $entry = $this->ledger_service->adjust(
-            (int) $request['id'],
-            $points,
-            (string) $request['note'],
-            get_current_user_id(),
-            (bool) $request['adjust_lifetime'],
-            isset( $request['customer_note'] ) ? (string) $request['customer_note'] : null,
-            isset( $request['adjust_tier'] ) ? (bool) $request['adjust_tier'] : null
-        );
+        try {
+            // actor_id comes from the session, never the request body.
+            $entry = $this->ledger_service->adjust(
+                (int) $request['id'],
+                $points,
+                (string) $request['note'],
+                get_current_user_id(),
+                (bool) $request['adjust_lifetime'],
+                isset( $request['customer_note'] ) ? (string) $request['customer_note'] : null,
+                isset( $request['adjust_tier'] ) ? (bool) $request['adjust_tier'] : null
+            );
+        } catch ( \DomainException $erased ) {
+            return $this->error_invalid_arguments( __( 'This record was erased by a privacy request, so its points cannot be adjusted.', 'yayloyalty' ) );
+        }
 
         if ( (bool) $request['notify'] ) {
             Emails::relay_adjustment( $entry );

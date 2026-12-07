@@ -13,7 +13,15 @@ import {
  * What a deletion leaves behind: void coupons and whether the member total counts them.
  * Each row renders even when its value is null, as "Not tracked yet".
  */
-export function CustomerDrawerLooseEnds({ looseEnds, balance }: { looseEnds: LooseEnds; balance: number }) {
+export function CustomerDrawerLooseEnds({
+  looseEnds,
+  balance,
+  erased,
+}: {
+  looseEnds: LooseEnds;
+  balance: number;
+  erased: boolean;
+}) {
   const { void_coupons, counted_in_members } = looseEnds;
 
   return (
@@ -29,7 +37,7 @@ export function CustomerDrawerLooseEnds({ looseEnds, balance }: { looseEnds: Loo
           <dd>{countedInMembersValue(counted_in_members)}</dd>
         </div>
       </dl>
-      <p className="text-muted-foreground text-xs">{looseEndsLiabilitySentence(formatPoints(balance))}</p>
+      <p className="text-muted-foreground text-xs">{looseEndsLiabilitySentence(formatPoints(balance), erased)}</p>
     </div>
   );
 }

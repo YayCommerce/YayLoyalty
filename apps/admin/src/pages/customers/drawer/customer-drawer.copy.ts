@@ -69,6 +69,8 @@ export const NOT_AVAILABLE_YET_REASON = () => __('Not available yet — coming i
 /** The account has no owner left to act on. */
 export const DELETED_ACCOUNT_ACTION_REASON = () =>
   __('This account was deleted — there is nobody to spend the points.', 'yayloyalty');
+export const ERASED_ACTION_REASON = () =>
+  __('A privacy request erased this record — there is nobody to spend the points.', 'yayloyalty');
 
 // Tabs
 

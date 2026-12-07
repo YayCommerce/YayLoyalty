@@ -163,11 +163,12 @@ final class ReferralsRestController extends AbstractRestController {
     public function get_referrals( \WP_REST_Request $request ): array {
         $result = $this->referral_list->paginate(
             [
-                'page'     => (int) $request['page'],
-                'per_page' => (int) $request['per_page'],
-                'status'   => (string) $request['status'],
-                'search'   => (string) $request['search'],
-                'orderby'  => (string) $request['orderby'],
+                'page'              => (int) $request['page'],
+                'per_page'          => (int) $request['per_page'],
+                'status'            => (string) $request['status'],
+                'search'            => (string) $request['search'],
+                'orderby'           => (string) $request['orderby'],
+                'hide_fully_erased' => true,
             ]
         );
 

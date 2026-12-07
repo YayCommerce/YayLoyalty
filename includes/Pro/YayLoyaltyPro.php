@@ -30,6 +30,7 @@ use YayLoyalty\Pro\Milestones\MilestoneAwards;
 use YayLoyalty\Pro\Milestones\MilestoneEarnRow;
 use YayLoyalty\Pro\Milestones\MilestoneHandler;
 use YayLoyalty\Pro\Milestones\MilestoneReconcile;
+use YayLoyalty\Pro\Privacy\PrivacyReferrals;
 use YayLoyalty\Pro\Referrals\ReferralAttribution;
 use YayLoyalty\Pro\Referrals\ReferralCartSync;
 use YayLoyalty\Pro\Referrals\ReferralCodeAssigner;
@@ -162,6 +163,7 @@ final class YayLoyaltyPro {
         $customers = new CustomerRepository();
         $referrals = new ReferralRepository();
         ( new ReferralAttribution( $customers, $referrals ) )->register();
+        ( new PrivacyReferrals( $referrals, $customers ) )->register();
         AccountReferrals::register();
         ( new ReferralCodeAssigner( $customers ) )->register();
         ( new ReferralEarnRow() )->register();

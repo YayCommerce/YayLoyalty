@@ -106,6 +106,10 @@ final class Referral extends AbstractModel {
         return $this->first_order_id;
     }
 
+    public function get_created_at(): string {
+        return $this->created_at;
+    }
+
     public static function from_row( array $row ): self {
         return new self(
             self::cast_int( $row['id'] ?? null ),

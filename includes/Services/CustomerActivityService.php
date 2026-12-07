@@ -61,7 +61,6 @@ final class CustomerActivityService {
         list( $actor_kind, $actor_name ) = $this->actor( get_current_user_id() );
 
         // The email and display name are kept on purpose, so staff can identify a deleted member.
-        // TODO(privacy-eraser): register a wp_privacy_personal_data_erasers eraser and an exporter for this snapshot.
         $data = [
             'email'               => $email,
             'display_name'        => $display_name,

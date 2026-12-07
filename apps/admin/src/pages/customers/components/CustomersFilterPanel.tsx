@@ -3,6 +3,7 @@ import { __ } from '@wordpress/i18n';
 
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Switch } from '@/components/ui/switch';
 import { BALANCE_RANGE_OPTIONS, EXPIRING_SOON_OPTIONS, type CustomerListFilters } from '../customers-page.filters';
 
 /**
@@ -46,6 +47,20 @@ export function CustomersFilterPanel({
           />
         </LabeledFilter>
         {tierFilter && <LabeledFilter label={__('Tier', 'yayloyalty')}>{tierFilter}</LabeledFilter>}
+      </div>
+      <div className="flex items-start gap-3">
+        <Switch
+          id="customers-show-erased"
+          checked={filters.showErased}
+          onCheckedChange={(checked) => onFiltersChange({ showErased: checked })}
+          disabled={disabled}
+        />
+        <label htmlFor="customers-show-erased" className="flex flex-col gap-0.5">
+          <span className="text-sm font-medium">{__('Show erased customers', 'yayloyalty')}</span>
+          <span className="text-muted-foreground text-xs">
+            {__('Records a privacy request erased. Their points still count in your totals.', 'yayloyalty')}
+          </span>
+        </label>
       </div>
       {onClear && (
         <Button variant="link" size="sm" className="self-end" disabled={disabled} onClick={onClear}>

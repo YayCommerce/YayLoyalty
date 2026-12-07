@@ -33,6 +33,7 @@ export const ACTION_ANONYMISE = () => __('Anonymise the record', 'yayloyalty');
 /** Export stays live for a deleted account: the history outlives the owner. */
 export const DELETED_EXPORT_REASON = () => __('Download the full history as a CSV.', 'yayloyalty');
 export const DELETED_ANONYMISE_REASON = () => __('Not built yet — a separate feature from this drawer.', 'yayloyalty');
+export const DELETED_ANONYMISED_REASON = () => __('Done: a privacy erase removed their name and email.', 'yayloyalty');
 
 export const LOOSE_ENDS_TITLE = () => __('Loose ends this leaves', 'yayloyalty');
 export const LOOSE_ENDS_VOID_COUPONS_LABEL = () => __('Unused coupons, now void', 'yayloyalty');
@@ -60,7 +61,14 @@ export function countedInMembersValue(counted: boolean | null): string {
   if (null === counted) return LOOSE_END_NOT_TRACKED_YET();
   return counted ? YES_LABEL() : NO_LABEL();
 }
-export function looseEndsLiabilitySentence(balance: string): string {
+export function looseEndsLiabilitySentence(balance: string, erased: boolean): string {
+  if (erased) {
+    return sprintf(
+      /* translators: %s: the balance in points, formatted. */
+      __('Their %s points stay in your outstanding liability.', 'yayloyalty'),
+      balance,
+    );
+  }
   return sprintf(
     /* translators: %s: the balance in points, formatted. */
     __('Their %s points stay in your outstanding liability until the record is anonymised.', 'yayloyalty'),

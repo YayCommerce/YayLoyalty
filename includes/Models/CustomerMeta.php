@@ -153,6 +153,23 @@ final class CustomerMeta extends AbstractModel {
         ];
     }
 
+    /** A copy without the snapshot's name and email, a staff note, or the actor's name, which may be the member's own. */
+    public function without_identity(): self {
+        $data = array_merge(
+            $this->data,
+            array_intersect_key(
+                [
+                    'email'        => '',
+                    'display_name' => '',
+                    'note'         => '',
+                ],
+                $this->data
+            )
+        );
+
+        return new self( $this->id, $this->user_id, $this->meta_key, $data, $this->actor_kind, null, $this->staff_only, $this->created_at );
+    }
+
     public function get_created_at(): string {
         return $this->created_at;
     }
