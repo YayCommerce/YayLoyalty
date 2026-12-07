@@ -39,6 +39,7 @@ use YayLoyalty\Pro\Referrals\ReferralEarnRow;
 use YayLoyalty\Pro\Referrals\ReferralLifecycle;
 use YayLoyalty\Pro\Referrals\ReferralPayout;
 use YayLoyalty\Pro\Referrals\ReferralRunner;
+use YayLoyalty\Pro\Renewals\RenewalFallback;
 use YayLoyalty\Pro\Renewals\RenewalHandler;
 use YayLoyalty\Pro\Renewals\RenewalTriggers;
 use YayLoyalty\Pro\Repositories\CampaignPerformanceRepository;
@@ -179,6 +180,7 @@ final class YayLoyaltyPro {
         $referral_lifecycle->register();
         ( new ReferralRunner( $referrals, $referral_payout, $referral_lifecycle ) )->register();
         ( new RenewalTriggers() )->register();
+        ( new RenewalFallback() )->register();
         ( new SocialEarnRow() )->register();
         MilestoneAwards::build()->register();
         MilestoneReconcile::build()->register();
