@@ -27,6 +27,9 @@ final class AccountClaimOrder {
     /** Statuses that never earn: a claim would only move someone else's history into the account. */
     private const UNCLAIMABLE = [ 'cancelled', 'refunded', 'failed', 'trash', 'checkout-draft' ];
 
+    /** User meta: the ids of the orders the shopper claimed, which never count toward a milestone. */
+    public const CLAIMED_META = '_yayloyalty_claimed_orders';
+
     /** Statuses OrderListener stages on; it stages a guest order nothing, so the claim stages it. */
     private const STAGEABLE = [ 'pending', 'on-hold' ];
 
@@ -97,6 +100,7 @@ final class AccountClaimOrder {
 
         $order->set_customer_id( $user_id );
         $order->save();
+        update_user_meta( $user_id, self::CLAIMED_META, array_merge( self::claimed( $user_id ), [ (int) $order->get_id() ] ) );
         $order->add_order_note( __( 'Claimed by the customer from My Account → My Points.', 'yayloyalty' ) );
 
         $order_id = (int) $order->get_id();
@@ -139,6 +143,16 @@ final class AccountClaimOrder {
 
         /* translators: 1: order number, 2: points in the store's format, as "1.250 Points" */
         return self::success( sprintf( __( 'Order #%1$s is now in your account. You earned %2$s.', 'yayloyalty' ), $number, SettingsHelper::points_text( $earned ) ) );
+    }
+
+    /**
+     * The ids of the orders the shopper claimed here.
+     *
+     * @return int[]
+     */
+    public static function claimed( int $user_id ): array {
+        // No meta reads as '', which (array) turns into [ '' ]: drop it.
+        return array_values( array_filter( array_map( 'intval', (array) get_user_meta( $user_id, self::CLAIMED_META, true ) ) ) );
     }
 
     /** The order the shopper typed, as an order number: WooCommerce's order tracking filter maps it, so sequential-number plugins work. */

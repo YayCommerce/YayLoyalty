@@ -3,19 +3,24 @@ namespace YayLoyalty\Pro\Milestones;
 
 use YayLoyalty\Engine\Earning\Reversal;
 use YayLoyalty\Engine\Privacy\ErasedAccount;
+use YayLoyalty\Engine\Storefront\AccountClaimOrder;
 use YayLoyalty\Enums\CampaignTrigger;
 use YayLoyalty\Enums\OrderStatus;
+use YayLoyalty\Integrations\YayCurrency\OrderRateSnapshot;
+use YayLoyalty\Utils\CurrencyRate;
+use YayLoyalty\Utils\Dates;
 
 defined( 'ABSPATH' ) || exit;
 
 /**
  * A shopper's milestone standing, read now: completed orders, their spend net of refunds, and whether an earlier order counts.
- * Orders placed before the account's loyalty data was erased belong to the erased record and never count.
+ * Only the account's own orders count: not one placed before its loyalty data was erased (it belongs to the erased
+ * record), one claimed from My Points, or one paid before the account existed (a guest order assigned to it later).
  */
 final class MilestoneStanding {
 
     /**
-     * Spend counts only orders in the store currency.
+     * Spend is in the store currency: another currency's order counts at the rate saved on it at checkout, and not at all without one.
      *
      * @param int|null $without_order_id An order left out, to read the standing before it.
      * @return array{count: int, spend: float, has_earlier_order: bool}
@@ -36,11 +41,16 @@ final class MilestoneStanding {
         $spend  = 0.0;
 
         foreach ( $orders as $order ) {
-            if ( (string) $order->get_currency() === $currency ) {
-                // The cached refunded total can still count a deleted refund: read the stored refunds when it shows any.
-                $refunded = (float) $order->get_total_refunded() > 0 ? Reversal::refund_state( $order )[1] : 0.0;
-                $spend   += (float) $order->get_total() - $refunded;
+            // Units of the order's currency per base unit. Never the live rate: it moves, and reads 1.0 once YayCurrency is off.
+            $rate = (string) $order->get_currency() === $currency ? 1.0 : OrderRateSnapshot::read( $order );
+
+            if ( ! CurrencyRate::is_usable( $rate ) ) {
+                continue;
             }
+
+            // The cached refunded total can still count a deleted refund: read the stored refunds when it shows any.
+            $refunded = (float) $order->get_total_refunded() > 0 ? Reversal::refund_state( $order )[1] : 0.0;
+            $spend   += ( (float) $order->get_total() - $refunded ) / (float) $rate;
         }
 
         return [
@@ -80,14 +90,20 @@ final class MilestoneStanding {
         $query     = [
             'customer_id' => $user_id,
             'status'      => $statuses,
-            'exclude'     => $exclude, // phpcs:ignore WordPressVIPMinimum.Performance.WPQueryParams.PostNotIn_exclude -- at most one order id.
+            'exclude'     => array_merge( $exclude, AccountClaimOrder::claimed( $user_id ) ), // phpcs:ignore WordPressVIPMinimum.Performance.WPQueryParams.PostNotIn_exclude -- one order id and the shopper's few claims.
             'limit'       => $limit,
             'return'      => 'objects',
         ];
         $erased_at = ErasedAccount::erased_at( $user_id );
+        $user      = get_userdata( $user_id );
 
         if ( null !== $erased_at ) {
             $query['date_created'] = '>' . $erased_at;
+        }
+
+        // Paid, not created: block checkout creates the order before the account a shopper registers with it.
+        if ( $user && Dates::is_valid( (string) $user->user_registered ) ) {
+            $query['date_paid'] = '>=' . Dates::to_timestamp( (string) $user->user_registered );
         }
 
         return (array) wc_get_orders( $query );

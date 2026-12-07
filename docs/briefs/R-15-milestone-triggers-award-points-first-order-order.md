@@ -36,9 +36,9 @@ Pro's "First order", "Order count reached" and "Spend milestone reached" campaig
 - First order means the first completed order ever on the account. An earlier refunded order still counts as the first.
 - Each step pays once per shopper per campaign, however often the order is re-completed.
 - One order can pay several campaigns, and several spend steps of one campaign.
-- Spend is the full order total, shipping and tax included, in the store currency, like the "Lifetime spend" condition. Other currencies don't count.
+- Spend is the full order total, shipping and tax included, in the store currency, like the "Lifetime spend" condition. An order in another currency counts at the YayCurrency rate saved on it at checkout; one without a saved rate doesn't count.
 - Cancelling, trashing or fully refunding the order that crossed a step takes that step's points back. A partial refund takes them back only if total spend drops under the step. A later order can earn the step again.
-- The VIP tier multiplier applies, as it does to every campaign. Guests earn nothing, as with purchase points. Lite doesn't offer these types; saved campaigns stay stored.
+- The VIP tier multiplier applies, as it does to every campaign. Guests earn nothing, as with purchase points: a guest order claimed from My Points, or paid before the account existed and assigned to it later, pays no milestone and doesn't count toward one. Lite doesn't offer these types; saved campaigns stay stored.
 
 ## Out of scope
 - A progress bar on My Points.

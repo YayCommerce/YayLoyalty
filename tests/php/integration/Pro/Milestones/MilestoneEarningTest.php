@@ -8,10 +8,12 @@ use YayLoyalty\Engine\Emails\PointsEarnedEmail;
 use YayLoyalty\Engine\Points\Multiplier;
 use YayLoyalty\Engine\Points\PointsEngine;
 use YayLoyalty\Engine\Privacy\ErasedAccount;
+use YayLoyalty\Engine\Storefront\AccountClaimOrder;
 use YayLoyalty\Enums\CampaignTrigger;
 use YayLoyalty\Enums\LedgerSource;
 use YayLoyalty\Enums\Status;
 use YayLoyalty\Helpers\SettingsHelper;
+use YayLoyalty\Integrations\YayCurrency\OrderRateSnapshot;
 use YayLoyalty\Models\Campaign;
 use YayLoyalty\Models\LedgerEntry;
 use YayLoyalty\Pro\Milestones\MilestoneEarnRow;
@@ -178,6 +180,47 @@ final class MilestoneEarningTest extends WP_UnitTestCase {
 
 		$this->spend_campaign( true );
 		$this->assertSame( [ 'Spend $500' ], $labels( $this->user_id ), 'A repeating step stays listed.' );
+	}
+
+	public function test_a_claimed_order_never_counts_toward_a_milestone() {
+		$first   = $this->campaign( CampaignTrigger::FIRST_ORDER, [ 'points' => 100 ] );
+		$claimed = wc_create_order( [ 'customer_id' => $this->user_id ] );
+		$claimed->set_total( 600 );
+		$claimed->save();
+		// As AccountClaimOrder::claim() records it.
+		update_user_meta( $this->user_id, AccountClaimOrder::CLAIMED_META, [ (int) $claimed->get_id() ] );
+
+		$claimed->update_status( 'completed' );
+		$this->assertSame( [], $this->paid(), 'Completing a claimed order pays no milestone.' );
+
+		$this->order( 60 );
+		$this->assertSame( [ 'ms_' . $first . '_1' => 100 ], $this->paid(), 'The next order is the first.' );
+	}
+
+	public function test_an_order_paid_before_the_account_existed_never_counts_toward_a_milestone() {
+		$old = wc_create_order( [ 'customer_id' => 0 ] );
+		$old->set_total( 600 );
+		$old->set_date_paid( time() - DAY_IN_SECONDS );
+		$old->set_status( 'completed' );
+		$old->save();
+		$old->set_customer_id( $this->user_id );
+		$old->save();
+		$first = $this->campaign( CampaignTrigger::FIRST_ORDER, [ 'points' => 100 ] );
+		$this->spend_campaign( false );
+
+		$this->order( 60 );
+
+		$this->assertSame( [ 'ms_' . $first . '_1' => 100 ], $this->paid(), 'A guest order assigned later is neither a first order nor spend.' );
+	}
+
+	public function test_another_currency_counts_at_the_rate_saved_on_the_order() {
+		$spend = $this->spend_campaign( true );
+
+		$this->foreign_order( 'GBP', 1000, null );
+		$this->assertSame( [], $this->paid(), 'Without a saved rate an order in another currency counts nothing.' );
+
+		$this->foreign_order( 'EUR', 300, '0.5' );
+		$this->assertSame( [ 'ms_' . $spend . '_500000' => 500 ], $this->paid(), '€300 at 0.5 per base unit is $600.' );
 	}
 
 	public function test_orders_before_an_erase_never_count_toward_a_milestone() {
@@ -400,6 +443,20 @@ final class MilestoneEarningTest extends WP_UnitTestCase {
 		$order->update_status( 'completed' );
 
 		return (int) $order->get_id();
+	}
+
+	/** A completed order of $total in $currency for the shopper, with $rate saved as checkout saves it (null: none). */
+	private function foreign_order( string $currency, float $total, ?string $rate ): void {
+		$order = wc_create_order( [ 'customer_id' => $this->user_id ] );
+		$order->set_currency( $currency );
+		$order->set_total( $total );
+
+		if ( null !== $rate ) {
+			$order->update_meta_data( OrderRateSnapshot::META_KEY, $rate );
+		}
+
+		$order->save();
+		$order->update_status( 'completed' );
 	}
 
 	private function spend_campaign( bool $repeat ): int {

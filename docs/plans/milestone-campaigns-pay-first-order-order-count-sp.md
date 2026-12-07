@@ -35,7 +35,7 @@ Done means every "Done when" check in the R-15 brief passes in Verify, and Lite 
 
 ## Non-goals
 - A progress bar on My Points, milestone points in the cart or checkout "you'll earn" message, and a milestone email (brief: out of scope).
-- Paying a guest order a shopper claims later (BS-8 claim links). Decided in BS-9: claims pay no milestone.
+- Paying a guest order a shopper claims later (BS-8 claim links). Decided in BS-9: claims pay no milestone. Since the edge-case review they don't count toward one either, even when completed after the claim.
 - Moving the "Lifetime spend" condition to net spend.
 
 ## Findings
@@ -57,8 +57,9 @@ Done means every "Done when" check in the R-15 brief passes in Verify, and Lite 
 
 **Standing** (`MilestoneStanding`), read now, over the shopper's orders:
 - **Count:** the shopper's `completed` orders.
-- **Spend:** `get_total() − get_total_refunded()` of the shopper's `completed` orders whose currency is the store currency.
+- **Spend:** `get_total() − get_total_refunded()` of the shopper's `completed` orders in the store currency. An order in another currency counts at the rate YayCurrency saved on it at checkout (`OrderRateSnapshot`), and not at all without one: never the live rate, which moves and reads 1.0 once YayCurrency is off. (Decided after the edge-case review, replacing "other currencies don't count".)
 - **First order:** whether any other order of the shopper is `completed` or `refunded`. A refunded first order still counts.
+- **The account's own orders:** an order claimed from My Points (`AccountClaimOrder::claimed()`, user meta) or paid before the account was registered (`date_paid`, a guest order assigned to it later) never counts. Paid, not created: block checkout creates the order before the account a shopper registers with it. (Decided after the edge-case review.)
 - **After an erase:** orders placed before the account's loyalty data was erased (`ErasedAccount::erased_at()`) belong to the erased record and never count, so the account's milestones start over like its balance and tier. (Decided after merging R-9 privacy erase.)
 
 **Paying** (`MilestoneAwards`, on `yayloyalty_order_awarded`). The pass skips a guest. For each trigger, it calls `evaluate_each()`. For each Result, it pays each crossed step through `award_step()` with qualifier `ms_<campaign>_<step>`. Under the customer lock, a step that already has a live row (an earn row for that user and qualifier, less its refunds, still above 0) is skipped as `already_paid`.
@@ -117,6 +118,8 @@ Done means every "Done when" check in the R-15 brief passes in Verify, and Lite 
 - [x] **One email per order.** An order paying a First order step and two spend steps relays one Points earned email for its milestones, reporting their 1,100 points. (integration) ✅ — proof: `yayh test run integration --id=P-13` → OK (18 tests); fails without the fix (3 emails)
 - [x] **First order row hides once earned.** Ways to earn lists First order to a guest and to a member with no order, and leaves it out once the member has a completed or refunded order. (integration) ✅ — proof: `MilestoneEarningTest::test_ways_to_earn_hides_first_order_once_the_viewer_has_an_order` → OK; fails without the fix (row still listed). The `@P-13` storefront spec now expects it gone after the shopper's order
 - [x] **Reached one-time steps hide.** With Repeat off, Place 2 orders leaves Ways to earn after the second order and Spend $500 once $500 is spent; a guest still sees both, and a repeating step stays listed. (integration) ✅ — proof: `MilestoneEarningTest::test_ways_to_earn_hides_a_one_time_step_the_viewer_already_reached` → OK
+- [x] **Claimed and earlier guest orders don't count.** A claimed order completed later pays nothing and the next order is the first; a guest order paid a day before the account and assigned to it later is neither a first order nor spend. (integration) ✅ — proof: `MilestoneEarningTest::test_a_claimed_order_never_counts_toward_a_milestone`, `…_an_order_paid_before_the_account_existed_…` → OK; both fail without the fix
+- [x] **Another currency.** An order in GBP with no saved rate counts nothing; €300 saved at 0.5 per base unit counts $600 and pays the $500 step. (integration) ✅ — proof: `MilestoneEarningTest::test_another_currency_counts_at_the_rate_saved_on_the_order` → OK; fails without the fix
 - [x] **Erased account starts over.** An order placed before the erase never counts: the first order after it pays First order, and spend starts from 0. (integration) ✅ — proof: `MilestoneEarningTest::test_orders_before_an_erase_never_count_toward_a_milestone` → OK; fails without the fix (paid the 1000 step, not First order)
 - [x] **Purchase points unchanged.** Purchase points on an order that also paid a milestone are still clawed back pro rata on a partial refund. (integration) ✅ — proof: `yayh test run integration --id=P-13` → OK (14 tests), MilestoneEarningTest
 - [x] **Tier and guests.** The VIP multiplier applies to a milestone row. A guest order writes no milestone row. (integration) ✅ — proof: `yayh test run integration --id=P-13` → OK (14 tests), MilestoneEarningTest
