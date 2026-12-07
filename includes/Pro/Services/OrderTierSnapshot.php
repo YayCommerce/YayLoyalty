@@ -146,9 +146,9 @@ final class OrderTierSnapshot {
         return null === $tier_id ? Multiplier::none() : new Multiplier( $factor, (int) $tier_id );
     }
 
-    /** A customer's order, tiers on, with no snapshot yet or still a draft. */
+    /** A customer's order (not a subscription, which Subscriptions also creates as one), tiers on, with no snapshot yet or still a draft. */
     private static function is_writable( \WC_Order $order ): bool {
-        if ( (int) $order->get_customer_id() <= 0 || ! TierEvaluator::is_enabled() ) {
+        if ( 'shop_order' !== $order->get_type() || (int) $order->get_customer_id() <= 0 || ! TierEvaluator::is_enabled() ) {
             return false;
         }
 

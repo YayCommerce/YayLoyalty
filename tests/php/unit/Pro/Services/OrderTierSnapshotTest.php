@@ -53,6 +53,14 @@ final class OrderTierSnapshotTest extends TestCase {
 		$this->assertSame( 3, $multiplier->get_tier_id() );
 	}
 
+	public function test_a_subscription_gets_no_snapshot() {
+		$subscription = Mockery::mock( \WC_Order::class );
+		$subscription->shouldReceive( 'get_type' )->andReturn( 'shop_subscription' );
+		$subscription->shouldNotReceive( 'update_meta_data' );
+
+		$this->assertFalse( OrderTierSnapshot::stage( $subscription ) );
+	}
+
 	/** @param mixed $saved */
 	private function order( $saved ): \WC_Order {
 		$order = Mockery::mock( \WC_Order::class );
