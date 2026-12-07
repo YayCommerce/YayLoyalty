@@ -14,7 +14,7 @@ created: 2026-11-25
 # P-12 Ways to redeem lists only the rewards a shopper qualifies for
 
 <!-- yay:links -->
-[PR #220](https://github.com/YayCommerce/YayLoyalty/pull/220) · [BS-7](../brainstorms/2026-11-25-launcher-shows-only-the-rewards-a-shopper-qualifie.md) · [R-8](../roadmap/sprint-2.md#r-8-launcher-shows-only-the-rewards-a-shopper-qualifies-for)
+[PR #220](https://github.com/YayCommerce/YayLoyalty/pull/220) · [BS-7](../brainstorms/2026-11-25-launcher-shows-only-the-rewards-a-shopper-qualifie.md) · [R-8](../roadmap/v1.1.1.md#r-8-launcher-shows-only-the-rewards-a-shopper-qualifies-for)
 <!-- /yay:links -->
 
 ## Goal

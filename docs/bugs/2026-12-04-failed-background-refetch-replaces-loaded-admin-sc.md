@@ -12,6 +12,10 @@ created: 2026-12-04
 ---
 # B-7 Failed background refetch replaces loaded admin screens with an error and drops unsaved edits
 
+<!-- yay:links -->
+[PR #266](https://github.com/YayCommerce/YayLoyalty/pull/266)
+<!-- /yay:links -->
+
 ## Symptoms
 On a slow or flaky live site, an admin leaves a YayLoyalty screen open, switches to another browser tab, and comes back after the data's `staleTime` (5 min by default, 60 s on the Dashboard). The SPA refetches in the background. If that one request fails (timeout, 502/504), the whole screen that was showing data is replaced by an error line, for example "Could not load customers. Try again".
 

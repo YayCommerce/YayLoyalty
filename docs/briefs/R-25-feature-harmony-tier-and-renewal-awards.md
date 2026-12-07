@@ -9,7 +9,7 @@ created: 2026-12-04
 # R-25 Feature harmony: tier and renewal awards
 
 <!-- yay:links -->
-[R-25](../roadmap/sprint-3.md#r-25-feature-harmony-tier-and-renewal-awards)
+[R-25](../roadmap/v1.1.1.md#r-25-feature-harmony-tier-and-renewal-awards)
 <!-- /yay:links -->
 
 ## In one line

@@ -9,7 +9,7 @@ created: 2026-11-19
 # BS-4 More ways to earn: social and subscription renewals
 
 <!-- yay:links -->
-[R-5](../roadmap/sprint-2.md#r-5-more-ways-to-earn-social-shares-and-subscription-renewals)
+[R-5](../roadmap/v1.1.0.md#r-5-more-ways-to-earn-social-shares-and-subscription-renewals)
 <!-- /yay:links -->
 
 ## Problem

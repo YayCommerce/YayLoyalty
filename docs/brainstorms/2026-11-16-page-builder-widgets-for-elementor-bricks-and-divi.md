@@ -9,7 +9,7 @@ created: 2026-11-16
 # BS-2 Page builder widgets for Elementor, Bricks and Divi
 
 <!-- yay:links -->
-[R-3](../roadmap/sprint-3.md#r-3-page-builder-widgets-for-elementor-bricks-and-divi)
+[R-3](../roadmap/v1.1.0.md#r-3-page-builder-widgets-for-elementor-bricks-and-divi)
 <!-- /yay:links -->
 
 ## Problem

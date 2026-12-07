@@ -9,7 +9,7 @@ created: 2026-12-04
 # R-29 Compatibility matrix before tagging
 
 <!-- yay:links -->
-[R-29](../roadmap/sprint-4.md#r-29-compatibility-matrix-before-tagging)
+[R-29](../roadmap/v1.1.1.md#r-29-compatibility-matrix-before-tagging)
 <!-- /yay:links -->
 
 ## In one line

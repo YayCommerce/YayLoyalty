@@ -9,7 +9,7 @@ created: 2026-12-04
 # R-27 Storefront display settings
 
 <!-- yay:links -->
-[R-27](../roadmap/sprint-3.md#r-27-storefront-display-settings)
+[R-27](../roadmap/v1.1.1.md#r-27-storefront-display-settings)
 <!-- /yay:links -->
 
 ## In one line

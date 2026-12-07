@@ -12,7 +12,7 @@ created: 2026-11-19
 # BL-21 A renewal order at pending or on-hold stages its order points as pending even when its renewal campaign replaces them
 
 <!-- yay:links -->
-[P-7](../plans/more-ways-to-earn-social-and-subscription-renewals.md) · [R-5](../roadmap/sprint-2.md#r-5-more-ways-to-earn-social-shares-and-subscription-renewals)
+[P-7](../plans/more-ways-to-earn-social-and-subscription-renewals.md) · [R-5](../roadmap/v1.1.0.md#r-5-more-ways-to-earn-social-shares-and-subscription-renewals)
 <!-- /yay:links -->
 
 <!-- idea: why it matters, who asked, and any links. Promote it with /yay:roadmap or /yay:brainstorm --from=BL-21.

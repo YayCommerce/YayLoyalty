@@ -9,7 +9,7 @@ created: 2026-12-01
 # R-9 Privacy export and erase for loyalty data
 
 <!-- yay:links -->
-[R-9](../roadmap/sprint-2.md#r-9-privacy-export-and-erase-for-loyalty-data)
+[R-9](../roadmap/v1.1.1.md#r-9-privacy-export-and-erase-for-loyalty-data)
 <!-- /yay:links -->
 
 ## In one line

@@ -15,7 +15,7 @@ created: 2026-11-19
 # P-7 More ways to earn: social and subscription renewals
 
 <!-- yay:links -->
-[PR #203](https://github.com/YayCommerce/YayLoyalty/pull/203) · [BS-4](../brainstorms/2026-11-19-more-ways-to-earn-social-and-subscription-renewals.md) · [R-5](../roadmap/sprint-2.md#r-5-more-ways-to-earn-social-shares-and-subscription-renewals)
+[PR #203](https://github.com/YayCommerce/YayLoyalty/pull/203) · [BS-4](../brainstorms/2026-11-19-more-ways-to-earn-social-and-subscription-renewals.md) · [R-5](../roadmap/v1.1.0.md#r-5-more-ways-to-earn-social-shares-and-subscription-renewals)
 <!-- /yay:links -->
 
 ## Goal

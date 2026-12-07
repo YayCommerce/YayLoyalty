@@ -9,7 +9,7 @@ created: 2026-11-23
 # BS-6 Free shipping and free product rewards that redeem
 
 <!-- yay:links -->
-[R-7](../roadmap/sprint-2.md#r-7-free-shipping-and-free-product-rewards-that-redeem)
+[R-7](../roadmap/v1.1.0.md#r-7-free-shipping-and-free-product-rewards-that-redeem)
 <!-- /yay:links -->
 
 ## Problem

@@ -16,7 +16,7 @@ reviewed: yes
 # P-1 Advanced rules: AND/OR condition groups
 
 <!-- yay:links -->
-[PR #189](https://github.com/YayCommerce/YayLoyalty/pull/189) · [BS-1](../brainstorms/2026-11-13-advanced-rules-and-or-condition-groups.md) · [R-1](../roadmap/sprint-1.md#r-1-advanced-rules-match-any-or-all-conditions) · [UX-1](../designs/condition-groups-editor.md)
+[PR #189](https://github.com/YayCommerce/YayLoyalty/pull/189) · [BS-1](../brainstorms/2026-11-13-advanced-rules-and-or-condition-groups.md) · [R-1](../roadmap/v1.1.0.md#r-1-advanced-rules-match-any-or-all-conditions) · [UX-1](../designs/condition-groups-editor.md)
 <!-- /yay:links -->
 
 ## Revision (2026-11-13): one list, any or all

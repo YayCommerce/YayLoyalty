@@ -9,7 +9,7 @@ created: 2026-11-25
 # BS-7 Launcher shows only the rewards a shopper qualifies for
 
 <!-- yay:links -->
-[R-8](../roadmap/sprint-2.md#r-8-launcher-shows-only-the-rewards-a-shopper-qualifies-for)
+[R-8](../roadmap/v1.1.1.md#r-8-launcher-shows-only-the-rewards-a-shopper-qualifies-for)
 <!-- /yay:links -->
 
 ## Problem

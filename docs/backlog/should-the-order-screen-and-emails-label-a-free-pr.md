@@ -12,7 +12,7 @@ created: 2026-11-24
 # BL-26 Should the order screen and emails label a free product line with its reward, not only the cart?
 
 <!-- yay:links -->
-[P-10](../plans/free-shipping-and-free-product-rewards-that-redeem.md) · [R-7](../roadmap/sprint-2.md#r-7-free-shipping-and-free-product-rewards-that-redeem)
+[P-10](../plans/free-shipping-and-free-product-rewards-that-redeem.md) · [R-7](../roadmap/v1.1.0.md#r-7-free-shipping-and-free-product-rewards-that-redeem)
 <!-- /yay:links -->
 
 <!-- idea: why it matters, who asked, and any links. Promote it with /yay:roadmap or /yay:brainstorm --from=BL-26.

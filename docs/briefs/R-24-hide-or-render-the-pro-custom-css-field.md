@@ -9,7 +9,7 @@ created: 2026-12-04
 # R-24 Apply the Pro custom CSS safely on the storefront
 
 <!-- yay:links -->
-[R-24](../roadmap/sprint-2.md#r-24-hide-or-render-the-pro-custom-css-field)
+[R-24](../roadmap/v1.1.1.md#r-24-apply-the-pro-custom-css-safely-on-the-storefront)
 <!-- /yay:links -->
 
 ## In one line

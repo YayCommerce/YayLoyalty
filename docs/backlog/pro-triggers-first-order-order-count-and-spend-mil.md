@@ -13,7 +13,7 @@ settled: 2026-12-04
 # BL-6 Pro triggers first_order, order_count and spend_milestone are offered but have no handler
 
 <!-- yay:links -->
-[P-3](../plans/referral-program.md) · [R-15](../roadmap/sprint-2.md#r-15-milestone-triggers-award-points-first-order-order-count-spend-milestone) · [R-15 brief](../briefs/R-15-milestone-triggers-award-points-first-order-order.md)
+[P-3](../plans/referral-program.md) · [R-15](../roadmap/v1.1.1.md#r-15-milestone-triggers-award-points-first-order-order-count-spend-milestone) · [R-15 brief](../briefs/R-15-milestone-triggers-award-points-first-order-order.md)
 <!-- /yay:links -->
 
 <!-- idea: why it matters, who asked, and any links. Promote it with /yay:roadmap or /yay:brainstorm --from=BL-6.

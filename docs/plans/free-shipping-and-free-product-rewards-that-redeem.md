@@ -15,7 +15,7 @@ created: 2026-11-23
 # P-10 Free shipping and free product rewards that redeem
 
 <!-- yay:links -->
-[PR #211](https://github.com/YayCommerce/YayLoyalty/pull/211) · [BS-6](../brainstorms/2026-11-23-free-shipping-and-free-product-rewards-that-redeem.md) · [R-7](../roadmap/sprint-2.md#r-7-free-shipping-and-free-product-rewards-that-redeem)
+[PR #211](https://github.com/YayCommerce/YayLoyalty/pull/211) · [BS-6](../brainstorms/2026-11-23-free-shipping-and-free-product-rewards-that-redeem.md) · [R-7](../roadmap/v1.1.0.md#r-7-free-shipping-and-free-product-rewards-that-redeem)
 <!-- /yay:links -->
 
 ## Goal

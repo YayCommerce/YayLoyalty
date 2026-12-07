@@ -14,7 +14,7 @@ created: 2026-12-04
 # P-13 Milestone campaigns pay: first order, order count, spend milestone
 
 <!-- yay:links -->
-[BS-9](../brainstorms/2026-12-04-milestone-triggers-award-points-first-order-order.md) · [R-15](../roadmap/sprint-2.md#r-15-milestone-triggers-award-points-first-order-order-count-spend-milestone) · [R-15 brief](../briefs/R-15-milestone-triggers-award-points-first-order-order.md)
+[PR #273](https://github.com/YayCommerce/YayLoyalty/pull/273) · [BS-9](../brainstorms/2026-12-04-milestone-triggers-award-points-first-order-order.md) · [R-15](../roadmap/v1.1.1.md#r-15-milestone-triggers-award-points-first-order-order-count-spend-milestone) · [R-15 brief](../briefs/R-15-milestone-triggers-award-points-first-order-order.md)
 <!-- /yay:links -->
 
 ## Goal

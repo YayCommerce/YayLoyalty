@@ -14,7 +14,7 @@ created: 2026-12-04
 # P-14 Privacy export and erase for loyalty data
 
 <!-- yay:links -->
-[BS-10](../brainstorms/2026-12-04-privacy-export-and-erase-for-loyalty-data.md) · [R-9](../roadmap/sprint-2.md#r-9-privacy-export-and-erase-for-loyalty-data) · [R-9 brief](../briefs/R-9-privacy-export-and-erase-for-loyalty-data.md)
+[PR #270](https://github.com/YayCommerce/YayLoyalty/pull/270) · [BS-10](../brainstorms/2026-12-04-privacy-export-and-erase-for-loyalty-data.md) · [R-9](../roadmap/v1.1.1.md#r-9-privacy-export-and-erase-for-loyalty-data) · [R-9 brief](../briefs/R-9-privacy-export-and-erase-for-loyalty-data.md)
 <!-- /yay:links -->
 
 ## Goal
