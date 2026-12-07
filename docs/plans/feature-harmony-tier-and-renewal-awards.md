@@ -64,23 +64,23 @@ Data: the tier and its multiplier at placement, as order meta (tierless stored a
 - [x] T8 Knowledge. In `architecture.md`, add `_yayloyalty_order_tier` to the order-meta list and the tier-at-placement rule to the earning section. In `integrations.md`, note the Subscriptions renewal path for the snapshot and the fallback. — `docs/knowledge/architecture.md`, `docs/knowledge/integrations.md` [size: S] [risk: 1]
 
 ## Verify
-- B1: the brief's example order pays 150 and 300, both rows tier Gold 1.50, and the customer is Platinum afterwards (integration)
-- B5–B9: a tier change, multiplier edit or tier delete between placing and completing keeps the snapshot factor; tiers off pays ×1; placed tierless pays ×1 (integration)
-- A1–A8: the snapshot is written at classic, block (place, not draft), admin and renewal creation, never for guests or with tiers off, and never rewritten after placement (integration)
-- B10, B11: orders without the meta and non-order awards use the live tier, as today (integration)
-- B12, B13: two orders in one request each pay their own snapshot; staged pending uses it (integration)
-- B14: malformed meta falls back to the live tier and logs (unit)
-- C1–C3: the per-order cap applies after the multiplier, and the daily limit clamps each award in order (integration)
-- D1–D4: a full refund takes back 150 and 300; a partial, a cancel and a restore match each row's own points (integration)
-- E1–E3: a replacing renewal skipped by conditions, dates or the limit earns order points within what's left, with the notes (integration)
-- E4–E7, E9–E11: partial cut, paid campaign, paused campaign, additive campaign, opted-out customer, tier on a fallback and no Subscriptions all behave as BS-12 lists (integration)
-- E8: a renewal refused one day and re-completed the next never holds both a renewal and an order row (integration)
-- F2: an order with the snapshot meta completes on Lite at ×1 with no error (integration)
-- F3: block checkout → completed order shows the tier note and 150/300 in the order notes (e2e)
-- `yayh test run unit` → exit 0
-- `yayh test run integration` → exit 0
-- `composer lint` → no new errors over the known baseline
-- `./scripts/run.sh release lite 1.1.1 --no-prompt` → exit 0, `validate-build.php` passes, and the Lite zip has no `OrderTierSnapshot` or `RenewalFallback`
+- ✅ B1: the brief's example order pays 150 and 300, both rows tier Gold 1.50, and the customer is Platinum afterwards (integration) — proof: yayh test run integration --id=P-16 → OK (39 tests), test_the_brief_example_pays_150_and_300_and_promotes_after
+- ✅ B5–B9: a tier change, multiplier edit or tier delete between placing and completing keeps the snapshot factor; tiers off pays ×1; placed tierless pays ×1 (integration) — proof: yayh test run integration --id=P-16 → OK (39 tests), the tier-change, edited, deleted, tiers-off and tierless tests (fail with the snapshot read disabled)
+- ✅ A1–A8: the snapshot is written at classic, block (place, not draft), admin and renewal creation, never for guests or with tiers off, and never rewritten after placement (integration) — proof: yayh test run integration --id=P-16 → OK (39 tests), the classic, block draft, admin/renewal, guest/tiers-off, never-rewritten and Subscriptions-copy tests
+- ✅ B10, B11: orders without the meta and non-order awards use the live tier, as today (integration) — proof: yayh test run integration --id=P-16 → OK (39 tests), test_an_order_without_a_snapshot_reads_the_live_tier_per_award, test_an_award_without_an_order_reads_the_live_tier
+- ✅ B12, B13: two orders in one request each pay their own snapshot; staged pending uses it (integration) — proof: yayh test run integration --id=P-16 → OK (39 tests), test_two_orders_in_one_request_…, test_pending_points_stage_at_the_placed_tier
+- ✅ B14: malformed meta falls back to the live tier and logs (unit) — proof: yayh test run unit --id=P-16 → OrderTierSnapshotTest 8 tests OK
+- ✅ C1–C3: the per-order cap applies after the multiplier, and the daily limit clamps each award in order (integration) — proof: yayh test run integration --id=P-16 → OK (39 tests), per-order cap, daily-limit clamp and used-up limit tests
+- ✅ D1–D4: a full refund takes back 150 and 300; a partial and a cancel take back each row's own points, and a restore pays nothing again (OrderListener never re-awards reversed rows) (integration) — proof: yayh test run integration --id=P-16 → OK (39 tests), the refund, half-refund and cancel tests
+- ✅ E1–E3: a replacing renewal skipped by conditions, dates or the limit earns order points within what's left, with the notes (integration) — proof: yayh test run integration --id=P-16 → OK (39 tests), RenewalEarningTest conditions, dates and limit tests (fail with T4/T5 reverted)
+- ✅ E4–E7, E9–E11: partial cut, paid campaign, paused campaign, additive campaign, opted-out customer, tier on a fallback and no Subscriptions all behave as BS-12 lists (integration) — proof: yayh test run integration --id=P-16 → OK (39 tests), RenewalEarningTest partial-cut, paying, paused, additive, opted-out, placed-tier and non-renewal tests
+- ✅ E8: a renewal refused one day and re-completed the next never holds both a renewal and an order row (integration) — proof: yayh test run integration --id=P-16 → OK (39 tests), test_a_refused_renewal_re_completed_…, test_a_renewal_that_earned_order_points_never_also_earns_the_renewal
+- ✅ F2: an order with the snapshot meta completes on Lite at ×1 with no error (integration) — proof: yayh test run integration --id=P-16 → OK (39 tests), test_without_the_tier_multiplier_a_snapshot_order_pays_x1
+- ✅ F3: block checkout → completed order shows the tier note and 150/300 in the order notes (e2e) — proof: yayh e2e run --grep "@P-16|@smoke" → 6 passed
+- ✅ `yayh test run unit` → exit 0
+- ✅ `yayh test run integration` → exit 0
+- ✅ `composer lint` → no new errors over the known baseline — proof: the 6 changed product PHP files: vendor/bin/phpcs → exit 0; the repo-wide run fails on the known baseline (known-issues) in files this branch doesn't touch
+- ✅ `./scripts/run.sh release lite 1.1.1 --no-prompt` → exit 0, `validate-build.php` passes, and the Lite zip has no `OrderTierSnapshot` or `RenewalFallback` — proof: exit 0 with the validator; unzip -l release/yayloyalty-lite-1.1.1.zip | grep OrderTierSnapshot|RenewalFallback|/Pro/ → 0
 
 ## Risks
 - Money and ledger: a wrong snapshot pays the wrong points on every Pro order. To roll back, unhook `OrderTierSnapshot` and every order falls back to the live tier. The meta stays harmless.
