@@ -54,9 +54,9 @@ Data: the tier and its multiplier at placement, as order meta (tierless stored a
   - When a replacing campaign pays but the order already has an `ORDER`-source earn row (`LedgerRepository::earn_rows_for_order()`, from an earlier fallback), keep `PURCHASE` and drop `RENEWAL`, so one order never holds both.
   - When no campaign pays, at least one non-archived renewal campaign with `Status::ACTIVE` and `replace_purchase` exists (`CampaignRepository::all_non_archived()`), the order has no earn rows yet, and no gate refuses the purchase (`EarningService::gate_reason()`), add once per order the note "No renewal campaign applied (its conditions or dates). This renewal earns order points instead." Paused and draft campaigns add no note.
   — `includes/Pro/Renewals/RenewalTriggers.php` [size: S] [after: T4] [risk: 3]
-- [ ] T6 Tests for groups A–F of BS-12's test cases, tagged `@group P-16`:
+- [x] T6 Tests for groups A–F of BS-12's test cases, tagged `@group P-16`:
   - New `tests/php/integration/Pro/Tiers/OrderTierAwardsTest.php` covers A1–A8, B1–B13, C1–C3 and D1–D4. Tiers are seeded through `TierRepository` with `tiers_enabled` on.
-  - E1–E11 extend `tests/php/integration/Pro/Renewals/RenewalEarningTest.php`, using `wcs-renewal-stub.php`.
+  - E1–E11 extend `tests/php/integration/Pro/Renewals/RenewalEarningTest.php`, using `wcs-renewal-stub.php`. The stub can't be unloaded, so E11 is an order without renewal meta under a used-up limit.
   - B14 is a unit test of `OrderTierSnapshot::read()` on malformed meta.
   - F2 is an integration test: an order with the meta, completed with Pro unhooked, earns ×1 with no error.
   — `tests/php/integration/Pro/Tiers/OrderTierAwardsTest.php` (new), `tests/php/integration/Pro/Renewals/RenewalEarningTest.php`, `tests/php/unit/Pro/Services/OrderTierSnapshotTest.php` (new) [size: L] [after: T5]

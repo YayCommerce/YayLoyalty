@@ -2,14 +2,19 @@
 namespace YayTests\Integration\Pro\Renewals;
 
 use WP_UnitTestCase;
+use YayLoyalty\Engine\Earning\ProgramGate;
 use YayLoyalty\Enums\CampaignTrigger;
 use YayLoyalty\Enums\LedgerSource;
 use YayLoyalty\Enums\Status;
 use YayLoyalty\Helpers\SettingsHelper;
 use YayLoyalty\Models\Campaign;
 use YayLoyalty\Models\LedgerEntry;
+use YayLoyalty\Models\Tier;
 use YayLoyalty\Repositories\CampaignRepository;
+use YayLoyalty\Repositories\CustomerRepository;
 use YayLoyalty\Repositories\LedgerRepository;
+use YayLoyalty\Repositories\TierRepository;
+use YayLoyalty\Services\LedgerService;
 use YayLoyalty\Utils\Dates;
 
 require_once __DIR__ . '/wcs-renewal-stub.php';
@@ -21,6 +26,8 @@ require_once __DIR__ . '/wcs-renewal-stub.php';
  * @group P-7
  */
 final class RenewalEarningTest extends WP_UnitTestCase {
+
+	private const NO_CAMPAIGN_NOTE = 'No renewal campaign applied (its conditions or dates). This renewal earns order points instead.';
 
 	/** @var int */
 	private $user_id;
@@ -87,6 +94,161 @@ final class RenewalEarningTest extends WP_UnitTestCase {
 		$this->assertSame( 25, $ledger->sum_refunded_for( $this->row( $order_id, LedgerSource::RENEWAL ), false ) );
 	}
 
+	/** @group P-16 */
+	public function test_a_replacing_campaign_whose_conditions_miss_earns_order_points_with_a_note() {
+		$this->campaign( 50, true, Status::ACTIVE, [ [ 'type' => 'user_role', 'operator' => 'in', 'value' => [ 'wholesale' ] ] ] );
+		$order_id = $this->order( true );
+
+		$this->assertNull( $this->row( $order_id, LedgerSource::RENEWAL ) );
+		$this->assertSame( 60, $this->row( $order_id, LedgerSource::ORDER )->get_points() );
+		$this->assertContains( self::NO_CAMPAIGN_NOTE, $this->notes( $order_id ) );
+	}
+
+	/** @group P-16 */
+	public function test_a_replacing_campaign_outside_its_dates_earns_order_points_with_one_note() {
+		$this->campaign( 50, true, Status::ACTIVE, [], gmdate( 'Y-m-d H:i:s', time() - DAY_IN_SECONDS ) );
+		$order_id = $this->order( true );
+
+		wc_get_order( $order_id )->update_status( 'processing' );
+		wc_get_order( $order_id )->update_status( 'completed' );
+
+		$this->assertNull( $this->row( $order_id, LedgerSource::RENEWAL ) );
+		$this->assertSame( 60, $this->row( $order_id, LedgerSource::ORDER )->get_points() );
+		$this->assertSame( [ self::NO_CAMPAIGN_NOTE ], array_values( array_intersect( $this->notes( $order_id ), [ self::NO_CAMPAIGN_NOTE ] ) ) );
+	}
+
+	/** @group P-16 */
+	public function test_a_replacing_renewal_refused_by_the_limit_falls_back_and_notes_both_held_back() {
+		$this->leave_today( 0 );
+		$this->campaign( 50, true );
+		$order_id = $this->order( true );
+
+		$this->assertSame( [], ( new LedgerRepository() )->earn_rows_for_order( $order_id ) );
+		$this->assertContains( 'The renewal campaign Renewal was skipped: the daily earning limit is reached. Order points were held back by the limit too.', $this->notes( $order_id ) );
+		$this->assertNotContains( 'The renewal campaign Renewal was skipped: the daily earning limit is reached. This renewal earns order points instead.', $this->notes( $order_id ) );
+	}
+
+	/** @group P-16 */
+	public function test_a_renewal_the_limit_only_cuts_counts_as_paid() {
+		$this->leave_today( 50 );
+		$this->campaign( 200, true );
+		$order_id = $this->order( true );
+
+		$this->assertSame( 50, $this->row( $order_id, LedgerSource::RENEWAL )->get_points() );
+		$this->assertNull( $this->row( $order_id, LedgerSource::ORDER ) );
+		$this->assertSame( [], preg_grep( '/^The renewal campaign/', $this->notes( $order_id ) ) );
+	}
+
+	/** @group P-16 */
+	public function test_a_paying_replacing_campaign_adds_no_fallback_note() {
+		$this->campaign( 50, true );
+		$order_id = $this->order( true );
+
+		$this->assertCount( 1, ( new LedgerRepository() )->earn_rows_for_order( $order_id ) );
+		$this->assertNotContains( self::NO_CAMPAIGN_NOTE, $this->notes( $order_id ) );
+	}
+
+	/** @group P-16 */
+	public function test_a_paused_replacing_campaign_is_off_without_a_note() {
+		$this->campaign( 50, true, Status::PAUSED );
+		$order_id = $this->order( true );
+
+		$this->assertNull( $this->row( $order_id, LedgerSource::RENEWAL ) );
+		$this->assertSame( 60, $this->row( $order_id, LedgerSource::ORDER )->get_points() );
+		$this->assertNotContains( self::NO_CAMPAIGN_NOTE, $this->notes( $order_id ) );
+	}
+
+	/** @group P-16 */
+	public function test_an_additive_renewal_refused_by_the_limit_keeps_the_paid_order_points_without_a_fallback() {
+		$this->leave_today( 60 );
+		$this->campaign( 50, false );
+		$order_id = $this->order( true );
+
+		$this->assertSame( 60, $this->row( $order_id, LedgerSource::ORDER )->get_points() );
+		$this->assertNull( $this->row( $order_id, LedgerSource::RENEWAL ) );
+		$this->assertSame( [], preg_grep( '/^The renewal campaign/', $this->notes( $order_id ) ) );
+	}
+
+	/** @group P-16 */
+	public function test_a_refused_renewal_re_completed_once_the_limit_frees_pays_the_renewal_only() {
+		$this->leave_today( 0 );
+		$this->campaign( 50, true );
+		$order_id = $this->order( true );
+
+		SettingsHelper::update_settings( [ 'max_points_per_day' => null ] );
+		wc_get_order( $order_id )->update_status( 'processing' );
+		wc_get_order( $order_id )->update_status( 'completed' );
+
+		$this->assertSame( 50, $this->row( $order_id, LedgerSource::RENEWAL )->get_points() );
+		$this->assertNull( $this->row( $order_id, LedgerSource::ORDER ) );
+	}
+
+	/** @group P-16 */
+	public function test_a_renewal_that_earned_order_points_never_also_earns_the_renewal() {
+		$order_id = $this->order( true );
+		$this->campaign( 50, true );
+
+		wc_get_order( $order_id )->update_status( 'processing' );
+		wc_get_order( $order_id )->update_status( 'completed' );
+
+		$this->assertSame( 60, $this->row( $order_id, LedgerSource::ORDER )->get_points() );
+		$this->assertNull( $this->row( $order_id, LedgerSource::RENEWAL ) );
+	}
+
+	/** @group P-16 */
+	public function test_an_opted_out_customer_gets_no_fallback_and_no_promise() {
+		update_user_meta( $this->user_id, ProgramGate::META_OPTED_OUT, 1 );
+		$this->campaign( 50, true, Status::ACTIVE, [ [ 'type' => 'user_role', 'operator' => 'in', 'value' => [ 'wholesale' ] ] ] );
+		$order_id = $this->order( true );
+
+		$this->assertSame( [], ( new LedgerRepository() )->earn_rows_for_order( $order_id ) );
+		$this->assertNotContains( self::NO_CAMPAIGN_NOTE, $this->notes( $order_id ) );
+	}
+
+	/** @group P-16 */
+	public function test_order_points_on_a_fallback_renewal_use_the_placed_tier() {
+		SettingsHelper::update_settings( [ 'tiers_enabled' => true ] );
+		$tiers = new TierRepository();
+		foreach ( $tiers->live() as $tier ) {
+			$tiers->soft_delete( (int) $tier->get_id(), Dates::now() );
+		}
+		$now  = Dates::now();
+		$gold = $tiers->insert( new Tier( null, 'Gold', 1000, 0, '1.50', 0, '#CD7F32', $now, $now, null ) );
+		$tiers->insert( new Tier( null, 'Platinum', 1170, 0, '2.00', 0, '#CD7F32', $now, $now, null ) );
+		$tiers->rerank();
+
+		$customers = new CustomerRepository();
+		$customers->ensure_row( $this->user_id );
+		( new LedgerService( new LedgerRepository(), $customers, new CampaignRepository() ) )->adjust( $this->user_id, 1150, 'seed', 1 );
+		$customers->set_tier_state( $this->user_id, [ 'tier_id' => $gold ] );
+
+		$this->campaign( 50, true, Status::ACTIVE, [ [ 'type' => 'user_role', 'operator' => 'in', 'value' => [ 'wholesale' ] ] ] );
+		$row = $this->row( $this->order( true ), LedgerSource::ORDER );
+
+		$this->assertSame( [ 90, '1.50', $gold ], [ $row->get_points(), $row->get_tier_multiplier(), $row->get_tier_id() ] );
+	}
+
+	/** @group P-16 */
+	public function test_an_order_that_is_not_a_renewal_never_falls_back() {
+		$this->leave_today( 0 );
+		$this->campaign( 50, true );
+		$order_id = $this->order( false );
+
+		$this->assertSame( [], preg_grep( '/renewal/i', $this->notes( $order_id ) ) );
+	}
+
+	/** Sets the daily limit so the customer has $left points left today, after a plain order earned some. */
+	private function leave_today( int $left ): void {
+		$this->order( false );
+		$earned = ( new LedgerRepository() )->points_earned_on_site_day( $this->user_id, Dates::now(), null );
+		SettingsHelper::update_settings( [ 'max_points_per_day' => $earned + $left ] );
+	}
+
+	/** @return string[] */
+	private function notes( int $order_id ): array {
+		return array_map( static fn( $note ): string => $note->content, wc_get_order_notes( [ 'order_id' => $order_id ] ) );
+	}
+
 	private function row( int $order_id, string $source ): ?LedgerEntry {
 		foreach ( ( new LedgerRepository() )->earn_rows_for_order( $order_id ) as $row ) {
 			if ( $source === $row->get_source() ) {
@@ -136,7 +298,7 @@ final class RenewalEarningTest extends WP_UnitTestCase {
 		return (int) $order->get_id();
 	}
 
-	private function campaign( int $points, bool $replace_purchase ): int {
+	private function campaign( int $points, bool $replace_purchase, string $status = Status::ACTIVE, array $conditions = [], ?string $ends_at = null ): int {
 		$now = Dates::now();
 
 		return ( new CampaignRepository() )->insert(
@@ -145,15 +307,15 @@ final class RenewalEarningTest extends WP_UnitTestCase {
 				'Renewal',
 				'renewal-' . wp_rand(),
 				CampaignTrigger::RENEWAL,
-				Status::ACTIVE,
+				$status,
 				0,
 				[
 					'points'           => $points,
 					'replace_purchase' => $replace_purchase,
 				],
-				[],
+				$conditions,
 				null,
-				null,
+				$ends_at,
 				false,
 				null,
 				$now,
