@@ -1,7 +1,7 @@
 ---
 id: P-16
 title: Feature harmony: tier and renewal awards
-status: in-progress
+status: done
 from: BS-12
 roadmap: R-25
 design:
