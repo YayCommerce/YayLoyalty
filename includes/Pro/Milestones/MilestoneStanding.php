@@ -2,11 +2,15 @@
 namespace YayLoyalty\Pro\Milestones;
 
 use YayLoyalty\Engine\Earning\Reversal;
+use YayLoyalty\Engine\Privacy\ErasedAccount;
 use YayLoyalty\Enums\OrderStatus;
 
 defined( 'ABSPATH' ) || exit;
 
-/** A shopper's milestone standing, read now: completed orders, their spend net of refunds, and whether an earlier order counts. */
+/**
+ * A shopper's milestone standing, read now: completed orders, their spend net of refunds, and whether an earlier order counts.
+ * Orders placed before the account's loyalty data was erased belong to the erased record and never count.
+ */
 final class MilestoneStanding {
 
     /**
@@ -51,14 +55,19 @@ final class MilestoneStanding {
      * @return \WC_Order[]
      */
     private static function orders( int $user_id, array $statuses, array $exclude, int $limit ): array {
-        return (array) wc_get_orders(
-            [
-                'customer_id' => $user_id,
-                'status'      => $statuses,
-                'exclude'     => $exclude, // phpcs:ignore WordPressVIPMinimum.Performance.WPQueryParams.PostNotIn_exclude -- at most one order id.
-                'limit'       => $limit,
-                'return'      => 'objects',
-            ]
-        );
+        $query     = [
+            'customer_id' => $user_id,
+            'status'      => $statuses,
+            'exclude'     => $exclude, // phpcs:ignore WordPressVIPMinimum.Performance.WPQueryParams.PostNotIn_exclude -- at most one order id.
+            'limit'       => $limit,
+            'return'      => 'objects',
+        ];
+        $erased_at = ErasedAccount::erased_at( $user_id );
+
+        if ( null !== $erased_at ) {
+            $query['date_created'] = '>' . $erased_at;
+        }
+
+        return (array) wc_get_orders( $query );
     }
 }

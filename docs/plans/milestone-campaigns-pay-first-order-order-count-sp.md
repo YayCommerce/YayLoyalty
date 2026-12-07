@@ -59,6 +59,7 @@ Done means every "Done when" check in the R-15 brief passes in Verify, and Lite 
 - **Count:** the shopper's `completed` orders.
 - **Spend:** `get_total() − get_total_refunded()` of the shopper's `completed` orders whose currency is the store currency.
 - **First order:** whether any other order of the shopper is `completed` or `refunded`. A refunded first order still counts.
+- **After an erase:** orders placed before the account's loyalty data was erased (`ErasedAccount::erased_at()`) belong to the erased record and never count, so the account's milestones start over like its balance and tier. (Decided after merging R-9 privacy erase.)
 
 **Paying** (`MilestoneAwards`, on `yayloyalty_order_awarded`). The pass skips a guest. For each trigger, it calls `evaluate_each()`. For each Result, it pays each crossed step through `award_step()` with qualifier `ms_<campaign>_<step>`. Under the customer lock, a step that already has a live row (an earn row for that user and qualifier, less its refunds, still above 0) is skipped as `already_paid`.
 
@@ -114,6 +115,7 @@ Done means every "Done when" check in the R-15 brief passes in Verify, and Lite 
 - [x] **Edited spend amount.** After a 500-step campaign paid steps 500 and 1000, raising `spend_amount` to 5000 and refunding $1 keeps both; refunding under 1000 takes back only the 1000 step. (integration) ✅ — proof: `yayh test run integration --id=P-13` → OK (17 tests); fails without the fix (size 0, expected 2)
 - [x] **Step cap.** A $1 Repeat step on a $5,000 order pays 100 steps (the first $1 to $100) and stops; a $0.01 step on a huge order still returns at once. (unit) ✅ — proof: `yayh test run unit --id=P-13` → OK (12 tests); fails without the cap. On the e2e site: 100 rows in 0.3 s, against 1,500 rows in 19 s before
 - [x] **One email per order.** An order paying a First order step and two spend steps relays one Points earned email for its milestones, reporting their 1,100 points. (integration) ✅ — proof: `yayh test run integration --id=P-13` → OK (18 tests); fails without the fix (3 emails)
+- [x] **Erased account starts over.** An order placed before the erase never counts: the first order after it pays First order, and spend starts from 0. (integration) ✅ — proof: `MilestoneEarningTest::test_orders_before_an_erase_never_count_toward_a_milestone` → OK; fails without the fix (paid the 1000 step, not First order)
 - [x] **Purchase points unchanged.** Purchase points on an order that also paid a milestone are still clawed back pro rata on a partial refund. (integration) ✅ — proof: `yayh test run integration --id=P-13` → OK (14 tests), MilestoneEarningTest
 - [x] **Tier and guests.** The VIP multiplier applies to a milestone row. A guest order writes no milestone row. (integration) ✅ — proof: `yayh test run integration --id=P-13` → OK (14 tests), MilestoneEarningTest
 - [x] **Existing suites.** `yayh test run unit` → exit 0 ✅ — proof: `yayh test run unit` → OK (173 tests)

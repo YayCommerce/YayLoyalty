@@ -29,7 +29,7 @@ covers: [includes/Utils/, includes/Helpers/, includes/Database/Transaction.php, 
 - `Repositories\CustomerRepository::find_user_by_referral_code($code)`: the existing user who owns a referral code. `find_referral_code($user_id)` reads a member's code without creating one.
 - `Repositories\CustomerRepository::find_for_update($user_id)`: the row under a lock, or null when it is gone; `lock_and_get()` is the throwing form.
 - `Utils\AnonymousId::is_anonymous|label` (`includes/Utils/AnonymousId.php`): whether a user id is an erased record's, and the "Erased customer" label every screen shows for one.
-- `Engine\Privacy\ErasedAccount::predates_erase($order)` (`includes/Engine/Privacy/ErasedAccount.php`): an order that belongs to the account's erased record, which must never earn into its new one.
+- `Engine\Privacy\ErasedAccount::predates_erase($order)` (`includes/Engine/Privacy/ErasedAccount.php`): an order that belongs to the account's erased record, which must never earn into its new one. `erased_at($user_id)` is the erase time as a timestamp (null when never erased), for filtering an account's own history.
 - `Repositories\CustomerRepository::assign_referral_code($user_id)`: a member's referral code, created when the row is created (Pro) or on first use (8 characters, no look-alikes, retried on a collision).
 - Pro `Repositories\ReferralListRepository::paginate|count_by_status|counts_for_advocate` (`includes/Pro/Repositories/ReferralListRepository.php`): the admin's referral list and one advocate's totals. `ReferralRepository::find_for_update()` locks a referral before an admin decision.
 

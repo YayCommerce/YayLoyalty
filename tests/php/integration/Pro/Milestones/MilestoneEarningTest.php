@@ -7,6 +7,7 @@ use YayLoyalty\Engine\Emails\Emails;
 use YayLoyalty\Engine\Emails\PointsEarnedEmail;
 use YayLoyalty\Engine\Points\Multiplier;
 use YayLoyalty\Engine\Points\PointsEngine;
+use YayLoyalty\Engine\Privacy\ErasedAccount;
 use YayLoyalty\Enums\CampaignTrigger;
 use YayLoyalty\Enums\LedgerSource;
 use YayLoyalty\Enums\Status;
@@ -137,6 +138,26 @@ final class MilestoneEarningTest extends WP_UnitTestCase {
 		$this->order( 100 );
 
 		$this->assertSame( [], $this->paid() );
+	}
+
+	public function test_orders_before_an_erase_never_count_toward_a_milestone() {
+		$old = wc_get_order( $this->order( 600 ) );
+		$old->set_date_created( time() - HOUR_IN_SECONDS );
+		$old->save();
+		update_user_meta( $this->user_id, ErasedAccount::META_KEY, Dates::offset( -30 * MINUTE_IN_SECONDS ) );
+		$first = $this->campaign( CampaignTrigger::FIRST_ORDER, [ 'points' => 100 ] );
+		$spend = $this->spend_campaign( true );
+
+		$this->order( 600 );
+
+		$this->assertSame(
+			[
+				'ms_' . $first . '_1'      => 100,
+				'ms_' . $spend . '_500000' => 500,
+			],
+			$this->paid(),
+			'The first order after the erase pays as a first order, and spend starts from zero.'
+		);
 	}
 
 	public function test_a_partial_refund_reverses_only_the_steps_no_longer_reached() {

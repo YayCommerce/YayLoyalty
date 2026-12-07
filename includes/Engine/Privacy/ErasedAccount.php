@@ -27,13 +27,20 @@ final class ErasedAccount {
         return self::predates( (int) $comment->user_id, Dates::to_timestamp( (string) $comment->comment_date_gmt ) );
     }
 
-    private static function predates( int $user_id, int $timestamp ): bool {
+    /** When the account's loyalty data was erased, as a timestamp, or null when it never was. */
+    public static function erased_at( int $user_id ): ?int {
         if ( $user_id < 1 ) {
-            return false;
+            return null;
         }
 
         $erased_at = (string) get_user_meta( $user_id, self::META_KEY, true );
 
-        return Dates::is_valid( $erased_at ) && $timestamp <= Dates::to_timestamp( $erased_at );
+        return Dates::is_valid( $erased_at ) ? Dates::to_timestamp( $erased_at ) : null;
+    }
+
+    private static function predates( int $user_id, int $timestamp ): bool {
+        $erased_at = self::erased_at( $user_id );
+
+        return null !== $erased_at && $timestamp <= $erased_at;
     }
 }
