@@ -1,9 +1,12 @@
 <?php
 namespace YayLoyalty\Pro\Services;
 
+use YayLoyalty\Engine\Earning\EarningService;
+use YayLoyalty\Engine\Earning\Outcome;
 use YayLoyalty\Engine\Earning\PendingPoints;
 use YayLoyalty\Engine\Points\Multiplier;
 use YayLoyalty\Models\Tier;
+use YayLoyalty\Repositories\TierRepository;
 use YayLoyalty\Utils\Log;
 
 defined( 'ABSPATH' ) || exit;
@@ -19,11 +22,15 @@ final class OrderTierSnapshot {
 
     private const DRAFT_STATUS = 'checkout-draft';
 
+    /** @var array<int, true> Orders whose tier note this request already wrote. */
+    private static $noted = [];
+
     public function register(): void {
         add_action( 'woocommerce_checkout_create_order', [ self::class, 'stage' ], 20, 1 );
         add_action( 'woocommerce_store_api_checkout_update_order_meta', [ self::class, 'stage' ], 20, 1 );
         // Before OrderListener (10), so a new order's staged preview already reads the snapshot.
         add_action( 'woocommerce_new_order', [ self::class, 'on_new_order' ], 5, 2 );
+        add_action( EarningService::AWARDED_ACTION, [ self::class, 'note_tier' ] );
 
         // Subscriptions copies an order's meta to its subscription and on to each renewal; a renewal takes its own.
         foreach ( [ 'subscription', 'renewal_order', 'resubscribe_order' ] as $type ) {
@@ -77,6 +84,37 @@ final class OrderTierSnapshot {
         if ( self::stage( $order ) ) {
             PendingPoints::save_meta( $order );
         }
+    }
+
+    /**
+     * Notes once per order per request the tier an award paid at, when it came from the order's snapshot.
+     * A re-fired award writes no row and never gets here.
+     *
+     * @param mixed $awarded The awarded Outcome.
+     */
+    public static function note_tier( $awarded ): void {
+        $entry    = $awarded instanceof Outcome ? $awarded->get_entry() : null;
+        $order_id = null === $entry ? null : $entry->get_order_id();
+        $tier_id  = null === $entry ? null : $entry->get_tier_id();
+
+        if ( null === $order_id || null === $tier_id || isset( self::$noted[ $order_id ] ) ) {
+            return;
+        }
+
+        $order    = wc_get_order( $order_id );
+        $snapshot = $order instanceof \WC_Order ? self::read( $order, $entry->get_user_id() ) : null;
+
+        if ( null === $snapshot || $snapshot->get_tier_id() !== $tier_id ) {
+            return;
+        }
+
+        self::$noted[ $order_id ] = true;
+        $name                     = ( new TierRepository() )->names_by_id( [ $tier_id ] )[ $tier_id ] ?? '#' . $tier_id;
+
+        $order->add_order_note(
+            /* translators: 1: tier name, 2: its multiplier, as "1.5" */
+            sprintf( __( 'Points for this order use the %1$s tier (×%2$s), the tier held when it was placed.', 'yayloyalty' ), $name, rtrim( rtrim( $snapshot->get_factor(), '0' ), '.' ) )
+        );
     }
 
     /**
