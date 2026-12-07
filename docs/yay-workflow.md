@@ -1,4 +1,4 @@
-<!-- Kit-managed by the yay plugin 0.37.0. Run /yay:harness-update instead of editing; put repo-specific notes in another docs/ file. -->
+<!-- Kit-managed by the yay plugin 0.38.0. Run /yay:harness-update instead of editing; put repo-specific notes in another docs/ file. -->
 # From roadmap to release
 
 A worked example: shipping **v1.0.0** of this plugin with three features, from the roadmap to the release tag. Lines starting with `/yay:` are typed into Claude Code; lines starting with `yayh` are run in the terminal.
@@ -62,6 +62,11 @@ Do the same for R-2 and R-3. A small item can go straight to `/yay:implement R-2
   ```
   /yay:debug "what you see, in plain words"   # root cause with file:line evidence → B-1
   /yay:fix B-1                                # minimal fix + regression test + PR
+  ```
+- **A question, and nothing should change:**
+  ```
+  /yay:ask "how does the fee get onto the order?"   # the answer with file:line proof, no file written
+  /yay:ask "order meta or a custom table for this?"   # 2-3 approaches, a pick, and when it stops being right
   ```
 - **Urgent work that isn't on the roadmap:**
   ```
