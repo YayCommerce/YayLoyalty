@@ -9,7 +9,7 @@ picture: confirmed 2026-12-07
 mockup:
 type: feat
 branch: feat/p-15-apply-the-pro-custom-css-safely-on-the-storef
-pr:
+pr: 277
 editions: [pro, lite]
 created: 2026-12-07
 ---
