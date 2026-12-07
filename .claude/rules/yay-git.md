@@ -1,8 +1,8 @@
-<!-- Kit-managed by the yay plugin 0.31.0. Run /yay:harness-update instead of editing. -->
+<!-- Kit-managed by the yay plugin 0.37.0. Run /yay:harness-update instead of editing. -->
 # Git rules
 
 - **Branches:** `<type>/<slug>`, with type one of: feat, fix, chore, hotfix, docs, refactor, test. Get the name from `yayh git branch-name <type> "<title>" --id=<P-n|B-n>`, so work with an artifact leads with its id (`feat/p-4-refund-window`). Use the plan for planned work, the bug for a fix, and `R-<n>` only when there's no plan. One branch per plan or bug, in its own worktree under `.claude/worktrees/<slug>/` (`yayh git worktree <branch> [from]`).
-- **Never commit to `dev` directly.** Release tags are cut only by `/yay:release`.
+- **Never commit to `dev-1.1.1` directly.** Release tags are cut only by `/yay:release`.
 - **Commits:** `type(scope): summary`
   - type is one of `feat fix perf refactor docs test build ci chore revert`
   - add `!` for a breaking change
@@ -17,7 +17,7 @@
 - **PRs:**
   - the title is the conventional header, id included
   - the body follows `.github/pull_request_template.md`
-  - target `dev`, except hotfixes, which come from the release tag
+  - target `dev-1.1.1`, except hotfixes, which come from the release tag
   - assigned to their owner, the developer who asked for the work: `gh pr create --assignee @me`. Ownership lives on the PR, not in the branch name.
-  - merged with `gh pr merge <n> --merge`. The default is a merge commit, which keeps each task's commit and its trailers on `dev`. Squash or rebase only when `git.mergeMethod` says so.
-- **Small commits:** one logical change each. Never use `--no-verify`, never force-push a shared branch, and never rewrite `dev`.
+  - merged with `gh pr merge <n> --merge`. The default is a merge commit, which keeps each task's commit and its trailers on `dev-1.1.1`. Squash or rebase only when `git.mergeMethod` says so.
+- **Small commits:** one logical change each. Never use `--no-verify`, never force-push a shared branch, and never rewrite `dev-1.1.1`.
