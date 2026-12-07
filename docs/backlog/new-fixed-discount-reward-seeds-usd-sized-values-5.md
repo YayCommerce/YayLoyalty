@@ -12,7 +12,7 @@ created: 2026-11-26
 # BL-38 New Fixed discount reward seeds USD-sized values (5 off over 25) in every currency
 
 <!-- yay:links -->
-[R-7](../roadmap/sprint-2.md#r-7-free-shipping-and-free-product-rewards-that-redeem)
+[R-7](../roadmap/v1.1.0.md#r-7-free-shipping-and-free-product-rewards-that-redeem)
 <!-- /yay:links -->
 
 <!-- idea: why it matters, who asked, and any links. Promote it with /yay:roadmap or /yay:brainstorm --from=BL-38.

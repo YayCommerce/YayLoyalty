@@ -9,7 +9,7 @@ created: 2026-12-04
 # R-30 Referral link and tier progress shortcodes and blocks
 
 <!-- yay:links -->
-[R-30](../roadmap/later.md#r-30-referral-link-and-tier-progress-shortcodes-and-blocks)
+[R-30](../roadmap/v1.1.2.md#r-30-referral-link-and-tier-progress-shortcodes-and-blocks)
 <!-- /yay:links -->
 
 ## In one line

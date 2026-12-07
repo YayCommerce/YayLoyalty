@@ -13,7 +13,7 @@ settled: 2026-12-04
 # BL-14 When the friend removes the referral discount at checkout, should it come back?
 
 <!-- yay:links -->
-[P-4](../plans/referral-friend-discount-hold-and-advocate-payout.md) · [R-26](../roadmap/sprint-3.md#r-26-feature-harmony-referral-discount-unlicensed-pro-and-queued-emails)
+[P-4](../plans/referral-friend-discount-hold-and-advocate-payout.md) · [R-26](../roadmap/v1.1.1.md#r-26-feature-harmony-referral-discount-unlicensed-pro-and-queued-emails) · [R-26 brief](../briefs/R-26-feature-harmony-referral-discount-unlicensed-pro-a.md)
 <!-- /yay:links -->
 
 <!-- idea: why it matters, who asked, and any links. Promote it with /yay:roadmap or /yay:brainstorm --from=BL-14.

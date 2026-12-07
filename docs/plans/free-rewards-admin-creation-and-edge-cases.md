@@ -15,7 +15,7 @@ created: 2026-11-25
 # P-11 Free rewards: admin creation and edge cases
 
 <!-- yay:links -->
-[PR #214](https://github.com/YayCommerce/YayLoyalty/pull/214) · [BL-28](../backlog/merchants-can-t-create-free-shipping-or-free-produ.md) · [R-7](../roadmap/sprint-2.md#r-7-free-shipping-and-free-product-rewards-that-redeem)
+[PR #214](https://github.com/YayCommerce/YayLoyalty/pull/214) · [BL-28](../backlog/merchants-can-t-create-free-shipping-or-free-produ.md) · [R-7](../roadmap/v1.1.0.md#r-7-free-shipping-and-free-product-rewards-that-redeem)
 <!-- /yay:links -->
 
 ## Goal

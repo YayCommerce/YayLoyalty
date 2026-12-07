@@ -9,7 +9,7 @@ created: 2026-12-04
 # BS-9 Milestone triggers award points: first order, order count, spend milestone
 
 <!-- yay:links -->
-[R-15](../roadmap/sprint-2.md#r-15-milestone-triggers-award-points-first-order-order-count-spend-milestone) · [R-15 brief](../briefs/R-15-milestone-triggers-award-points-first-order-order.md)
+[R-15](../roadmap/v1.1.1.md#r-15-milestone-triggers-award-points-first-order-order-count-spend-milestone) · [R-15 brief](../briefs/R-15-milestone-triggers-award-points-first-order-order.md)
 <!-- /yay:links -->
 
 ## Problem

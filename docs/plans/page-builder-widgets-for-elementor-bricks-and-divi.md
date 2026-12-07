@@ -15,7 +15,7 @@ created: 2026-11-16
 # P-2 Page builder widgets for Elementor, Bricks and Divi
 
 <!-- yay:links -->
-[PR #194](https://github.com/YayCommerce/YayLoyalty/pull/194) · [BS-2](../brainstorms/2026-11-16-page-builder-widgets-for-elementor-bricks-and-divi.md) · [R-3](../roadmap/sprint-3.md#r-3-page-builder-widgets-for-elementor-bricks-and-divi)
+[PR #194](https://github.com/YayCommerce/YayLoyalty/pull/194) · [BS-2](../brainstorms/2026-11-16-page-builder-widgets-for-elementor-bricks-and-divi.md) · [R-3](../roadmap/v1.1.0.md#r-3-page-builder-widgets-for-elementor-bricks-and-divi)
 <!-- /yay:links -->
 
 ## Goal

@@ -13,7 +13,7 @@ settled: 2026-11-25
 # BL-25 Should an applied free-shipping reward survive a totals run with no rates (address moved to a zone with no shipping)?
 
 <!-- yay:links -->
-[P-10](../plans/free-shipping-and-free-product-rewards-that-redeem.md) · [R-7](../roadmap/sprint-2.md#r-7-free-shipping-and-free-product-rewards-that-redeem)
+[P-10](../plans/free-shipping-and-free-product-rewards-that-redeem.md) · [R-7](../roadmap/v1.1.0.md#r-7-free-shipping-and-free-product-rewards-that-redeem)
 <!-- /yay:links -->
 
 <!-- idea: why it matters, who asked, and any links. Promote it with /yay:roadmap or /yay:brainstorm --from=BL-25.

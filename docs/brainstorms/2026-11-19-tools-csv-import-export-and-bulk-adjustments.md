@@ -9,7 +9,7 @@ created: 2026-11-19
 # BS-5 Tools: CSV import/export and bulk adjustments
 
 <!-- yay:links -->
-[R-6](../roadmap/sprint-2.md#r-6-tools-csv-importexport-and-bulk-point-adjustments)
+[R-6](../roadmap/v1.1.0.md#r-6-tools-csv-importexport-and-bulk-point-adjustments)
 <!-- /yay:links -->
 
 ## Problem

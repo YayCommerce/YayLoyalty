@@ -15,7 +15,7 @@ created: 2026-11-19
 # P-8 Tools page: CSV balance import
 
 <!-- yay:links -->
-[PR #202](https://github.com/YayCommerce/YayLoyalty/pull/202) · [BS-5](../brainstorms/2026-11-19-tools-csv-import-export-and-bulk-adjustments.md) · [R-6](../roadmap/sprint-2.md#r-6-tools-csv-importexport-and-bulk-point-adjustments) · [UX-3](../designs/tools-page-import-balances.md)
+[PR #202](https://github.com/YayCommerce/YayLoyalty/pull/202) · [BS-5](../brainstorms/2026-11-19-tools-csv-import-export-and-bulk-adjustments.md) · [R-6](../roadmap/v1.1.0.md#r-6-tools-csv-importexport-and-bulk-point-adjustments) · [UX-3](../designs/tools-page-import-balances.md)
 <!-- /yay:links -->
 
 ## Goal

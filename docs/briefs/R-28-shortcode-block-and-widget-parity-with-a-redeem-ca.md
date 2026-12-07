@@ -9,7 +9,7 @@ created: 2026-12-04
 # R-28 Shortcode, block and widget parity with a redeem card block
 
 <!-- yay:links -->
-[R-28](../roadmap/sprint-4.md#r-28-shortcode-block-and-widget-parity-with-a-redeem-card-block)
+[R-28](../roadmap/v1.1.1.md#r-28-shortcode-block-and-widget-parity-with-a-redeem-card-block)
 <!-- /yay:links -->
 
 ## In one line

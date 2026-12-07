@@ -12,7 +12,7 @@ created: 2026-11-25
 # BL-36 Should the guest launcher panel list conditional rewards, labelled For selected customers?
 
 <!-- yay:links -->
-[P-12](../plans/ways-to-redeem-lists-only-the-rewards-a-shopper-qu.md) · [R-8](../roadmap/sprint-2.md#r-8-launcher-shows-only-the-rewards-a-shopper-qualifies-for)
+[P-12](../plans/ways-to-redeem-lists-only-the-rewards-a-shopper-qu.md) · [R-8](../roadmap/v1.1.1.md#r-8-launcher-shows-only-the-rewards-a-shopper-qualifies-for)
 <!-- /yay:links -->
 
 <!-- idea: why it matters, who asked, and any links. Promote it with /yay:roadmap or /yay:brainstorm --from=BL-36.

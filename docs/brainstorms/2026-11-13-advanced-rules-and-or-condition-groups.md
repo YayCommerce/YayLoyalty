@@ -9,7 +9,7 @@ created: 2026-11-13
 # BS-1 Advanced rules: AND/OR condition groups
 
 <!-- yay:links -->
-[R-1](../roadmap/sprint-1.md#r-1-advanced-rules-match-any-or-all-conditions)
+[R-1](../roadmap/v1.1.0.md#r-1-advanced-rules-match-any-or-all-conditions)
 <!-- /yay:links -->
 
 ## Problem

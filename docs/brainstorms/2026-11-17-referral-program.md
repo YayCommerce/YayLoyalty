@@ -9,7 +9,7 @@ created: 2026-11-17
 # BS-3 Referral program
 
 <!-- yay:links -->
-[R-4](../roadmap/sprint-4.md#r-4-referral-program)
+[R-4](../roadmap/v1.1.0.md#r-4-referral-program)
 <!-- /yay:links -->
 
 ## Problem

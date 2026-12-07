@@ -9,7 +9,7 @@ created: 2026-12-04
 # R-26 Feature harmony: referral discount, unlicensed Pro and queued emails
 
 <!-- yay:links -->
-[R-26](../roadmap/sprint-3.md#r-26-feature-harmony-referral-discount-unlicensed-pro-and-queued-emails)
+[R-26](../roadmap/v1.1.1.md#r-26-feature-harmony-referral-discount-unlicensed-pro-and-queued-emails)
 <!-- /yay:links -->
 
 ## In one line

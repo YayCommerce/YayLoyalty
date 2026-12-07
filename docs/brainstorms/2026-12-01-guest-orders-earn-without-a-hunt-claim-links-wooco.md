@@ -9,7 +9,7 @@ created: 2026-12-01
 # BS-8 Guest orders earn without a hunt: claim links, WooCommerce order linking and a cut-off
 
 <!-- yay:links -->
-[R-23](../roadmap/sprint-3.md#r-23-guest-orders-earn-without-a-hunt-claim-links-woocommerce-order-linking-and-a-cut-off) · [R-23 brief](../briefs/R-23-guest-orders-earn-without-a-hunt-claim-links-wooco.md)
+[R-23](../roadmap/v1.1.2.md#r-23-guest-orders-earn-without-a-hunt-claim-links-woocommerce-order-linking-and-a-cut-off) · [R-23 brief](../briefs/R-23-guest-orders-earn-without-a-hunt-claim-links-wooco.md)
 <!-- /yay:links -->
 
 ## Problem
