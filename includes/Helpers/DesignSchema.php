@@ -32,8 +32,6 @@ class DesignSchema {
                 'show_reward_catalog' => false,
             ],
             'custom_css' => [ // Pro
-                // Stored and sanitised, but rendered nowhere yet.
-                // TODO(custom-css): close the CSS exfiltration risk before the storefront renders this field.
                 'custom_css' => '',
             ],
         ];
@@ -76,7 +74,7 @@ class DesignSchema {
                 'show_reward_catalog' => [ 'type' => 'bool' ],
             ],
             'custom_css' => [ // Pro
-                'custom_css' => [ 'type' => 'textarea' ],
+                'custom_css' => [ 'type' => 'css' ],
             ],
         ];
     }

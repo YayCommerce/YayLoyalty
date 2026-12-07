@@ -60,7 +60,7 @@ Assumptions:
 ```
 
 ## Tasks
-- [ ] T1 Add the CSS cleaner and use it for the Custom CSS field. New `CssSanitizer::clean( string $css ): string` (pure, PHP 7.4):
+- [x] T1 Add the CSS cleaner and use it for the Custom CSS field. New `CssSanitizer::clean( string $css ): string` (pure, PHP 7.4):
   - check UTF-8 (`wp_check_invalid_utf8`) and remove null bytes;
   - remove every `</style` (case-insensitive);
   - drop every `@import` statement up to its `;`;
