@@ -48,6 +48,8 @@ final class CssSanitizerTest extends TestCase {
             'look-alike host'      => [ '.a{color:red;background:url(https://shop.test.other.example/x.png)}' ],
             'image-set url'        => [ '.a{color:red;background:image-set(url(https://other.example/x.png) 1x)}' ],
             'image-set string'     => [ '.a{color:red;background:-webkit-image-set("https://other.example/x.png" 1x)}' ],
+            'image string'         => [ '.a{color:red;background:image("https://other.example/x.png")}' ],
+            'cross-fade string'    => [ '.a{color:red;background:cross-fade("https://other.example/x.png", url(a.png))}' ],
             'other scheme'         => [ '.a{color:red;background:url(javascript:alert(1))}' ],
             'escaped double quote' => [ '.a{color:red;background:url("//shop.test\\"@other.example/x")}' ],
             'escaped single quote' => [ ".a{color:red;background:url('//shop.test\\'@other.example/x')}" ],

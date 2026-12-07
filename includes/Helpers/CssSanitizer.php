@@ -166,7 +166,7 @@ final class CssSanitizer {
         return strtolower( (string) $decoded );
     }
 
-    /** Whether a normalized statement references a file outside the store, in url(), src() or image-set(). */
+    /** Whether a normalized statement references a file outside the store, in url(), src(), or a string in image(), image-set() or cross-fade(). */
     private static function loads_outside( string $plain ): bool {
         $refs = [];
 
@@ -175,7 +175,7 @@ final class CssSanitizer {
                 $refs[] = $match[1] . ( $match[2] ?? '' ) . ( $match[3] ?? '' );
             }
         }
-        if ( false !== strpos( $plain, 'image-set(' ) && preg_match_all( '/"([^"]*)"|\'([^\']*)\'/s', $plain, $strings, PREG_SET_ORDER ) ) {
+        if ( preg_match( '/(?:image|image-set|cross-fade)\(/', $plain ) && preg_match_all( '/"([^"]*)"|\'([^\']*)\'/s', $plain, $strings, PREG_SET_ORDER ) ) {
             foreach ( $strings as $string ) {
                 $refs[] = $string[1] . ( $string[2] ?? '' );
             }
