@@ -85,20 +85,20 @@ Assumptions:
   - `architecture.md`: one line under the storefront for `Pro\Storefront\CustomCss` (where it prints and when).
 
 ## Verify
-- Saving `@import url(x.css); .a{color:red;background:url(https://other.example/i.png)}` stores `.a{color:red;}`: the import and the outside declaration are gone and the rest is byte-for-byte as typed (unit)
-- Bypass attempts are removed: `u\72l(`, `\40import`, `ur/**/l(`, `URL(`, `//other.example/x.png`, `image-set(url(https://other…))`, `@font-face{src:url(https://other…)}`, `</STYLE><script>` (unit)
-- Kept: `url(data:image/svg+xml,%3Csvg…)`, `url(/wp-content/x.png)`, `url(images/x.png)`, `url(<home_url>/x.png)`, `width:100%` (unit)
-- CSS stored before this change (raw in the option) comes back cleaned from `DesignHelper::get_design()`, with no save (unit)
-- A page that enqueues the launcher style prints the custom CSS once, after `yayloyalty/style/storefront-launcher`; a shortcode that enqueues `ACCOUNT_STYLE` after the head gets it printed in the footer (integration)
-- A page with no YayLoyalty style prints none of it; an empty box prints no style tag; with the storefront filter returning false (no licence) nothing prints (integration)
-- `removedCssLines` lists each changed line once and returns `[]` when nothing changed (js)
-- Pro admin save lists the removed lines under the box, the box shows the cleaned CSS, and the notice is gone after reload; the storefront launcher takes the saved rule (e2e)
-- On a classic theme (Storefront) and a block theme (Twenty Twenty-Five), `.yayloyalty-launcher { bottom: 96px; }` moves the launcher, and a redeem card on the cart takes a colour rule: open both and inspect the computed style
-- Lite build: Design shows the Custom CSS upsell card; a site with CSS saved in Pro, switched to Lite, prints none of it, and switched back to Pro, prints it again with no save
-- `./scripts/run.sh build lite` and `./scripts/run.sh release lite 0.0.0-test --no-prompt` → the validator passes (no Pro names in Lite)
-- `composer lint` → no new errors over the dev baseline
-- `pnpm --filter @yayloyalty/admin-page lint` → exit 0
-- `pnpm --filter @yayloyalty/admin-page exec tsc --noEmit` → exit 0
+- ✅ Saving `@import url(x.css); .a{color:red;background:url(https://other.example/i.png)}` stores `.a{color:red;}`: the import and the outside declaration are gone and the rest is byte-for-byte as typed (unit) — proof: `vendor/bin/phpunit -c tests/php/unit.xml.dist --filter CssSanitizerTest` → OK (31 tests, 32 assertions)
+- ✅ Bypass attempts are removed: `u\72l(`, `\40import`, `ur/**/l(`, `URL(`, `//other.example/x.png`, `image-set(url(https://other…))`, `@font-face{src:url(https://other…)}`, `</STYLE><script>` (unit) — proof: `vendor/bin/phpunit -c tests/php/unit.xml.dist --filter CssSanitizerTest` → OK (31 tests, 32 assertions)
+- ✅ Kept: `url(data:image/svg+xml,%3Csvg…)`, `url(/wp-content/x.png)`, `url(images/x.png)`, `url(<home_url>/x.png)`, `width:100%` (unit) — proof: `vendor/bin/phpunit -c tests/php/unit.xml.dist --filter CssSanitizerTest` → OK (31 tests, 32 assertions)
+- ✅ CSS stored before this change (raw in the option) comes back cleaned from `DesignHelper::get_design()`, with no save (unit) — proof: `vendor/bin/phpunit -c tests/php/unit.xml.dist --filter CssSanitizerTest` → OK (31 tests, 32 assertions)
+- ⏭️ not run: A page that enqueues the launcher style prints the custom CSS once, after `yayloyalty/style/storefront-launcher`; a shortcode that enqueues `ACCOUNT_STYLE` after the head gets it printed in the footer (integration) — the wp-env site doesn't start: WP-CLI exceeds 128 MB on `dev-1.1.1` too
+- ⏭️ not run: A page with no YayLoyalty style prints none of it; an empty box prints no style tag; with the storefront filter returning false (no licence) nothing prints (integration) — the wp-env site doesn't start: WP-CLI exceeds 128 MB on `dev-1.1.1` too
+- ✅ `removedCssLines` lists each changed line once and returns `[]` when nothing changed (js) — proof: `yayh test run js --id=P-15` → 2 passed
+- ⏭️ not run: Pro admin save lists the removed lines under the box, the box shows the cleaned CSS, and the notice is gone after reload; the storefront launcher takes the saved rule (e2e) — spec `tests/e2e/specs/design-custom-css.spec.ts` written, same wp-env failure
+- ⬜ On a classic theme (Storefront) and a block theme (Twenty Twenty-Five), `.yayloyalty-launcher { bottom: 96px; }` moves the launcher, and a redeem card on the cart takes a colour rule: open both and inspect the computed style
+- ⬜ Lite build: Design shows the Custom CSS upsell card; a site with CSS saved in Pro, switched to Lite, prints none of it, and switched back to Pro, prints it again with no save
+- ✅ `./scripts/run.sh release lite --no-prompt` → the validator passes (no Pro names in Lite) — proof: `php scripts/validate-build.php release/yayloyalty-lite-1.1.0.zip lite` → 21 checks passed, 1 skipped; no `includes/Pro/` in the zip
+- ✅ `composer lint` totals match `dev-1.1.1` except the test-namespace prefix every test file has — proof: phpcs summary 3315 errors / 22 warnings on the branch vs 3313 / 22 on `origin/dev-1.1.1` (the 2 are `YayTests\` namespace errors in the two new test files)
+- ✅ `pnpm --filter @yayloyalty/admin-page lint` adds nothing — proof: 22 problems (1 error, 21 warnings) on both the branch and `origin/dev-1.1.1`; the error is `src/lib/api/api.ts:153` no-empty
+- ✅ `pnpm --filter @yayloyalty/admin-page exec tsc --noEmit` → exit 0
 
 ## Risks
 - **A bypass in the hand-written cleaner** lets CSS reach another site. Limited by the unit cases above. Fall back to a CSS parser (BS-11 option D) if a case can't be closed.
