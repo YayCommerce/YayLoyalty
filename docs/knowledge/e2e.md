@@ -1,7 +1,7 @@
 ---
 area: e2e
-updated: 2026-11-25
-updated_ref: e7ef27b
+updated: 2026-12-07
+updated_ref: 1dfeda7a
 covers: [tests/e2e/]
 ---
 
@@ -21,6 +21,8 @@ covers: [tests/e2e/]
 | Wipe and reseed | `yayh e2e env reset` |
 
 The site runs this checkout with `YAYLOYALTY_IS_DEVELOPMENT` false, so it serves `assets/dist/`: run `./scripts/run.sh build pro` first, and again after SPA or storefront CSS changes. A Lite build left in `assets/dist/` (for example after `./scripts/run.sh release lite`) fails the Pro admin specs. WordPress 7.1.3, WooCommerce 11.2.1, PHP 8.2, block theme, block Cart and Checkout pages, HPOS **off** (orders at `post.php?post=<id>&action=edit`).
+
+Both sites load `tests/e2e/mu-plugins/yayloyalty-e2e-memory.php` (a mapping), which raises PHP's 128 MB to 256M: every WP-CLI command runs WooCommerce's CLI runner, which builds data for every REST route (WordPress and WooCommerce alone peak near 119 MB, YayLoyalty adds about 12), and `wp-env start` activates the plugin before it writes the `config` constants, so `WP_MEMORY_LIMIT` there can't help.
 
 ## Seed (`tests/e2e/bin/setup-env.sh`, after every start and reset)
 

@@ -1,7 +1,7 @@
 ---
 area: helpers
-updated: 2026-12-04
-updated_ref: a97c438f
+updated: 2026-12-07
+updated_ref: c1360da4
 covers: [includes/Utils/, includes/Helpers/, includes/Database/Transaction.php, includes/Access/, includes/Services/, includes/Controllers/AbstractRestController.php, includes/Engine/Earning/, includes/Engine/Expiry/ExpiryRunner.php, includes/Engine/Emails/Emails.php, includes/Engine/Storefront/, includes/Engine/Points/, apps/admin/src/lib/, apps/admin/src/hooks/, apps/admin/src/components/layout/]
 ---
 
@@ -45,6 +45,7 @@ covers: [includes/Utils/, includes/Helpers/, includes/Database/Transaction.php, 
 
 - `Helpers\SettingsHelper::get_settings()` / `update_settings()` / `get_default_settings()`: the only way to read or save settings.
 - `Helpers\DesignHelper::get_design|update_design|surface_enabled|with_unsaved|reset` (`includes/Helpers/DesignHelper.php`): storefront design; `surface_enabled()` decides whether a storefront surface shows.
+- `Helpers\CssSanitizer::clean` (`includes/Helpers/CssSanitizer.php`): merchant CSS without `@import`, outside `url()` declarations or `</style`; the design's `css` rule type runs it on save and read.
 - `Helpers\EmailsHelper::get_emails|update_emails|registered_emails` (`includes/Helpers/EmailsHelper.php`): loyalty email on/off state.
 - Pro `Referrals\ReferralSettings::get|invalid_field|update` (`includes/Pro/Referrals/ReferralSettings.php`): the referral program's settings; money as base-currency strings.
 - `Utils\ConfigSpec::matches|is_limit|within_bounds` and `Utils\ConditionValueRules` (`includes/Utils/`): validate campaign and reward config against a typed spec.

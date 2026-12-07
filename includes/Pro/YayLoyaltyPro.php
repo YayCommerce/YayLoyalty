@@ -61,6 +61,7 @@ use YayLoyalty\Pro\Social\SocialEarnRow;
 use YayLoyalty\Pro\Social\SocialHandler;
 use YayLoyalty\Pro\Storefront\AccountReferrals;
 use YayLoyalty\Pro\Storefront\AccountTier;
+use YayLoyalty\Pro\Storefront\CustomCss;
 use YayLoyalty\Pro\Storefront\RewardsPanel;
 use YayLoyalty\Pro\Storefront\TierProgress;
 use YayLoyalty\Repositories\CampaignRepository;
@@ -151,6 +152,7 @@ final class YayLoyaltyPro {
         add_filter( EarningService::POINTS_LEFT_TODAY_FILTER, [ $daily_limit, 'left_today' ], 10, 2 );
 
         ( new RewardsPanel() )->register();
+        ( new CustomCss() )->register();
         ( new TierProgress() )->register();
         ( new AccountTier() )->register();
         ( new BirthdayRunner() )->register();

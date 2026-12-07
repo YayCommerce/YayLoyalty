@@ -14,7 +14,7 @@ class DesignCoercion {
      *
      * Types, with the limit keys each reads:
      * choice (options), bool, int (min, max), color, attachment_id, id_list, slug_list,
-     * text (max = 200, required = false), textarea (max = 20000).
+     * text (max = 200, required = false), textarea (max = 20000), css (max = 20000).
      * List types must return a re-indexed list: DesignHelper replaces a list whole but merges a keyed array.
      *
      * @param array<string, mixed> $rule DesignSchema::schema() entry: its type plus any limits.
@@ -37,6 +37,8 @@ class DesignCoercion {
                 return array_slice( array_values( array_unique( array_filter( array_map( 'absint', (array) $value ) ) ) ), 0, 100 );
             case 'slug_list':
                 return array_slice( array_values( array_filter( array_map( 'sanitize_key', (array) $value ) ) ), 0, 100 );
+            case 'css':
+                return CssSanitizer::clean( mb_substr( (string) $value, 0, $rule['max'] ?? 20000 ) );
             case 'textarea':
                 return mb_substr( sanitize_textarea_field( (string) $value ), 0, $rule['max'] ?? 20000 );
             case 'text':

@@ -13,7 +13,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { ConfirmDialog } from '@/components/ui/custom/confirm-dialog';
 import { UnsavedChangeDialog } from '@/components/ui/custom/unsaved-changed-dialog';
 import { ProGate } from '@/components/pro/ProGate';
-import { DesignCustomCssSection, DesignPanelSection } from '@/pro';
+import { DesignCustomCssSection, DesignPanelSection, removedCssLines } from '@/pro';
 import {
   CANCEL_LABEL,
   CUSTOM_CSS_SECTION_TITLE,
@@ -53,13 +53,14 @@ function DesignUpsellCard({ title, description }: { title: string; description: 
 /**
  * The Design tab: form wiring, layout and save/reset/leave-guard state only.
  * Every field lives in its own section, which reads and writes through
- * `useFormContext` and takes no props.
+ * `useFormContext` and takes no props, except the lines Custom CSS lost on its last save.
  */
 export default function DesignSettingsPage() {
   const designQuery = useDesignQuery();
   const saveMutation = useSaveDesignMutation();
   const resetMutation = useResetDesignMutation();
   const [resetOpen, setResetOpen] = useState(false);
+  const [cssRemoved, setCssRemoved] = useState<string[]>([]);
 
   // `values` (not defaultValues) + keepDirtyValues: a refetch re-seeds the form without
   // clobbering a field mid-edit, same reasoning as CampaignEditor.
@@ -79,6 +80,9 @@ export default function DesignSettingsPage() {
     async (values) => {
       try {
         const saved = await saveMutation.mutateAsync(values);
+        if (IS_PRO_BUILD) {
+          setCssRemoved(removedCssLines(values.custom_css.custom_css, saved.custom_css.custom_css));
+        }
         form.reset(designToFormValues(saved), replaceAllValues);
         toast.success(SAVE_SUCCESS_TOAST());
         return true;
@@ -95,6 +99,7 @@ export default function DesignSettingsPage() {
     try {
       const returned = await resetMutation.mutateAsync();
       form.reset(designToFormValues(returned), replaceAllValues);
+      setCssRemoved([]);
       toast.success(RESET_WHOLE_TAB_SUCCESS_TOAST());
       setResetOpen(false);
     } catch (error) {
@@ -116,7 +121,7 @@ export default function DesignSettingsPage() {
               <DesignUpsellCard title={PANEL_SECTION_TITLE()} description={PANEL_SECTION_UPSELL()} />
             )}
             {IS_PRO_BUILD ? (
-              <DesignCustomCssSection />
+              <DesignCustomCssSection removedLines={cssRemoved} />
             ) : (
               <DesignUpsellCard title={CUSTOM_CSS_SECTION_TITLE()} description={CUSTOM_CSS_SECTION_UPSELL()} />
             )}

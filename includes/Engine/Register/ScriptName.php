@@ -22,6 +22,8 @@ class ScriptName {
     public const STOREFRONT_REDEEM_BLOCKS_SCRIPT = 'yayloyalty/storefront/redeem-blocks';
     /** My Account → Rewards: layout only, the theme styles the rest. */
     public const ACCOUNT_STYLE = 'yayloyalty/style/storefront-account';
+    /** Design › Custom CSS (Pro): inline only, no file. */
+    public const CUSTOM_CSS_STYLE = 'yayloyalty/style/storefront-custom-css';
     /** My Account → Rewards: the history's tabs and pages load in place. */
     public const ACCOUNT_HISTORY_SCRIPT = 'yayloyalty/script/storefront-account-history';
 

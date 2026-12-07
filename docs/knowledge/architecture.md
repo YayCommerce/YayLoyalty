@@ -1,7 +1,7 @@
 ---
 area: architecture
-updated: 2026-12-04
-updated_ref: 73d7ad78
+updated: 2026-12-07
+updated_ref: c1360da4
 covers: [yayloyalty.php, YayLoyaltyPluginAdapter.php, includes/YayLoyalty.php, includes/Access/, includes/Database/, includes/Models/, includes/Repositories/, includes/Services/, includes/Controllers/, includes/Engine/, includes/Enums/, includes/Pro/YayLoyaltyPro.php, includes/Pro/Referrals/, includes/Pro/Social/, includes/Pro/Repositories/, includes/Pro/Database/, includes/Pro/Controllers/, includes/Pro/Enums/, includes/Pro/Models/, includes/Pro/Birthday/, includes/Pro/Milestones/, includes/Pro/Helpers/, includes/Pro/Emails/, includes/Pro/Services/, includes/Pro/Storefront/, includes/Pro/Privacy/, assets/storefront/]
 ---
 
@@ -145,6 +145,7 @@ Daily Action Scheduler action `yayloyalty_expiry_run` (group `yayloyalty`, batch
 ## Storefront
 
 - Launcher (floating widget, front end only): `Storefront/Launcher.php`, plain `assets/storefront/launcher.js`, built `assets/dist/storefront/launcher.css`.
+- Pro's Design › Custom CSS (`Pro/Storefront/CustomCss.php`) prints as the inline style `yayloyalty/style/storefront-custom-css` after YayLoyalty's own styles, on a page that enqueued one of them (checked at `wp_enqueue_scripts` and again at `wp_footer` 19 for shortcodes), while `storefront_enabled()`. The stored value is cleaned by `CssSanitizer` on save and on read.
 - My Account endpoint `my-points` (`Storefront/AccountMyPoints.php`); rewrite rules flush once per `REWRITE_VERSION` bump. Pro's `referrals` endpoint (`Pro/Storefront/AccountReferrals.php`, template and assets under `Pro/Storefront/`) keeps its own stamp, `yayloyalty_pro_rewrite_version`; it shows only to a customer who can earn while the referral program is live, creates their referral code on first view if it's still missing, and redirects to the dashboard otherwise. Pro's `ReferralEarnRow` adds "Refer a friend" to Ways to earn through `yayloyalty_launcher_earn_rows`.
 - Under the points card, `account-tier.php` prints "Your tier" from `AccountMyPoints::MEMBER_TIER_FILTER` (`yayloyalty_account_member_tier`), validated by `AccountMyPoints`. Pro's `AccountTier` answers it from `TierStanding`; nothing prints on Lite or with tiers off.
 - Shortcodes `[yayloyalty_balance]`, `[yayloyalty_ways_to_earn]`, `[yayloyalty_ways_to_redeem]`, `[yayloyalty_redeem]`; blocks `yayloyalty/points-balance`, `ways-to-earn`, `ways-to-redeem` from `includes/Engine/Storefront/blocks/*/block.json`, editor script `assets/dist/blocks/editor.js`. The four shortcodes are also Elementor, Bricks and Divi 4 elements (`includes/Integrations/PageBuilders/`, see [integrations.md](integrations.md#partner-plugins)).

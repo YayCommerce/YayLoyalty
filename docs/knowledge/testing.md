@@ -1,7 +1,7 @@
 ---
 area: testing
-updated: 2026-12-04
-updated_ref: a97c438f
+updated: 2026-12-07
+updated_ref: c1360da4
 covers: [tests/php/, tests/js/, tests/unit/, tests/integration/, tests/bootstrap.php, phpunit.xml.dist, phpunit-integration.xml.dist, tests/e2e/.wp-env.json]
 ---
 
@@ -60,6 +60,9 @@ Run one test with `vendor/bin/phpunit -c tests/php/unit.xml.dist --filter <Name>
 | Tier points: `window_total()` override, before-refund total, closed period with restores | integration | critical | `tests/integration/Repositories/LedgerWindowTotalTest.php` @P-9 | `includes/Repositories/LedgerRepository.php` |
 | Pro tier refund rule (`refund_move`, `ledger_policy`) and the evaluator per mode | unit + integration | critical | `tests/unit/Pro/TierDecisionTest.php`, `tests/integration/Services/TierEvaluatorTest.php` @P-9 (older suites: run one file at a time in wp-env) | `includes/Pro/Services/TierDecision.php`, `TierEvaluator.php` |
 | Adjust `adjust_tier` sent only when set | js | important | `tests/js/lib/api/customer-adjust.api.test.ts` @P-9 | `apps/admin/src/lib/api/customer.api.ts` |
+| `CssSanitizer::clean`: imports, outside `url()`, escape and comment bypasses, `</style`, cleaned on read | unit | critical | `tests/php/unit/Helpers/CssSanitizerTest.php` @P-15 | `includes/Helpers/CssSanitizer.php` |
+| Pro custom CSS printed once, after YayLoyalty styles, footer pass, no element, no licence | integration | important | `tests/php/integration/Pro/Storefront/CustomCssTest.php` @P-15 | `includes/Pro/Storefront/CustomCss.php` |
+| `removedCssLines` | js | minor | `tests/js/pro/design/removed-css-lines.test.ts` @P-15 | `apps/admin/src/pro/design/removed-css-lines.ts` |
 | SPA `format.helper` money and UTC dates | js | important | `tests/js/lib/helpers/format.helper.test.ts` @baseline | `apps/admin/src/lib/helpers/format.helper.ts` |
 | `ConditionMatch` and `CampaignConditionSet` match rules, v1/v2 encoding | unit | critical | `tests/php/unit/Models/CampaignConditionSetTest.php` @P-1 | `includes/Utils/ConditionMatch.php`, `includes/Models/CampaignConditionSet.php` |
 | Pro `ConditionsEvaluator` all/any fold | unit | critical | `tests/php/unit/Pro/Services/ConditionsEvaluatorTest.php` @P-1 | `includes/Pro/Services/ConditionsEvaluator.php` |
