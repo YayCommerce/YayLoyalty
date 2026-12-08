@@ -13,7 +13,7 @@ created: 2026-12-08
 <!-- /yay:links -->
 
 ## In one line
-The Points earned email looks like a ready design instead of plain text, with or without YayMail, in Lite and Pro. With YayMail, Pro merchants can switch between 6 designs in its template library.
+The Points earned email looks like a ready design instead of plain text, with or without YayMail, in Lite and Pro. With YayMail, Lite and Pro merchants can switch between 6 designs in its template library.
 
 ## Problem
 - Points earned is the email shoppers get most often, in Lite and Pro. In YayMail its starting layout is four plain paragraphs: greeting, earned message, balance, balance value. Without YayMail it is plain too.
@@ -23,16 +23,15 @@ The Points earned email looks like a ready design instead of plain text, with or
 ## What the user sees
 1. A merchant with YayMail active opens the YayMail editor and picks the Points earned email.
 2. A store that has never clicked Save on this email in YayMail sees the first Figma design as the starting layout, not the plain text. This is the same in Lite and Pro.
-3. A Pro merchant opens YayMail's template library for this email and sees the 6 designs, each with its name and preview, next to any templates they saved themselves.
+3. The merchant, on Lite or Pro, opens YayMail's template library for this email and sees the 6 designs, each with its name and preview, next to any templates they saved themselves.
 4. They pick another design. It replaces the layout in the editor, the same way picking a template does for YayMail's order emails.
 5. They edit and save; customers get that design.
 6. They send a test email. The customer name, earned message, points earned, balance and balance value fill in, and the images load.
-7. A Lite merchant sees only the first design in the library.
-8. A store that had already customised and saved this email before the update still has its own design.
+7. A store that had already customised and saved this email before the update still has its own design.
 
 ## Rules and edge cases
 - The starting layout is the first of the 6 designs, in Lite and Pro, for every store that has never clicked Save on this email in YayMail.
-- Designs 2 to 6 are Pro only. A Pro store that downgrades to Lite keeps the design it saved, even if it came from designs 2 to 6.
+- All 6 designs are in both Lite and Pro. Switching between Lite and Pro changes nothing about this email's designs.
 - A design the merchant saved in YayMail is never replaced by the update, by deactivating and reactivating, or by switching plans.
 - Every design uses the Points earned email's existing shortcodes. When the customer has no first name, the greeting reads "Hi there,", as for the Birthday points email.
 - The designs' images are hosted by Yay, as for the Birthday points email. If an image can't load, the email still reads correctly.
@@ -44,11 +43,10 @@ The Points earned email looks like a ready design instead of plain text, with or
 - Designs for Points adjusted, Points expired, Points expiring soon and Reward claimed.
 - When or to whom the Points earned email is sent, or its subject line.
 - Hosting the images inside the plugin.
-- Showing designs 2 to 6 as locked upsells in Lite.
 
 ## Done when
 - [ ] On a fresh Lite store and a fresh Pro store with YayMail, the Points earned email opens in YayMail with the first Figma design as its layout.
-- [ ] On Pro, YayMail's template library for Points earned lists all 6 designs, each close to its Figma design. On Lite it lists only the first.
+- [ ] On Lite and on Pro, YayMail's template library for Points earned lists all 6 designs, each close to its Figma design.
 - [ ] Picking any design and sending a test fills in every value, and every image loads.
 - [ ] A store that saved its own Points earned design before the update still has it after updating.
 - [ ] For a customer with no first name, every design's greeting reads "Hi there,".
@@ -60,5 +58,5 @@ None
 ## For developers
 - Design: https://www.figma.com/design/KACVzP3Z58LGqKpYk7hkSn/Yay_extra-swatches-pricing-review-yayboost?node-id=4472-4015 (6 variants; the first is the default).
 - Builds on R-31 ([its brief](R-31-pre-designed-birthday-points-email-in-the-yaymail.md)): reuse its library registration, its YayLoyalty YayMail elements and its "Hi there," fallback. Same rules for names (Figma frame names, confirmed by the designer), images (designer exports to the YayLoyalty folder) and library detection (the `yaymail_register_template_library` hook, not a version number).
-- Design 1 is registered in Lite code (`includes/Integrations/YayMail/`); designs 2 to 6 in Pro (`includes/Pro/Integrations/YayMail/`), so the Lite build, which deletes `includes/Pro/`, ships only design 1.
+- All 6 designs are registered in Lite code (`includes/Integrations/YayMail/`), since the Lite build deletes `includes/Pro/`. The parts shared with R-31 (library registration, YayLoyalty YayMail elements, the "Hi there," fallback) must live in Lite code too; only the birthday designs stay in Pro.
 - The email: `includes/Integrations/YayMail/PointsEarnedYayMailEmail.php` (`default_body()`), shortcodes `PointsEarnedShortcodes.php`. Without YayMail: `includes/Engine/Emails/templates/emails/yayloyalty-points-earned.php`; how it gets the first design's look is for the brainstorm.
