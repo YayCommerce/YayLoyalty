@@ -1,7 +1,7 @@
 ---
 area: e2e
-updated: 2026-12-07
-updated_ref: 992f7e3f
+updated: 2026-12-08
+updated_ref: 3fe93bc2
 covers: [tests/e2e/]
 ---
 
@@ -20,7 +20,7 @@ covers: [tests/e2e/]
 | WP-CLI in the site | `yayh e2e cli wp …` |
 | Wipe and reseed | `yayh e2e env reset` |
 
-The site runs this checkout with `YAYLOYALTY_IS_DEVELOPMENT` false, so it serves `assets/dist/`: run `./scripts/run.sh build pro` first, and again after SPA or storefront CSS changes. A Lite build left in `assets/dist/` (for example after `./scripts/run.sh release lite`) fails the Pro admin specs. WordPress 7.1.3, WooCommerce 11.2.1, PHP 8.2, block theme, block Cart and Checkout pages, HPOS **off** (orders at `post.php?post=<id>&action=edit`).
+The site runs this checkout with `YAYLOYALTY_IS_DEVELOPMENT` false, so it serves `assets/dist/`: run `./scripts/run.sh build pro` first, and again after SPA or storefront CSS changes. A Lite build left in `assets/dist/` (for example after `./scripts/run.sh release lite`) fails the Pro admin specs. WordPress 7.1.3, WooCommerce 11.2.1, PHP 8.2, block theme, block Cart and Checkout pages, HPOS **on**, WooCommerce's default for a new site, with sync off (`post.php?post=<id>&action=edit` still opens an order: it redirects to the HPOS order screen). Check with `yayh e2e cli wp option get woocommerce_custom_orders_table_enabled`; to test the other mode, `wp wc hpos sync` then `wp wc hpos disable` (and `enable` back).
 
 Both sites load `tests/e2e/mu-plugins/yayloyalty-e2e-memory.php` (a mapping), which raises PHP's 128 MB to 256M: every WP-CLI command runs WooCommerce's CLI runner, which builds data for every REST route (WordPress and WooCommerce alone peak near 119 MB, YayLoyalty adds about 12), and `wp-env start` activates the plugin before it writes the `config` constants, so `WP_MEMORY_LIMIT` there can't help.
 
