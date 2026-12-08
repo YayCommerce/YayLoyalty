@@ -71,6 +71,10 @@ final class PauseLog {
         return [] !== $pauses && null === end( $pauses )['to'];
     }
 
+    public static function has_paused(): bool {
+        return [] !== self::pauses();
+    }
+
     /** Whether a past or open pause includes $utc, a UTC MySQL datetime. */
     public static function covers( string $utc ): bool {
         foreach ( self::pauses() as $pause ) {

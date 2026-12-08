@@ -4,6 +4,7 @@ namespace YayTests\Integration\Pro\Licence;
 use ActionScheduler;
 use ActionScheduler_Store;
 use YayLoyalty\Engine\Earning\EarningService;
+use YayLoyalty\Engine\Earning\Listeners\OrderListener;
 use YayLoyalty\Engine\Earning\ProgramGate;
 use YayLoyalty\Engine\Emails\EmailQueue;
 use YayLoyalty\Engine\Emails\Emails;
@@ -122,6 +123,15 @@ final class ResumeJobTest extends ReferralTestCase {
 		SettingsHelper::update_settings( [ 'max_points_per_day' => 150 ] );
 		$today = Dates::site_day_start( Dates::now() )->getTimestamp();
 		$left  = EarningService::points_left_today( $this->friend_id );
+		update_option(
+			PauseLog::OPTION,
+			[
+				[
+					'from' => gmdate( Dates::MYSQL_FORMAT, $today - 4 * DAY_IN_SECONDS ),
+					'to'   => Dates::offset( -60 ),
+				],
+			]
+		);
 		update_user_meta( $this->friend_id, ProgramGate::META_OPTED_OUT, 1 );
 		$orders = [];
 		foreach ( [ 3, 2, 1, 1 ] as $days_ago ) {
@@ -135,6 +145,35 @@ final class ResumeJobTest extends ReferralTestCase {
 		$points = array_map( fn( int $id ): int => array_sum( array_map( static fn( $row ): int => $row->get_points(), $this->order_rows( $id ) ) ), $orders );
 		$this->assertSame( [ 100, 100, 100, 50 ], $points );
 		$this->assertSame( $left, EarningService::points_left_today( $this->friend_id ) );
+	}
+
+	public function test_an_order_completed_outside_a_pause_and_awarded_later_counts_today() {
+		SettingsHelper::update_settings( [ 'max_points_per_day' => 150 ] );
+		update_option(
+			PauseLog::OPTION,
+			[
+				[
+					'from' => Dates::offset( -10 * DAY_IN_SECONDS ),
+					'to'   => Dates::offset( -9 * DAY_IN_SECONDS ),
+				],
+			]
+		);
+		$left = EarningService::points_left_today( $this->friend_id );
+		update_user_meta( $this->friend_id, ProgramGate::META_OPTED_OUT, 1 );
+		$orders = [];
+		foreach ( [ 3, 2 ] as $days_ago ) {
+			$orders[] = $this->complete_order( 100.0, 'friend@example.test', 'completed', 5 * DAY_IN_SECONDS );
+			$this->complete_at( end( $orders ), time() - $days_ago * DAY_IN_SECONDS );
+		}
+		delete_user_meta( $this->friend_id, ProgramGate::META_OPTED_OUT );
+
+		foreach ( $orders as $order_id ) {
+			do_action( OrderListener::AWARD_ACTION, wc_get_order( $order_id ) );
+		}
+
+		$points = array_sum( array_map( fn( int $id ): int => array_sum( array_map( static fn( $row ): int => $row->get_points(), $this->order_rows( $id ) ) ), $orders ) );
+		$this->assertSame( min( 200, $left ), $points );
+		$this->assertSame( max( 0, $left - 200 ), EarningService::points_left_today( $this->friend_id ) );
 	}
 
 	public function test_a_hold_that_came_due_during_the_pause_is_paid_on_activation() {
