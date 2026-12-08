@@ -46,9 +46,14 @@ final class RenewalTriggers {
             self::note_once( $order, __( 'No renewal campaign applied (its conditions or dates). This renewal earns order points instead.', 'yayloyalty' ) );
         }
 
-        if ( null !== $paying && ! empty( $paying->get_config()['replace_purchase'] ) ) {
-            $has_order_points = [] !== array_filter( $earned, static fn( LedgerEntry $row ): bool => LedgerSource::ORDER === $row->get_source() );
-            $triggers         = array_diff( $triggers, [ $has_order_points ? CampaignTrigger::RENEWAL : CampaignTrigger::PURCHASE ] );
+        $sources          = array_map( static fn( LedgerEntry $row ): string => $row->get_source(), $earned );
+        $has_order_points = in_array( LedgerSource::ORDER, $sources, true );
+
+        // A renewal row without order points replaced them, even if its campaign has changed since.
+        if ( ! $has_order_points && in_array( LedgerSource::RENEWAL, $sources, true ) ) {
+            $triggers = array_diff( $triggers, [ CampaignTrigger::PURCHASE ] );
+        } elseif ( null !== $paying && ! empty( $paying->get_config()['replace_purchase'] ) ) {
+            $triggers = array_diff( $triggers, [ $has_order_points ? CampaignTrigger::RENEWAL : CampaignTrigger::PURCHASE ] );
         }
 
         return array_values( array_unique( $triggers ) );

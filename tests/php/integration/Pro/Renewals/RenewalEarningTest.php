@@ -218,6 +218,19 @@ final class RenewalEarningTest extends WP_UnitTestCase {
 	}
 
 	/** @group P-16 */
+	public function test_a_renewal_that_replaced_order_points_never_also_earns_them_once_its_campaign_is_paused() {
+		$campaign = $this->campaign( 50, true );
+		$order_id = $this->order( true );
+
+		( new CampaignRepository() )->update( $campaign, [ 'status' => Status::PAUSED ] );
+		wc_get_order( $order_id )->update_status( 'processing' );
+		wc_get_order( $order_id )->update_status( 'completed' );
+
+		$this->assertSame( 50, $this->row( $order_id, LedgerSource::RENEWAL )->get_points() );
+		$this->assertNull( $this->row( $order_id, LedgerSource::ORDER ) );
+	}
+
+	/** @group P-16 */
 	public function test_an_opted_out_customer_gets_no_fallback_and_no_promise() {
 		update_user_meta( $this->user_id, ProgramGate::META_OPTED_OUT, 1 );
 		$this->campaign( 50, true, Status::ACTIVE, [ [ 'type' => 'user_role', 'operator' => 'in', 'value' => [ 'wholesale' ] ] ] );
