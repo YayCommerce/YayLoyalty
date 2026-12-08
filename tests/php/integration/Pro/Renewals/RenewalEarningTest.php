@@ -118,14 +118,14 @@ final class RenewalEarningTest extends WP_UnitTestCase {
 	}
 
 	/** @group P-16 */
-	public function test_a_replacing_renewal_refused_by_the_limit_falls_back_and_notes_both_held_back() {
+	public function test_a_replacing_renewal_refused_by_the_limit_earns_nothing_with_the_limit_note() {
 		$this->leave_today( 0 );
 		$this->campaign( 50, true );
 		$order_id = $this->order( true );
 
 		$this->assertSame( [], ( new LedgerRepository() )->earn_rows_for_order( $order_id ) );
-		$this->assertContains( 'The renewal campaign Renewal was skipped: the daily earning limit is reached. Order points were held back by the limit too.', $this->notes( $order_id ) );
-		$this->assertNotContains( 'The renewal campaign Renewal was skipped: the daily earning limit is reached. This renewal earns order points instead.', $this->notes( $order_id ) );
+		$this->assertContains( 'No points earned: an earning limit held back all 50 points.', $this->notes( $order_id ) );
+		$this->assertNotContains( self::NO_CAMPAIGN_NOTE, $this->notes( $order_id ) );
 	}
 
 	/** @group P-16 */
@@ -139,18 +139,6 @@ final class RenewalEarningTest extends WP_UnitTestCase {
 	}
 
 	/** @group P-16 */
-	public function test_a_still_limited_renewal_re_completed_notes_the_fallback_once() {
-		$this->leave_today( 0 );
-		$this->campaign( 50, true );
-		$order_id = $this->order( true );
-
-		wc_get_order( $order_id )->update_status( 'processing' );
-		wc_get_order( $order_id )->update_status( 'completed' );
-
-		$this->assertCount( 1, preg_grep( '/^The renewal campaign Renewal was skipped/', $this->notes( $order_id ) ) );
-	}
-
-	/** @group P-16 */
 	public function test_a_renewal_the_limit_only_cuts_counts_as_paid() {
 		$this->leave_today( 50 );
 		$this->campaign( 200, true );
@@ -158,7 +146,7 @@ final class RenewalEarningTest extends WP_UnitTestCase {
 
 		$this->assertSame( 50, $this->row( $order_id, LedgerSource::RENEWAL )->get_points() );
 		$this->assertNull( $this->row( $order_id, LedgerSource::ORDER ) );
-		$this->assertSame( [], preg_grep( '/^The renewal campaign/', $this->notes( $order_id ) ) );
+		$this->assertNotContains( self::NO_CAMPAIGN_NOTE, $this->notes( $order_id ) );
 	}
 
 	/** @group P-16 */
@@ -181,14 +169,13 @@ final class RenewalEarningTest extends WP_UnitTestCase {
 	}
 
 	/** @group P-16 */
-	public function test_an_additive_renewal_refused_by_the_limit_keeps_the_paid_order_points_without_a_fallback() {
+	public function test_an_additive_renewal_refused_by_the_limit_keeps_the_paid_order_points() {
 		$this->leave_today( 60 );
 		$this->campaign( 50, false );
 		$order_id = $this->order( true );
 
 		$this->assertSame( 60, $this->row( $order_id, LedgerSource::ORDER )->get_points() );
 		$this->assertNull( $this->row( $order_id, LedgerSource::RENEWAL ) );
-		$this->assertSame( [], preg_grep( '/^The renewal campaign/', $this->notes( $order_id ) ) );
 	}
 
 	/** @group P-16 */
@@ -231,7 +218,7 @@ final class RenewalEarningTest extends WP_UnitTestCase {
 	}
 
 	/** @group P-16 */
-	public function test_an_opted_out_customer_gets_no_fallback_and_no_promise() {
+	public function test_an_opted_out_customer_gets_no_promise() {
 		update_user_meta( $this->user_id, ProgramGate::META_OPTED_OUT, 1 );
 		$this->campaign( 50, true, Status::ACTIVE, [ [ 'type' => 'user_role', 'operator' => 'in', 'value' => [ 'wholesale' ] ] ] );
 		$order_id = $this->order( true );
@@ -264,7 +251,7 @@ final class RenewalEarningTest extends WP_UnitTestCase {
 	}
 
 	/** @group P-16 */
-	public function test_an_order_that_is_not_a_renewal_never_falls_back() {
+	public function test_an_order_that_is_not_a_renewal_gets_no_renewal_note() {
 		$this->leave_today( 0 );
 		$this->campaign( 50, true );
 		$order_id = $this->order( false );

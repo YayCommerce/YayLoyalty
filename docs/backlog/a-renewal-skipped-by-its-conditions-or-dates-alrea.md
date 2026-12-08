@@ -2,12 +2,13 @@
 id: BL-49
 title: A renewal skipped by its conditions or dates already earns order points today; is the order note all R-25 adds there?
 kind: decision
-status: open
+status: decided
 from: R-25
 affects: []
 default: Keep today's behaviour and add the order note
-decision:
+decision: Keep today's behaviour and add the order note
 created: 2026-12-07
+settled: 2026-12-08
 ---
 # BL-49 A renewal skipped by its conditions or dates already earns order points today; is the order note all R-25 adds there?
 

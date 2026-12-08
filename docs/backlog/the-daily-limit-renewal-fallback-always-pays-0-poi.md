@@ -2,12 +2,13 @@
 id: BL-50
 title: The daily-limit renewal fallback always pays 0 points, since the limit refuses only when nothing is left; build it anyway?
 kind: decision
-status: open
+status: decided
 from: R-25
 affects: []
 default: Build the fallback as the brief says and add the order note
-decision:
+decision: No limit fallback: RenewalFallback removed; the limit's own note says why nothing was earned
 created: 2026-12-07
+settled: 2026-12-08
 ---
 # BL-50 The daily-limit renewal fallback always pays 0 points, since the limit refuses only when nothing is left; build it anyway?
 

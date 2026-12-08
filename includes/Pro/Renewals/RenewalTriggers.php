@@ -17,7 +17,7 @@ defined( 'ABSPATH' ) || exit;
 /**
  * Adds the renewal trigger to a completed renewal order's award triggers, and drops its order points
  * when the renewal campaign that pays it is set to replace them. A renewal order that already earned order
- * points (RenewalFallback) keeps them and never also earns the renewal.
+ * points keeps them and never also earns the renewal.
  */
 final class RenewalTriggers {
 
@@ -69,12 +69,12 @@ final class RenewalTriggers {
         return 0 !== EarningService::points_left_today( (int) $order->get_customer_id() );
     }
 
-    public static function replaces_purchase( Campaign $campaign ): bool {
+    private static function replaces_purchase( Campaign $campaign ): bool {
         return ! empty( $campaign->get_config()['replace_purchase'] );
     }
 
     /** Adds $note unless the order already has it, so a re-completed order isn't noted twice. */
-    public static function note_once( \WC_Order $order, string $note ): void {
+    private static function note_once( \WC_Order $order, string $note ): void {
         foreach ( wc_get_order_notes( [ 'order_id' => $order->get_id() ] ) as $existing ) {
             if ( $note === $existing->content ) {
                 return;
