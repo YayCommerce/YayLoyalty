@@ -1,7 +1,7 @@
 ---
 area: helpers
-updated: 2026-12-07
-updated_ref: eeb02c51
+updated: 2026-12-08
+updated_ref: ea7cb27e
 covers: [includes/Utils/, includes/Helpers/, includes/Database/Transaction.php, includes/Access/, includes/Services/, includes/Controllers/AbstractRestController.php, includes/Engine/Earning/, includes/Engine/Expiry/ExpiryRunner.php, includes/Engine/Emails/Emails.php, includes/Engine/Storefront/, includes/Engine/Points/, apps/admin/src/lib/, apps/admin/src/hooks/, apps/admin/src/components/layout/]
 ---
 
@@ -65,6 +65,8 @@ covers: [includes/Utils/, includes/Helpers/, includes/Database/Transaction.php, 
 ## Jobs, emails, storefront (PHP)
 
 - `Engine\Expiry\ExpiryRunner::register_daily|keep_daily|queue_now` (`includes/Engine/Expiry/ExpiryRunner.php`): add or trigger a daily Action Scheduler job.
+- `Engine\Emails\EmailQueue::queue($action, $entry_id)` (`includes/Engine/Emails/EmailQueue.php`): send a loyalty email from an Action Scheduler run that deactivation and a Pro pause hold back.
+- `Pro\Licence\PauseLog::is_paused|covers($utc)` (`includes/Pro/Licence/PauseLog.php`): whether Pro is paused now, or was at a time.
 - `Engine\Emails\Emails::relay_*` (`includes/Engine/Emails/Emails.php`) and subclassing `Engine\Emails\LoyaltyEmail` (override `cta()`, `extra_template_args()`): send or add a loyalty email.
 - `Engine\Storefront\AccountMyPoints::url()` (`includes/Engine/Storefront/AccountMyPoints.php`): link to the My Points tab.
 - `Engine\Storefront\Launcher::asset_version($path)` (`includes/Engine/Storefront/Launcher.php`): cache-busting version for a storefront asset.
