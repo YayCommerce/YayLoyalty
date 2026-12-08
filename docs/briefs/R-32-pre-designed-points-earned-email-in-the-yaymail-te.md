@@ -59,6 +59,6 @@ None
 
 ## For developers
 - Design: https://www.figma.com/design/KACVzP3Z58LGqKpYk7hkSn/Yay_extra-swatches-pricing-review-yayboost?node-id=4472-4015 (6 variants; the first is the default).
-- Builds on R-31 (brief: `docs/briefs/R-31-pre-designed-birthday-points-email-in-the-yaymail.md`): reuse its library registration, its YayLoyalty YayMail elements and its "Hi there," fallback. Same rules for names (Figma frame names, confirmed by the designer), images (designer exports to the YayLoyalty folder) and library detection (the `yaymail_register_template_library` hook, not a version number).
+- Builds on R-31 ([its brief](R-31-pre-designed-birthday-points-email-in-the-yaymail.md)): reuse its library registration, its YayLoyalty YayMail elements and its "Hi there," fallback. Same rules for names (Figma frame names, confirmed by the designer), images (designer exports to the YayLoyalty folder) and library detection (the `yaymail_register_template_library` hook, not a version number).
 - Design 1 is registered in Lite code (`includes/Integrations/YayMail/`); designs 2 to 6 in Pro (`includes/Pro/Integrations/YayMail/`), so the Lite build, which deletes `includes/Pro/`, ships only design 1.
 - The email: `includes/Integrations/YayMail/PointsEarnedYayMailEmail.php` (`default_body()`), shortcodes `PointsEarnedShortcodes.php`. Without YayMail: `includes/Engine/Emails/templates/emails/yayloyalty-points-earned.php`; how it gets the first design's look is for the brainstorm.
