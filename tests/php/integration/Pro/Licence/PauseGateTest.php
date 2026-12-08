@@ -2,7 +2,9 @@
 namespace YayTests\Integration\Pro\Licence;
 
 use WP_UnitTestCase;
+use YayLoyalty\Engine\Admin\OrderMissingPoints;
 use YayLoyalty\Engine\Earning\EarningService;
+use YayLoyalty\Engine\Earning\ProgramGate;
 use YayLoyalty\Engine\Earning\Outcome;
 use YayLoyalty\Engine\Emails\EmailQueue;
 use YayLoyalty\Engine\Emails\Emails;
@@ -161,5 +163,11 @@ final class PauseGateTest extends WP_UnitTestCase {
 	/** @return string[] */
 	private function notes( int $order_id ): array {
 		return array_map( static fn( $note ): string => $note->content, wc_get_order_notes( [ 'order_id' => $order_id ] ) );
+	}
+
+	public function test_the_order_screen_names_the_pause_reasons_in_words() {
+		$this->assertSame( 'Earned nothing while Pro had no active licence.', OrderMissingPoints::reason_label( PauseGate::REASON_LICENCE_PAUSED ) );
+		$this->assertSame( 'Placed while Pro had no active licence, so it never earns.', OrderMissingPoints::reason_label( PauseGate::REASON_STARTED_WHILE_PAUSED ) );
+		$this->assertSame( 'The customer opted out of the program.', OrderMissingPoints::reason_label( ProgramGate::REASON_OPTED_OUT ) );
 	}
 }

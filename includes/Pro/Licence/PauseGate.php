@@ -26,6 +26,20 @@ final class PauseGate implements Gate {
         add_filter( 'yayloyalty_earning_gates', [ self::class, 'add_gate' ] );
         add_filter( 'yayloyalty_hold_emails', [ self::class, 'hold_emails' ] );
         add_action( 'woocommerce_email', [ self::class, 'register_email_filters' ] );
+        add_filter( 'yayloyalty_reason_label', [ self::class, 'reason_label' ], 10, 2 );
+    }
+
+    /**
+     * @param mixed $label  An earlier subscriber's label.
+     * @param mixed $reason The reason code.
+     */
+    public static function reason_label( $label, $reason ): string {
+        $labels = [
+            self::REASON_LICENCE_PAUSED       => __( 'Earned nothing while Pro had no active licence.', 'yayloyalty' ),
+            self::REASON_STARTED_WHILE_PAUSED => __( 'Placed while Pro had no active licence, so it never earns.', 'yayloyalty' ),
+        ];
+
+        return $labels[ (string) $reason ] ?? (string) $label;
     }
 
     /** Hooked once WooCommerce builds its mailer: the ids live on WC_Email subclasses, which can't load before. */
