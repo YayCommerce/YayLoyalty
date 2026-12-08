@@ -9,7 +9,7 @@ picture: confirmed 2026-12-07
 mockup:
 type: feat
 branch: feat/p-16-feature-harmony-tier-and-renewal-awards
-pr:
+pr: 279
 editions: [pro, lite]
 created: 2026-12-07
 ---
