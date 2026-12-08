@@ -131,9 +131,9 @@ final class OrderTierAwardsTest extends WP_UnitTestCase {
 
 	public function test_an_order_without_a_snapshot_reads_the_live_tier_per_award() {
 		$this->milestone( 200 );
-		remove_action( 'woocommerce_new_order', [ OrderTierSnapshot::class, 'on_new_order' ], 5 );
+		remove_action( 'woocommerce_new_order', [ OrderTierSnapshot::class, 'on_new_order' ], 1 );
 		$order_id = $this->place( 100 );
-		add_action( 'woocommerce_new_order', [ OrderTierSnapshot::class, 'on_new_order' ], 5, 2 );
+		add_action( 'woocommerce_new_order', [ OrderTierSnapshot::class, 'on_new_order' ], 1, 2 );
 
 		$this->assertSame( '', wc_get_order( $order_id )->get_meta( OrderTierSnapshot::META_KEY ) );
 		$this->complete( $order_id );
@@ -194,6 +194,35 @@ final class OrderTierAwardsTest extends WP_UnitTestCase {
 		$order_id = $this->place( 100 );
 
 		$this->assertSame( $this->gold, wc_get_order( $order_id )->get_meta( OrderTierSnapshot::META_KEY )['tier_id'] );
+	}
+
+	/** WooCommerce's order attribution saves an admin-created order at new_order priority 2, which runs its status change and award. */
+	public function test_an_admin_order_saved_as_completed_snapshots_before_the_award() {
+		$this->milestone( 200 );
+		$resave = static function ( $order_id, $order ) {
+			$order->save();
+		};
+		add_action( 'woocommerce_new_order', $resave, 2, 2 );
+
+		$product = new \WC_Product_Simple();
+		$product->set_regular_price( '100' );
+		$product->save();
+		$order = new \WC_Order();
+		$order->set_status( 'auto-draft' );
+		$order->save();
+		$order = wc_get_order( $order->get_id() );
+		$order->set_customer_id( $this->user_id );
+		$order->add_product( $product, 1 );
+		$order->calculate_totals();
+		$order->set_status( 'completed' );
+		$order->save();
+		remove_action( 'woocommerce_new_order', $resave, 2 );
+		$order_id = (int) $order->get_id();
+
+		$this->assertSame( $this->gold, wc_get_order( $order_id )->get_meta( OrderTierSnapshot::META_KEY )['tier_id'] );
+		$this->assertSame( [ 150, '1.50', $this->gold ], $this->paid( $order_id, LedgerSource::ORDER ) );
+		$this->assertSame( [ 300, '1.50', $this->gold ], $this->paid( $order_id, LedgerSource::MILESTONE ) );
+		$this->assertContains( 'Points for this order use the Gold tier (×1.5), the tier held when it was placed.', $this->notes( $order_id ) );
 	}
 
 	public function test_a_tierless_customer_gets_a_tierless_snapshot() {

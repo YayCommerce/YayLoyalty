@@ -29,8 +29,8 @@ final class OrderTierSnapshot {
     public function register(): void {
         add_action( 'woocommerce_checkout_create_order', [ self::class, 'stage' ], 20, 1 );
         add_action( 'woocommerce_store_api_checkout_update_order_meta', [ self::class, 'stage' ], 20, 1 );
-        // Before OrderListener (10), so a new order's staged preview already reads the snapshot.
-        add_action( 'woocommerce_new_order', [ self::class, 'on_new_order' ], 5, 2 );
+        // Before WooCommerce's order attribution (2), which saves an admin order and so runs its award, and OrderListener (10).
+        add_action( 'woocommerce_new_order', [ self::class, 'on_new_order' ], 1, 2 );
         add_action( EarningService::AWARDED_ACTION, [ self::class, 'note_tier' ] );
 
         // Subscriptions copies an order's meta to its subscription and on to each renewal; a renewal takes its own.
