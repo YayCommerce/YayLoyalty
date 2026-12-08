@@ -77,7 +77,7 @@ Checked: 13 statements against the code, 4 differ.
   - **The last batch** queues `TierRunner::queue_now()` and the referral run's release phase, which pays holds that came due, then calls `EmailQueue::release()`. Refunded or cancelled orders aren't completed, so they are never picked.
   - Files: `includes/Engine/Earning/Listeners/OrderListener.php`, `includes/Pro/Licence/ResumeJob.php` (new), `includes/Pro/YayLoyaltyPro.php`. [size: M] [risk: 3]
 - [x] T5 **Admin notice while paused (Pro).** `Pro/Licence/PauseNotice` (new) prints an `admin_notices` warning while `PauseLog::is_paused()`, for users who can manage YayLoyalty (`Access\Capabilities`). It shows on the YayCommerce screens (screen id containing `yaycommerce`, the Licenses page included) and on `plugins.php`, with the picture's copy, translatable and escaped, and a link to the Licenses page. It can't be dismissed. Files: `includes/Pro/Licence/PauseNotice.php` (new), `includes/Pro/YayLoyaltyPro.php`. [size: S] [after: T2]
-- [ ] T6 **Prove the removed referral discount returns in a new session (BL-14).** Add a test to `tests/php/integration/Pro/Referrals/ReferralCartSyncTest.php`. No product code. [size: S] [risk: 1]
+- [x] T6 **Prove the removed referral discount returns in a new session (BL-14).** Add a test to `tests/php/integration/Pro/Referrals/ReferralCartSyncTest.php`. No product code. [size: S] [risk: 1]
 - [ ] T7 **Knowledge** in `docs/knowledge/architecture.md` and the docs below.
   - `docs/knowledge/architecture.md`: the storefront paragraph now says earning and emails are gated while paused. Add the pause, the resume job, the held emails and the two options.
   - `docs/knowledge/integrations.md`: the Action Scheduler row gets the queued-email action, which survives deactivation.
