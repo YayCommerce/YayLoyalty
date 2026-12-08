@@ -37,17 +37,18 @@ With YayMail, the Pro Birthday points email starts from a ready birthday design 
 - Every design uses the Birthday points email's existing shortcodes (customer name, birthday message, balance, balance value). When the customer has no first name, the greeting reads "Hi there,", never "Hi ," or a raw shortcode.
 - The designs' images are hosted by Yay, like the images in YayMail's own templates. If an image can't load, the email still reads correctly.
 - The designs show wherever YayLoyalty already shows its emails in YayMail (YayMail 4.4.7 or later, with its licence active). A YayMail without the template library keeps today's plain layout. Without YayMail, the WooCommerce Birthday points email is unchanged.
-- Lite has no Birthday points email, so it shows none of these designs.
+- Designs use only YayMail elements the merchant can edit, never custom CSS. Where YayMail can't match a Figma section exactly, a simpler version that still looks good is fine.
 
 ## Out of scope
 - Library designs for the other YayLoyalty emails (Points earned, Points adjusted, Points expired, Points expiring soon, Reward claimed).
 - Any change to the WooCommerce (non-YayMail) Birthday points email template.
 - When or to whom the birthday email is sent, or its subject line.
 - Hosting the images inside the plugin.
+- The Birthday points email in Lite (Lite has none).
 
 ## Done when
 - [ ] On a fresh Pro store with YayMail, the Birthday points email opens in YayMail with the first Figma design as its layout.
-- [ ] YayMail's template library for the Birthday points email lists all 7 designs, with names and previews matching Figma.
+- [ ] YayMail's template library for the Birthday points email lists all 7 designs, each close to its Figma design (simpler sections allowed where YayMail can't match exactly).
 - [ ] Picking any of the 7 designs and sending a test fills in the customer name, birthday message, balance and balance value, and every image loads.
 - [ ] A store that saved its own Birthday points design before the update still has it after updating.
 - [ ] For a customer with no first name, every design's greeting reads "Hi there,".
@@ -61,5 +62,6 @@ With YayMail, the Pro Birthday points email starts from a ready birthday design 
 - Design: https://www.figma.com/design/KACVzP3Z58LGqKpYk7hkSn/Yay_extra-swatches-pricing-review-yayboost?node-id=4472-4019 (7 variants; the first is the default).
 - YayMail (free and Pro) exposes `yaymail_register_template_library`. Each template is a `YayMail\Abstracts\BaseTemplate` with an `email_type` and elements; see `yaymail-pro/src/TemplateLibrary/Templates/Completed/Classic.php`. No other Yay plugin registers library templates yet, so YayLoyalty is the first.
 - Empty name: `LoyaltyEmail::greeting_text()` returns '' today; the designs need a "Hi there," fallback (a new translatable string).
+- No custom CSS in the designs. When YayMail has no element for a section, create a new YayMail element for YayLoyalty in the YayLoyalty source (registered from YayLoyalty, not added to YayMail).
 - Detect the library with `did_action`/`has_action` on `yaymail_register_template_library`, not a version number.
 - The email and its starting layout: `includes/Pro/Integrations/YayMail/BirthdayPointsYayMailEmail.php` (`default_body()`), registered through `yayloyalty_yaymail_register_emails`. Shortcodes: `BirthdayPointsShortcodes.php`.
