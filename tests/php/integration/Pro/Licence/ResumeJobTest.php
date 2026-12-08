@@ -130,6 +130,14 @@ final class ResumeJobTest extends ReferralTestCase {
 		$this->assertSame( $before + 1000, $this->balance( $this->advocate_id ) );
 	}
 
+	public function test_activation_queues_an_expiry_run_for_the_reminders_held_back() {
+		$this->pause();
+		update_option( 'yayloyalty_license_key', 'tests-placeholder' );
+
+		$this->assertSame( 1, $this->process( ResumeJob::RUN_ACTION ) );
+		$this->assertTrue( as_has_scheduled_action( ExpiryRunner::RUN_ACTION ) );
+	}
+
 	public function test_an_email_queued_before_the_pause_is_held_and_sent_on_activation() {
 		EmailQueue::queue( Emails::POINTS_ADJUSTED_ACTION, 77 );
 		$this->pause();

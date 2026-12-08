@@ -15,7 +15,7 @@ defined( 'ABSPATH' ) || exit;
 
 /**
  * Finishes, once a pause closes, what started before it: orders placed before the pause that completed during it
- * earn, then tier reviews, due referral payouts and held emails run.
+ * earn, then tier reviews, expiry reminders, due referral payouts and held emails run.
  */
 final class ResumeJob {
 
@@ -91,6 +91,7 @@ final class ResumeJob {
         unset( $pending[ $start ] );
         self::save_pending( $pending );
         TierRunner::queue_now();
+        ExpiryRunner::queue_now();
         as_enqueue_async_action( ReferralRunner::RUN_ACTION, [], ExpiryRunner::GROUP );
         EmailQueue::release();
     }
