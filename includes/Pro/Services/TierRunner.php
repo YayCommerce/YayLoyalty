@@ -4,6 +4,7 @@ namespace YayLoyalty\Pro\Services;
 use YayLoyalty\Engine\Earning\Listeners\ListenerGuard;
 use YayLoyalty\Engine\Expiry\ExpiryRunner;
 use YayLoyalty\Enums\TierMode;
+use YayLoyalty\Pro\Licence\PauseLog;
 use YayLoyalty\Repositories\CustomerRepository;
 use YayLoyalty\Utils\Dates;
 
@@ -41,7 +42,7 @@ final class TierRunner {
     }
 
     public function run(): void {
-        if ( ! TierEvaluator::is_enabled() ) {
+        if ( ! TierEvaluator::is_enabled() || PauseLog::is_paused() ) {
             return;
         }
 

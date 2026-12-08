@@ -65,7 +65,7 @@ Checked: 13 statements against the code, 4 differ.
   - It also gives `is_paused()` and `covers( string $utc ): bool`, which is true when a closed or open pause includes that time.
   - Registered from `YayLoyaltyPro::boot()`.
   - Files: `includes/Pro/Licence/PauseLog.php` (new), `includes/Pro/YayLoyaltyPro.php`. [size: M] [risk: 3]
-- [ ] T3 **Gate earning, emails, tiers and referrals on the pause (Pro)** in `includes/Pro/Licence/PauseGate.php` (new). [after: T2]
+- [x] T3 **Gate earning, emails, tiers and referrals on the pause (Pro)** in `includes/Pro/Licence/PauseGate.php` (new). [after: T2]
   - **Earning:** `Pro/Licence/PauseGate` (new) implements `Engine\Earning\Gate` and is appended through `yayloyalty_earning_gates`. It returns `licence_paused` while `PauseLog::is_paused()`. Otherwise it returns `started_while_paused` when the event's start is covered by a pause. The start is the creation date of the context's order when it carries one (`Context::get_order_id()`, so a referral payout follows the friend's first order); without an order it is `get_occurred_at()`.
   - **Emails:** while paused, Pro answers `yayloyalty_hold_emails` with true, and `woocommerce_email_enabled_{id}` with false for the six loyalty email ids. `ExpiryReminders` already skips claiming while the expiring-soon email is disabled, so reminders wait.
   - **Tiers:** `TierRunner::run()` returns early while paused.
