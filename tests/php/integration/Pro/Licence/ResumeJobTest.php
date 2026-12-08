@@ -3,6 +3,7 @@ namespace YayTests\Integration\Pro\Licence;
 
 use ActionScheduler;
 use ActionScheduler_Store;
+use YayLoyalty\Engine\Earning\ProgramGate;
 use YayLoyalty\Engine\Emails\EmailQueue;
 use YayLoyalty\Engine\Emails\Emails;
 use YayLoyalty\Engine\Expiry\ExpiryRunner;
@@ -63,6 +64,38 @@ final class ResumeJobTest extends ReferralTestCase {
 		$this->resume();
 
 		$this->assertSame( [], $this->order_rows( $order_id ) );
+	}
+
+	public function test_an_order_completed_before_the_pause_and_edited_during_it_is_not_awarded() {
+		update_user_meta( $this->friend_id, ProgramGate::META_OPTED_OUT, 1 );
+		$order_id = $this->complete_order( 100.0, 'friend@example.test' );
+		delete_user_meta( $this->friend_id, ProgramGate::META_OPTED_OUT );
+		$this->assertSame( [], $this->order_rows( $order_id ) );
+		$order = wc_get_order( $order_id );
+		$order->set_date_completed( time() - HOUR_IN_SECONDS );
+		$order->save();
+		$this->pause();
+		$order = wc_get_order( $order_id );
+		$order->update_meta_data( '_p17_touch', 1 );
+		$order->save();
+
+		$this->resume();
+
+		$this->assertSame( [], $this->order_rows( $order_id ) );
+	}
+
+	public function test_a_catch_up_cancelled_by_deactivation_is_queued_again() {
+		$order_id = $this->complete_order( 100.0, 'friend@example.test', 'processing' );
+		$this->pause();
+		wc_get_order( $order_id )->update_status( 'completed' );
+		update_option( 'yayloyalty_license_key', 'tests-placeholder' );
+		ExpiryRunner::unschedule_group();
+
+		ResumeJob::requeue();
+		$this->process( ResumeJob::RUN_ACTION );
+
+		$this->assertCount( 1, $this->order_rows( $order_id ) );
+		$this->assertFalse( get_option( ResumeJob::PENDING_OPTION ) );
 	}
 
 	public function test_a_hold_that_came_due_during_the_pause_is_paid_on_activation() {
