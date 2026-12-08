@@ -1,7 +1,7 @@
 ---
 id: P-17
 title: Unlicensed Pro pause and queued emails kept across deactivation
-status: in-progress
+status: done
 from: BS-13
 roadmap: R-26
 design:
