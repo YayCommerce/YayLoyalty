@@ -23,7 +23,7 @@ The Points earned email looks like a ready design instead of plain text, with or
 ## What the user sees
 1. A merchant with YayMail active opens the YayMail editor and picks the Points earned email.
 2. A store that has never clicked Save on this email in YayMail sees the first Figma design as the starting layout, not the plain text. This is the same in Lite and Pro.
-3. The merchant, on Lite or Pro, opens YayMail's template library for this email and sees the 6 designs, each with its name and preview, next to any templates they saved themselves.
+3. The merchant, on Lite or Pro, opens YayMail's template library for this email and sees the 6 designs, each with its name and preview. Templates they saved themselves are listed too.
 4. They pick another design. It replaces the layout in the editor, the same way picking a template does for YayMail's order emails.
 5. They edit and save; customers get that design.
 6. They send a test email. The customer name, earned message, points earned, balance and balance value fill in, and the images load.
