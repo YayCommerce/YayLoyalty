@@ -30,12 +30,12 @@ R-26 (brief ready, BS-13 decided) settles three cases. This plan builds the two 
 - **Queued loyalty emails survive deactivate and reactivate.** An email more than 7 days past its send time when it comes back is dropped.
 
 Done means every Done when item of the R-26 brief holds:
-- A friend who removes the referral coupon doesn't get it back in the same session, and gets it again in a new session when still eligible.
+- ✅ A friend who removes the referral coupon doesn't get it back in the same session, and gets it again in a new session when still eligible. — proof: `yayh test run integration --id=P-17` → OK (22 tests), ReferralCartSyncTest::test_the_friend_removing_it_keeps_it_off + test_a_new_session_brings_the_removed_discount_back
 - While paused, an order placed and completed and a new sign-up earn nothing, no loyalty email is sent, and the admin shows the notice.
-- An order placed before the pause and completed during it earns on activation.
+- ✅ An order placed before the pause and completed during it earns on activation. — proof: `yayh test run integration --id=P-17` → OK (22 tests), ResumeJobTest::test_an_order_placed_before_the_pause_and_completed_during_it_earns_once_on_activation
 - A referral payout that came due during the pause is paid on activation.
 - An expired key keeps earning and the storefront.
-- A points-adjusted email queued before deactivation is sent after reactivation.
+- ✅ A points-adjusted email queued before deactivation is sent after reactivation. — proof: `yayh test run integration --id=P-17` → OK (22 tests), EmailQueueTest (4 tests)
 
 ## Picture
 From BS-13, with the two lines this plan changed (confirmed 2026-12-08).
@@ -86,20 +86,20 @@ Checked: 13 statements against the code, 4 differ.
   - [size: S] [risk: 1]
 
 ## Verify
-- A friend who removes the referral coupon doesn't get it back in the same session, and gets it again in a fresh session while still eligible (integration)
-- With the key option deleted (paused): a completed order placed during the pause and a new sign-up write no ledger row, the order note says `licence_paused`, and no loyalty email is sent (integration)
-- After the pause closes, an order placed during it and completed afterwards still earns nothing (`started_while_paused`) (integration)
-- An order placed before the pause and completed during it has no points until the key is restored, then earns its purchase points once from the resume job; a second resume run writes nothing (integration)
-- An order placed before the pause and refunded during it earns nothing on activation (integration)
-- A held referral whose hold ended during the pause stays on hold while paused and is rewarded by the referral run queued on activation; a friend's first order placed during the pause rejects the referral as `not_qualifying` (integration)
-- A key whose info says `{"license":"valid","expires":"2020-01-01"}` (expired) opens no pause: orders earn and `ProgramGate::storefront_allowed()` stays true (integration)
-- While paused the tier run changes no customer's tier, and a refund still writes its clawback row at once (integration)
-- A points-adjusted email queued before `ActDeact::deactivate()` is held, and `single_activate()` re-queues and sends it; one queued 8 days earlier is dropped (integration)
-- An email queued before a pause is held when its action runs during the pause and is sent by the resume job (integration)
-- While paused, the notice prints on a YayCommerce screen and on Plugins for an admin, and not on other screens or once the key is restored (integration)
-- `yayh test run unit` → exit 0
-- `yayh test run integration` → exit 0
-- Lite build: `./scripts/run.sh release lite 1.1.1 --no-prompt` validates, with no `Pro\Licence` name outside `includes/Pro/`
+- ✅ A friend who removes the referral coupon doesn't get it back in the same session, and gets it again in a fresh session while still eligible (integration) — proof: `yayh test run integration --id=P-17` → OK (22 tests), ReferralCartSyncTest::test_the_friend_removing_it_keeps_it_off + test_a_new_session_brings_the_removed_discount_back
+- ✅ With the key option deleted (paused): a completed order placed during the pause and a new sign-up write no ledger row, the order note says `licence_paused`, and no loyalty email is sent (integration) — proof: `yayh test run integration --id=P-17` → OK (22 tests), PauseGateTest::test_while_paused_an_order_and_a_signup_earn_nothing_and_emails_are_held
+- ✅ After the pause closes, an order placed during it and completed afterwards still earns nothing (`started_while_paused`) (integration) — proof: `yayh test run integration --id=P-17` → OK (22 tests), PauseGateTest::test_an_order_placed_inside_a_closed_pause_never_earns
+- ✅ An order placed before the pause and completed during it has no points until the key is restored, then earns its purchase points once from the resume job; a second resume run writes nothing (integration) — proof: `yayh test run integration --id=P-17` → OK (22 tests), ResumeJobTest::test_an_order_placed_before_the_pause_and_completed_during_it_earns_once_on_activation
+- ✅ An order placed before the pause and refunded during it earns nothing on activation (integration) — proof: `yayh test run integration --id=P-17` → OK (22 tests), ResumeJobTest::test_an_order_refunded_during_the_pause_earns_nothing_on_activation
+- ✅ A held referral whose hold ended during the pause stays on hold while paused and is rewarded by the referral run queued on activation; a friend's first order placed during the pause rejects the referral as `not_qualifying` (integration) — proof: `yayh test run integration --id=P-17` → OK (22 tests), ResumeJobTest::test_a_hold_that_came_due_during_the_pause_is_paid_on_activation + ReferralPauseTest (both)
+- ✅ A key whose info says `{"license":"valid","expires":"2020-01-01"}` (expired) opens no pause: orders earn and `ProgramGate::storefront_allowed()` stays true (integration) — proof: `yayh test run integration --id=P-17` → OK (22 tests), PauseLogTest::test_an_expired_key_opens_no_pause + PauseGateTest::test_an_expired_key_keeps_earning
+- ✅ While paused the tier run changes no customer's tier, and a refund still writes its clawback row at once (integration) — proof: `yayh test run integration --id=P-17` → OK (22 tests), PauseGateTest::test_while_paused_the_tier_run_waits + test_a_refund_during_the_pause_takes_back_at_once
+- ✅ A points-adjusted email queued before `ActDeact::deactivate()` is held, and `single_activate()` re-queues and sends it; one queued 8 days earlier is dropped (integration) — proof: `yayh test run integration --id=P-17` → OK (22 tests), EmailQueueTest (4 tests)
+- ✅ An email queued before a pause is held when its action runs during the pause and is sent by the resume job (integration) — proof: `yayh test run integration --id=P-17` → OK (22 tests), ResumeJobTest::test_an_email_queued_before_the_pause_is_held_and_sent_on_activation
+- ✅ While paused, the notice prints on a YayCommerce screen and on Plugins for an admin, and not on other screens or once the key is restored (integration) — proof: `yayh test run integration --id=P-17` → OK (22 tests), PauseNoticeTest (3 tests)
+- ✅ `yayh test run unit` → exit 0
+- ✅ `yayh test run integration` → exit 0
+- ⏭️ Lite build: `./scripts/run.sh release lite 1.1.1 --no-prompt` validates, with no `Pro\Licence` name outside `includes/Pro/` — not run: the release build was blocked by the session's permission check; `grep` for `Pro\Licence|PauseLog|PauseGate|ResumeJob|PauseNotice` outside `includes/Pro/` → no match
 
 ## Risks
 - **Upgrade:** a Pro site already running with no key starts pausing at the upgrade, and its customers stop earning. Orders placed before still earn on activation. The release notes must say so.
