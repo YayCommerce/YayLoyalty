@@ -3,6 +3,7 @@ namespace YayTests\Integration\Pro\Controllers;
 
 use WP_REST_Request;
 use WP_UnitTestCase;
+use YayLoyalty\Engine\Emails\EmailQueue;
 use YayLoyalty\Engine\Emails\Emails;
 use YayLoyalty\Pro\Repositories\ReferralRepository;
 use YayLoyalty\Utils\Dates;
@@ -117,8 +118,8 @@ final class ReferralsRestControllerTest extends WP_UnitTestCase {
 			1,
 			as_get_scheduled_actions(
 				[
-					'hook'   => Emails::POINTS_EARNED_ACTION,
-					'args'   => [ (int) $this->referral_rows()[0] ],
+					'hook'   => EmailQueue::SEND_ACTION,
+					'args'   => [ Emails::POINTS_EARNED_ACTION, (int) $this->referral_rows()[0] ],
 					'status' => \ActionScheduler_Store::STATUS_PENDING,
 				],
 				'ids'
