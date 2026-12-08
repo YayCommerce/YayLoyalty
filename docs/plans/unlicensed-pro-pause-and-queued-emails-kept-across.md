@@ -9,7 +9,7 @@ picture: confirmed 2026-12-08
 mockup:
 type: feat
 branch: feat/p-17-unlicensed-pro-pause-and-queued-emails-kept-a
-pr:
+pr: 282
 editions: [pro, lite]
 created: 2026-12-08
 ---
