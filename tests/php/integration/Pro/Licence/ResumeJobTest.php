@@ -3,6 +3,7 @@ namespace YayTests\Integration\Pro\Licence;
 
 use ActionScheduler;
 use ActionScheduler_Store;
+use YayLoyalty\Engine\Earning\EarningService;
 use YayLoyalty\Engine\Earning\ProgramGate;
 use YayLoyalty\Engine\Emails\EmailQueue;
 use YayLoyalty\Engine\Emails\Emails;
@@ -115,6 +116,25 @@ final class ResumeJobTest extends ReferralTestCase {
 		$this->assertCount( 1, $this->order_rows( $first ) );
 		$this->assertCount( 1, $this->order_rows( $second ) );
 		$this->assertFalse( get_option( ResumeJob::PENDING_OPTION ) );
+	}
+
+	public function test_the_daily_limit_counts_each_caught_up_order_on_its_completion_day() {
+		SettingsHelper::update_settings( [ 'max_points_per_day' => 150 ] );
+		$today = Dates::site_day_start( Dates::now() )->getTimestamp();
+		$left  = EarningService::points_left_today( $this->friend_id );
+		update_user_meta( $this->friend_id, ProgramGate::META_OPTED_OUT, 1 );
+		$orders = [];
+		foreach ( [ 3, 2, 1, 1 ] as $days_ago ) {
+			$orders[] = $this->complete_order( 100.0, 'friend@example.test', 'completed', 5 * DAY_IN_SECONDS );
+			$this->complete_at( end( $orders ), $today - $days_ago * DAY_IN_SECONDS + HOUR_IN_SECONDS );
+		}
+		delete_user_meta( $this->friend_id, ProgramGate::META_OPTED_OUT );
+
+		ResumeJob::run( gmdate( Dates::MYSQL_FORMAT, $today - 4 * DAY_IN_SECONDS ), 1 );
+
+		$points = array_map( fn( int $id ): int => array_sum( array_map( static fn( $row ): int => $row->get_points(), $this->order_rows( $id ) ) ), $orders );
+		$this->assertSame( [ 100, 100, 100, 50 ], $points );
+		$this->assertSame( $left, EarningService::points_left_today( $this->friend_id ) );
 	}
 
 	public function test_a_hold_that_came_due_during_the_pause_is_paid_on_activation() {

@@ -3,6 +3,7 @@ namespace YayLoyalty\Pro\Services;
 
 use YayLoyalty\Engine\Points\Context;
 use YayLoyalty\Helpers\SettingsHelper;
+use YayLoyalty\Models\LedgerEntry;
 use YayLoyalty\Repositories\LedgerRepository;
 use YayLoyalty\Utils\Dates;
 use YayLoyalty\Utils\Log;
@@ -17,7 +18,8 @@ defined( 'ABSPATH' ) || exit;
  *
  * Today's total is gross automatic EARN (LedgerRepository::points_earned_on_site_day with no
  * source): manual adjustments and admin grants for a missed order are neither capped nor counted, and a refund
- * does not free up room. preview() is not capped, so pending points stay
+ * does not free up room. An order awarded after the day it completed (the licence pause's catch-up) counts
+ * on that day instead. preview() is not capped, so pending points stay
  * the uncapped best case; the storefront reads left_today() instead.
  *
  * The filter runs inside LedgerService::earn(), under the customer's row
@@ -42,7 +44,7 @@ final class DailyEarningLimit {
     public function clamp( $points, string $trigger, Context $ctx ): int {
         $points  = is_numeric( $points ) ? (int) $points : 0;
         $user_id = $ctx->get_user_id();
-        $left    = null === $user_id || $points <= 0 ? null : $this->left_today( null, $user_id );
+        $left    = null === $user_id || $points <= 0 ? null : $this->left_on( $user_id, $this->earning_day( $ctx ) );
 
         if ( null === $left ) {
             return $points;
@@ -66,12 +68,60 @@ final class DailyEarningLimit {
      * @param int|null $left An earlier subscriber's answer; the cap replaces it.
      */
     public function left_today( $left, int $user_id ): ?int { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter -- the filter's signature.
+        return $this->left_on( $user_id, self::day_start( Dates::now() ) );
+    }
+
+    /** The cap minus what $user_id earned on the site day starting at $day, never below 0, or null with no cap. */
+    private function left_on( int $user_id, string $day ): ?int {
         $cap = SettingsHelper::get_settings()['max_points_per_day'];
 
         if ( null === $cap ) {
             return null;
         }
 
-        return max( 0, $cap - $this->ledger->points_earned_on_site_day( $user_id, Dates::now(), null ) );
+        $earned = $this->ledger->points_earned_on_site_day( $user_id, $day, null );
+
+        foreach ( $this->ledger->order_earn_rows_since( $user_id, $day ) as $row ) {
+            $created = self::day_start( $row->get_created_at() );
+            $counted = self::counted_day( $row );
+
+            if ( $created === $day && $counted !== $day ) {
+                $earned -= $row->get_points();
+            } elseif ( $created !== $day && $counted === $day ) {
+                $earned += $row->get_points();
+            }
+        }
+
+        return max( 0, $cap - $earned );
+    }
+
+    /** The start of the site day an award for $ctx counts on: its order's completion day when that was earlier, else today. */
+    private function earning_day( Context $ctx ): string {
+        $today     = self::day_start( Dates::now() );
+        $completed = self::completion_day( $ctx->get_order_id() );
+
+        return null !== $completed && $completed < $today ? $completed : $today;
+    }
+
+    /** The start of the site day $row counts on: its order's completion day when it was awarded later, else the day it was written. */
+    private static function counted_day( LedgerEntry $row ): string {
+        $created   = self::day_start( $row->get_created_at() );
+        $completed = self::completion_day( $row->get_order_id() );
+
+        return null !== $completed && $completed < $created ? $completed : $created;
+    }
+
+    private static function completion_day( ?int $order_id ): ?string {
+        $order     = null === $order_id ? null : wc_get_order( $order_id );
+        $completed = $order instanceof \WC_Order ? $order->get_date_completed() : null;
+
+        return null === $completed ? null : self::day_start( gmdate( Dates::MYSQL_FORMAT, $completed->getTimestamp() ) );
+    }
+
+    /** UTC MySQL datetime of the start of the site day holding $utc. */
+    private static function day_start( string $utc ): string {
+        $start = Dates::site_day_start( $utc );
+
+        return null === $start ? $utc : Dates::to_utc( $start );
     }
 }
