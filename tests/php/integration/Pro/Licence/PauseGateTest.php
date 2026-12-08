@@ -59,6 +59,15 @@ final class PauseGateTest extends WP_UnitTestCase {
 		$this->assertCount( 1, get_option( EmailQueue::OPTION ) );
 	}
 
+	public function test_an_email_triggered_during_the_pause_is_dropped() {
+		$this->pause();
+
+		EmailQueue::queue( Emails::POINTS_ADJUSTED_ACTION, 78 );
+
+		$this->assertFalse( as_has_scheduled_action( EmailQueue::SEND_ACTION ) );
+		$this->assertFalse( get_option( EmailQueue::OPTION ) );
+	}
+
 	public function test_an_order_placed_inside_a_closed_pause_never_earns() {
 		update_option(
 			PauseLog::OPTION,
