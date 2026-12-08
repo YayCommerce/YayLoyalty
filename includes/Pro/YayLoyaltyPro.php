@@ -51,6 +51,7 @@ use YayLoyalty\Pro\Services\DailyEarningLimit;
 use YayLoyalty\Pro\Services\DiscountRewardHandler;
 use YayLoyalty\Pro\Services\FreeProductRewardHandler;
 use YayLoyalty\Pro\Services\FreeShippingRewardHandler;
+use YayLoyalty\Pro\Services\OrderTierSnapshot;
 use YayLoyalty\Pro\Services\RewardConditionsEvaluator;
 use YayLoyalty\Pro\Services\RewardTierCondition;
 use YayLoyalty\Pro\Services\TierLedgerListener;
@@ -160,6 +161,7 @@ final class YayLoyaltyPro {
         ( new BirthdayEarnRow() )->register();
         ( new TierLedgerListener() )->register();
         ( new TierMultiplier() )->register();
+        ( new OrderTierSnapshot() )->register();
         ( new RewardTierCondition() )->register();
         ( new TierRunner() )->register();
         $customers = new CustomerRepository();

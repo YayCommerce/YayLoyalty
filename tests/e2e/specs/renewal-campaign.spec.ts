@@ -2,8 +2,15 @@ import { expect, test, wp } from '../fixtures/test';
 
 const STUB = 'yay-e2e-wcs-renewal-stub.php';
 
-/** WooCommerce Subscriptions isn't on the e2e site: an mu-plugin stands in for its renewal check, reading the meta it sets on a renewal order. */
+/**
+ * WooCommerce Subscriptions isn't on the e2e site: an mu-plugin stands in for its renewal check, reading the meta it sets on a renewal order.
+ * Not installed where the real plugin is active: mu-plugins load first, and its unguarded function would then be declared twice.
+ */
 function installSubscriptionsStub(): void {
+	if ( wp( 'eval', 'echo function_exists( "wcs_order_contains_renewal" ) ? "yes" : "no";' ) === 'yes' ) {
+		return;
+	}
+
 	const php =
 		'<?php if ( ! function_exists( "wcs_order_contains_renewal" ) ) { function wcs_order_contains_renewal( $order ) { ' +
 		'$order = $order instanceof WC_Order ? $order : wc_get_order( $order ); ' +

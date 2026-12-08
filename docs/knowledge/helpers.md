@@ -1,7 +1,7 @@
 ---
 area: helpers
 updated: 2026-12-07
-updated_ref: c1360da4
+updated_ref: eeb02c51
 covers: [includes/Utils/, includes/Helpers/, includes/Database/Transaction.php, includes/Access/, includes/Services/, includes/Controllers/AbstractRestController.php, includes/Engine/Earning/, includes/Engine/Expiry/ExpiryRunner.php, includes/Engine/Emails/Emails.php, includes/Engine/Storefront/, includes/Engine/Points/, apps/admin/src/lib/, apps/admin/src/hooks/, apps/admin/src/components/layout/]
 ---
 
@@ -58,6 +58,7 @@ covers: [includes/Utils/, includes/Helpers/, includes/Database/Transaction.php, 
 - `Engine\Earning\EarningService::award_flat($trigger, $ctx, $points, $source, $reference_type, $reference_id)`: one keyed campaign-less EARN row through the gates, with no award filter and no pending points; Pro's referral payout.
 - `Models\LedgerEntry::get_own_order_id()`: the order a row is the customer's own earning for; null on a referral row, which carries the friend's order only so a refund claws it back. Use it, not `get_order_id()`, wherever a row's order is shown to its customer.
 - `Engine\Earning\PendingPoints::unreleased($order)` (`includes/Engine/Earning/PendingPoints.php`): points staged on an order.
+- `Engine\Earning\PendingPoints::save_meta($order)`: saves an order's meta only, with HPOS's should-save filter off, so a hook on `woocommerce_new_order` adds meta without a second save storm.
 - `Engine\Points\Context::is_loyalty_code|loyalty_codes` (`includes/Engine/Points/Context.php`): recognise our virtual coupon codes.
 - `Engine\Earning\Listeners\ListenerGuard::run|for_order` (`includes/Engine/Earning/Listeners/ListenerGuard.php`): wrap every new WooCommerce hook handler.
 
@@ -68,6 +69,7 @@ covers: [includes/Utils/, includes/Helpers/, includes/Database/Transaction.php, 
 - `Engine\Storefront\AccountMyPoints::url()` (`includes/Engine/Storefront/AccountMyPoints.php`): link to the My Points tab.
 - `Engine\Storefront\Launcher::asset_version($path)` (`includes/Engine/Storefront/Launcher.php`): cache-busting version for a storefront asset.
 - `Utils\WooOrders::is_hpos()` (`includes/Utils/WooOrders.php`): HPOS-aware admin order links only.
+- `Engine\Storefront\LauncherCopy::multiplier_number($multiplier)`: a tier multiplier for display, "1.5" for "1.50", "2" for "2.00".
 - `Engine\Storefront\LauncherCopy::money($amount)` (`includes/Engine/Storefront/LauncherCopy.php`): storefront money through `wc_price()`, plain text, whole amounts without decimals; never converts currency.
 - `Engine\Redemption\RedemptionService::message_for($reason)` (`includes/Engine/Redemption/RedemptionService.php`): the shopper-facing sentence for a quote's denial reason or clamp bound; `min_order` leaves its amount to the caller.
 - `Engine\Redemption\RewardCoupons::displayed_subtotal($cart)` (`includes/Engine/Redemption/RewardCoupons.php`): the cart subtotal a minimum spend is checked against, rebuilt from the items (the stored one is reset mid-totals).

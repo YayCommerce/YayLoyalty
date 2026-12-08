@@ -11,12 +11,11 @@ use YayLoyalty\Repositories\TierRepository;
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Answers PointsEngine::MULTIPLIER_FILTER with the customer's tier multiplier. It reads the tier the
- * customer holds now, not the one they held when the event happened: the award is authoritative, and
- * the order that lifts a customer into a tier earns at the old tier's multiplier, because the tier
- * moves only after that award commits. Guests, tierless customers, a deleted tier and tiers off all
- * leave the multiplier neutral. A customer's entry is forgotten when their tier changes, so a later
- * award in the same request, such as the next order of a bulk status change, reads the new tier.
+ * Answers PointsEngine::MULTIPLIER_FILTER with the customer's tier multiplier. An award for an order
+ * with an OrderTierSnapshot uses the tier saved when the order was placed, so every award from one order
+ * pays at one tier. Any other award reads the tier the customer holds now. Guests, tierless customers,
+ * a deleted tier and tiers off all leave the multiplier neutral. A customer's entry is forgotten when
+ * their tier changes, so a later award in the same request without a snapshot reads the new tier.
  */
 final class TierMultiplier {
 
@@ -46,6 +45,12 @@ final class TierMultiplier {
             return $multiplier;
         }
 
+        $snapshot = self::snapshot( $ctx->get_order_id(), $user_id );
+
+        if ( null !== $snapshot ) {
+            return $snapshot->is_neutral() ? $multiplier : $snapshot;
+        }
+
         if ( ! array_key_exists( $user_id, $this->by_user ) ) {
             $this->by_user[ $user_id ] = self::read( $user_id );
         }
@@ -53,8 +58,15 @@ final class TierMultiplier {
         return $this->by_user[ $user_id ] ?? $multiplier;
     }
 
+    /** The order's saved tier multiplier for this customer, or null when there is no order or no snapshot of theirs. */
+    private static function snapshot( ?int $order_id, int $user_id ): ?Multiplier {
+        $order = null === $order_id ? null : wc_get_order( $order_id );
+
+        return $order instanceof \WC_Order ? OrderTierSnapshot::read( $order, $user_id ) : null;
+    }
+
     /** The multiplier of the customer's live tier, or null when they have none. */
-    private static function read( int $user_id ): ?Multiplier {
+    public static function read( int $user_id ): ?Multiplier {
         $customer = ( new CustomerRepository() )->find_by_user_id( $user_id );
         $tier_id  = null !== $customer ? $customer->get_tier_id() : null;
 

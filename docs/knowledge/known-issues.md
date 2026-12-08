@@ -1,7 +1,7 @@
 ---
 area: known-issues
-updated: 2026-12-07
-updated_ref: c1360da4
+updated: 2026-12-08
+updated_ref: 4ec66008
 covers: [phpcs.xml.dist, YayLoyaltyPluginAdapter.php, tests/integration/bootstrap.php, includes/Pro/YayLoyaltyPro.php, includes/Engine/ActDeact.php, includes/Engine/Emails/EmailThrottle.php, includes/Engine/Storefront/, includes/Engine/Earning/Listeners/, includes/Services/CustomerActivityService.php, includes/Helpers/DesignSchema.php]
 ---
 
@@ -28,6 +28,7 @@ phpcs runs `PHPCompatibilityWP` with `testVersion 7.4-`, but it doesn't flag PHP
 
 - **Only `completed` orders award points.** A store that leaves orders in `processing` shows pending points but never earns (`includes/Enums/OrderStatus.php`). Intentional.
 - **`woocommerce_new_order` fires before line items are saved.** `OrderListener` scores the hook's own `$order` object; a fresh read would have no lines.
+- **WooCommerce saves an admin-created order again inside `woocommerce_new_order`.** `OrderAttributionController::maybe_set_admin_source` (priority 2) calls `$order->save()`, which runs the status change, so an order saved straight to completed is awarded during that hook. A `woocommerce_new_order` handler that must run before the award, like `OrderTierSnapshot::on_new_order`, hooks at priority 1.
 - **Signup points are for self-registration only.** Users created by an admin, an import, WP-CLI, cron or Action Scheduler earn nothing (`Engine/Earning/Listeners/SignupListener.php`).
 - **An order reversed and then re-completed is not re-awarded.** `OrderListener` adds an order note asking for a manual adjustment.
 - **`EmailThrottle` isn't atomic**: racing sends can exceed the weekly cap by one (`includes/Engine/Emails/EmailThrottle.php`).
