@@ -40,7 +40,7 @@ The Pro Birthday points email looks like a ready birthday design instead of plai
 - Designs use only YayMail elements the merchant can edit, never custom CSS. Where YayMail can't match a Figma section exactly, a simpler version that still looks good is fine.
 
 ## Out of scope
-- Library designs for the other YayLoyalty emails (Points earned, Points adjusted, Points expired, Points expiring soon, Reward claimed).
+- Library designs for the other YayLoyalty emails (Points earned has its own item in this version).
 - When or to whom the birthday email is sent, or its subject line.
 - Hosting the images inside the plugin.
 - The Birthday points email in Lite (Lite has none).
