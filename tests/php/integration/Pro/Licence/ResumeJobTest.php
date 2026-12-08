@@ -1,0 +1,140 @@
+<?php
+namespace YayTests\Integration\Pro\Licence;
+
+use ActionScheduler;
+use ActionScheduler_Store;
+use YayLoyalty\Engine\Emails\EmailQueue;
+use YayLoyalty\Engine\Emails\Emails;
+use YayLoyalty\Engine\Expiry\ExpiryRunner;
+use YayLoyalty\Helpers\SettingsHelper;
+use YayLoyalty\Pro\Enums\ReferralStatus;
+use YayLoyalty\Pro\Licence\PauseLog;
+use YayLoyalty\Pro\Licence\ResumeJob;
+use YayLoyalty\Pro\Referrals\ReferralRunner;
+use YayLoyalty\Repositories\LedgerRepository;
+use YayLoyalty\Utils\Dates;
+use YayLoyalty\Utils\Table;
+use YayTests\Integration\Pro\Referrals\ReferralTestCase;
+
+require_once dirname( __DIR__ ) . '/Referrals/ReferralTestCase.php';
+
+/**
+ * On activation the resume job awards orders placed before the pause that completed during it, pays referral holds
+ * that came due and sends the emails held back.
+ *
+ * @group P-17
+ */
+final class ResumeJobTest extends ReferralTestCase {
+
+	public function set_up() {
+		parent::set_up();
+		delete_option( PauseLog::OPTION );
+		delete_option( EmailQueue::OPTION );
+		SettingsHelper::update_settings( [ 'max_points_per_day' => null ] );
+		ExpiryRunner::unschedule_group();
+	}
+
+	public function tear_down() {
+		ExpiryRunner::unschedule_group();
+		parent::tear_down();
+	}
+
+	public function test_an_order_placed_before_the_pause_and_completed_during_it_earns_once_on_activation() {
+		$order_id = $this->complete_order( 100.0, 'friend@example.test', 'processing' );
+		$this->pause();
+		wc_get_order( $order_id )->update_status( 'completed' );
+
+		$this->assertSame( [], $this->order_rows( $order_id ) );
+
+		$this->resume();
+
+		$this->assertCount( 1, $this->order_rows( $order_id ) );
+
+		ResumeJob::run( $this->pause_start(), 1 );
+
+		$this->assertCount( 1, $this->order_rows( $order_id ) );
+	}
+
+	public function test_an_order_refunded_during_the_pause_earns_nothing_on_activation() {
+		$order_id = $this->complete_order( 100.0, 'friend@example.test', 'processing' );
+		$this->pause();
+		wc_get_order( $order_id )->update_status( 'refunded' );
+
+		$this->resume();
+
+		$this->assertSame( [], $this->order_rows( $order_id ) );
+	}
+
+	public function test_a_hold_that_came_due_during_the_pause_is_paid_on_activation() {
+		global $wpdb;
+		$this->complete_order( 60.0, 'friend@example.test' );
+		$wpdb->update( Table::name( 'referrals' ), [ 'hold_until' => Dates::offset( -60 ) ], [ 'id' => $this->referral_id ] ); // phpcs:ignore WordPress.DB
+		$before = $this->balance( $this->advocate_id );
+		$this->pause();
+
+		$this->resume();
+
+		$this->assertSame( ReferralStatus::REWARDED, $this->referral()->get_status() );
+		$this->assertSame( $before + 1000, $this->balance( $this->advocate_id ) );
+	}
+
+	public function test_an_email_queued_before_the_pause_is_held_and_sent_on_activation() {
+		EmailQueue::queue( Emails::POINTS_ADJUSTED_ACTION, 77 );
+		$this->pause();
+		$sent = did_action( Emails::POINTS_ADJUSTED_ACTION );
+
+		$this->assertSame( 1, $this->process( EmailQueue::SEND_ACTION ) );
+		$this->assertSame( $sent, did_action( Emails::POINTS_ADJUSTED_ACTION ) );
+		$this->assertCount( 1, get_option( EmailQueue::OPTION ) );
+
+		$this->resume();
+
+		$this->assertSame( $sent + 1, did_action( Emails::POINTS_ADJUSTED_ACTION ) );
+	}
+
+	private function pause(): void {
+		delete_option( 'yayloyalty_license_key' );
+		$this->assertTrue( PauseLog::is_paused() );
+	}
+
+	/** Restores the key, then runs the resume job and the runs it queues, as Action Scheduler would. */
+	private function resume(): void {
+		update_option( 'yayloyalty_license_key', 'tests-placeholder' );
+		$this->assertFalse( PauseLog::is_paused() );
+
+		$this->assertSame( 1, $this->process( ResumeJob::RUN_ACTION ) );
+		$this->assertSame( 1, $this->process( ReferralRunner::RUN_ACTION ) );
+		$this->process( EmailQueue::SEND_ACTION );
+	}
+
+	private function pause_start(): string {
+		return get_option( PauseLog::OPTION )[0]['from'];
+	}
+
+	/** Runs the pending actions on $hook and says how many there were. */
+	private function process( string $hook ): int {
+		$ids = as_get_scheduled_actions(
+			[
+				'hook'     => $hook,
+				'group'    => ExpiryRunner::GROUP,
+				'status'   => ActionScheduler_Store::STATUS_PENDING,
+				'per_page' => -1,
+			],
+			'ids'
+		);
+		foreach ( $ids as $id ) {
+			ActionScheduler::runner()->process_action( $id );
+		}
+
+		return count( $ids );
+	}
+
+	private function order_rows( int $order_id ): array {
+		return array_values(
+			array_filter(
+				( new LedgerRepository() )->earn_rows_for_order( $order_id ),
+				static fn( $row ): bool => null !== $row->get_own_order_id()
+			)
+		);
+	}
+}
