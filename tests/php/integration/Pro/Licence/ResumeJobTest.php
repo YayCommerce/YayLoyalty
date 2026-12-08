@@ -98,6 +98,25 @@ final class ResumeJobTest extends ReferralTestCase {
 		$this->assertFalse( get_option( ResumeJob::PENDING_OPTION ) );
 	}
 
+	public function test_catch_ups_of_two_pauses_cancelled_by_deactivation_are_both_queued_again() {
+		update_user_meta( $this->friend_id, ProgramGate::META_OPTED_OUT, 1 );
+		$first  = $this->complete_order( 100.0, 'friend@example.test', 'completed', 300 );
+		$second = $this->complete_order( 100.0, 'friend@example.test', 'completed', 150 );
+		delete_user_meta( $this->friend_id, ProgramGate::META_OPTED_OUT );
+		$this->complete_at( $first, time() - 150 );
+		$this->complete_at( $second, time() - 50 );
+		ResumeJob::queue( Dates::offset( -200 ) );
+		ResumeJob::queue( Dates::offset( -100 ) );
+		ExpiryRunner::unschedule_group();
+
+		ResumeJob::requeue();
+		$this->process( ResumeJob::RUN_ACTION );
+
+		$this->assertCount( 1, $this->order_rows( $first ) );
+		$this->assertCount( 1, $this->order_rows( $second ) );
+		$this->assertFalse( get_option( ResumeJob::PENDING_OPTION ) );
+	}
+
 	public function test_a_hold_that_came_due_during_the_pause_is_paid_on_activation() {
 		global $wpdb;
 		$this->complete_order( 60.0, 'friend@example.test' );
@@ -138,6 +157,12 @@ final class ResumeJobTest extends ReferralTestCase {
 		$this->assertSame( 1, $this->process( ResumeJob::RUN_ACTION ) );
 		$this->assertSame( 1, $this->process( ReferralRunner::RUN_ACTION ) );
 		$this->process( EmailQueue::SEND_ACTION );
+	}
+
+	private function complete_at( int $order_id, int $time ): void {
+		$order = wc_get_order( $order_id );
+		$order->set_date_completed( $time );
+		$order->save();
 	}
 
 	private function pause_start(): string {
