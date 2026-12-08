@@ -372,11 +372,12 @@ final class OrderTierAwardsTest extends WP_UnitTestCase {
 	}
 
 	private function net( int $order_id, string $source ): int {
-		$net = 0;
+		$net    = 0;
+		$ledger = new LedgerRepository();
 
-		foreach ( ( new LedgerRepository() )->earn_rows_for_order( $order_id ) as $row ) {
+		foreach ( $ledger->earn_rows_for_order( $order_id ) as $row ) {
 			if ( $source === $row->get_source() ) {
-				$net += $row->get_points() - ( new LedgerRepository() )->sum_refunded_for( $row, false );
+				$net += $row->get_points() - $ledger->sum_refunded_for( $row, false );
 			}
 		}
 

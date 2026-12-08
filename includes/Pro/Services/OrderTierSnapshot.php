@@ -61,12 +61,13 @@ final class OrderTierSnapshot {
             return false;
         }
 
-        $live = TierMultiplier::read( (int) $order->get_customer_id() );
+        $user_id = (int) $order->get_customer_id();
+        $live    = TierMultiplier::read( $user_id );
 
         $order->update_meta_data(
             self::META_KEY,
             [
-                'user_id'    => (int) $order->get_customer_id(),
+                'user_id'    => $user_id,
                 'tier_id'    => null === $live ? null : $live->get_tier_id(),
                 'multiplier' => null === $live ? Tier::MULTIPLIER_MIN : $live->get_factor(),
             ]

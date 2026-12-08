@@ -28,6 +28,18 @@ function newCustomer(): { id: number; login: string } {
 	return { id, login };
 }
 
+/** A new browser session logged in as $login. */
+async function logIn( browser: Browser, baseURL: string | undefined, login: string ): Promise< Page > {
+	const page = await ( await browser.newContext( { baseURL } ) ).newPage();
+	await page.goto( '/wp-login.php' );
+	await page.locator( '#user_login' ).fill( login );
+	await page.locator( '#user_pass' ).fill( PASSWORD );
+	await page.locator( '#wp-submit' ).click();
+	await page.waitForURL( /wp-admin|my-account/ );
+
+	return page;
+}
+
 test.describe( 'Every award from one order uses the tier held when it was placed', { tag: [ '@P-16', '@flow-order-tier-awards' ] }, () => {
 	let product: string;
 	let milestone: string;
@@ -57,12 +69,7 @@ test.describe( 'Every award from one order uses the tier held when it was placed
 		adjustPoints( customer.id, 2900 );
 		wp( 'eval', `( new YayLoyalty\\Repositories\\CustomerRepository() )->set_tier_state( ${ customer.id }, [ 'tier_id' => ${ gold } ] );` );
 
-		const shopper = await ( await browser.newContext( { baseURL } ) ).newPage();
-		await shopper.goto( '/wp-login.php' );
-		await shopper.locator( '#user_login' ).fill( customer.login );
-		await shopper.locator( '#user_pass' ).fill( PASSWORD );
-		await shopper.locator( '#wp-submit' ).click();
-		await shopper.waitForURL( /wp-admin|my-account/ );
+		const shopper = await logIn( browser, baseURL, customer.login );
 
 		await shopper.goto( `/?add-to-cart=${ product }` );
 		await shopper.goto( '/checkout/' );
@@ -133,12 +140,7 @@ test.describe( 'An early renewal from My Account earns at the tier held when it 
 				` $s->update_dates( [ 'next_payment' => gmdate( 'Y-m-d H:i:s', strtotime( '+1 month' ) ) ] ); $s->update_status( 'active' ); echo $s->get_id();`
 		);
 
-		const page = await ( await browser.newContext( { baseURL } ) ).newPage();
-		await page.goto( '/wp-login.php' );
-		await page.locator( '#user_login' ).fill( customer.login );
-		await page.locator( '#user_pass' ).fill( PASSWORD );
-		await page.locator( '#wp-submit' ).click();
-		await page.waitForURL( /wp-admin|my-account/ );
+		const page = await logIn( browser, baseURL, customer.login );
 
 		await page.goto( `/my-account/view-subscription/${ subscription }/` );
 		await page.getByRole( 'link', { name: 'Renew now' } ).click();

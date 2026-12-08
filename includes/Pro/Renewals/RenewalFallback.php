@@ -41,12 +41,13 @@ final class RenewalFallback {
         $order_id   = $ctx->get_order_id();
         $order      = null === $order_id ? null : wc_get_order( $order_id );
 
-        if ( null === $campaign || empty( $campaign->get_config()['replace_purchase'] ) || ! $order instanceof \WC_Order ) {
+        if ( null === $campaign || ! RenewalTriggers::replaces_purchase( $campaign ) || ! $order instanceof \WC_Order ) {
             return;
         }
 
         $fallback = EarningService::build()->award( CampaignTrigger::PURCHASE, ContextFactory::from_order( $order ) );
-        $note     = Outcome::AWARDED === $fallback->get_status()
+        $awarded  = Outcome::AWARDED === $fallback->get_status();
+        $note     = $awarded
             /* translators: %s: renewal campaign name */
             ? __( 'The renewal campaign %s was skipped: the daily earning limit is reached. This renewal earns order points instead.', 'yayloyalty' )
             /* translators: %s: renewal campaign name */
@@ -54,7 +55,7 @@ final class RenewalFallback {
 
         RenewalTriggers::note_once( $order, sprintf( $note, $campaign->get_name() ) );
 
-        if ( Outcome::AWARDED === $fallback->get_status() ) {
+        if ( $awarded ) {
             OrderListener::note_earned( $order, $fallback );
         }
     }

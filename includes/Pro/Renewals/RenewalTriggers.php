@@ -7,6 +7,7 @@ use YayLoyalty\Engine\Points\PointsEngine;
 use YayLoyalty\Enums\CampaignTrigger;
 use YayLoyalty\Enums\LedgerSource;
 use YayLoyalty\Enums\Status;
+use YayLoyalty\Models\Campaign;
 use YayLoyalty\Models\LedgerEntry;
 use YayLoyalty\Repositories\CampaignRepository;
 use YayLoyalty\Repositories\LedgerRepository;
@@ -52,7 +53,7 @@ final class RenewalTriggers {
         // A renewal row without order points replaced them, even if its campaign has changed since.
         if ( ! $has_order_points && in_array( LedgerSource::RENEWAL, $sources, true ) ) {
             $triggers = array_diff( $triggers, [ CampaignTrigger::PURCHASE ] );
-        } elseif ( null !== $paying && ! empty( $paying->get_config()['replace_purchase'] ) ) {
+        } elseif ( null !== $paying && self::replaces_purchase( $paying ) ) {
             $triggers = array_diff( $triggers, [ $has_order_points ? CampaignTrigger::RENEWAL : CampaignTrigger::PURCHASE ] );
         }
 
@@ -66,6 +67,10 @@ final class RenewalTriggers {
         }
 
         return 0 !== EarningService::points_left_today( (int) $order->get_customer_id() );
+    }
+
+    public static function replaces_purchase( Campaign $campaign ): bool {
+        return ! empty( $campaign->get_config()['replace_purchase'] );
     }
 
     /** Adds $note unless the order already has it, so a re-completed order isn't noted twice. */
@@ -82,7 +87,7 @@ final class RenewalTriggers {
     /** Whether an active renewal campaign replaces order points; a paused or draft one is not skipped, just off. */
     private static function has_active_replacing( CampaignRepository $campaigns ): bool {
         foreach ( $campaigns->all_non_archived() as $campaign ) {
-            if ( CampaignTrigger::RENEWAL === $campaign->get_trigger() && Status::ACTIVE === $campaign->get_status() && ! empty( $campaign->get_config()['replace_purchase'] ) ) {
+            if ( CampaignTrigger::RENEWAL === $campaign->get_trigger() && Status::ACTIVE === $campaign->get_status() && self::replaces_purchase( $campaign ) ) {
                 return true;
             }
         }
