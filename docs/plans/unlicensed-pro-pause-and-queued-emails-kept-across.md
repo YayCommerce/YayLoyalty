@@ -59,7 +59,7 @@ Checked: 13 statements against the code, 4 differ.
   - `Emails::queue()` delegates to it, and `Emails` registers the send action.
   - `ActDeact::deactivate()` calls `hold_pending()` before `ExpiryRunner::unschedule_group()`. `ActDeact::single_activate()` calls `release()`.
   - Files: `includes/Engine/Emails/EmailQueue.php` (new), `includes/Engine/Emails/Emails.php`, `includes/Engine/ActDeact.php`. [size: M] [risk: 3]
-- [ ] T2 **Pause log (Pro).** Add `Pro/Licence/PauseLog` (new), backed by option `yayloyalty_pro_pauses`: a list of `{from, to|null}` in UTC MySQL datetimes, at most the last 50.
+- [x] T2 **Pause log (Pro).** Add `Pro/Licence/PauseLog` (new), backed by option `yayloyalty_pro_pauses`: a list of `{from, to|null}` in UTC MySQL datetimes, at most the last 50.
   - `sync()` compares `LicenseState::allows_features( 'yayloyalty' )` with whether the last pause is open. When they disagree, it opens a pause at `Dates::now()` or closes the open one. Closing fires the internal action `yayloyalty_pro_resumed( $from, $to )`.
   - `sync()` runs on `add_option_`, `update_option_` and `delete_option_` for `yayloyalty_license_key` and `yayloyalty_license_info`, and on `init`. Both options are autoloaded, so the `init` check costs no query.
   - It also gives `is_paused()` and `covers( string $utc ): bool`, which is true when a closed or open pause includes that time.
