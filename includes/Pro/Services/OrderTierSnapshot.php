@@ -14,14 +14,15 @@ defined( 'ABSPATH' ) || exit;
 
 /**
  * The tier and multiplier a customer held when an order was placed, saved on the order so every award
- * from it uses them. Written while the order has none or is still a block checkout draft, never after.
+ * from it uses them. Written while the order has none, and again each time an unpaid order (a block checkout
+ * draft, or a pending or failed order) is checked out, so it holds the tier at the payment that succeeds.
  * A tierless customer is saved with no tier, so the order pays ×1 even if they gain one before completion.
  */
 final class OrderTierSnapshot {
 
     public const META_KEY = '_yayloyalty_order_tier';
 
-    private const DRAFT_STATUS = 'checkout-draft';
+    private const UNPAID_STATUSES = [ 'checkout-draft', 'pending', 'failed' ];
 
     /** @var array<int, true> Orders whose tier note this request already wrote. */
     private static $noted = [];
@@ -29,6 +30,7 @@ final class OrderTierSnapshot {
     public function register(): void {
         add_action( 'woocommerce_checkout_create_order', [ self::class, 'stage' ], 20, 1 );
         add_action( 'woocommerce_store_api_checkout_update_order_meta', [ self::class, 'stage' ], 20, 1 );
+        add_action( 'woocommerce_before_pay_action', [ self::class, 'stage' ], 20, 1 );
         // Before WooCommerce's order attribution (2), which saves an admin order and so runs its award, and OrderListener (10).
         add_action( 'woocommerce_new_order', [ self::class, 'on_new_order' ], 1, 2 );
         add_action( EarningService::AWARDED_ACTION, [ self::class, 'note_tier' ] );
@@ -52,7 +54,7 @@ final class OrderTierSnapshot {
     }
 
     /**
-     * Stages the meta only; both checkout hooks that call this save the order afterwards. Returns whether it staged.
+     * Stages the meta only; the checkout and pay-for-order hooks that call this save the order afterwards. Returns whether it staged.
      *
      * @param \WC_Order $order
      */
@@ -147,12 +149,12 @@ final class OrderTierSnapshot {
         return null === $tier_id ? Multiplier::none() : new Multiplier( $factor, (int) $tier_id );
     }
 
-    /** A customer's order (not a subscription, which Subscriptions also creates as one), tiers on, with no snapshot yet or still a draft. */
+    /** A customer's order (not a subscription, which Subscriptions also creates as one), tiers on, with no snapshot yet or still unpaid. */
     private static function is_writable( \WC_Order $order ): bool {
         if ( 'shop_order' !== $order->get_type() || (int) $order->get_customer_id() <= 0 || ! TierEvaluator::is_enabled() ) {
             return false;
         }
 
-        return '' === $order->get_meta( self::META_KEY ) || self::DRAFT_STATUS === $order->get_status();
+        return '' === $order->get_meta( self::META_KEY ) || in_array( $order->get_status(), self::UNPAID_STATUSES, true );
     }
 }

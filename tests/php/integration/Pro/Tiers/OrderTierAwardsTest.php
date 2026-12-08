@@ -251,6 +251,26 @@ final class OrderTierAwardsTest extends WP_UnitTestCase {
 		$this->assertSame( $this->gold, wc_get_order( $order_id )->get_meta( OrderTierSnapshot::META_KEY )['tier_id'] );
 	}
 
+	/** A pending or failed order checked out again, at classic or block checkout or the pay-for-order page, takes the tier held then. */
+	public function test_an_unpaid_order_checked_out_again_takes_the_tier_held_then() {
+		foreach ( [ 'pending' => 'woocommerce_checkout_create_order', 'failed' => 'woocommerce_store_api_checkout_update_order_meta', 'pending ' => 'woocommerce_before_pay_action' ] as $status => $hook ) {
+			$this->user_id = $this->customer( 1150, $this->gold );
+			$order_id      = $this->place( 100 );
+			$order         = wc_get_order( $order_id );
+			$order->set_status( trim( $status ) );
+			$order->save();
+
+			( new CustomerRepository() )->set_tier_state( $this->user_id, [ 'tier_id' => $this->platinum ] );
+			$this->next_request( $this->user_id );
+			$order = wc_get_order( $order_id );
+			do_action( $hook, $order, [] );
+			$order->save();
+			$this->complete( $order_id );
+
+			$this->assertSame( [ 200, '2.00', $this->platinum ], $this->paid( $order_id, LedgerSource::ORDER ), $hook );
+		}
+	}
+
 	public function test_subscriptions_never_copies_the_snapshot_to_a_renewal() {
 		$data = apply_filters( 'wc_subscriptions_renewal_order_data', [ OrderTierSnapshot::META_KEY => [ 'tier_id' => 1 ], '_other' => 1 ] );
 

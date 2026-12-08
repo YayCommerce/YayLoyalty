@@ -22,9 +22,6 @@ final class TierMultiplier {
     /** @var array<int, Multiplier|null> Per user id for this request; null means no tier multiplier. */
     private $by_user = [];
 
-    /** @var array<string, Multiplier|null> Per order and user id for this request: its snapshot, or null when it has none. */
-    private $by_order = [];
-
     public function register(): void {
         add_filter( PointsEngine::MULTIPLIER_FILTER, [ $this, 'for_context' ], 10, 3 );
         add_action( 'yayloyalty_tier_changed', [ $this, 'forget' ] );
@@ -48,7 +45,7 @@ final class TierMultiplier {
             return $multiplier;
         }
 
-        $snapshot = $this->snapshot( $ctx->get_order_id(), $user_id );
+        $snapshot = self::snapshot( $ctx->get_order_id(), $user_id );
 
         if ( null !== $snapshot ) {
             return $snapshot->is_neutral() ? $multiplier : $snapshot;
@@ -62,19 +59,10 @@ final class TierMultiplier {
     }
 
     /** The order's saved tier multiplier for this customer, or null when there is no order or no snapshot of theirs. */
-    private function snapshot( ?int $order_id, int $user_id ): ?Multiplier {
-        if ( null === $order_id ) {
-            return null;
-        }
+    private static function snapshot( ?int $order_id, int $user_id ): ?Multiplier {
+        $order = null === $order_id ? null : wc_get_order( $order_id );
 
-        $key = $order_id . ':' . $user_id;
-
-        if ( ! array_key_exists( $key, $this->by_order ) ) {
-            $order                  = wc_get_order( $order_id );
-            $this->by_order[ $key ] = $order instanceof \WC_Order ? OrderTierSnapshot::read( $order, $user_id ) : null;
-        }
-
-        return $this->by_order[ $key ];
+        return $order instanceof \WC_Order ? OrderTierSnapshot::read( $order, $user_id ) : null;
     }
 
     /** The multiplier of the customer's live tier, or null when they have none. */
