@@ -121,7 +121,7 @@ final class EmailQueue {
 
     private static function is_held(): bool {
         /**
-         * Filters whether queued loyalty emails are held instead of sent. Internal seam: Pro holds them while paused.
+         * Filters whether queued loyalty emails are held instead of sent. Internal seam, not a public API.
          *
          * @param bool $held Default false.
          */

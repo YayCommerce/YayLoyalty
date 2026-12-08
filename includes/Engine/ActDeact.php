@@ -116,8 +116,9 @@ class ActDeact {
         // The next activation flushes the rewrite rules again.
         delete_option( AccountMyPoints::OPTION_REWRITE_VERSION );
 
-        // Every job in the group, so a build's own jobs stop too; the next request after reactivation schedules them again.
         EmailQueue::hold_pending();
+
+        // Every job in the group, so a build's own jobs stop too; the next request after reactivation schedules them again.
         ExpiryRunner::unschedule_group();
     }
 

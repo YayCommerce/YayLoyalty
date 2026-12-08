@@ -29,7 +29,7 @@ final class OrderListener {
 
     private const DEAD_STATUSES = [ 'cancelled', 'trash' ];
 
-    /** Internal action that awards a completed order as its completion would. Arg: the \WC_Order. Pro catches up through it. */
+    /** Internal action that awards a completed order as its completion would. Arg: the \WC_Order. */
     public const AWARD_ACTION = 'yayloyalty_award_order';
 
     private EarningService $service;

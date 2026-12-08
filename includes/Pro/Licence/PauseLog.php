@@ -57,7 +57,7 @@ final class PauseLog {
         update_option( self::OPTION, $pauses );
 
         /**
-         * Fires once when Pro's licence allows features again. Pro-internal: ResumeJob catches up on it.
+         * Fires once when Pro's licence allows features again. Pro-internal.
          *
          * @param string $from When the pause started, UTC.
          * @param string $to   When it ended, UTC.
