@@ -1,7 +1,7 @@
 ---
 item: R-31
 title: Pre-designed Birthday points email in the YayMail template library
-status: draft
+status: ready
 lang: en
 author: Trace Bui
 created: 2026-12-08
@@ -54,8 +54,7 @@ The Pro Birthday points email looks like a ready birthday design instead of plai
 - [ ] Without YayMail, the HTML Birthday points email a customer receives looks mostly like the first design.
 
 ## Open questions
-- The name and one-line description of each design in the library. Leaning: use the Figma frame names; the designer confirms them before release.
-- Who exports and uploads the birthday images, and where. Leaning: the designer exports them into a YayLoyalty folder where YayMail's template images already live.
+None
 
 ## For developers
 - Design: https://www.figma.com/design/KACVzP3Z58LGqKpYk7hkSn/Yay_extra-swatches-pricing-review-yayboost?node-id=4472-4019 (7 variants; the first is the default).
@@ -63,5 +62,7 @@ The Pro Birthday points email looks like a ready birthday design instead of plai
 - Empty name: `LoyaltyEmail::greeting_text()` returns '' today; the designs need a "Hi there," fallback (a new translatable string).
 - No custom CSS in the designs. When YayMail has no element for a section, create a new YayMail element for YayLoyalty in the YayLoyalty source (registered from YayLoyalty, not added to YayMail).
 - How the email without YayMail gets the first design's look is for the brainstorm. Template: `includes/Pro/Emails/templates/emails/yayloyalty-birthday-points.php`.
+- Library names and descriptions: the Figma frame names, confirmed by the designer before release.
+- Images: the designer exports them into a YayLoyalty folder where YayMail's template images already live.
 - Detect the library with `did_action`/`has_action` on `yaymail_register_template_library`, not a version number.
 - The email and its starting layout: `includes/Pro/Integrations/YayMail/BirthdayPointsYayMailEmail.php` (`default_body()`), registered through `yayloyalty_yaymail_register_emails`. Shortcodes: `BirthdayPointsShortcodes.php`.
