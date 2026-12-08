@@ -51,8 +51,8 @@ Checked: 13 statements against the code, 4 differ.
 - **⚠️** An email triggered during the pause (an expiry email, or an adjustment made through REST) is dropped. Only emails queued before the pause are kept.
 
 ## Tasks
-- [ ] T1 **Keep queued emails in a hold store (Lite, both editions).** Add `Engine/Emails/EmailQueue` (new):
-  - `queue( $action, $entry_id )` enqueues one Action Scheduler action, `yayloyalty_send_queued_email`, in `ExpiryRunner::GROUP`. Its args are the email action, the ledger row id and the queue time (UTC).
+- [x] T1 **Keep queued emails in a hold store (Lite, both editions).** Add `Engine/Emails/EmailQueue` (new):
+  - `queue( $action, $entry_id )` enqueues one Action Scheduler action, `yayloyalty_send_queued_email`, in `ExpiryRunner::GROUP`. Its args are the email action and the ledger row id; a held email's send time is the action's scheduled date, or the time it was held during a pause.
   - The send callback fires the email action, unless the internal filter `yayloyalty_hold_emails` (default false) says hold. Then it appends the email to option `yayloyalty_held_emails` (not autoloaded) instead.
   - `hold_pending()` moves every pending send action of the group into the option, read through `as_get_scheduled_actions`. It also moves pending actions on the raw email hooks `Emails::POINTS_EARNED_ACTION` and `POINTS_ADJUSTED_ACTION`, which older builds queued.
   - `release()` re-queues each held email whose queue time is at most 7 days ago, drops the rest with a `Log::info`, and deletes the option. It does nothing while emails are held.
