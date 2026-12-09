@@ -110,38 +110,38 @@ export default function DesignSettingsPage() {
   return (
     <>
       <FormProvider {...form}>
-        <form onSubmit={handleSave} className="flex flex-col gap-4 xl:flex-row xl:items-start">
-          <div className="flex min-w-0 flex-1 flex-col gap-4">
-            <DesignLauncherSection />
-            <DesignVisibilitySection />
-
-            {IS_PRO_BUILD ? (
-              <DesignPanelSection />
-            ) : (
-              <DesignUpsellCard title={PANEL_SECTION_TITLE()} description={PANEL_SECTION_UPSELL()} />
-            )}
-            {IS_PRO_BUILD ? (
-              <DesignCustomCssSection removedLines={cssRemoved} />
-            ) : (
-              <DesignUpsellCard title={CUSTOM_CSS_SECTION_TITLE()} description={CUSTOM_CSS_SECTION_UPSELL()} />
-            )}
-
-            <div className="flex items-center justify-end gap-2">
-              <Button type="button" variant="outline" onClick={() => setResetOpen(true)}>
-                {RESET_WHOLE_TAB_BUTTON_LABEL()}
-              </Button>
-              <LoadingButton
-                type="submit"
-                loading={saveMutation.isPending}
-                disabled={!form.formState.isDirty || saveMutation.isPending}
-              >
-                {SAVE_BUTTON_LABEL()}
-              </LoadingButton>
-            </div>
-          </div>
-
-          <div className="w-full xl:sticky xl:top-6 xl:w-110 xl:shrink-0">
+        <form
+          onSubmit={handleSave}
+          className="flex flex-col gap-4 xl:grid xl:grid-cols-[minmax(0,1fr)_27.5rem] xl:items-start"
+        >
+          <DesignLauncherSection />
+          <div className="w-full xl:sticky xl:top-29 xl:col-start-2 xl:row-span-5 xl:row-start-1">
             <DesignLauncherPreview />
+          </div>
+          <DesignVisibilitySection />
+
+          {IS_PRO_BUILD ? (
+            <DesignPanelSection />
+          ) : (
+            <DesignUpsellCard title={PANEL_SECTION_TITLE()} description={PANEL_SECTION_UPSELL()} />
+          )}
+          {IS_PRO_BUILD ? (
+            <DesignCustomCssSection removedLines={cssRemoved} />
+          ) : (
+            <DesignUpsellCard title={CUSTOM_CSS_SECTION_TITLE()} description={CUSTOM_CSS_SECTION_UPSELL()} />
+          )}
+
+          <div className="flex items-center justify-end gap-2">
+            <Button type="button" variant="outline" onClick={() => setResetOpen(true)}>
+              {RESET_WHOLE_TAB_BUTTON_LABEL()}
+            </Button>
+            <LoadingButton
+              type="submit"
+              loading={saveMutation.isPending}
+              disabled={!form.formState.isDirty || saveMutation.isPending}
+            >
+              {SAVE_BUTTON_LABEL()}
+            </LoadingButton>
           </div>
         </form>
       </FormProvider>
