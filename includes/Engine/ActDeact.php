@@ -2,6 +2,7 @@
 namespace YayLoyalty\Engine;
 
 use YayLoyalty\Database\Installer;
+use YayLoyalty\Engine\Emails\EmailQueue;
 use YayLoyalty\Engine\Expiry\ExpiryRunner;
 use YayLoyalty\Engine\Storefront\AccountMyPoints;
 use YayLoyalty\Helpers\SettingsHelper;
@@ -115,6 +116,8 @@ class ActDeact {
         // The next activation flushes the rewrite rules again.
         delete_option( AccountMyPoints::OPTION_REWRITE_VERSION );
 
+        EmailQueue::hold_pending();
+
         // Every job in the group, so a build's own jobs stop too; the next request after reactivation schedules them again.
         ExpiryRunner::unschedule_group();
     }
@@ -123,5 +126,6 @@ class ActDeact {
         Installer::install();
 
         SettingsHelper::get_settings();
+        EmailQueue::release();
     }
 }

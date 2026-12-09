@@ -1,7 +1,7 @@
 ---
 area: integrations
 updated: 2026-12-08
-updated_ref: 7d15947c
+updated_ref: ea7cb27e
 covers: [includes/Integrations/, includes/Pro/Integrations/, includes/Pro/Renewals/, includes/Engine/ActDeact.php, includes/Engine/Redemption/Adapters/, includes/Utils/CurrencyRate.php, includes/Utils/WooOrders.php]
 ---
 
@@ -21,7 +21,7 @@ covers: [includes/Integrations/, includes/Pro/Integrations/, includes/Pro/Renewa
 | My Account | Endpoint `my-points`, and Pro's `referrals` after it while the referral program is live | `includes/Engine/Storefront/AccountMyPoints.php`, `includes/Pro/Storefront/AccountReferrals.php` |
 | Admin order screen | Missing-points column and filter (HPOS and legacy hooks); loyalty coupon removal with optional points restore | `includes/Engine/Admin/OrderMissingPoints.php`, `includes/Engine/Admin/OrderCouponRemoval.php` |
 | Block themes | Product earn message also on `render_block_woocommerce/product-price` | `includes/Engine/Storefront/ProductEarnMessage.php` |
-| Action Scheduler | Daily jobs `yayloyalty_expiry_run` and Pro's `yayloyalty_birthday_run` and `yayloyalty_referral_run`. Nothing expires, and no held referral is paid, without Action Scheduler | `includes/Engine/Expiry/ExpiryRunner.php` |
+| Action Scheduler | Daily jobs `yayloyalty_expiry_run` and Pro's `yayloyalty_birthday_run` and `yayloyalty_referral_run`. Nothing expires, and no held referral is paid, without Action Scheduler. Grant and adjustment emails run on `yayloyalty_send_queued_email` (`EmailQueue`): deactivation moves pending ones, and those older builds queued on the raw email hooks, into `yayloyalty_held_emails`, and activation queues them again, dropping any more than 7 days late | `includes/Engine/Expiry/ExpiryRunner.php` |
 
 Meta saves under HPOS: `PendingPoints::save_meta` turns off `woocommerce_orders_table_datastore_should_save_after_meta_change` for the save, so a meta write doesn't re-run a full order save and re-fire status hooks.
 

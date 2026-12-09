@@ -114,6 +114,20 @@ class LedgerRepository extends AbstractRepository {
     }
 
     /**
+     * A user's automatic EARN rows for an order, referral payouts excluded, created at or after $from: the rows
+     * points_earned_on_site_day() counts that the daily limit may move to their order's completion day.
+     *
+     * @param string $from UTC MySQL datetime.
+     * @return LedgerEntry[]
+     */
+    public function order_earn_rows_since( int $user_id, string $from ): array {
+        return $this->select_entries(
+            'user_id = %d AND type = %s AND actor_id IS NULL AND source <> %s AND order_id IS NOT NULL AND created_at >= %s',
+            [ $user_id, LedgerType::EARN, LedgerSource::REFERRAL, $from ]
+        );
+    }
+
+    /**
      * An order's earn rows, one per trigger that paid, oldest first.
      *
      * @return LedgerEntry[]

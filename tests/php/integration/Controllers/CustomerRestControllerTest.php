@@ -4,6 +4,7 @@ namespace YayTests\Integration\Controllers;
 use WP_REST_Request;
 use WP_UnitTestCase;
 use YayLoyalty\Access\Capabilities;
+use YayLoyalty\Engine\Emails\EmailQueue;
 use YayLoyalty\Engine\Emails\Emails;
 use YayLoyalty\Repositories\LedgerRepository;
 
@@ -71,8 +72,8 @@ final class CustomerRestControllerTest extends WP_UnitTestCase {
         return count(
             as_get_scheduled_actions(
                 [
-                    'hook'   => $hook,
-                    'args'   => [ $entry_id ],
+                    'hook'   => EmailQueue::SEND_ACTION,
+                    'args'   => [ $hook, $entry_id ],
                     'status' => \ActionScheduler_Store::STATUS_PENDING,
                 ],
                 'ids'

@@ -390,7 +390,13 @@ final class OrderMissingPoints {
             Result::REASON_ZERO_POINTS         => __( 'Today\'s campaigns give this order 0 points.', 'yayloyalty' ),
         ];
 
-        return $labels[ $reason ] ?? $reason;
+        /**
+         * Filters the merchant's label for why an order earns nothing. Internal seam, not a public API.
+         *
+         * @param string $label  The label, or the reason code when there is none.
+         * @param string $reason The reason code.
+         */
+        return (string) apply_filters( 'yayloyalty_reason_label', $labels[ $reason ] ?? $reason, $reason );
     }
 
     /** @param int[] $ids */

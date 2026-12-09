@@ -8,6 +8,7 @@ use YayLoyalty\Enums\LedgerType;
 use YayLoyalty\Models\LedgerEntry;
 use YayLoyalty\Pro\Enums\ReferralRejectReason;
 use YayLoyalty\Pro\Enums\ReferralStatus;
+use YayLoyalty\Pro\Licence\PauseGate;
 use YayLoyalty\Pro\Models\Referral;
 use YayLoyalty\Pro\Repositories\ReferralRepository;
 use YayLoyalty\Repositories\LedgerRepository;
@@ -136,6 +137,12 @@ final class ReferralLifecycle {
     /** Holds the referral on its first order, or rejects it with the reason the order doesn't qualify. */
     private function decide( \WC_Order $order, Referral $referral ): void {
         if ( ! ReferralSettings::get()['enabled'] ) {
+            return;
+        }
+
+        if ( PauseGate::placed_while_paused( $order ) ) {
+            $this->referrals->reject( (int) $referral->get_id(), ReferralRejectReason::NOT_QUALIFYING );
+
             return;
         }
 

@@ -4,7 +4,6 @@ namespace YayLoyalty\Engine\Emails;
 use YayLoyalty\Engine\Earning\EarningService;
 use YayLoyalty\Engine\Earning\Outcome;
 use YayLoyalty\Engine\Expiry\ExpiryPolicy;
-use YayLoyalty\Engine\Expiry\ExpiryRunner;
 use YayLoyalty\Enums\LedgerSource;
 use YayLoyalty\Models\LedgerEntry;
 use YayLoyalty\Utils\SingletonTrait;
@@ -39,6 +38,7 @@ class Emails {
         add_filter( 'woocommerce_email_actions', [ $this, 'add_email_actions' ] );
         add_action( EarningService::AWARDED_ACTION, [ $this, 'relay_award' ] );
         add_filter( 'woocommerce_prepare_email_for_preview', [ $this, 'prepare_preview' ] );
+        add_action( EmailQueue::SEND_ACTION, [ EmailQueue::class, 'send' ], 10, 2 );
     }
 
     /**
@@ -93,7 +93,7 @@ class Emails {
 
     /** Passes an admin's grant for a missed order to the Points earned email. Called by the grant endpoint when its admin asked to notify. */
     public static function relay_grant( LedgerEntry $entry ): void {
-        self::queue( self::POINTS_EARNED_ACTION, (int) $entry->get_id() );
+        EmailQueue::queue( self::POINTS_EARNED_ACTION, (int) $entry->get_id() );
     }
 
     /**
@@ -101,27 +101,7 @@ class Emails {
      * because only that request knows whether its admin asked to notify.
      */
     public static function relay_adjustment( LedgerEntry $entry ): void {
-        self::queue( self::POINTS_ADJUSTED_ACTION, (int) $entry->get_id() );
-    }
-
-    /**
-     * Fires $action for $entry_id from an Action Scheduler run, or at once without Action Scheduler.
-     * For admin endpoints that already committed the row: a mailer fatal there would fail a write that happened.
-     */
-    private static function queue( string $action, int $entry_id ): void {
-        if ( function_exists( 'as_enqueue_async_action' ) ) {
-            as_enqueue_async_action( $action, [ $entry_id ], ExpiryRunner::GROUP );
-
-            return;
-        }
-
-        /**
-         * Fires once per admin grant or manual adjustment whose admin asked to notify the customer.
-         * WooCommerce relays it to {action}_notification. POINTS_EARNED_ACTION is documented in relay_award().
-         *
-         * @param int $entry_id The granted or adjusted ledger row.
-         */
-        do_action( $action, $entry_id ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.DynamicHooknameFound -- $action is one of this class's prefixed constants.
+        EmailQueue::queue( self::POINTS_ADJUSTED_ACTION, (int) $entry->get_id() );
     }
 
     /** Passes an EXPIRE row to the Points expired email. Called by the expiry job for each row it wrote. */

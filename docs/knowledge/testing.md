@@ -1,7 +1,7 @@
 ---
 area: testing
-updated: 2026-12-07
-updated_ref: eeb02c51
+updated: 2026-12-08
+updated_ref: ea7cb27e
 covers: [tests/php/, tests/js/, tests/unit/, tests/integration/, tests/bootstrap.php, phpunit.xml.dist, phpunit-integration.xml.dist, tests/e2e/.wp-env.json]
 ---
 
@@ -39,6 +39,7 @@ Run one test with `vendor/bin/phpunit -c tests/php/unit.xml.dist --filter <Name>
 - **Per-request caches:** `TierMultiplier` keeps each customer's tier and each order's snapshot for the request. A test that changes a tier between placing and completing an order fires `yayloyalty_tier_changed` for the customer (as a new request would start empty), or the change is hidden and the test passes for the wrong reason.
 - **Daily limit:** `max_points_per_day` rejects 0, and a new customer may already have earned today (signup). Set it relative to `LedgerRepository::points_earned_on_site_day()` to leave an exact amount (`RenewalEarningTest::leave_today()`).
 - **Partner plugins:** the tests site installs only WooCommerce. A test that needs a partner's function defines a stand-in next to it, guarded by `function_exists` (`tests/php/integration/Pro/Renewals/wcs-renewal-stub.php` for WooCommerce Subscriptions). Pro asks for the partner at call time, so the stand-in works although it loads after boot; it stays defined for the rest of the run.
+- **Licence pause:** the bootstrap stores a placeholder key, so Pro is unpaused. A pause test deletes `yayloyalty_license_key` (the delete hook opens the pause) and restores it with `update_option`, which closes it; both roll back with the test. WooCommerce's mailer outlives the hooks each test resets, so `woocommerce_email` may not fire again: a test that needs `PauseGate`'s email filters calls `PauseGate::register_email_filters()`.
 - **Transactions:** `Database\Transaction` detects the test suite's open transaction and nests with savepoints, so plugin writes roll back with each test.
 
 ## Traps hit while setting up

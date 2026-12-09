@@ -26,6 +26,10 @@ use YayLoyalty\Pro\Database\ProInstaller;
 use YayLoyalty\Pro\Emails\ProEmails;
 use YayLoyalty\Pro\Helpers\CustomerSegmentsHelper;
 use YayLoyalty\Pro\Integrations\YayMail\ProYayMail;
+use YayLoyalty\Pro\Licence\PauseGate;
+use YayLoyalty\Pro\Licence\PauseLog;
+use YayLoyalty\Pro\Licence\PauseNotice;
+use YayLoyalty\Pro\Licence\ResumeJob;
 use YayLoyalty\Pro\Milestones\MilestoneAwards;
 use YayLoyalty\Pro\Milestones\MilestoneEarnRow;
 use YayLoyalty\Pro\Milestones\MilestoneHandler;
@@ -123,6 +127,10 @@ final class YayLoyaltyPro {
         self::$booted = true;
 
         ProInstaller::register();
+        PauseLog::register();
+        PauseGate::register();
+        ResumeJob::register();
+        PauseNotice::register();
 
         add_filter( ProgramGate::STOREFRONT_FILTER, [ self::class, 'storefront_allowed' ] );
 

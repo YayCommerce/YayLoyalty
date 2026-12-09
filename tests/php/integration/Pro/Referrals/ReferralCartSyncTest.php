@@ -88,6 +88,21 @@ final class ReferralCartSyncTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * @group P-17
+	 */
+	public function test_a_new_session_brings_the_removed_discount_back() {
+		WC()->cart->remove_coupon( $this->code );
+		WC()->cart->calculate_totals();
+		$items = array_column( WC()->cart->get_cart(), 'product_id' );
+
+		WC()->session->forget_session();
+		WC()->cart->add_to_cart( $items[0] );
+		WC()->cart->calculate_totals();
+
+		$this->assertContains( $this->code, WC()->cart->get_applied_coupons() );
+	}
+
+	/**
 	 * @group B-2
 	 */
 	public function test_removing_all_coupons_through_the_store_api_keeps_it_off() {

@@ -29,6 +29,9 @@ final class OrderListener {
 
     private const DEAD_STATUSES = [ 'cancelled', 'trash' ];
 
+    /** Internal action that awards a completed order as its completion would. Arg: the \WC_Order. */
+    public const AWARD_ACTION = 'yayloyalty_award_order';
+
     private EarningService $service;
 
     private PendingPoints $pending;
@@ -56,6 +59,14 @@ final class OrderListener {
         add_action( 'woocommerce_order_status_changed', [ $this, 'on_status_changed' ], 10, 4 );
         add_action( 'woocommerce_new_order', [ $this, 'on_order_created' ], 10, 2 );
         add_action( 'untrashed_post', [ $this, 'on_order_untrashed' ], 10, 1 );
+        add_action( self::AWARD_ACTION, [ $this, 'on_award_requested' ] );
+    }
+
+    /** AWARD_ACTION adapter: a completed order is routed as a completion; any other status is ignored. */
+    public function on_award_requested( \WC_Order $order ): void {
+        if ( OrderStatus::AWARD === $order->get_status() ) {
+            $this->route( (int) $order->get_id(), OrderStatus::AWARD, $order );
+        }
     }
 
     /**
