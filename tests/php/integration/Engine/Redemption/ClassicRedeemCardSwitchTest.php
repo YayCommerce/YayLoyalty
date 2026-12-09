@@ -95,6 +95,27 @@ final class ClassicRedeemCardSwitchTest extends WP_UnitTestCase {
 		$this->assertTrue( wp_script_is( ScriptName::STOREFRONT_REDEEM_SCRIPT ) );
 	}
 
+	/**
+	 * @dataProvider order_endpoints
+	 */
+	public function test_the_checkout_block_skips_the_assets_on_an_order_endpoint( string $endpoint ) {
+		$query_var = WC()->query->get_query_vars()[ $endpoint ];
+		$GLOBALS['wp']->query_vars[ $query_var ] = '1';
+		do_action( 'woocommerce_blocks_enqueue_checkout_block_scripts_after' );
+		$this->assertFalse( wp_script_is( ScriptName::STOREFRONT_REDEEM_BLOCKS_SCRIPT ) );
+
+		unset( $GLOBALS['wp']->query_vars[ $query_var ] );
+		do_action( 'woocommerce_blocks_enqueue_checkout_block_scripts_after' );
+		$this->assertTrue( wp_script_is( ScriptName::STOREFRONT_REDEEM_BLOCKS_SCRIPT ) );
+	}
+
+	public function order_endpoints(): array {
+		return [
+			'order-pay'      => [ 'order-pay' ],
+			'order-received' => [ 'order-received' ],
+		];
+	}
+
 	public function test_the_redeem_card_block_shows_with_both_switches_off_and_not_for_an_empty_cart() {
 		DesignHelper::update_design(
 			[

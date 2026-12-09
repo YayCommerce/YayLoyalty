@@ -146,8 +146,12 @@ final class StoreApiAdapter {
         return $response;
     }
 
-    /** On a page drawing the Cart or Checkout block: the card's assets and the slot fill that shows it. */
+    /** On a page drawing the Cart or Checkout block: the card's assets and the slot fill that shows it. Not on order-pay and order-received. */
     public function enqueue(): void {
+        if ( is_wc_endpoint_url( 'order-pay' ) || is_wc_endpoint_url( 'order-received' ) ) {
+            return;
+        }
+
         $flag = doing_action( 'woocommerce_blocks_enqueue_cart_block_scripts_after' ) ? 'show_redeem_cart' : 'show_redeem_checkout';
 
         RedeemCard::enqueue_block_assets( $this->service->live_flexible_reward(), ! empty( DesignHelper::get_design()['visibility'][ $flag ] ) );
