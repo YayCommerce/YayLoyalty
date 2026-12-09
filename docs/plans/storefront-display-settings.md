@@ -1,7 +1,7 @@
 ---
 id: P-18
 title: Storefront display settings
-status: in-progress
+status: done
 from: BS-14
 roadmap: R-27
 design:
