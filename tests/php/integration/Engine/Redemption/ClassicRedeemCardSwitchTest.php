@@ -74,6 +74,19 @@ final class ClassicRedeemCardSwitchTest extends WP_UnitTestCase {
 		$this->assertFalse( $this->prints_row( self::CART_HOOK ) );
 	}
 
+	/**
+	 * BL-53: a paused program shows a guest nothing either, in the totals row or a placed card.
+	 */
+	public function test_a_paused_program_hides_the_guest_sign_in_card() {
+		$this->assertStringContainsString( 'Sign in', do_shortcode( '[yayloyalty_redeem]' ) );
+
+		\YayLoyalty\Helpers\SettingsHelper::update_settings( [ 'enabled' => false ] );
+
+		$this->assertSame( '', do_shortcode( '[yayloyalty_redeem]' ) );
+		$this->assertFalse( $this->prints_row( self::CART_HOOK ) );
+		$this->assertFalse( $this->prints_row( self::CHECKOUT_HOOK ) );
+	}
+
 	public function test_an_empty_cart_prints_nothing() {
 		WC()->cart->empty_cart();
 

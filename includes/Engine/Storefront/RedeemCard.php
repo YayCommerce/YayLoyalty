@@ -190,7 +190,7 @@ final class RedeemCard {
 
     /**
      * The card's HTML for the current shopper and cart, with its assets enqueued. A guest gets the sign-in card
-     * alone. A customer gets the header, then the list: the Points discount row from view(), then the rows
+     * alone, and nothing while the program is paused. A customer gets the header, then the list: the Points discount row from view(), then the rows
      * ROWS_FILTER adds. '' when nothing renders: no cart, an empty cart, neither a flexible discount nor a row to show
      * (a customer the gates refuse, a missing reward), or a failure.
      */
@@ -211,6 +211,10 @@ final class RedeemCard {
             $user_id = RedemptionService::shopper_id();
 
             if ( null === $user_id ) {
+                if ( ! EarnProgramGate::program_enabled() ) {
+                    return '';
+                }
+
                 // A guest gets the sign-in card whatever the cart holds, so nothing is quoted and no row is asked for.
                 $guest = Result::denied( ProgramGate::REASON_NO_CUSTOMER );
 
