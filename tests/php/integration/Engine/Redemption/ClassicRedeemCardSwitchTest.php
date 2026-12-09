@@ -87,6 +87,24 @@ final class ClassicRedeemCardSwitchTest extends WP_UnitTestCase {
 		$this->assertFalse( $this->prints_row( self::CHECKOUT_HOOK ) );
 	}
 
+	public function test_a_paused_program_loads_no_card_assets_on_the_cart_pages() {
+		$cart_page = self::factory()->post->create( [ 'post_type' => 'page' ] );
+		update_option( 'woocommerce_cart_page_id', $cart_page );
+		$this->go_to( get_permalink( $cart_page ) );
+		\YayLoyalty\Helpers\SettingsHelper::update_settings( [ 'enabled' => false ] );
+
+		do_action( 'wp_enqueue_scripts' );
+		do_action( 'woocommerce_blocks_enqueue_cart_block_scripts_after' );
+		$this->assertFalse( wp_script_is( ScriptName::STOREFRONT_REDEEM_SCRIPT ) );
+		$this->assertFalse( wp_script_is( ScriptName::STOREFRONT_REDEEM_BLOCKS_SCRIPT ) );
+
+		\YayLoyalty\Helpers\SettingsHelper::update_settings( [ 'enabled' => true ] );
+		do_action( 'wp_enqueue_scripts' );
+		do_action( 'woocommerce_blocks_enqueue_cart_block_scripts_after' );
+		$this->assertTrue( wp_script_is( ScriptName::STOREFRONT_REDEEM_SCRIPT ) );
+		$this->assertTrue( wp_script_is( ScriptName::STOREFRONT_REDEEM_BLOCKS_SCRIPT ) );
+	}
+
 	public function test_an_empty_cart_prints_nothing() {
 		WC()->cart->empty_cart();
 

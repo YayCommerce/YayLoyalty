@@ -119,7 +119,7 @@ final class RedeemCard {
      * Not on the checkout's order-pay and order-received endpoints, which never draw it.
      */
     public function enqueue_on_cart_pages(): void {
-        if ( ! function_exists( 'is_cart' ) || ! EarnProgramGate::storefront_allowed() ) {
+        if ( ! function_exists( 'is_cart' ) || ! EarnProgramGate::storefront_enabled() ) {
             return;
         }
 
@@ -139,7 +139,7 @@ final class RedeemCard {
      * @param bool        $show   Whether the slot fill draws the card: the page's Design › Visibility switch.
      */
     public static function enqueue_block_assets( ?Reward $reward = null, bool $show = true ): void {
-        if ( ! EarnProgramGate::storefront_allowed() ) {
+        if ( ! EarnProgramGate::storefront_enabled() ) {
             return;
         }
 
