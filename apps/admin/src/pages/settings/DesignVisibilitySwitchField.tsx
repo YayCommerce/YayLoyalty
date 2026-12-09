@@ -6,7 +6,7 @@ import { Field, FieldContent, FieldDescription, FieldLabel, FieldLegend, FieldSe
 import { Switch } from '@/components/ui/switch';
 
 type Visibility = Design['visibility'];
-export type VisibilityToggle = { [K in keyof Visibility]: Visibility[K] extends boolean ? K : never }[keyof Visibility];
+type VisibilityToggle = { [K in keyof Visibility]: Visibility[K] extends boolean ? K : never }[keyof Visibility];
 
 /** One on/off visibility setting with its label. */
 export function VisibilitySwitchField({
