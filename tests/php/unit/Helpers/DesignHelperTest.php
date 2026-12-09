@@ -103,6 +103,23 @@ final class DesignHelperTest extends TestCase {
         ];
     }
 
+    public function test_reset_turns_every_switch_back_on() {
+        Functions\when( 'delete_option' )->alias(
+            function () {
+                $this->stored = [];
+                return true;
+            }
+        );
+        Functions\when( 'get_current_user_id' )->justReturn( 1 );
+        DesignHelper::update_design( [ 'visibility' => array_fill_keys( self::SWITCHES, false ) ] );
+
+        $visibility = DesignHelper::reset()['visibility'];
+
+        foreach ( self::SWITCHES as $flag ) {
+            $this->assertTrue( $visibility[ $flag ], $flag );
+        }
+    }
+
     public function test_a_null_in_a_save_keeps_the_stored_value() {
         DesignHelper::update_design( [ 'visibility' => [ 'show_my_points' => false ] ] );
         DesignHelper::update_design( [ 'visibility' => [ 'show_my_points' => null ] ] );
