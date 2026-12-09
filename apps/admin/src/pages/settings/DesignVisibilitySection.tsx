@@ -74,7 +74,7 @@ export function DesignVisibilitySection() {
         >
           {showLauncher && (
             <div className="@container">
-              <div className="bg-muted/40 grid gap-4 rounded-lg border p-4 *:min-w-0 @lg:grid-cols-2">
+              <div className="bg-muted/40 grid gap-4 rounded-lg border p-4 *:min-w-0 @md:grid-cols-2">
                 <Field>
                   <FieldLabel>{VISIBILITY_SCOPE_LABEL()}</FieldLabel>
                   <FieldContent>
@@ -127,7 +127,7 @@ export function DesignVisibilitySection() {
 
                 {/* Lite can land here only through a stored Pro scope; the select above blocks picking it. */}
                 {scope === 'custom_pages' && (
-                  <Field className="@lg:col-span-2">
+                  <Field className="@md:col-span-2">
                     <FieldLabel>
                       {VISIBILITY_INCLUDE_PAGES_LABEL()}
                       {!IS_PRO_BUILD && <ProGate inline />}
@@ -158,7 +158,7 @@ export function DesignVisibilitySection() {
                   </Field>
                 )}
 
-                <div className="flex flex-col gap-3 @lg:col-span-2 @lg:flex-row @lg:gap-8">
+                <div className="flex flex-col gap-3 @md:col-span-2 @md:flex-row @md:gap-8">
                   <VisibilityCheckbox name="hide_on_mobile" label={VISIBILITY_HIDE_ON_MOBILE_LABEL()} />
                   <VisibilityCheckbox
                     name="show_new_points_notice"
