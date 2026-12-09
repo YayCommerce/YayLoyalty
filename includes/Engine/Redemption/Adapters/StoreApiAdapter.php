@@ -6,6 +6,7 @@ use Automattic\WooCommerce\StoreApi\Schemas\V1\CartSchema;
 use YayLoyalty\Engine\Redemption\RedemptionService;
 use YayLoyalty\Engine\Redemption\SessionIntent;
 use YayLoyalty\Engine\Storefront\RedeemCard;
+use YayLoyalty\Helpers\DesignHelper;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -147,7 +148,9 @@ final class StoreApiAdapter {
 
     /** On a page drawing the Cart or Checkout block: the card's assets and the slot fill that shows it. */
     public function enqueue(): void {
-        RedeemCard::enqueue_block_assets( $this->service->live_flexible_reward() );
+        $flag = doing_action( 'woocommerce_blocks_enqueue_cart_block_scripts_after' ) ? 'show_redeem_cart' : 'show_redeem_checkout';
+
+        RedeemCard::enqueue_block_assets( $this->service->live_flexible_reward(), ! empty( DesignHelper::get_design()['visibility'][ $flag ] ) );
     }
 
     /**

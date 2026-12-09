@@ -18,6 +18,7 @@
     "node": ">=22"
   },
   "devDependencies": {
+    "jsdom": "^31.0.1",
     "vitest": "^3.2.7"
   }
 }

@@ -207,14 +207,21 @@
   /** WooCommerce's own refresh of the totals around the card; on any other page the new card is the whole update. */
   function refreshTotals() {
     var jQuery = window.jQuery;
+    var data = window.wp && window.wp.data;
 
-    if (!jQuery) {
-      return;
-    }
-    if (document.querySelector("form.checkout")) {
+    if (jQuery && document.querySelector("form.checkout")) {
       jQuery(document.body).trigger("update_checkout");
-    } else if (document.querySelector(".woocommerce-cart-form")) {
+    } else if (jQuery && document.querySelector(".woocommerce-cart-form")) {
       jQuery(document.body).trigger("wc_update_cart");
+    } else if (data && data.select("wc/store/cart") && window.wp.apiFetch) {
+      // A placed card on the Cart or Checkout block: the block redraws its totals from the new cart.
+      // receiveCartContents() leaves out the addresses, so a field the shopper is still typing is not reverted.
+      window.wp
+        .apiFetch({ path: "/wc/store/v1/cart", method: "GET", cache: "no-store" })
+        .then(function (cart) {
+          data.dispatch("wc/store/cart").receiveCartContents(cart);
+        })
+        .catch(function () {});
     }
   }
 

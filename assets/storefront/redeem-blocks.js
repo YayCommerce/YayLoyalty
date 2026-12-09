@@ -35,6 +35,11 @@
     var data = props.extensions && props.extensions[config.namespace];
     var html = data && typeof data.card === "string" ? data.card : "";
 
+    // The server sends the removed-reward lines once, inside the card: with the card hidden they still show.
+    if (config.show === false) {
+      html = alertOf(html);
+    }
+
     if (html === "") {
       return null;
     }
@@ -44,6 +49,17 @@
       // The server's own template, which escapes every value it prints.
       dangerouslySetInnerHTML: { __html: html },
     });
+  }
+
+  /** The card's removed-reward alert alone, or "" when it has none. */
+  function alertOf(html) {
+    var holder = document.createElement("template");
+
+    holder.innerHTML = html;
+    var alert = holder.content.querySelector("[data-yl-alert]");
+
+    // The alert's styles are scoped to the card's class.
+    return alert ? '<div class="yayloyalty-redeem">' + alert.outerHTML + "</div>" : "";
   }
 
   plugins.registerPlugin("yayloyalty-redeem", {

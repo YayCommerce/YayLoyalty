@@ -125,8 +125,9 @@ final class RedeemCard {
      * the label its totals row reads on the blocks, so none of them is written a second time in JS.
      *
      * @param Reward|null $reward The live flexible reward, whose code and name the totals row reads; null for the fallback.
+     * @param bool        $show   Whether the slot fill draws the card: the page's Design › Visibility switch.
      */
-    public static function enqueue_block_assets( ?Reward $reward = null ): void {
+    public static function enqueue_block_assets( ?Reward $reward = null, bool $show = true ): void {
         if ( ! EarnProgramGate::storefront_allowed() ) {
             return;
         }
@@ -148,6 +149,7 @@ final class RedeemCard {
                     'callback'  => StoreApiAdapter::CALLBACK,
                     'code'      => null === $reward ? '' : $reward->get_coupon_code(),
                     'label'     => CouponProvider::display_label( $reward ),
+                    'show'      => $show,
                 ],
                 JSON_HEX_TAG | JSON_HEX_AMP
             ) . ';',
