@@ -50,8 +50,8 @@ export const VISIBILITY_INCLUDE_PAGES_LIMIT_NOTE = () =>
   /* translators: %d: how many pages the picker lists at once. */
   __('Showing the first %d pages. Search to find others.', 'yayloyalty');
 export const VISIBILITY_HIDE_ON_MOBILE_LABEL = () => __('Hide on mobile', 'yayloyalty');
-export const VISIBILITY_PRODUCT_MESSAGE_LABEL = () => __('Earning line on product pages', 'yayloyalty');
-export const VISIBILITY_THANKYOU_MESSAGE_LABEL = () => __('Points on the thank-you page', 'yayloyalty');
+export const VISIBILITY_PRODUCT_MESSAGE_LABEL = () => __('Product page earning line', 'yayloyalty');
+export const VISIBILITY_THANKYOU_MESSAGE_LABEL = () => __('Thank-you page points', 'yayloyalty');
 export const VISIBILITY_HIDE_FOR_ROLES_LABEL = () => __('Hide for roles', 'yayloyalty');
 export const VISIBILITY_HIDE_FOR_ROLES_PLACEHOLDER = () => __('Select roles…', 'yayloyalty');
 export const VISIBILITY_HIDE_FOR_ROLES_DESCRIPTION = () =>
