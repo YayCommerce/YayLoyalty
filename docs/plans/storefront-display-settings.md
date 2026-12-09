@@ -8,7 +8,7 @@ design:
 picture: confirmed 2026-12-09
 type: feat
 branch: feat/p-18-storefront-display-settings
-pr:
+pr: 284
 editions: [pro, lite]
 created: 2026-12-09
 ---
