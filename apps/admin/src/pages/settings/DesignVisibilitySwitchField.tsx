@@ -39,7 +39,7 @@ export function VisibilityRow({
           <span className="text-sm font-medium">{title}</span>
           <span className="text-muted-foreground text-[13px] leading-snug">{description}</span>
         </Label>
-        <div className="ms-auto flex shrink-0 flex-wrap gap-2">{control}</div>
+        <div className="flex shrink-0 flex-wrap gap-2">{control}</div>
       </div>
       {children && <div className="flex flex-col gap-3 sm:ps-12.5">{children}</div>}
     </div>
