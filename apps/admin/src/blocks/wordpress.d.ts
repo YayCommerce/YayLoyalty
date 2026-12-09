@@ -16,6 +16,9 @@ declare module '@wordpress/block-editor' {
 declare module '@wordpress/server-side-render' {
   import type { ComponentType } from 'react';
 
-  const ServerSideRender: ComponentType<{ block: string }>;
+  const ServerSideRender: ComponentType<{
+    block: string;
+    EmptyResponsePlaceholder?: ComponentType<{ className?: string }>;
+  }>;
   export default ServerSideRender;
 }

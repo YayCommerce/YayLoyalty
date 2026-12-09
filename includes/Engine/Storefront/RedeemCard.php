@@ -66,6 +66,17 @@ final class RedeemCard {
         add_action( self::ACTION, [ $this, 'render' ] );
         add_action( 'wp_enqueue_scripts', [ $this, 'enqueue_on_cart_pages' ] );
         add_action( 'wc_ajax_' . self::AJAX_ENDPOINT, [ $this, 'on_apply' ] );
+        add_action( 'init', [ $this, 'register_block' ] );
+    }
+
+    /** The "Redeem card" block, which shows wherever it is placed, whatever Design › Visibility says. */
+    public function register_block(): void {
+        register_block_type( __DIR__ . '/blocks/redeem-card', [ 'render_callback' => [ $this, 'block' ] ] );
+    }
+
+    /** The "Redeem card" block: [yayloyalty_redeem] in the block's wrapper; '' when the card renders nothing. */
+    public function block(): string {
+        return Placements::in_block_wrapper( $this->shortcode() );
     }
 
     /**

@@ -37,10 +37,11 @@ final class Placements {
         wp_register_script(
             ScriptName::BLOCKS_EDITOR_SCRIPT,
             YAYLOYALTY_PLUGIN_URL . self::EDITOR_SCRIPT_PATH,
-            [ 'react', 'wp-blocks', 'wp-block-editor', 'wp-server-side-render' ],
+            [ 'react', 'wp-blocks', 'wp-block-editor', 'wp-server-side-render', 'wp-i18n' ],
             Launcher::asset_version( self::EDITOR_SCRIPT_PATH ),
             true
         );
+        wp_set_script_translations( ScriptName::BLOCKS_EDITOR_SCRIPT, 'yayloyalty', YAYLOYALTY_PLUGIN_DIR . 'languages' );
 
         register_block_type( __DIR__ . '/blocks/points-balance', [ 'render_callback' => [ self::class, 'balance_block' ] ] );
         register_block_type( __DIR__ . '/blocks/ways-to-earn', [ 'render_callback' => [ self::class, 'ways_to_earn_block' ] ] );
@@ -140,7 +141,7 @@ final class Placements {
         return self::in_block_wrapper( self::ways_to_redeem() );
     }
 
-    private static function in_block_wrapper( string $html ): string {
+    public static function in_block_wrapper( string $html ): string {
         return '' === $html ? '' : sprintf( '<div %s>%s</div>', get_block_wrapper_attributes(), $html );
     }
 

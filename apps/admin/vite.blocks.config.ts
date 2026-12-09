@@ -12,6 +12,7 @@ const GLOBALS: Record<string, string> = {
   '@wordpress/blocks': 'wp.blocks',
   '@wordpress/block-editor': 'wp.blockEditor',
   '@wordpress/server-side-render': 'wp.serverSideRender',
+  '@wordpress/i18n': 'wp.i18n',
 };
 
 export default defineConfig({

@@ -90,6 +90,25 @@ final class ClassicRedeemCardSwitchTest extends WP_UnitTestCase {
 		$this->assertTrue( wp_script_is( ScriptName::STOREFRONT_REDEEM_SCRIPT ) );
 	}
 
+	public function test_the_redeem_card_block_shows_with_both_switches_off_and_not_for_an_empty_cart() {
+		DesignHelper::update_design(
+			[
+				'visibility' => [
+					'show_redeem_cart'     => false,
+					'show_redeem_checkout' => false,
+				],
+			]
+		);
+		$block = '<!-- wp:yayloyalty/redeem-card /-->';
+
+		$this->assertStringContainsString( 'data-yl-redeem', do_blocks( $block ) );
+		$this->assertStringContainsString( 'wp-block-yayloyalty-redeem-card', do_blocks( $block ) );
+
+		WC()->cart->empty_cart();
+
+		$this->assertSame( '', trim( do_blocks( $block ) ) );
+	}
+
 	private function prints_row( string $hook ): bool {
 		ob_start();
 		do_action( $hook );

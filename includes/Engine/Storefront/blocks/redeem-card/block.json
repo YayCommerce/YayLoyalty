@@ -1,0 +1,13 @@
+{
+  "$schema": "https://schemas.wp.org/trunk/block.json",
+  "apiVersion": 3,
+  "name": "yayloyalty/redeem-card",
+  "title": "Redeem card",
+  "description": "The points card shoppers apply points with, for a page with a cart",
+  "category": "yayloyalty",
+  "textdomain": "yayloyalty",
+  "editorScript": "yayloyalty/script/blocks-editor",
+  "supports": {
+    "html": false
+  }
+}
