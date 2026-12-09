@@ -36,7 +36,10 @@
     var html = data && typeof data.card === "string" ? data.card : "";
 
     // The server sends the removed-reward lines once, inside the card: with the card hidden they still show.
-    if (config.show === false) {
+    // A request checkout would refuse needs the card, whatever its switch says, so the shopper can change it.
+    var isRefused = data && data.requested > 0 && data.applied === 0;
+
+    if (config.show === false && !isRefused) {
       html = alertOf(html);
     }
 

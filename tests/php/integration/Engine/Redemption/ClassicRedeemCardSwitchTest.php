@@ -2,8 +2,13 @@
 namespace YayTests\Integration\Engine\Redemption;
 
 use WP_UnitTestCase;
+use YayLoyalty\Engine\Redemption\SessionIntent;
 use YayLoyalty\Engine\Register\ScriptName;
 use YayLoyalty\Helpers\DesignHelper;
+use YayLoyalty\Repositories\CampaignRepository;
+use YayLoyalty\Repositories\CustomerRepository;
+use YayLoyalty\Repositories\LedgerRepository;
+use YayLoyalty\Services\LedgerService;
 
 /**
  * Design › Visibility's cart and checkout switches decide the card in the classic totals tables, each on its own hook.
@@ -107,6 +112,21 @@ final class ClassicRedeemCardSwitchTest extends WP_UnitTestCase {
 		WC()->cart->empty_cart();
 
 		$this->assertSame( '', trim( do_blocks( $block ) ) );
+	}
+
+	public function test_a_request_checkout_would_refuse_shows_the_card_with_its_switch_off() {
+		wp_set_current_user( 1 );
+		$user_id = self::factory()->user->create( [ 'role' => 'customer' ] );
+		( new LedgerService( new LedgerRepository(), new CustomerRepository(), new CampaignRepository() ) )->adjust( $user_id, 50, 'test', 1 );
+		wp_set_current_user( $user_id );
+		( new SessionIntent() )->apply( null, 100 );
+		DesignHelper::update_design( [ 'visibility' => [ 'show_redeem_checkout' => false ] ] );
+
+		$this->assertTrue( $this->prints_row( self::CHECKOUT_HOOK ) );
+
+		( new SessionIntent() )->clear();
+
+		$this->assertFalse( $this->prints_row( self::CHECKOUT_HOOK ) );
 	}
 
 	private function prints_row( string $hook ): bool {

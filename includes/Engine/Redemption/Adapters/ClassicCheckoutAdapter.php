@@ -44,7 +44,9 @@ final class ClassicCheckoutAdapter {
     public function render_row(): void {
         $flag = 'woocommerce_cart_totals_before_order_total' === current_filter() ? 'show_redeem_cart' : 'show_redeem_checkout';
 
-        if ( empty( DesignHelper::get_design()['visibility'][ $flag ] ) ) {
+        if ( empty( DesignHelper::get_design()['visibility'][ $flag ] ) && ! $this->is_refused() ) {
+            $this->card->notice_dropped_elsewhere();
+
             return;
         }
 
@@ -55,6 +57,13 @@ final class ClassicCheckoutAdapter {
         }
 
         echo '<tr class="yayloyalty-redeem-row"><td colspan="2">' . wp_kses( $markup, Kses::storefront() ) . '</td></tr>';
+    }
+
+    /** Whether checkout would refuse the session's points: the card then shows whatever its switch says, so the shopper can change them. */
+    private function is_refused(): bool {
+        $cart = RedemptionService::cart();
+
+        return null !== $cart && null !== $this->service->checkout_error( $cart, RedemptionService::shopper_id() );
     }
 
     /**

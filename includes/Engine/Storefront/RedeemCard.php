@@ -421,7 +421,7 @@ final class RedeemCard {
     }
 
     /** With no card to show them in, the dropped rewards' lines go to WooCommerce's notices instead, once as well. */
-    private function notice_dropped_elsewhere(): void {
+    public function notice_dropped_elsewhere(): void {
         foreach ( $this->dropped_once() as $name ) {
             CouponProvider::add_notice( self::dropped_line( $name ) );
         }
