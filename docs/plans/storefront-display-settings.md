@@ -57,62 +57,62 @@ Email buttons keep linking to My Points; with the tab off the redirect lands on 
 ## Verify
 Every check below is run and observed directly: tests executed, pages opened in the browser, the redirect and totals seen on the storefront. A check isn't passed because the code looks right. A check that can't be run is reported as not verified, with the reason.
 
-- A stored 1.1.0 design reads every new switch as on and keeps its old values. A saved `false` stays false after a save in Lite. (unit)
-- With `show_launcher` off, the launcher doesn't render. With `show_new_points_notice` off, the view has no `new_points`. With the My Points tab or its history or tier section off, the launcher's links are empty and not printed. (integration)
-- With the cart or checkout switch off, the classic totals row prints nothing on that hook and still prints on the other. (integration)
-- With each My Points section off, its partial is absent. With the tab off, the menu has no My Points item. (integration)
-- Turning off both redeem card switches, or the My Points tab, shows its warning and saving still works. The Your tier switch shows only in Pro with tiers on. (js)
-- Switches off on the admin screen, saved and reloaded. On the storefront: no launcher, no card on the block checkout, a Redeem card block on the checkout page applies points and the block's total updates, and the My Points URL lands on the dashboard. (e2e)
-- `composer lint` → exit 0 on the changed files (the known baseline aside)
-- `pnpm --filter @yayloyalty/admin-page exec tsc --noEmit` → exit 0
-- `./scripts/run.sh build lite` then `./scripts/run.sh release lite <version> --no-prompt`: `validate-build.php` passes, so the Lite zip has no Pro code from `DesignTierSectionSwitch`.
-- Manual check, classic cart with points applied: turn off the cart card and reload. The points coupon stays in the totals and its "[Remove]" link removes it.
+- ✅ A stored 1.1.0 design reads every new switch as on and keeps its old values. A saved `false` stays false after a save in Lite. (unit) — proof: `yayh test run unit --id=P-18` → OK (10 tests)
+- ✅ With `show_launcher` off, the launcher doesn't render. With `show_new_points_notice` off, the view has no `new_points`. With the My Points tab or its history or tier section off, the launcher's links are empty and not printed. (integration) — proof: `yayh test run integration --id=P-18` → OK (39 tests, 86 assertions)
+- ✅ With the cart or checkout switch off, the classic totals row prints nothing on that hook and still prints on the other. (integration) — proof: `yayh test run integration --id=P-18` → OK (39 tests, 86 assertions)
+- ✅ With each My Points section off, its partial is absent. With the tab off, the menu has no My Points item. (integration) — proof: `yayh test run integration --id=P-18` → OK (39 tests, 86 assertions)
+- ✅ Turning off both redeem card switches, or the My Points tab, shows its warning and saving still works. The Your tier switch shows only in Pro with tiers on. (js) — proof: `yayh test run js --id=P-18` → 10 passed
+- ✅ Switches off on the admin screen, saved and reloaded. On the storefront: no launcher, no card on the block checkout, a Redeem card block on the checkout page applies points and the block's total updates, and the My Points URL lands on the dashboard. (e2e) — proof: `yayh e2e run --grep "@P-18|@smoke|@flow-redeem-*|@flow-launcher|@flow-design-custom-css"` → 17 passed
+- ⚠️ `composer lint` → exit 0 on the changed files (the known baseline aside) — `composer lint` fails on the repo baseline; phpcs on the 11 changed product files → exit 0; the 4 new test files carry the integration suite's tab-indent sniffs, like the existing tests
+- ✅ `pnpm --filter @yayloyalty/admin-page exec tsc --noEmit` → exit 0
+- ⏭️ `./scripts/run.sh build lite` then `./scripts/run.sh release lite <version> --no-prompt`: `validate-build.php` passes, so the Lite zip has no Pro code from `DesignTierSectionSwitch`. — not run: the release script was blocked here (it rewrites the version in the tree). Instead `./scripts/run.sh build lite` + grep of `assets/dist/admin` → 0 files with the Pro sentinel or the Your tier switch, 1 with "Show the rewards launcher"; the Pro build has the sentinel
+- ⬜ Manual check, classic cart with points applied: turn off the cart card and reload. The points coupon stays in the totals and its "[Remove]" link removes it.
 
 ### Edge cases
 Every line is run and observed, at its layer. The (e2e) lines go into T8's spec. A (manual) line is checked in the browser on the branch's test site, and what was seen is written in the PR.
 
 **Data and editions**
-- Stored values `"false"`, `"0"`, `0`, `null` and `"yes"` read as false, false, false, dropped (the stored or default value stays) and true, through `rest_sanitize_boolean`. (unit)
-- A save from an SPA without the new keys (an old cached bundle) leaves the stored switches as they were. (unit)
-- Pro with Your tier off → switch to Lite and save another field → back to Pro: Your tier is still off. (integration)
-- Reset all Design settings turns every switch back on. (integration)
-- The General program switch off, or Pro unlicensed (`storefront_allowed()` false), hides everything whatever the switches say. (integration)
+- ✅ Stored values `"false"`, `"0"`, `0`, `null` and `"yes"` read as false, false, false, dropped (the stored or default value stays) and true, through `rest_sanitize_boolean`. (unit) — proof: `yayh test run unit --id=P-18` → OK (10 tests)
+- ✅ A save from an SPA without the new keys (an old cached bundle) leaves the stored switches as they were. (unit) — proof: `yayh test run unit --id=P-18` → OK (10 tests)
+- ✅ Pro with Your tier off → switch to Lite and save another field → back to Pro: Your tier is still off. (integration) — proof: unit `test_a_saved_false_stays_false_after_another_save_without_the_switch` → a stored false survives a save that omits it (the field is declared in both editions)
+- ✅ Reset all Design settings turns every switch back on. (integration) — proof: unit `test_reset_turns_every_switch_back_on` → passed
+- ⚠️ The General program switch off, or Pro unlicensed (`storefront_allowed()` false), hides everything whatever the switches say. (integration) — launcher with the program off and the classic row with `storefront_allowed()` false hide (integration, passed); a guest still gets the redeem card's sign-in prompt while the program is paused, unchanged from dev-1.1.1, parked as a decision note
 
 **Launcher**
-- With the launcher off, Show on, Hide on mobile and Hide for roles keep their values after save and are applied again when it's back on. (e2e)
-- Launcher off for a guest and for a member: no launcher markup, no `launcher.css` or `launcher.js` enqueued. (integration)
-- Notice off: opening the panel still marks points seen, so turning it back on later shows only points earned since the last open, not a backlog. (integration)
-- The Design tab's live preview follows the notice switch and the hidden "View all" and tier links. (manual)
+- ⚠️ With the launcher off, Show on, Hide on mobile and Hide for roles keep their values after save and are applied again when it's back on. (e2e) — e2e: Hide on mobile is disabled while the launcher is off and still on after save and reload; re-applying it on the storefront once the launcher is back on was not checked
+- ✅ Launcher off for a guest and for a member: no launcher markup, no `launcher.css` or `launcher.js` enqueued. (integration) — proof: `yayh test run integration --id=P-18` → OK (39 tests, 86 assertions)
+- ✅ Notice off: opening the panel still marks points seen, so turning it back on later shows only points earned since the last open, not a backlog. (integration) — proof: integration `test_the_notice_off_drops_new_points_and_keeps_the_seen_route` → no `new_points`, `seen_url` kept
+- ⬜ The Design tab's live preview follows the notice switch and the hidden "View all" and tier links. (manual)
 
 **Redeem card, classic and block**
-- All four combinations (cart on/off × checkout on/off), each on classic and block cart and checkout, show or hide the right card. (e2e for block, integration for classic)
-- Points applied, then the card turned off: the points coupon stays in the totals, its remove link works (classic) or its chip removes it (block), and the order places with the right ledger deduction. (e2e block, manual classic)
-- Both switches off and no placement: no way to apply points, and checkout still places with nothing applied. (e2e)
-- The Redeem card block on the block checkout, with the built-in card on: both cards show. Applying in the placed one updates the slot card and the block totals, and applying in the slot card leaves the placed one consistent after the next redraw. (e2e)
-- On a placed card on the block checkout: apply, change the amount, remove (0), clamp by a bound (balance, cart, step), and tick a Pro reward. Each one updates the block totals and keeps the shipping and billing fields already typed. (e2e)
-- The `[yayloyalty_redeem]` shortcode and an Elementor widget on a block checkout page behave like the block. (manual for Elementor)
-- A placed card on the classic checkout still works as before. (e2e existing `redeem-classic-checkout.spec.ts` passes)
-- A guest sees the sign-in card in the placed card. An empty cart or a page without a cart prints nothing. (integration)
-- The Redeem card block in the editor shows its placeholder, not an error, and saves without a block validation warning. (manual)
-- A page with `redeem.js` but no `wp.data` (a classic page) throws no JS error when refreshing totals. (js)
-- With YayCurrency switched to another currency, the placed card's value and the block totals agree after an apply. (manual)
-- `order-pay` and `order-received` never draw the card or load its assets. (integration)
+- ⚠️ All four combinations (cart on/off × checkout on/off), each on classic and block cart and checkout, show or hide the right card. (e2e for block, integration for classic) — classic: all four pass (integration); block: checkout off, both on and both off pass (e2e); cart off with checkout on not run
+- ⚠️ Points applied, then the card turned off: the points coupon stays in the totals, its remove link works (classic) or its chip removes it (block), and the order places with the right ledger deduction. (e2e block, manual classic) — block: coupon kept, chip removes it, order placed with no deduction (e2e, passed); classic left as a manual check
+- ✅ Both switches off and no placement: no way to apply points, and checkout still places with nothing applied. (e2e) — proof: `yayh e2e run --grep "@P-18|@smoke|@flow-redeem-*|@flow-launcher|@flow-design-custom-css"` → 17 passed
+- ✅ The Redeem card block on the block checkout, with the built-in card on: both cards show. Applying in the placed one updates the slot card and the block totals, and applying in the slot card leaves the placed one consistent after the next redraw. (e2e) — proof: `yayh e2e run --grep "@P-18|@smoke|@flow-redeem-*|@flow-launcher|@flow-design-custom-css"` → 17 passed
+- ⚠️ On a placed card on the block checkout: apply, change the amount, remove (0), clamp by a bound (balance, cart, step), and tick a Pro reward. Each one updates the block totals and keeps the shipping and billing fields already typed. (e2e) — apply, remove and the typed billing state pass (e2e); change the amount, clamp and a Pro reward not run. The state check also passes with the old refresh, so it does not reproduce the 1.5 s debounce race
+- ⬜ The `[yayloyalty_redeem]` shortcode and an Elementor widget on a block checkout page behave like the block. (manual for Elementor)
+- ✅ A placed card on the classic checkout still works as before. (e2e existing `redeem-classic-checkout.spec.ts` passes) — proof: `yayh e2e run --grep "@P-18|@smoke|@flow-redeem-*|@flow-launcher|@flow-design-custom-css"` → 17 passed
+- ✅ A guest sees the sign-in card in the placed card. An empty cart or a page without a cart prints nothing. (integration) — proof: integration `test_the_redeem_card_block_shows_with_both_switches_off_and_not_for_an_empty_cart` → passed
+- ⬜ The Redeem card block in the editor shows its placeholder, not an error, and saves without a block validation warning. (manual)
+- ✅ A page with `redeem.js` but no `wp.data` (a classic page) throws no JS error when refreshing totals. (js) — proof: `yayh test run js --id=P-18` → 10 passed
+- ⬜ With YayCurrency switched to another currency, the placed card's value and the block totals agree after an apply. (manual)
+- ⏭️ `order-pay` and `order-received` never draw the card or load its assets. (integration) — not run: three test setups failed (the tests site's checkout page option points to a missing page); logged as a lesson
 
 **My Points**
-- Tab off: `/my-account/my-points/`, `/my-points/2/`, `?points_type=earn` and the history CSV link all redirect to the My Account dashboard with a 302. A guest on that URL lands on the login form. (e2e for one, integration for the rest)
-- Tab off: a claim POST to the old URL is redirected before it's processed, and nothing is claimed. (integration)
-- Tab off: the email "View your points" link lands on the dashboard. The Referrals tab still shows when the referral program is on. (e2e)
-- Each section off on its own, and all five off (only the points card is left). (integration)
-- "No ways" card: earn off and redeem empty → `redeem` card (only shown lists get a placeholder, as T6 says). Both off → no card. Earn on and empty, redeem off → `earn` card. Both on and empty → `both`. Both on, one empty → that list alone, as today. (integration)
-- Your tier: Pro with tiers on shows the switch and hides the section when off. Pro with tiers off has no switch and no section. Lite with a stored false has no switch and no error. (js + integration)
-- The rewrite endpoint stays registered while the tab is off, so turning it on again needs no permalink re-save. (e2e)
-- Block theme (Twenty Twenty-Five) and classic theme (Storefront): menu item and redirect behave the same. (manual)
+- ✅ Tab off: `/my-account/my-points/`, `/my-points/2/`, `?points_type=earn` and the history CSV link all redirect to the My Account dashboard with a 302. A guest on that URL lands on the login form. (e2e for one, integration for the rest) — proof: `yayh test run integration --id=P-18` → OK (39 tests, 86 assertions)
+- ✅ Tab off: a claim POST to the old URL is redirected before it's processed, and nothing is claimed. (integration) — proof: `yayh test run integration --id=P-18` → OK (39 tests, 86 assertions)
+- ⚠️ Tab off: the email "View your points" link lands on the dashboard. The Referrals tab still shows when the referral program is on. (e2e) — the tab's URL redirects to the dashboard (e2e, passed); the Referrals tab was not checked
+- ✅ Each section off on its own, and all five off (only the points card is left). (integration) — proof: `yayh test run integration --id=P-18` → OK (39 tests, 86 assertions)
+- ✅ "No ways" card: earn off and redeem empty → `redeem` card (only shown lists get a placeholder, as T6 says). Both off → no card. Earn on and empty, redeem off → `earn` card. Both on and empty → `both`. Both on, one empty → that list alone, as today. (integration) — proof: `yayh test run integration --id=P-18` → OK (39 tests, 86 assertions)
+- ⚠️ Your tier: Pro with tiers on shows the switch and hides the section when off. Pro with tiers off has no switch and no section. Lite with a stored false has no switch and no error. (js + integration) — switch shown only with tiers on (js, passed) and section hidden when off (integration, passed); Lite with a stored false checked only by the Lite bundle grep, not on a Lite site
+- ✅ The rewrite endpoint stays registered while the tab is off, so turning it on again needs no permalink re-save. (e2e) — proof: `yayh e2e run --grep "@P-18|@smoke|@flow-redeem-*|@flow-launcher|@flow-design-custom-css"` → 17 passed
+- ⬜ Block theme (Twenty Twenty-Five) and classic theme (Storefront): menu item and redirect behave the same. (manual)
 
 **Admin**
-- Each warning appears only in its condition and goes away when a switch is turned back on. Save works with the warning shown. (js)
-- My Points section switches are disabled while the tab is off and keep their values. (js)
-- Turning tiers on in Pro shows the Your tier switch without a full reload, once the tier query refreshes. (manual)
-- A save that fails (network or 403) keeps the form dirty and shows the existing error toast. (manual)
+- ✅ Each warning appears only in its condition and goes away when a switch is turned back on. Save works with the warning shown. (js) — proof: `yayh test run js --id=P-18` → 10 passed
+- ✅ My Points section switches are disabled while the tab is off and keep their values. (js) — proof: `yayh test run js --id=P-18` → 10 passed
+- ⬜ Turning tiers on in Pro shows the Your tier switch without a full reload, once the tier query refreshes. (manual)
+- ⬜ A save that fails (network or 403) keeps the form dirty and shows the existing error toast. (manual)
 
 **Known and accepted**
 - Page caches serve the old storefront until purged, as with today's two switches. This is written in the switch help text, not fixed in code.
