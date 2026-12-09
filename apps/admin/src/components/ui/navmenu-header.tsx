@@ -13,11 +13,13 @@ const HeaderNavMenuList = React.forwardRef<HTMLUListElement, HeaderNavMenuListPr
     const indicatorRef = React.useRef<HTMLDivElement>(null);
     const { pathname } = useLocation();
 
-    React.useLayoutEffect(() => {
-      if (mode !== 'router' || !listRef.current || !indicatorRef.current) return;
+    const activeSelector = mode === 'tabs' ? '[data-state="active"]' : '[aria-current="page"]';
+
+    const placeIndicator = React.useCallback(() => {
+      if (!listRef.current || !indicatorRef.current) return;
 
       const activeItemElement = listRef.current.querySelector(
-        `[aria-current="page"][data-slot="header-navigation-menu-item"]`,
+        `${activeSelector}[data-slot="header-navigation-menu-item"]`,
       );
       if (activeItemElement && activeItemElement instanceof HTMLElement) {
         const { clientWidth, offsetLeft } = activeItemElement;
@@ -27,23 +29,21 @@ const HeaderNavMenuList = React.forwardRef<HTMLUListElement, HeaderNavMenuListPr
         indicatorRef.current.style.left = '0px';
         indicatorRef.current.style.width = '0px';
       }
-    }, [pathname, mode]);
+    }, [activeSelector]);
 
-    React.useLayoutEffect(() => {
-      if (mode !== 'tabs' || !listRef.current || !indicatorRef.current) return;
+    React.useLayoutEffect(placeIndicator, [placeIndicator, pathname, activeTab]);
 
-      const activeItemElement = listRef.current.querySelector(
-        `[data-state="active"][data-slot="header-navigation-menu-item"]`,
-      );
-      if (activeItemElement && activeItemElement instanceof HTMLElement) {
-        const { clientWidth, offsetLeft } = activeItemElement;
-        indicatorRef.current.style.left = `${offsetLeft}px`;
-        indicatorRef.current.style.width = `${clientWidth}px`;
-      } else {
-        indicatorRef.current.style.left = '0px';
-        indicatorRef.current.style.width = '0px';
-      }
-    }, [activeTab, mode, pathname]);
+    // The items change width with the list's, so the indicator follows a resize too.
+    React.useEffect(() => {
+      if (!listRef.current || typeof ResizeObserver === 'undefined') return;
+
+      const observer = new ResizeObserver(placeIndicator);
+      observer.observe(listRef.current);
+      listRef.current
+        .querySelectorAll('[data-slot="header-navigation-menu-item"]')
+        .forEach((item) => observer.observe(item));
+      return () => observer.disconnect();
+    }, [placeIndicator, pathname, activeTab]);
 
     return (
       <Comp
