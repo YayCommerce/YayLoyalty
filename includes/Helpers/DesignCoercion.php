@@ -25,7 +25,7 @@ class DesignCoercion {
                 $choice = sanitize_key( (string) $value );
                 return in_array( $choice, $rule['options'], true ) ? $choice : null;
             case 'bool':
-                return rest_sanitize_boolean( $value ); // A plain cast would store the string "false" as true.
+                return null === $value ? null : rest_sanitize_boolean( $value ); // A plain cast would store the string "false" as true.
             case 'int':
                 return min( $rule['max'], max( $rule['min'], (int) $value ) );
             case 'color':

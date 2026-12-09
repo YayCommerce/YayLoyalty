@@ -23,6 +23,16 @@ export const designSchema = z.object({
     hide_for_roles: z.array(z.string()),
     show_product_message: z.boolean(),
     show_thankyou_message: z.boolean(),
+    show_launcher: z.boolean(),
+    show_new_points_notice: z.boolean(),
+    show_redeem_cart: z.boolean(),
+    show_redeem_checkout: z.boolean(),
+    show_my_points: z.boolean(),
+    show_section_tier: z.boolean(),
+    show_section_earn: z.boolean(),
+    show_section_redeem: z.boolean(),
+    show_section_claim: z.boolean(),
+    show_section_history: z.boolean(),
   }),
   /** Pro. */
   panel: z.object({
