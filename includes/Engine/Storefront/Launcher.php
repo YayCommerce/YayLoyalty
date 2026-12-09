@@ -122,7 +122,7 @@ final class Launcher {
     }
 
     private function should_render( array $design ): bool {
-        if ( is_embed() || is_feed() || ! function_exists( 'wc_get_page_permalink' ) || ! ProgramGate::storefront_allowed() ) {
+        if ( empty( $design['visibility']['show_launcher'] ) || is_embed() || is_feed() || ! function_exists( 'wc_get_page_permalink' ) || ! ProgramGate::storefront_allowed() ) {
             return false;
         }
 
@@ -173,12 +173,24 @@ final class Launcher {
             $payload['offers'] = [];
         }
 
+        $visibility = $design['visibility'];
+
+        if ( empty( $visibility['show_my_points'] ) || empty( $visibility['show_section_history'] ) ) {
+            $payload['history_url'] = '';
+        }
+
+        if ( empty( $visibility['show_my_points'] ) || empty( $visibility['show_section_tier'] ) ) {
+            $payload['tier_url'] = '';
+        }
+
         if ( $is_live && null !== $payload['member'] ) {
             $payload['activity_url'] = rest_url( StorefrontActivityRestController::REST_NAMESPACE . StorefrontActivityRestController::ROUTE );
             $payload['seen_url']     = rest_url( StorefrontActivityRestController::REST_NAMESPACE . StorefrontActivityRestController::SEEN_ROUTE );
             $payload['nonce']        = wp_create_nonce( 'wp_rest' );
 
-            $payload['member']['new_points'] = NewPointsNotice::points_since_seen_or_start( get_current_user_id() );
+            if ( ! empty( $visibility['show_new_points_notice'] ) ) {
+                $payload['member']['new_points'] = NewPointsNotice::points_since_seen_or_start( get_current_user_id() );
+            }
         }
 
         return $payload;

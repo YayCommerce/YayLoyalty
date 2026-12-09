@@ -12,7 +12,7 @@
 defined( 'ABSPATH' ) || exit;
 
 $yayloyalty_tier     = $yayloyalty_member['tier'] ?? null;
-$yayloyalty_tier_url = $view['tier_url'];
+$yayloyalty_tier_url = '' === $view['tier_url'] ? null : $view['tier_url'];
 
 if ( null === $yayloyalty_tier ) {
     return;
