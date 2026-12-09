@@ -42,3 +42,10 @@ export const waysToRedeemIcon = icon(
     <path d="M12 8c-1-3-4.5-4-5-2s2 2 5 2c3 0 5.5 0 5-2s-4-1-5 2Z" />
   </>,
 );
+export const redeemCardIcon = icon(
+  <>
+    <rect x="3.5" y="6" width="17" height="12" rx="2" />
+    <path d="M3.5 10h17M7 14.5h4" />
+    <circle cx="16.5" cy="14.5" r="1.5" />
+  </>,
+);

@@ -38,7 +38,7 @@ export const LAUNCHER_CORNER_RADIUS_DESCRIPTION = () => __('0 is square, 24 is f
 export const VISIBILITY_SECTION_TITLE = () => __('Visibility', 'yayloyalty');
 export const VISIBILITY_SECTION_DESCRIPTION = () =>
   __(
-    'Where the launcher, its panel, the product-page earning line and the thank-you page points appear on the storefront.',
+    'Which YayLoyalty elements show on the storefront, and where. Elements you place yourself always show.',
     'yayloyalty',
   );
 export const VISIBILITY_SCOPE_LABEL = () => __('Show on', 'yayloyalty');
@@ -50,8 +50,8 @@ export const VISIBILITY_INCLUDE_PAGES_LIMIT_NOTE = () =>
   /* translators: %d: how many pages the picker lists at once. */
   __('Showing the first %d pages. Search to find others.', 'yayloyalty');
 export const VISIBILITY_HIDE_ON_MOBILE_LABEL = () => __('Hide on mobile', 'yayloyalty');
-export const VISIBILITY_PRODUCT_MESSAGE_LABEL = () => __('Show earning line on product pages', 'yayloyalty');
-export const VISIBILITY_THANKYOU_MESSAGE_LABEL = () => __('Show points on the thank-you page', 'yayloyalty');
+export const VISIBILITY_PRODUCT_MESSAGE_LABEL = () => __('Product page earning line', 'yayloyalty');
+export const VISIBILITY_THANKYOU_MESSAGE_LABEL = () => __('Thank-you page points', 'yayloyalty');
 export const VISIBILITY_HIDE_FOR_ROLES_LABEL = () => __('Hide for roles', 'yayloyalty');
 export const VISIBILITY_HIDE_FOR_ROLES_PLACEHOLDER = () => __('Select roles…', 'yayloyalty');
 export const VISIBILITY_HIDE_FOR_ROLES_DESCRIPTION = () =>
@@ -59,6 +59,38 @@ export const VISIBILITY_HIDE_FOR_ROLES_DESCRIPTION = () =>
     'Store staff are hidden by default, so you will not see the launcher while signed in as one. Preview it in a private window.',
     'yayloyalty',
   );
+
+export const VISIBILITY_SHOW_LAUNCHER_LABEL = () => __('Rewards launcher', 'yayloyalty');
+export const VISIBILITY_SHOW_LAUNCHER_DESCRIPTION = () =>
+  __('The floating button that opens the rewards panel.', 'yayloyalty');
+export const VISIBILITY_NEW_POINTS_NOTICE_LABEL = () => __('New points notice', 'yayloyalty');
+export const VISIBILITY_NEW_POINTS_NOTICE_DESCRIPTION = () =>
+  __('The “You earned 40 new points.” line at the top of the panel.', 'yayloyalty');
+export const VISIBILITY_PRODUCT_MESSAGE_DESCRIPTION = () =>
+  __('How many points the product earns, under its price.', 'yayloyalty');
+export const VISIBILITY_REDEEM_LABEL = () => __('Redeem card', 'yayloyalty');
+export const VISIBILITY_REDEEM_DESCRIPTION = () => __('Where shoppers spend their points.', 'yayloyalty');
+export const VISIBILITY_REDEEM_CART_LABEL = () => __('Cart', 'yayloyalty');
+export const VISIBILITY_REDEEM_CHECKOUT_LABEL = () => __('Checkout', 'yayloyalty');
+export const VISIBILITY_REDEEM_WARNING = () =>
+  __('Customers can’t spend points at checkout unless you place a redeem card yourself.', 'yayloyalty');
+export const VISIBILITY_THANKYOU_MESSAGE_DESCRIPTION = () => __('How many points the order earns.', 'yayloyalty');
+export const VISIBILITY_MY_POINTS_LABEL = () => __('My Points tab in My Account', 'yayloyalty');
+export const VISIBILITY_MY_POINTS_DESCRIPTION = () =>
+  __('The balance, points history and the claim-an-order form.', 'yayloyalty');
+export const VISIBILITY_MY_POINTS_WARNING = () =>
+  __(
+    'Customers lose their points history and the claim-an-order form. Placements you’ve added still show.',
+    'yayloyalty',
+  );
+export const VISIBILITY_MY_POINTS_SECTIONS_LABEL = () => __('Sections in the tab', 'yayloyalty');
+export const VISIBILITY_SECTION_TIER_LABEL = () => __('Your tier', 'yayloyalty');
+export const VISIBILITY_SECTION_EARN_LABEL = () => __('Ways to earn', 'yayloyalty');
+export const VISIBILITY_SECTION_REDEEM_LABEL = () => __('Ways to redeem', 'yayloyalty');
+export const VISIBILITY_SECTION_CLAIM_LABEL = () => __('Claim an order', 'yayloyalty');
+export const VISIBILITY_SECTION_HISTORY_LABEL = () => __('Points history', 'yayloyalty');
+export const VISIBILITY_CACHE_NOTE = () =>
+  __('If your store uses a page cache, clear it after saving so shoppers see the change.', 'yayloyalty');
 
 // Panel section (Pro)
 
@@ -94,7 +126,7 @@ export const PREVIEW_EXPANDED = () => __('Expanded', 'yayloyalty');
 export const PREVIEW_HIDDEN_ON_MOBILE = () =>
   sprintf(
     /* translators: %s: the "Hide on mobile" setting's label. */
-    __('Hidden on mobile. Turn off “%s” under Visibility to show it.', 'yayloyalty'),
+    __('Hidden on mobile. Turn off “%s” under Visibility › Rewards launcher to show it.', 'yayloyalty'),
     VISIBILITY_HIDE_ON_MOBILE_LABEL(),
   );
 export const PREVIEW_ERROR = () => __('The preview could not be loaded.', 'yayloyalty');

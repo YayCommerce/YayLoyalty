@@ -54,6 +54,7 @@ final class AccountMyPoints {
         add_action( 'woocommerce_account_' . self::ENDPOINT . '_endpoint', [ self::class, 'render' ] );
         add_action( 'init', [ self::class, 'register_style' ] );
         add_action( 'wp_enqueue_scripts', [ self::class, 'enqueue' ] );
+        add_action( 'template_redirect', [ self::class, 'maybe_redirect' ], 5 );
         add_action( 'template_redirect', [ AccountHistoryCsv::class, 'maybe_send' ] );
         add_action( 'wc_ajax_' . AccountHistoryAjax::ACTION, [ AccountHistoryAjax::class, 'respond' ] );
     }
@@ -84,7 +85,7 @@ final class AccountMyPoints {
      * @return array<string, string>
      */
     public static function add_menu_item( array $items ): array {
-        if ( ! ProgramGate::storefront_enabled() ) {
+        if ( ! DesignHelper::surface_enabled( DesignHelper::get_design(), 'show_my_points' ) ) {
             return $items;
         }
 
@@ -98,6 +99,16 @@ final class AccountMyPoints {
         $position = (int) array_search( $before, array_keys( $items ), true );
 
         return array_slice( $items, 0, $position, true ) + $item + array_slice( $items, $position, null, true );
+    }
+
+    /** While Design › Visibility hides the tab, its address and everything posted to it land on the dashboard. */
+    public static function maybe_redirect(): void {
+        if ( ! is_wc_endpoint_url( self::ENDPOINT ) || ! empty( DesignHelper::get_design()['visibility']['show_my_points'] ) ) {
+            return;
+        }
+
+        wp_safe_redirect( wc_get_page_permalink( 'myaccount' ) );
+        exit;
     }
 
     /** The tab's stylesheet, which the placements, their blocks and the launcher panel share. */
@@ -222,15 +233,23 @@ final class AccountMyPoints {
     }
 
     /**
-     * @return array{payload: array, earn: array, tier: array|null, history: array{rows: array, total: int, page: int, filter: string}}
+     * @return array{payload: array, earn: array, tier: array|null, history: array{rows: array, total: int, page: int, filter: string}, sections: array<string, bool>}
      */
     private static function view( int $user_id, int $page ): array {
-        $card = self::card_view( $user_id );
+        $card       = self::card_view( $user_id );
+        $visibility = DesignHelper::get_design()['visibility'];
 
         return $card + [
-            'earn'    => LauncherEarnRules::for_viewer( $card['payload'], $user_id ),
-            'tier'    => self::member_tier( $user_id ),
-            'history' => self::history_view( $user_id, $page ),
+            'earn'     => LauncherEarnRules::for_viewer( $card['payload'], $user_id ),
+            'tier'     => self::member_tier( $user_id ),
+            'history'  => self::history_view( $user_id, $page ),
+            'sections' => [
+                'tier'    => ! empty( $visibility['show_section_tier'] ),
+                'earn'    => ! empty( $visibility['show_section_earn'] ),
+                'redeem'  => ! empty( $visibility['show_section_redeem'] ),
+                'claim'   => ! empty( $visibility['show_section_claim'] ),
+                'history' => ! empty( $visibility['show_section_history'] ),
+            ],
         ];
     }
 

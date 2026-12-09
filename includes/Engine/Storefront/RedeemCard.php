@@ -10,6 +10,7 @@ use YayLoyalty\Engine\Redemption\SessionIntent;
 use YayLoyalty\Engine\Register\ScriptName;
 use YayLoyalty\Engine\Rewards\Clamp;
 use YayLoyalty\Engine\Rewards\Result;
+use YayLoyalty\Helpers\DesignHelper;
 use YayLoyalty\Helpers\SettingsHelper;
 use YayLoyalty\Models\Reward;
 use YayLoyalty\Repositories\CustomerReader;
@@ -25,8 +26,8 @@ defined( 'ABSPATH' ) || exit;
  * ROWS_FILTER adds (Pro's rewards), in one template for every place it shows. The shortcode and the action
  * print it anywhere; the classic adapter prints it in the totals tables and the Store API adapter carries the
  * same markup to the Cart and Checkout blocks. It decides nothing: every number is RedemptionService's answer,
- * and its `wc-ajax` endpoint only sets SessionIntent. It has its own plain stylesheet and reads nothing from
- * the Design tab, which styles the launcher only.
+ * and its `wc-ajax` endpoint only sets SessionIntent. It has its own plain stylesheet and reads only the
+ * Design tab's cart and checkout switches.
  * The balance and a nonce are printed into the page, so the launcher's page-cache caveat applies here too.
  */
 final class RedeemCard {
@@ -65,6 +66,17 @@ final class RedeemCard {
         add_action( self::ACTION, [ $this, 'render' ] );
         add_action( 'wp_enqueue_scripts', [ $this, 'enqueue_on_cart_pages' ] );
         add_action( 'wc_ajax_' . self::AJAX_ENDPOINT, [ $this, 'on_apply' ] );
+        add_action( 'init', [ $this, 'register_block' ] );
+    }
+
+    /** The "Redeem card" block, which shows wherever it is placed, whatever Design › Visibility says. */
+    public function register_block(): void {
+        register_block_type( __DIR__ . '/blocks/redeem-card', [ 'render_callback' => [ $this, 'block' ] ] );
+    }
+
+    /** The "Redeem card" block: [yayloyalty_redeem] in the block's wrapper; '' when the card renders nothing. */
+    public function block(): string {
+        return Placements::in_block_wrapper( $this->shortcode() );
     }
 
     /**
@@ -107,11 +119,13 @@ final class RedeemCard {
      * Not on the checkout's order-pay and order-received endpoints, which never draw it.
      */
     public function enqueue_on_cart_pages(): void {
-        if ( ! function_exists( 'is_cart' ) || ! EarnProgramGate::storefront_allowed() ) {
+        if ( ! function_exists( 'is_cart' ) || ! EarnProgramGate::storefront_enabled() ) {
             return;
         }
 
-        if ( is_cart() || ( is_checkout() && ! is_wc_endpoint_url( 'order-pay' ) && ! is_wc_endpoint_url( 'order-received' ) ) ) {
+        $visibility = DesignHelper::get_design()['visibility'];
+
+        if ( is_cart() ? ! empty( $visibility['show_redeem_cart'] ) : ( is_checkout() && ! empty( $visibility['show_redeem_checkout'] ) && ! is_wc_endpoint_url( 'order-pay' ) && ! is_wc_endpoint_url( 'order-received' ) ) ) {
             self::enqueue_assets();
         }
     }
@@ -122,9 +136,10 @@ final class RedeemCard {
      * the label its totals row reads on the blocks, so none of them is written a second time in JS.
      *
      * @param Reward|null $reward The live flexible reward, whose code and name the totals row reads; null for the fallback.
+     * @param bool        $show   Whether the slot fill draws the card: the page's Design › Visibility switch.
      */
-    public static function enqueue_block_assets( ?Reward $reward = null ): void {
-        if ( ! EarnProgramGate::storefront_allowed() ) {
+    public static function enqueue_block_assets( ?Reward $reward = null, bool $show = true ): void {
+        if ( ! EarnProgramGate::storefront_enabled() ) {
             return;
         }
 
@@ -145,6 +160,7 @@ final class RedeemCard {
                     'callback'  => StoreApiAdapter::CALLBACK,
                     'code'      => null === $reward ? '' : $reward->get_coupon_code(),
                     'label'     => CouponProvider::display_label( $reward ),
+                    'show'      => $show,
                 ],
                 JSON_HEX_TAG | JSON_HEX_AMP
             ) . ';',
@@ -174,7 +190,7 @@ final class RedeemCard {
 
     /**
      * The card's HTML for the current shopper and cart, with its assets enqueued. A guest gets the sign-in card
-     * alone. A customer gets the header, then the list: the Points discount row from view(), then the rows
+     * alone, and nothing while the program is paused. A customer gets the header, then the list: the Points discount row from view(), then the rows
      * ROWS_FILTER adds. '' when nothing renders: no cart, an empty cart, neither a flexible discount nor a row to show
      * (a customer the gates refuse, a missing reward), or a failure.
      */
@@ -195,6 +211,10 @@ final class RedeemCard {
             $user_id = RedemptionService::shopper_id();
 
             if ( null === $user_id ) {
+                if ( ! EarnProgramGate::program_enabled() ) {
+                    return '';
+                }
+
                 // A guest gets the sign-in card whatever the cart holds, so nothing is quoted and no row is asked for.
                 $guest = Result::denied( ProgramGate::REASON_NO_CUSTOMER );
 
@@ -405,7 +425,7 @@ final class RedeemCard {
     }
 
     /** With no card to show them in, the dropped rewards' lines go to WooCommerce's notices instead, once as well. */
-    private function notice_dropped_elsewhere(): void {
+    public function notice_dropped_elsewhere(): void {
         foreach ( $this->dropped_once() as $name ) {
             CouponProvider::add_notice( self::dropped_line( $name ) );
         }
