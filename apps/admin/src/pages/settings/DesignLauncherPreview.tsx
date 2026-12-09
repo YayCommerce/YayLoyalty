@@ -10,15 +10,7 @@ import { LauncherPreviewCard } from './LauncherPreviewCard';
 export function DesignLauncherPreview() {
   const { control } = useFormContext<Design>();
   // Only what the launcher draws: editing the pages it shows on (or fields it does not render) needs no redraw.
-  const [
-    launcher,
-    isHiddenOnMobile,
-    isNoticeShown,
-    isMyPointsShown,
-    isHistoryShown,
-    isTierShown,
-    isRewardCatalogShown,
-  ] = useWatch({
+  const [launcher, isHiddenOnMobile, isMyPointsShown, isHistoryShown, isTierShown, isRewardCatalogShown] = useWatch({
     control,
     name: DESIGN_PREVIEW_FIELDS,
   });
@@ -27,14 +19,13 @@ export function DesignLauncherPreview() {
       launcher,
       visibility: {
         hide_on_mobile: isHiddenOnMobile,
-        show_new_points_notice: isNoticeShown,
         show_my_points: isMyPointsShown,
         show_section_history: isHistoryShown,
         show_section_tier: isTierShown,
       },
       panel: { show_reward_catalog: isRewardCatalogShown },
     }),
-    [launcher, isHiddenOnMobile, isNoticeShown, isMyPointsShown, isHistoryShown, isTierShown, isRewardCatalogShown],
+    [launcher, isHiddenOnMobile, isMyPointsShown, isHistoryShown, isTierShown, isRewardCatalogShown],
   );
 
   return <LauncherPreviewCard input={input} title={PREVIEW_TITLE()} />;

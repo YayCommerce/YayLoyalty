@@ -23,7 +23,6 @@ export type DesignPreviewViewer = 'member' | 'guest';
 export const DESIGN_PREVIEW_FIELDS = [
   'launcher',
   'visibility.hide_on_mobile',
-  'visibility.show_new_points_notice',
   'visibility.show_my_points',
   'visibility.show_section_history',
   'visibility.show_section_tier',
@@ -34,7 +33,7 @@ export const DESIGN_PREVIEW_FIELDS = [
 export type DesignPreviewInput = Pick<Design, 'launcher'> & {
   visibility: Pick<
     Design['visibility'],
-    'hide_on_mobile' | 'show_new_points_notice' | 'show_my_points' | 'show_section_history' | 'show_section_tier'
+    'hide_on_mobile' | 'show_my_points' | 'show_section_history' | 'show_section_tier'
   >;
   panel: Pick<Design['panel'], 'show_reward_catalog'>;
 };
