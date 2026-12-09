@@ -60,7 +60,7 @@ describe('Design › Visibility storefront switches @P-18', () => {
     });
   });
 
-  test('all on: no warning and the section switches are enabled', () => {
+  test('all on: no warning and the section checkboxes show', () => {
     const container = render(
       <Form visibility={{}}>
         <DesignStorefrontSwitches />
@@ -69,10 +69,10 @@ describe('Design › Visibility storefront switches @P-18', () => {
 
     expect(container.textContent).not.toContain(VISIBILITY_REDEEM_WARNING());
     expect(container.textContent).not.toContain(VISIBILITY_MY_POINTS_WARNING());
-    expect(switchFor(container, 'show_section_earn').disabled).toBe(false);
+    expect(switchFor(container, 'show_section_earn').getAttribute('aria-checked')).toBe('true');
   });
 
-  test('both cards off and the tab off show both warnings and disable the sections, keeping their values', () => {
+  test('both cards off and the tab off show both warnings and hide the sections, keeping their values', () => {
     const container = render(
       <Form visibility={{ show_redeem_cart: false, show_redeem_checkout: false, show_my_points: false, show_section_claim: false }}>
         <DesignStorefrontSwitches />
@@ -81,7 +81,11 @@ describe('Design › Visibility storefront switches @P-18', () => {
 
     expect(container.textContent).toContain(VISIBILITY_REDEEM_WARNING());
     expect(container.textContent).toContain(VISIBILITY_MY_POINTS_WARNING());
-    expect(switchFor(container, 'show_section_earn').disabled).toBe(true);
+    expect(switchFor(container, 'show_section_earn')).toBeNull();
+
+    act(() => switchFor(container, 'show_my_points').click());
+
+    expect(container.textContent).not.toContain(VISIBILITY_MY_POINTS_WARNING());
     expect(switchFor(container, 'show_section_earn').getAttribute('aria-checked')).toBe('true');
     expect(switchFor(container, 'show_section_claim').getAttribute('aria-checked')).toBe('false');
   });
@@ -101,11 +105,11 @@ describe('Design › Visibility storefront switches @P-18', () => {
   test.each([
     [true, true],
     [false, false],
-  ])('the Your tier switch shows only with tiers on (tiers on: %s)', (tiersOn, shown) => {
+  ])('the Your tier checkbox shows only with tiers on (tiers on: %s)', (tiersOn, shown) => {
     vi.mocked(useTiersEnabled).mockReturnValue(tiersOn);
     const container = render(
       <Form visibility={{}}>
-        <DesignTierSectionSwitch disabled={false} />
+        <DesignTierSectionSwitch />
       </Form>,
     );
 

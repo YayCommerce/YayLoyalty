@@ -40,21 +40,27 @@ test.describe( 'Storefront display switches', { tag: [ '@P-18', '@flow-design-st
 		setSwitches( { hide_on_mobile: true } );
 		await page.goto( '/wp-admin/admin.php?page=yayloyalty#/settings/design' );
 
-		await page.getByRole( 'switch', { name: 'Show the rewards launcher' } ).click();
-		await expect( page.getByRole( 'switch', { name: 'Hide on mobile' } ) ).toBeDisabled();
-		await page.getByRole( 'switch', { name: 'Show the redeem card on the checkout page' } ).click();
-		await page.getByRole( 'switch', { name: 'Show the My Points tab' } ).click();
+		const launcher = page.getByRole( 'switch', { name: /^Rewards launcher/ } );
+		const redeem = page.getByRole( 'group', { name: 'Redeem card' } );
+		const myPoints = page.getByRole( 'switch', { name: /^My Points tab/ } );
+
+		await launcher.click();
+		await expect( page.getByRole( 'checkbox', { name: 'Hide on mobile' } ) ).toHaveCount( 0 );
+		await redeem.getByRole( 'checkbox', { name: 'Checkout' } ).click();
+		await myPoints.click();
 		await expect( page.getByText( 'Customers lose their points history' ) ).toBeVisible();
-		await expect( page.getByRole( 'switch', { name: 'Points history' } ) ).toBeDisabled();
+		await expect( page.getByRole( 'checkbox', { name: 'Points history' } ) ).toHaveCount( 0 );
 		await page.getByRole( 'button', { name: 'Save changes' } ).click();
 		await expect( page.getByText( 'Design saved.' ) ).toBeVisible();
 
 		await page.reload();
-		await expect( page.getByRole( 'switch', { name: 'Show the rewards launcher' } ) ).not.toBeChecked();
-		await expect( page.getByRole( 'switch', { name: 'Show the redeem card on the checkout page' } ) ).not.toBeChecked();
-		await expect( page.getByRole( 'switch', { name: 'Show the redeem card on the cart page' } ) ).toBeChecked();
-		await expect( page.getByRole( 'switch', { name: 'Show the My Points tab' } ) ).not.toBeChecked();
-		await expect( page.getByRole( 'switch', { name: 'Hide on mobile' } ) ).toBeChecked();
+		await expect( launcher ).not.toBeChecked();
+		await expect( redeem.getByRole( 'checkbox', { name: 'Checkout' } ) ).not.toBeChecked();
+		await expect( redeem.getByRole( 'checkbox', { name: 'Cart' } ) ).toBeChecked();
+		await expect( myPoints ).not.toBeChecked();
+		await launcher.click();
+		await expect( page.getByRole( 'checkbox', { name: 'Hide on mobile' } ) ).toBeChecked();
+		await launcher.click();
 
 		await customerPage.goto( '/shop/' );
 		await expect( customerPage.locator( '.yayloyalty-launcher' ) ).toHaveCount( 0 );

@@ -1,3 +1,4 @@
+import { CircleCheck, ShoppingCart, Tag, UserRound } from 'lucide-react';
 import { useFormContext, useWatch } from 'react-hook-form';
 
 import { IS_PRO_BUILD } from '@/lib/is-pro-build';
@@ -5,26 +6,25 @@ import type { Design } from '@/lib/schema/design.schema';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { DesignTierSectionSwitch } from '@/pro';
 import {
-  VISIBILITY_GROUP_ACCOUNT,
-  VISIBILITY_GROUP_CART,
-  VISIBILITY_GROUP_PANEL,
-  VISIBILITY_GROUP_PRODUCT,
-  VISIBILITY_GROUP_THANKYOU,
+  VISIBILITY_MY_POINTS_DESCRIPTION,
   VISIBILITY_MY_POINTS_LABEL,
+  VISIBILITY_MY_POINTS_SECTIONS_LABEL,
   VISIBILITY_MY_POINTS_WARNING,
-  VISIBILITY_NEW_POINTS_NOTICE_DESCRIPTION,
-  VISIBILITY_NEW_POINTS_NOTICE_LABEL,
+  VISIBILITY_PRODUCT_MESSAGE_DESCRIPTION,
   VISIBILITY_PRODUCT_MESSAGE_LABEL,
   VISIBILITY_REDEEM_CART_LABEL,
   VISIBILITY_REDEEM_CHECKOUT_LABEL,
+  VISIBILITY_REDEEM_DESCRIPTION,
+  VISIBILITY_REDEEM_LABEL,
   VISIBILITY_REDEEM_WARNING,
   VISIBILITY_SECTION_CLAIM_LABEL,
   VISIBILITY_SECTION_EARN_LABEL,
   VISIBILITY_SECTION_HISTORY_LABEL,
   VISIBILITY_SECTION_REDEEM_LABEL,
+  VISIBILITY_THANKYOU_MESSAGE_DESCRIPTION,
   VISIBILITY_THANKYOU_MESSAGE_LABEL,
 } from './design-settings.copy';
-import { VisibilityGroup, VisibilitySwitchField } from './DesignVisibilitySwitchField';
+import { VisibilityCheckbox, VisibilityRow, VisibilitySwitch } from './DesignVisibilitySwitchField';
 
 type Visibility = Design['visibility'];
 
@@ -46,7 +46,7 @@ function SwitchWarning({ text }: { text: string }) {
   );
 }
 
-/** Design › Visibility after the launcher: its panel, product pages, cart and checkout, thank-you page and My Account. */
+/** Design › Visibility after the launcher: product pages, the redeem card, the thank-you page and My Account. */
 export function DesignStorefrontSwitches() {
   const { control } = useFormContext<Design>();
   const [showRedeemCart, showRedeemCheckout, showMyPoints] = useWatch({
@@ -61,55 +61,60 @@ export function DesignStorefrontSwitches() {
 
   return (
     <>
-      <VisibilityGroup title={VISIBILITY_GROUP_PANEL()}>
-        <VisibilitySwitchField
-          name="show_new_points_notice"
-          label={VISIBILITY_NEW_POINTS_NOTICE_LABEL()}
-          description={VISIBILITY_NEW_POINTS_NOTICE_DESCRIPTION()}
-        />
-      </VisibilityGroup>
+      <VisibilityRow
+        icon={Tag}
+        title={VISIBILITY_PRODUCT_MESSAGE_LABEL()}
+        description={VISIBILITY_PRODUCT_MESSAGE_DESCRIPTION()}
+        htmlFor="design-visibility-show-product-message"
+        control={<VisibilitySwitch name="show_product_message" />}
+      />
 
-      <VisibilityGroup title={VISIBILITY_GROUP_PRODUCT()}>
-        <VisibilitySwitchField name="show_product_message" label={VISIBILITY_PRODUCT_MESSAGE_LABEL()} />
-      </VisibilityGroup>
-
-      <VisibilityGroup title={VISIBILITY_GROUP_CART()}>
-        <VisibilitySwitchField name="show_redeem_cart" label={VISIBILITY_REDEEM_CART_LABEL()} />
-        <VisibilitySwitchField name="show_redeem_checkout" label={VISIBILITY_REDEEM_CHECKOUT_LABEL()} />
+      <VisibilityRow
+        icon={ShoppingCart}
+        title={VISIBILITY_REDEEM_LABEL()}
+        description={VISIBILITY_REDEEM_DESCRIPTION()}
+        control={
+          <div role="group" aria-label={VISIBILITY_REDEEM_LABEL()} className="flex flex-wrap gap-2">
+            <VisibilityCheckbox name="show_redeem_cart" label={VISIBILITY_REDEEM_CART_LABEL()} chip />
+            <VisibilityCheckbox name="show_redeem_checkout" label={VISIBILITY_REDEEM_CHECKOUT_LABEL()} chip />
+          </div>
+        }
+      >
         {warnings.redeem && <SwitchWarning text={VISIBILITY_REDEEM_WARNING()} />}
-      </VisibilityGroup>
+      </VisibilityRow>
 
-      <VisibilityGroup title={VISIBILITY_GROUP_THANKYOU()}>
-        <VisibilitySwitchField name="show_thankyou_message" label={VISIBILITY_THANKYOU_MESSAGE_LABEL()} />
-      </VisibilityGroup>
+      <VisibilityRow
+        icon={CircleCheck}
+        title={VISIBILITY_THANKYOU_MESSAGE_LABEL()}
+        description={VISIBILITY_THANKYOU_MESSAGE_DESCRIPTION()}
+        htmlFor="design-visibility-show-thankyou-message"
+        control={<VisibilitySwitch name="show_thankyou_message" />}
+      />
 
-      <VisibilityGroup title={VISIBILITY_GROUP_ACCOUNT()}>
-        <VisibilitySwitchField name="show_my_points" label={VISIBILITY_MY_POINTS_LABEL()} />
-        {warnings.myPoints && <SwitchWarning text={VISIBILITY_MY_POINTS_WARNING()} />}
-        <div className="flex flex-col gap-4 ps-6">
-          {IS_PRO_BUILD ? <DesignTierSectionSwitch disabled={!showMyPoints} /> : null}
-          <VisibilitySwitchField
-            name="show_section_earn"
-            label={VISIBILITY_SECTION_EARN_LABEL()}
-            disabled={!showMyPoints}
-          />
-          <VisibilitySwitchField
-            name="show_section_redeem"
-            label={VISIBILITY_SECTION_REDEEM_LABEL()}
-            disabled={!showMyPoints}
-          />
-          <VisibilitySwitchField
-            name="show_section_claim"
-            label={VISIBILITY_SECTION_CLAIM_LABEL()}
-            disabled={!showMyPoints}
-          />
-          <VisibilitySwitchField
-            name="show_section_history"
-            label={VISIBILITY_SECTION_HISTORY_LABEL()}
-            disabled={!showMyPoints}
-          />
-        </div>
-      </VisibilityGroup>
+      <VisibilityRow
+        icon={UserRound}
+        title={VISIBILITY_MY_POINTS_LABEL()}
+        description={VISIBILITY_MY_POINTS_DESCRIPTION()}
+        htmlFor="design-visibility-show-my-points"
+        control={<VisibilitySwitch name="show_my_points" />}
+      >
+        {warnings.myPoints ? (
+          <SwitchWarning text={VISIBILITY_MY_POINTS_WARNING()} />
+        ) : (
+          <div role="group" aria-labelledby="design-visibility-sections" className="flex flex-col gap-2">
+            <span id="design-visibility-sections" className="text-muted-foreground text-xs font-medium">
+              {VISIBILITY_MY_POINTS_SECTIONS_LABEL()}
+            </span>
+            <div className="flex flex-wrap gap-2">
+              {IS_PRO_BUILD ? <DesignTierSectionSwitch /> : null}
+              <VisibilityCheckbox name="show_section_earn" label={VISIBILITY_SECTION_EARN_LABEL()} chip />
+              <VisibilityCheckbox name="show_section_redeem" label={VISIBILITY_SECTION_REDEEM_LABEL()} chip />
+              <VisibilityCheckbox name="show_section_claim" label={VISIBILITY_SECTION_CLAIM_LABEL()} chip />
+              <VisibilityCheckbox name="show_section_history" label={VISIBILITY_SECTION_HISTORY_LABEL()} chip />
+            </div>
+          </div>
+        )}
+      </VisibilityRow>
     </>
   );
 }
