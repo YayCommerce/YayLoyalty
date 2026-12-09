@@ -115,7 +115,7 @@ export default function DesignSettingsPage() {
           className="flex flex-col gap-4 xl:grid xl:grid-cols-[minmax(0,1fr)_24rem] xl:items-start"
         >
           <DesignLauncherSection />
-          <div className="w-full xl:sticky xl:top-29 xl:col-start-2 xl:row-span-5 xl:row-start-1">
+          <div className="w-full xl:sticky xl:top-25.5 xl:col-start-2 xl:row-span-5 xl:row-start-1">
             <DesignLauncherPreview />
           </div>
           <DesignVisibilitySection />

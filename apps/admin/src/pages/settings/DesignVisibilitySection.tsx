@@ -158,7 +158,7 @@ export function DesignVisibilitySection() {
                   </Field>
                 )}
 
-                <div className="flex flex-col gap-3 @md:col-span-2 @md:flex-row @md:gap-8">
+                <div className="flex flex-col gap-3 @md:col-span-2 @md:flex-row @md:gap-8 @md:*:first:shrink-0">
                   <VisibilityCheckbox name="hide_on_mobile" label={VISIBILITY_HIDE_ON_MOBILE_LABEL()} />
                   <VisibilityCheckbox
                     name="show_new_points_notice"
