@@ -31,17 +31,19 @@ export function VisibilityRow({
 }) {
   return (
     <div className="flex flex-col gap-3 px-6 py-4">
-      <div className="flex flex-wrap items-center gap-x-3.5 gap-y-3">
+      <div className="flex items-start gap-3.5">
         <span className="bg-muted text-muted-foreground flex size-9 shrink-0 items-center justify-center rounded-lg">
           <Icon className="size-4.5" aria-hidden />
         </span>
-        <Label htmlFor={htmlFor} className="min-w-40 flex-1 flex-col items-start gap-0.5 font-normal">
-          <span className="text-sm font-medium">{title}</span>
-          <span className="text-muted-foreground text-[13px] leading-snug">{description}</span>
-        </Label>
-        <div className="flex shrink-0 flex-wrap gap-2">{control}</div>
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3.5 gap-y-3">
+          <Label htmlFor={htmlFor} className="min-w-40 flex-1 flex-col items-start gap-0.5 font-normal">
+            <span className="text-sm font-medium">{title}</span>
+            <span className="text-muted-foreground text-[13px] leading-snug">{description}</span>
+          </Label>
+          <div className="flex shrink-0 flex-wrap gap-2">{control}</div>
+        </div>
       </div>
-      {children && <div className="flex flex-col gap-3 sm:ps-12.5">{children}</div>}
+      {children && <div className="flex flex-col gap-3 ps-12.5">{children}</div>}
     </div>
   );
 }
