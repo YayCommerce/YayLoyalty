@@ -3,6 +3,7 @@ namespace YayLoyalty\Engine\Redemption\Adapters;
 
 use YayLoyalty\Engine\Redemption\RedemptionService;
 use YayLoyalty\Engine\Storefront\RedeemCard;
+use YayLoyalty\Helpers\DesignHelper;
 use YayLoyalty\Utils\Kses;
 
 defined( 'ABSPATH' ) || exit;
@@ -41,6 +42,12 @@ final class ClassicCheckoutAdapter {
 
     /** The card as a totals row, since both hooks fire inside a `<table>`; nothing when the card renders nothing. */
     public function render_row(): void {
+        $flag = 'woocommerce_cart_totals_before_order_total' === current_filter() ? 'show_redeem_cart' : 'show_redeem_checkout';
+
+        if ( empty( DesignHelper::get_design()['visibility'][ $flag ] ) ) {
+            return;
+        }
+
         $markup = $this->card->markup();
 
         if ( '' === $markup ) {

@@ -10,6 +10,7 @@ use YayLoyalty\Engine\Redemption\SessionIntent;
 use YayLoyalty\Engine\Register\ScriptName;
 use YayLoyalty\Engine\Rewards\Clamp;
 use YayLoyalty\Engine\Rewards\Result;
+use YayLoyalty\Helpers\DesignHelper;
 use YayLoyalty\Helpers\SettingsHelper;
 use YayLoyalty\Models\Reward;
 use YayLoyalty\Repositories\CustomerReader;
@@ -25,8 +26,8 @@ defined( 'ABSPATH' ) || exit;
  * ROWS_FILTER adds (Pro's rewards), in one template for every place it shows. The shortcode and the action
  * print it anywhere; the classic adapter prints it in the totals tables and the Store API adapter carries the
  * same markup to the Cart and Checkout blocks. It decides nothing: every number is RedemptionService's answer,
- * and its `wc-ajax` endpoint only sets SessionIntent. It has its own plain stylesheet and reads nothing from
- * the Design tab, which styles the launcher only.
+ * and its `wc-ajax` endpoint only sets SessionIntent. It has its own plain stylesheet and reads only the
+ * Design tab's cart and checkout switches.
  * The balance and a nonce are printed into the page, so the launcher's page-cache caveat applies here too.
  */
 final class RedeemCard {
@@ -111,7 +112,9 @@ final class RedeemCard {
             return;
         }
 
-        if ( is_cart() || ( is_checkout() && ! is_wc_endpoint_url( 'order-pay' ) && ! is_wc_endpoint_url( 'order-received' ) ) ) {
+        $visibility = DesignHelper::get_design()['visibility'];
+
+        if ( is_cart() ? ! empty( $visibility['show_redeem_cart'] ) : ( is_checkout() && ! empty( $visibility['show_redeem_checkout'] ) && ! is_wc_endpoint_url( 'order-pay' ) && ! is_wc_endpoint_url( 'order-received' ) ) ) {
             self::enqueue_assets();
         }
     }

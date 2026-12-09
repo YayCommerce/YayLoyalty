@@ -1,0 +1,99 @@
+<?php
+namespace YayTests\Integration\Engine\Redemption;
+
+use WP_UnitTestCase;
+use YayLoyalty\Engine\Register\ScriptName;
+use YayLoyalty\Helpers\DesignHelper;
+
+/**
+ * Design › Visibility's cart and checkout switches decide the card in the classic totals tables, each on its own hook.
+ * A guest gets the sign-in card whatever the cart holds, so a guest with one item proves the row prints.
+ *
+ * @group P-18
+ */
+final class ClassicRedeemCardSwitchTest extends WP_UnitTestCase {
+
+	private const CART_HOOK     = 'woocommerce_cart_totals_before_order_total';
+	private const CHECKOUT_HOOK = 'woocommerce_review_order_before_order_total';
+
+	public function set_up() {
+		parent::set_up();
+		delete_option( DesignHelper::OPTION_DESIGN );
+		$GLOBALS['wp_scripts'] = null; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- another test's page enqueued the same handles.
+		wp_set_current_user( 0 );
+		wc_load_cart();
+		WC()->cart->empty_cart();
+
+		$product = new \WC_Product_Simple();
+		$product->set_name( 'P18 thing' );
+		$product->set_regular_price( '20' );
+		$product->save();
+		WC()->cart->add_to_cart( $product->get_id(), 1 );
+	}
+
+	public function tear_down() {
+		WC()->cart    = null;
+		WC()->session = null;
+		parent::tear_down();
+	}
+
+	/**
+	 * @dataProvider combinations
+	 */
+	public function test_each_switch_decides_its_own_hook( bool $cart_on, bool $checkout_on ) {
+		DesignHelper::update_design(
+			[
+				'visibility' => [
+					'show_redeem_cart'     => $cart_on,
+					'show_redeem_checkout' => $checkout_on,
+				],
+			]
+		);
+
+		$this->assertSame( $cart_on, $this->prints_row( self::CART_HOOK ) );
+		$this->assertSame( $checkout_on, $this->prints_row( self::CHECKOUT_HOOK ) );
+	}
+
+	public function combinations(): array {
+		return [
+			'both on'       => [ true, true ],
+			'cart off'      => [ false, true ],
+			'checkout off'  => [ true, false ],
+			'both off'      => [ false, false ],
+		];
+	}
+
+	public function test_the_storefront_gate_hides_the_row_whatever_the_card_switch_says() {
+		add_filter( 'yayloyalty_storefront_allowed', '__return_false' );
+
+		$this->assertFalse( $this->prints_row( self::CART_HOOK ) );
+	}
+
+	public function test_an_empty_cart_prints_nothing() {
+		WC()->cart->empty_cart();
+
+		$this->assertFalse( $this->prints_row( self::CART_HOOK ) );
+	}
+
+	public function test_the_cart_page_skips_the_assets_while_its_switch_is_off() {
+		$cart_page = self::factory()->post->create( [ 'post_type' => 'page' ] );
+		update_option( 'woocommerce_cart_page_id', $cart_page );
+		DesignHelper::update_design( [ 'visibility' => [ 'show_redeem_cart' => false ] ] );
+		$this->go_to( get_permalink( $cart_page ) );
+		$this->assertTrue( is_cart() );
+
+		do_action( 'wp_enqueue_scripts' );
+		$this->assertFalse( wp_script_is( ScriptName::STOREFRONT_REDEEM_SCRIPT ) );
+
+		DesignHelper::update_design( [ 'visibility' => [ 'show_redeem_cart' => true ] ] );
+		do_action( 'wp_enqueue_scripts' );
+		$this->assertTrue( wp_script_is( ScriptName::STOREFRONT_REDEEM_SCRIPT ) );
+	}
+
+	private function prints_row( string $hook ): bool {
+		ob_start();
+		do_action( $hook );
+
+		return false !== strpos( (string) ob_get_clean(), 'yayloyalty-redeem-row' );
+	}
+}
