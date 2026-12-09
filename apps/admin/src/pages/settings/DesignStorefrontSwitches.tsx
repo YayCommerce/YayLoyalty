@@ -1,4 +1,4 @@
-import { CircleCheck, ShoppingCart, Tag, UserRound } from 'lucide-react';
+import { CircleCheck, Coins, TicketPercent, UserRound } from 'lucide-react';
 import { useFormContext, useWatch } from 'react-hook-form';
 
 import { IS_PRO_BUILD } from '@/lib/is-pro-build';
@@ -62,7 +62,7 @@ export function DesignStorefrontSwitches() {
   return (
     <>
       <VisibilityRow
-        icon={Tag}
+        icon={Coins}
         title={VISIBILITY_PRODUCT_MESSAGE_LABEL()}
         description={VISIBILITY_PRODUCT_MESSAGE_DESCRIPTION()}
         htmlFor="design-visibility-show-product-message"
@@ -70,7 +70,7 @@ export function DesignStorefrontSwitches() {
       />
 
       <VisibilityRow
-        icon={ShoppingCart}
+        icon={TicketPercent}
         title={VISIBILITY_REDEEM_LABEL()}
         description={VISIBILITY_REDEEM_DESCRIPTION()}
         control={
