@@ -27,6 +27,7 @@ export { CustomersTierFilter, useTierFilterLabel } from './customers/CustomersTi
 export { DashboardProPanels } from './dashboard/DashboardProPanels';
 export { DesignPanelSection } from './design/DesignPanelSection';
 export { DesignCustomCssSection } from './design/DesignCustomCssSection';
+export { DesignTierSectionSwitch } from './design/DesignTierSectionSwitch';
 export { removedCssLines } from './design/removed-css-lines';
 export { BatchExpirySection, ExpiryModeSection } from './settings/ExpirySections';
 export { FraudLimitsSection } from './settings/FraudLimitsSection';

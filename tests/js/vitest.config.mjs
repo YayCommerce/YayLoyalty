@@ -9,6 +9,9 @@ export default defineConfig( {
 			// A dependency of apps/admin only, so tests outside it cannot resolve it by name.
 			'@wordpress/date': fileURLToPath( new URL( '../../apps/admin/node_modules/@wordpress/date', import.meta.url ) ),
 			'@tanstack/react-query': fileURLToPath( new URL( '../../apps/admin/node_modules/@tanstack/react-query', import.meta.url ) ),
+			react: fileURLToPath( new URL( '../../apps/admin/node_modules/react', import.meta.url ) ),
+			'react-dom': fileURLToPath( new URL( '../../apps/admin/node_modules/react-dom', import.meta.url ) ),
+			'react-hook-form': fileURLToPath( new URL( '../../apps/admin/node_modules/react-hook-form', import.meta.url ) ),
 		},
 	},
 	test: {
