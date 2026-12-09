@@ -106,9 +106,28 @@ export function DesignVisibilitySection() {
                   </FieldContent>
                 </Field>
 
+                <Field>
+                  <FieldLabel>{VISIBILITY_HIDE_FOR_ROLES_LABEL()}</FieldLabel>
+                  <FieldContent>
+                    <Controller
+                      control={control}
+                      name="visibility.hide_for_roles"
+                      render={({ field }) => (
+                        <MultiSelectCombobox
+                          value={field.value.join(',')}
+                          onChange={(value) => field.onChange(value ? value.split(',') : [])}
+                          options={roleOptions()}
+                          placeholder={VISIBILITY_HIDE_FOR_ROLES_PLACEHOLDER()}
+                        />
+                      )}
+                    />
+                    <FieldDescription>{VISIBILITY_HIDE_FOR_ROLES_DESCRIPTION()}</FieldDescription>
+                  </FieldContent>
+                </Field>
+
                 {/* Lite can land here only through a stored Pro scope; the select above blocks picking it. */}
                 {scope === 'custom_pages' && (
-                  <Field>
+                  <Field className="@lg:col-span-2">
                     <FieldLabel>
                       {VISIBILITY_INCLUDE_PAGES_LABEL()}
                       {!IS_PRO_BUILD && <ProGate inline />}
@@ -139,24 +158,6 @@ export function DesignVisibilitySection() {
                   </Field>
                 )}
 
-                <Field>
-                  <FieldLabel>{VISIBILITY_HIDE_FOR_ROLES_LABEL()}</FieldLabel>
-                  <FieldContent>
-                    <Controller
-                      control={control}
-                      name="visibility.hide_for_roles"
-                      render={({ field }) => (
-                        <MultiSelectCombobox
-                          value={field.value.join(',')}
-                          onChange={(value) => field.onChange(value ? value.split(',') : [])}
-                          options={roleOptions()}
-                          placeholder={VISIBILITY_HIDE_FOR_ROLES_PLACEHOLDER()}
-                        />
-                      )}
-                    />
-                    <FieldDescription>{VISIBILITY_HIDE_FOR_ROLES_DESCRIPTION()}</FieldDescription>
-                  </FieldContent>
-                </Field>
                 <div className="flex flex-col gap-3 @lg:col-span-2 @lg:flex-row @lg:gap-8">
                   <VisibilityCheckbox name="hide_on_mobile" label={VISIBILITY_HIDE_ON_MOBILE_LABEL()} />
                   <VisibilityCheckbox
