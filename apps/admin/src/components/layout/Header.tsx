@@ -10,7 +10,7 @@ export default function Header() {
       className={cn(
         'bg-background @container/header relative flex h-13.5 items-center justify-between gap-0 py-0 pr-3 lg:pr-6',
         scrolled ? 'top-0 shadow-[0_8px_8px_0_rgba(85,93,102,0.3)]' : 'top-11.5 shadow-none',
-        'min-[783px]:top-8 sm:top-11.5',
+        'min-[783px]:top-8 sm:max-[783px]:top-11.5',
         'z-10 md:pr-3',
       )}
     >
