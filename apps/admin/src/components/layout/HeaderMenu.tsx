@@ -13,7 +13,7 @@ import { ReferralApprovalsBadge } from '@/pro';
 
 export function HeaderMenu() {
   return (
-    <HeaderNavMenuList className="*:data-[slot=header-navigation-menu-indicator]:bg-primary">
+    <HeaderNavMenuList className="*:data-[slot=header-navigation-menu-indicator]:bg-primary min-w-0 scrollbar-none overflow-x-auto">
       <CustomMenuItem asChild key="dashboard" cap={CAP.VIEW}>
         <NavLink to="/dashboard">
           <DashboardIcon className="stroke-2" />
@@ -80,10 +80,9 @@ function CustomMenuItem({ cap, className, ...props }: ComponentProps<typeof Head
     <Can cap={cap}>
       <HeaderNavMenuItem
         className={cn(
-          'max-md:flex-col sm:max-md:px-3',
-          'sm:max-md:pt-2',
-          '*:[svg]:size-4 sm:*:[svg]:size-3.5 md:*:[svg]:size-4',
-          'max-md:text-xs max-sm:*:[span]:hidden',
+          'shrink-0 flex-col px-2.5 text-xs @max-2xl/header:*:[span]:hidden *:[svg]:size-4',
+          '@2xl/header:px-3 @2xl/header:pt-2 @2xl/header:*:[svg]:size-3.5',
+          '@5xl/header:flex-row @5xl/header:px-5 @5xl/header:pt-0 @5xl/header:text-sm @5xl/header:*:[svg]:size-4',
           'aria-[current=page]:text-primary',
           className,
         )}
