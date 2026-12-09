@@ -82,7 +82,7 @@ Every line is run and observed, at its layer. The (e2e) lines go into T8's spec.
 - ⚠️ With the launcher off, Show on, Hide on mobile and Hide for roles keep their values after save and are applied again when it's back on. (e2e) — e2e: Hide on mobile is disabled while the launcher is off and still on after save and reload; re-applying it on the storefront once the launcher is back on was not checked
 - ✅ Launcher off for a guest and for a member: no launcher markup, no `launcher.css` or `launcher.js` enqueued. (integration) — proof: `yayh test run integration --id=P-18` → OK (39 tests, 86 assertions)
 - ✅ Notice off: opening the panel still marks points seen, so turning it back on later shows only points earned since the last open, not a backlog. (integration) — proof: integration `test_the_notice_off_drops_new_points_and_keeps_the_seen_route` → no `new_points`, `seen_url` kept
-- ⬜ The Design tab's live preview follows the notice switch and the hidden "View all" and tier links. (manual)
+- ⬜ The Design tab's live preview follows the notice switch and the hidden "View all" and tier links. (manual) — the preview never draws the new points notice (it is live only), so only the links are left to check
 
 **Redeem card, classic and block**
 - ⚠️ All four combinations (cart on/off × checkout on/off), each on classic and block cart and checkout, show or hide the right card. (e2e for block, integration for classic) — classic: all four pass (integration); block: checkout off, both on and both off pass (e2e); cart off with checkout on not run
