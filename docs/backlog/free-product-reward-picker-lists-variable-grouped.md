@@ -2,7 +2,7 @@
 id: BL-37
 title: Free product reward picker lists variable, grouped and external products that Save then refuses
 kind: deferred
-status: open
+status: promoted:R-34
 from: R-7
 affects: []
 default: Save refuses them with a clear message; the shared LookupMultiSelect would need a product-type filter

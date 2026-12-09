@@ -2,7 +2,7 @@
 id: BL-20
 title: Export balances on Tools fails above 50,000 customers (fetchAllMatchingCustomers cap)
 kind: deferred
-status: open
+status: promoted:R-33
 from: P-8
 affects: [R-21]
 default: 

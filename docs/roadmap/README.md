@@ -15,6 +15,7 @@ One file per version (`v<x.y.z>.md`) with its missions and items, and `later.md`
 | Version | Missions | Items | Dev-days left |
 |---|---|---|---|
 | [1.1.0](v1.1.0.md) · [brief](release-1.1.0.md) | - | 7 items: 0 open, 0 in progress, 7 shipped, 0 dropped | 0 |
-| [1.1.1](v1.1.1.md) · [brief](release-1.1.1.md) | Features agree, Merchant control, Shopper privacy | 9 items: 2 open, 4 in progress, 3 done, 0 shipped, 0 dropped | 10.5 |
-| [1.1.2](v1.1.2.md) | Guests earn, Show it anywhere | 4 items: 4 open, 0 in progress, 0 shipped, 0 dropped | 8 |
+| [1.1.1](v1.1.1.md) · [brief](release-1.1.1.md) | Features agree, Merchant control, Shopper privacy | 9 items: 2 open, 0 in progress, 7 done, 0 shipped, 0 dropped | 4 |
+| [1.1.2](v1.1.2.md) | Guests earn, Show it anywhere, Ready-made emails | 4 items: 4 open, 0 in progress, 0 shipped, 0 dropped | 8 |
+| [Later](later.md) | - | 2 items: 2 open, 0 in progress, 0 shipped, 0 dropped | 2.5 |
 <!-- yay:roadmap-index:end -->
