@@ -7,7 +7,7 @@ editions: [pro]
 found_in: 1.1.1-rc.1
 fixed_in:
 branch: fix/b-12-a-reward-minimum-order-of-0-is-saved-as-0-01
-pr:
+pr: 293
 created: 2026-12-10
 ---
 # B-12 A reward minimum order of 0 is saved as 0.01
