@@ -94,8 +94,8 @@ final class MilestoneEarningTest extends WP_UnitTestCase {
 
 		$this->assertSame(
 			[
-				'ms_' . $campaign . '_1000000' => 500,
 				'ms_' . $campaign . '_500000'  => 500,
+				'ms_' . $campaign . '_1000000' => 500,
 			],
 			$this->paid()
 		);
@@ -111,8 +111,8 @@ final class MilestoneEarningTest extends WP_UnitTestCase {
 		$this->assertSame(
 			[
 				'ms_' . $first . '_1'       => 100,
-				'ms_' . $spend . '_1000000' => 500,
 				'ms_' . $spend . '_500000'  => 500,
+				'ms_' . $spend . '_1000000' => 500,
 			],
 			$this->paid()
 		);
@@ -460,7 +460,7 @@ final class MilestoneEarningTest extends WP_UnitTestCase {
 			}
 		}
 
-		ksort( $paid );
+		ksort( $paid, SORT_NATURAL );
 
 		return $paid;
 	}

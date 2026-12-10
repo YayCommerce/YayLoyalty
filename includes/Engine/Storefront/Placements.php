@@ -37,15 +37,43 @@ final class Placements {
         wp_register_script(
             ScriptName::BLOCKS_EDITOR_SCRIPT,
             YAYLOYALTY_PLUGIN_URL . self::EDITOR_SCRIPT_PATH,
-            [ 'react', 'wp-blocks', 'wp-block-editor', 'wp-server-side-render', 'wp-i18n' ],
+            [ 'react', 'wp-blocks', 'wp-block-editor', 'wp-components', 'wp-server-side-render', 'wp-i18n' ],
             Launcher::asset_version( self::EDITOR_SCRIPT_PATH ),
             true
         );
         wp_set_script_translations( ScriptName::BLOCKS_EDITOR_SCRIPT, 'yayloyalty', YAYLOYALTY_PLUGIN_DIR . 'languages' );
+        wp_add_inline_script( ScriptName::BLOCKS_EDITOR_SCRIPT, 'window.yayloyaltyBlockOptions = ' . wp_json_encode( self::block_options(), JSON_HEX_TAG | JSON_HEX_AMP ) . ';', 'before' );
 
-        register_block_type( __DIR__ . '/blocks/points-balance', [ 'render_callback' => [ self::class, 'balance_block' ] ] );
-        register_block_type( __DIR__ . '/blocks/ways-to-earn', [ 'render_callback' => [ self::class, 'ways_to_earn_block' ] ] );
-        register_block_type( __DIR__ . '/blocks/ways-to-redeem', [ 'render_callback' => [ self::class, 'ways_to_redeem_block' ] ] );
+        self::register_block( PlacementOptions::POINTS_BALANCE, [ self::class, 'balance_block' ] );
+        self::register_block( PlacementOptions::WAYS_TO_EARN, [ self::class, 'ways_to_earn_block' ] );
+        self::register_block( PlacementOptions::WAYS_TO_REDEEM, [ self::class, 'ways_to_redeem_block' ] );
+    }
+
+    /** @return array<string, array<string, string>> Block name => PlacementOptions::controls(). */
+    private static function block_options(): array {
+        $options = [];
+
+        foreach ( [ PlacementOptions::POINTS_BALANCE, PlacementOptions::WAYS_TO_EARN, PlacementOptions::WAYS_TO_REDEEM, PlacementOptions::REDEEM_CARD ] as $placement ) {
+            $options[ 'yayloyalty/' . $placement ] = PlacementOptions::controls( $placement );
+        }
+
+        return $options;
+    }
+
+    /**
+     * Registers a placement's block, its options as the block's attributes.
+     *
+     * @param string   $placement A PlacementOptions placement, which is also the block's folder.
+     * @param callable $render
+     */
+    public static function register_block( string $placement, callable $render ): void {
+        register_block_type(
+            __DIR__ . '/blocks/' . $placement,
+            [
+                'attributes'      => PlacementOptions::attributes( $placement ),
+                'render_callback' => $render,
+            ]
+        );
     }
 
     /**
@@ -68,21 +96,43 @@ final class Placements {
         );
     }
 
-    /** [yayloyalty_balance]: the points card, or a sign-in link for a guest. */
-    public static function balance(): string {
+    /**
+     * [yayloyalty_balance]: the points card, or a sign-in link for a guest.
+     *
+     * @param mixed $atts The shortcode's or block's attributes.
+     */
+    public static function balance( $atts = [] ): string {
+        $yayloyalty_options = PlacementOptions::read( PlacementOptions::POINTS_BALANCE, $atts );
+
         return self::render(
-            static function (): void {
+            static function () use ( $yayloyalty_options ): void {
                 $yayloyalty_card = AccountMyPoints::card_view( get_current_user_id() );
+
+                if ( null !== $yayloyalty_card['payload']['member'] ) {
+                    if ( ! $yayloyalty_options['show_pending'] ) {
+                        $yayloyalty_card['payload']['member']['pending'] = 0;
+                    }
+
+                    if ( ! $yayloyalty_options['show_expiry'] ) {
+                        $yayloyalty_card['payload']['member']['expires_at'] = null;
+                    }
+                }
 
                 require __DIR__ . '/templates/points-card.php';
             }
         );
     }
 
-    /** [yayloyalty_ways_to_earn]: the earning rules this viewer can use. */
-    public static function ways_to_earn(): string {
+    /**
+     * [yayloyalty_ways_to_earn]: the earning rules this viewer can use.
+     *
+     * @param mixed $atts The shortcode's or block's attributes.
+     */
+    public static function ways_to_earn( $atts = [] ): string {
+        $yayloyalty_options = PlacementOptions::read( PlacementOptions::WAYS_TO_EARN, $atts );
+
         return self::render(
-            static function (): void {
+            static function () use ( $yayloyalty_options ): void {
                 $user_id         = get_current_user_id();
                 $yayloyalty_earn = LauncherEarnRules::for_viewer( LauncherPayload::for_user( DesignHelper::get_design(), $user_id ), $user_id );
 
@@ -96,6 +146,11 @@ final class Placements {
                     return;
                 }
 
+                // Without rows the limit line is the whole list.
+                if ( ! $yayloyalty_options['show_limit'] && [] !== $yayloyalty_earn['rows'] ) {
+                    $yayloyalty_earn['limit_line'] = '';
+                }
+
                 require __DIR__ . '/templates/ways-to-earn.php';
             }
         );
@@ -104,10 +159,14 @@ final class Placements {
     /**
      * [yayloyalty_ways_to_redeem]: the points discount and the offers, as My Account lists them (the Design tab's
      * reward-catalog switch hides offers in the launcher only). Nothing for a shopper checkout would refuse.
+     *
+     * @param mixed $atts The shortcode's or block's attributes.
      */
-    public static function ways_to_redeem(): string {
+    public static function ways_to_redeem( $atts = [] ): string {
+        $yayloyalty_options = PlacementOptions::read( PlacementOptions::WAYS_TO_REDEEM, $atts );
+
         return self::render(
-            static function (): void {
+            static function () use ( $yayloyalty_options ): void {
                 $user_id            = get_current_user_id();
                 $yayloyalty_payload = LauncherPayload::for_user( DesignHelper::get_design(), $user_id );
 
@@ -121,24 +180,44 @@ final class Placements {
                     return;
                 }
 
+                if ( ! $yayloyalty_options['show_discount'] ) {
+                    $yayloyalty_payload['redeem'] = null;
+                }
+
+                if ( ! $yayloyalty_options['show_rewards'] ) {
+                    $yayloyalty_payload['offers'] = [];
+                }
+
                 require __DIR__ . '/templates/ways-to-redeem.php';
             }
         );
     }
 
-    /** The "Points balance" block: [yayloyalty_balance] in the block's wrapper. */
-    public static function balance_block(): string {
-        return self::in_block_wrapper( self::balance() );
+    /**
+     * The "Points balance" block: [yayloyalty_balance] in the block's wrapper.
+     *
+     * @param mixed $attributes
+     */
+    public static function balance_block( $attributes = [] ): string {
+        return self::in_block_wrapper( self::balance( $attributes ) );
     }
 
-    /** The "Ways to earn" block: [yayloyalty_ways_to_earn] in the block's wrapper. */
-    public static function ways_to_earn_block(): string {
-        return self::in_block_wrapper( self::ways_to_earn() );
+    /**
+     * The "Ways to earn" block: [yayloyalty_ways_to_earn] in the block's wrapper.
+     *
+     * @param mixed $attributes
+     */
+    public static function ways_to_earn_block( $attributes = [] ): string {
+        return self::in_block_wrapper( self::ways_to_earn( $attributes ) );
     }
 
-    /** The "Ways to redeem" block: [yayloyalty_ways_to_redeem] in the block's wrapper. */
-    public static function ways_to_redeem_block(): string {
-        return self::in_block_wrapper( self::ways_to_redeem() );
+    /**
+     * The "Ways to redeem" block: [yayloyalty_ways_to_redeem] in the block's wrapper.
+     *
+     * @param mixed $attributes
+     */
+    public static function ways_to_redeem_block( $attributes = [] ): string {
+        return self::in_block_wrapper( self::ways_to_redeem( $attributes ) );
     }
 
     public static function in_block_wrapper( string $html ): string {

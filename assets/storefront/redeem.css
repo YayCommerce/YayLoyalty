@@ -136,12 +136,16 @@
   color: var(--yayloyalty-redeem-success);
 }
 
+.yayloyalty-redeem .yayloyalty-redeem__tile + .yayloyalty-redeem__summary {
+  margin-left: auto;
+}
+
 .yayloyalty-redeem .yayloyalty-redeem__tick {
   margin-right: 4px;
 }
 
 @media (max-width: 360px) {
-  .yayloyalty-redeem .yayloyalty-redeem__heading > span:first-child {
+  .yayloyalty-redeem .yayloyalty-redeem__heading > .yayloyalty-redeem__title {
     flex-basis: 100%;
   }
 

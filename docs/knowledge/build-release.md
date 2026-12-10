@@ -1,7 +1,7 @@
 ---
 area: build-release
-updated: 2026-11-25
-updated_ref: e7ef27b
+updated: 2026-12-10
+updated_ref: 0066ceac
 covers: [scripts/, .github/workflows/, composer.json, package.json, pnpm-workspace.yaml, .nvmrc, phpcs.xml.dist, scoper.inc.php, readme.txt]
 ---
 

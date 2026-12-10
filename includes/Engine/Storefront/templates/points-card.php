@@ -6,12 +6,14 @@
  * LauncherPayload::EXPIRING_SOON_DAYS (the member's `expires_at`, set only for a balance above 0) gets a notice under it.
  * Styled by assets/storefront/account/points-card.css.
  *
- * @var array $yayloyalty_card AccountMyPoints::card_view().
+ * @var array      $yayloyalty_card    AccountMyPoints::card_view().
+ * @var array|null $yayloyalty_options PlacementOptions::read(); unset where everything shows.
  */
 
 use YayLoyalty\Engine\Storefront\AccountMyPointsIcon;
 use YayLoyalty\Engine\Storefront\LauncherCopy;
 use YayLoyalty\Engine\Storefront\LauncherEarnRules;
+use YayLoyalty\Engine\Storefront\PlacementOptions;
 use YayLoyalty\Helpers\SettingsHelper;
 use YayLoyalty\Utils\Dates;
 use YayLoyalty\Utils\Kses;
@@ -23,6 +25,8 @@ $yayloyalty_card_member  = $yayloyalty_card_payload['member'];
 $yayloyalty_card_redeem  = $yayloyalty_card_payload['redeem'];
 $yayloyalty_card_label   = SettingsHelper::points_label_plural();
 $yayloyalty_card_caption = '';
+$yayloyalty_card_heading = PlacementOptions::heading( $yayloyalty_options ?? null, LauncherCopy::balance_heading() );
+$yayloyalty_card_button  = $yayloyalty_options['show_button'] ?? true;
 
 if ( null !== $yayloyalty_card_member && null !== $yayloyalty_card_member['worth'] ) {
     /* translators: %s: money amount. */
@@ -43,7 +47,9 @@ if ( null !== $yayloyalty_card_member && null !== $yayloyalty_card_member['worth
 ?>
 <section class="yayloyalty-account__card">
     <div class="yayloyalty-account__card-body">
-        <h2 class="yayloyalty-account__heading"><?php echo esc_html( LauncherCopy::balance_heading() ); ?></h2>
+        <?php if ( '' !== $yayloyalty_card_heading ) : ?>
+            <h2 class="yayloyalty-account__heading"><?php echo esc_html( $yayloyalty_card_heading ); ?></h2>
+        <?php endif; ?>
         <?php if ( null === $yayloyalty_card_member ) : ?>
             <p class="yayloyalty-account__signin">
                 <a href="<?php echo esc_url( $yayloyalty_card_payload['account_url'] ); ?>">
@@ -66,13 +72,13 @@ if ( null !== $yayloyalty_card_member && null !== $yayloyalty_card_member['worth
                     ?>
                 </p>
             <?php endif; ?>
-            <?php if ( '' !== $yayloyalty_card_caption ) : ?>
+            <?php if ( '' !== $yayloyalty_card_caption && ( $yayloyalty_options['show_worth'] ?? true ) ) : ?>
                 <p class="yayloyalty-account__caption"><?php echo esc_html( $yayloyalty_card_caption ); ?></p>
             <?php endif; ?>
             <?php // Any balance can be taken to checkout, which says what it is worth there; an empty one is sent to earn, if there is a way to. ?>
-            <?php if ( $yayloyalty_card_member['balance'] > 0 ) : ?>
+            <?php if ( $yayloyalty_card_button && $yayloyalty_card_member['balance'] > 0 ) : ?>
                 <a class="yayloyalty-account__button" href="<?php echo esc_url( $yayloyalty_card_payload['checkout_url'] ); ?>"><?php esc_html_e( 'Use points at checkout', 'yayloyalty' ); ?><?php echo wp_kses( AccountMyPointsIcon::get( 'arrow' ), Kses::svg() ); ?></a>
-            <?php elseif ( [] !== LauncherEarnRules::member_rows( $yayloyalty_card_payload['earn'], $yayloyalty_card_payload['purchase_min'] ) ) : ?>
+            <?php elseif ( $yayloyalty_card_button && [] !== LauncherEarnRules::member_rows( $yayloyalty_card_payload['earn'], $yayloyalty_card_payload['purchase_min'] ) ) : ?>
                 <a class="yayloyalty-account__button" href="<?php echo esc_url( (string) wc_get_page_permalink( 'shop' ) ); ?>">
                     <?php
                     /* translators: %s: the store's points label, as "Points". */
@@ -83,7 +89,11 @@ if ( null !== $yayloyalty_card_member && null !== $yayloyalty_card_member['worth
             <?php endif; ?>
         <?php endif; ?>
     </div>
-    <?php require __DIR__ . '/card-art.php'; ?>
+    <?php
+    if ( $yayloyalty_options['show_image'] ?? true ) {
+        require __DIR__ . '/card-art.php';
+    }
+    ?>
 </section>
 <?php if ( null !== $yayloyalty_card_member && null !== $yayloyalty_card_member['expires_at'] ) : ?>
     <p class="yayloyalty-account__notice">

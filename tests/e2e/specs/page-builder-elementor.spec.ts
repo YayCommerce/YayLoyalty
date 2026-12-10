@@ -8,16 +8,23 @@ function createPage( title: string, content = '' ): number {
 	return Number( wp( 'post', 'create', '--post_type=page', '--post_status=publish', `--post_title=${ title }`, `--post_content=${ content }`, '--porcelain' ) );
 }
 
-function elementorData(): string {
+function elementorData( settings: Record< string, Record< string, string > > = {} ): string {
 	const widgets = WIDGETS.map( ( widget, i ) => ( {
 		id: `e2e000${ i }`,
 		elType: 'widget',
 		widgetType: `yayloyalty-${ widget }`,
-		settings: {},
+		settings: settings[ widget ] ?? {},
 		elements: [],
 	} ) );
 
 	return JSON.stringify( [ { id: 'e2ec0n1', elType: 'container', settings: {}, elements: widgets } ] );
+}
+
+/** Turns a page into an Elementor page holding the four widgets with these settings. */
+function buildWithElementor( id: number, settings: Record< string, Record< string, string > > = {} ): void {
+	wp( 'post', 'meta', 'update', String( id ), '_elementor_edit_mode', 'builder' );
+	wp( 'post', 'meta', 'update', String( id ), '_elementor_template_type', 'wp-page' );
+	wp( 'post', 'meta', 'update', String( id ), '_elementor_data', elementorData( settings ) );
 }
 
 test.describe( 'Elementor widgets', { tag: [ '@flow-page-builder-elementor', '@P-2' ] }, () => {
@@ -35,9 +42,7 @@ test.describe( 'Elementor widgets', { tag: [ '@flow-page-builder-elementor', '@P
 		emptyCart( customer );
 
 		builderPage = createPage( 'E2E Elementor placements' );
-		wp( 'post', 'meta', 'update', String( builderPage ), '_elementor_edit_mode', 'builder' );
-		wp( 'post', 'meta', 'update', String( builderPage ), '_elementor_template_type', 'wp-page' );
-		wp( 'post', 'meta', 'update', String( builderPage ), '_elementor_data', elementorData() );
+		buildWithElementor( builderPage );
 
 		shortcodePage = createPage( 'E2E Shortcode placements', '[yayloyalty_balance][yayloyalty_ways_to_earn][yayloyalty_ways_to_redeem][yayloyalty_redeem]' );
 	} );
@@ -78,6 +83,43 @@ test.describe( 'Elementor widgets', { tag: [ '@flow-page-builder-elementor', '@P
 		const panel = page.locator( '#elementor-panel-elements' );
 		for ( const title of TITLES ) {
 			await expect( panel.getByText( title, { exact: true } ) ).toBeVisible();
+		}
+	} );
+
+	test( 'a title and parts turned off print what the shortcodes print with the same options', { tag: '@P-19' }, async ( { customerPage: page } ) => {
+		const product = wp( 'post', 'list', '--post_type=product', '--name=e2e-simple-product', '--field=ID' );
+		const title = 'Our perks';
+		const optionsPage = createPage( 'E2E Elementor options' );
+		const optionsShortcodes = createPage(
+			'E2E Shortcode options',
+			`[yayloyalty_balance title="${ title }" show_image="no" show_button="no"][yayloyalty_ways_to_earn show_title="no"][yayloyalty_ways_to_redeem title="${ title }"][yayloyalty_redeem title="${ title }" show_balance="no"]`
+		);
+
+		// Elementor stores '' for a switch turned off.
+		buildWithElementor( optionsPage, {
+			'points-balance': { title, show_image: '', show_button: '' },
+			'ways-to-earn': { show_title: '' },
+			'ways-to-redeem': { title },
+			'redeem-card': { title, show_balance: '' },
+		} );
+
+		try {
+			await page.goto( `/?add-to-cart=${ product }` );
+
+			await page.goto( `/?page_id=${ optionsShortcodes }` );
+			const placements = page.locator( '.yayloyalty-placement, [data-yl-redeem]' );
+			await expect( placements ).toHaveCount( 4 );
+			const expected = await placements.allInnerTexts();
+
+			await page.goto( `/?page_id=${ optionsPage }` );
+			await expect( placements ).toHaveCount( 4 );
+			expect( await placements.allInnerTexts() ).toEqual( expected );
+			await expect( page.getByRole( 'heading', { name: title } ) ).toHaveCount( 3 );
+			await expect( page.locator( '.yayloyalty-placement .yayloyalty-account__art, .elementor-widget .yayloyalty-redeem__pill' ) ).toHaveCount( 0 );
+			await expect( page.getByRole( 'heading', { name: 'Ways to earn' } ) ).toHaveCount( 0 );
+		} finally {
+			wp( 'post', 'delete', String( optionsPage ), String( optionsShortcodes ), '--force' );
+			emptyCart( customer );
 		}
 	} );
 } );

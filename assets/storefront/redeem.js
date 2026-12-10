@@ -225,6 +225,110 @@
     }
   }
 
+  /** How long a burst of cart events is gathered into one refresh. */
+  var REFRESH_DELAY = 100;
+  var refreshTimer;
+
+  /** Changes with everything that makes a refresh on its way out of date. */
+  var refreshId = 0;
+
+  /** Brings every card the merchant placed up to date with the cart, soon; a page without one sends nothing. */
+  function refresh() {
+    refreshId += 1;
+    window.clearTimeout(refreshTimer);
+    refreshTimer = window.setTimeout(fetchCards, REFRESH_DELAY);
+  }
+
+  /** Redraws the placed cards whose version changed, so typed points stay in the others. A failure leaves the page as it is. */
+  function fetchCards() {
+    var placed = document.querySelectorAll("[data-yl-redeem-placed]");
+    var id = refreshId;
+
+    if (placed.length === 0) {
+      return;
+    }
+
+    var body = new URLSearchParams();
+    placed.forEach(function (wrapper) {
+      body.append("cards[]", wrapper.getAttribute("data-options") || "");
+    });
+    body.append("security", placed[0].getAttribute("data-refresh-nonce") || "");
+
+    post(placed[0].getAttribute("data-refresh-endpoint"), body)
+      .then(function (data) {
+        if (id !== refreshId) {
+          return;
+        }
+        data.cards.forEach(function (card, index) {
+          var wrapper = placed[index];
+
+          if (
+            wrapper.isConnected &&
+            !wrapper.querySelector("[data-busy]") &&
+            wrapper.getAttribute("data-version") !== card.version
+          ) {
+            wrapper.innerHTML = card.html;
+            wrapper.setAttribute("data-version", card.version);
+          }
+        });
+      })
+      .catch(function () {});
+  }
+
+  /** Refreshes when the Cart or Checkout block's cart changes; what it first loads is what the page was drawn from. */
+  function watchBlockCart(data) {
+    var seen = null;
+    var signature = null;
+
+    function check() {
+      var store = data.select("wc/store/cart");
+
+      // Reading the cart before it has loaded would make the store fetch it.
+      if (!store || !store.hasFinishedResolution("getCartData")) {
+        return;
+      }
+
+      var cart = store.getCartData();
+
+      if (cart === seen) {
+        return;
+      }
+      seen = cart;
+
+      // A typed address replaces the cart too; only what the card shows counts.
+      var next = JSON.stringify([
+        cart.itemsCount,
+        cart.coupons,
+        cart.totals,
+        cart.extensions,
+      ]);
+
+      if (signature !== null && next !== signature) {
+        refresh();
+      }
+      signature = next;
+    }
+
+    check();
+    data.subscribe(check);
+  }
+
+  /** Posts to a `wc-ajax` endpoint: the answer's data, or a rejection. */
+  function post(url, body) {
+    return window
+      .fetch(url, { method: "POST", credentials: "same-origin", body: body })
+      .then(function (response) {
+        return response.json();
+      })
+      .then(function (json) {
+        if (!json || !json.success || !json.data) {
+          throw new Error("refused");
+        }
+
+        return json.data;
+      });
+  }
+
   /**
    * Sends the points, the reward ids, or both, each on its own, and shows the card the server answers with.
    * The shopper acting on the card has read the amber notice: it goes, and the answered card does not get it back.
@@ -246,6 +350,10 @@
 
     var unlock = lock(root);
     var transport = window.yayloyaltyRedeemTransport;
+    var placed = root.closest("[data-yl-redeem-placed]");
+
+    refreshId += 1;
+    window.clearTimeout(refreshTimer);
 
     // On the Cart and Checkout blocks the cart store takes the request and the block redraws the card.
     // An answer with the same HTML redraws nothing, so the controls are put back either way.
@@ -253,7 +361,7 @@
       root.closest("[data-yl-redeem-blocks]") &&
       typeof transport === "function"
     ) {
-      Promise.resolve(transport(payload)).then(unlock, unlock);
+      Promise.resolve(transport(payload)).then(unlock, unlock).then(refresh);
       return;
     }
 
@@ -265,25 +373,21 @@
     if ("points" in payload) {
       body.append("points", String(payload.points));
     }
+    if (placed) {
+      body.append("options", placed.getAttribute("data-options") || "");
+    }
     body.append("security", root.getAttribute("data-nonce") || "");
 
-    window
-      .fetch(root.getAttribute("data-endpoint"), {
-        method: "POST",
-        credentials: "same-origin",
-        body: body,
-      })
-      .then(function (response) {
-        return response.json();
-      })
-      .then(function (json) {
-        if (!json || !json.success || !json.data) {
-          throw new Error("refused");
+    post(root.getAttribute("data-endpoint"), body)
+      .then(function (data) {
+        replaceCard(root, data.html);
+        if (placed) {
+          placed.setAttribute("data-version", data.version);
         }
-        replaceCard(root, json.data.html);
         refreshTotals();
       })
-      .catch(unlock);
+      .catch(unlock)
+      .then(refresh);
   }
 
   /**
@@ -554,6 +658,25 @@
       setExpanded(root, false);
     }
   });
+
+  if (window.jQuery) {
+    window
+      .jQuery(document.body)
+      .on(
+        "updated_checkout updated_cart_totals wc_cart_emptied added_to_cart removed_from_cart",
+        refresh,
+      );
+  }
+  // WooCommerce's Product Button and Mini-Cart blocks fire these, and no jQuery event.
+  ["wc-blocks_added_to_cart", "wc-blocks_removed_from_cart"].forEach(
+    function (name) {
+      document.body.addEventListener(name, refresh);
+    },
+  );
+  window.addEventListener("wc-blocks_store_sync_required", refresh);
+  if (window.wp && window.wp.data && window.wp.data.subscribe) {
+    watchBlockCart(window.wp.data);
+  }
 
   markCards();
   // The classic checkout's order-review refresh, replaceCard() and the blocks' redraw all bring a card unmarked.

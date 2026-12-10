@@ -1,7 +1,7 @@
 ---
 area: admin-spa
-updated: 2026-12-07
-updated_ref: 65bbe794
+updated: 2026-12-10
+updated_ref: 0066ceac
 covers: [apps/admin/, includes/Engine/Admin/Settings.php, includes/Engine/Register/, includes/Helpers/LocalizeHelper.php]
 ---
 
@@ -47,7 +47,7 @@ React 18, TypeScript, Vite, react-router (hash router), TanStack Query, react-ho
 | `src/pages/<area>/` | Pages; per-page `<name>.form.ts` (schema, defaults, `build…Update` sending dirty fields only) and `<name>.copy.ts` (functions returning `__()` strings) |
 | `src/components/ui/` | Design-system primitives; `cn()` in `src/lib/utils.ts` |
 | `src/pro/` | Pro-only screens and sections |
-| `src/blocks/` | Editor-only blocks (`ServerSideRender` preview, `save: () => null`) |
+| `src/blocks/` | Editor-only blocks (`ServerSideRender` preview, `save: () => null`); the Settings panel's switches come from PHP, `PlacementOptions::controls()` inlined as `window.yayloyaltyBlockOptions` |
 
 - `QueryClient`: `retry: false`, `staleTime` 5 min. The settings query is seeded from `window.yayLoyaltyAdmin.settings` and writes back to it on each fetch (`lib/queries/settings.queries.ts`).
 - Capabilities in `src/lib/access.tsx` (`CAP`, `Can`, `useCapability`) are cosmetic; the server re-checks.
@@ -56,7 +56,7 @@ React 18, TypeScript, Vite, react-router (hash router), TanStack Query, react-ho
 
 ## Builds
 
-`pnpm build` (`apps/admin/package.json`) = `tsc --noEmit` → `vite build` into `assets/dist/admin/` → `vite.storefront.config.ts` (launcher CSS into `assets/dist/storefront/`, theme tokens moved off `:root`, rem → px so shop themes don't restyle it) → `vite.blocks.config.ts` (IIFE `assets/dist/blocks/editor.js`, same for both editions). In production `react`, `react/jsx-runtime` (WordPress 6.6+ `react-jsx-runtime`), `react-dom` and `@wordpress/*` are externals.
+`pnpm build` (`apps/admin/package.json`) = `tsc --noEmit` → `vite build` into `assets/dist/admin/` → `vite.storefront.config.ts` (launcher CSS into `assets/dist/storefront/`, theme tokens moved off `:root`, rem → px so shop themes don't restyle it) → `vite.blocks.config.ts` (IIFE `assets/dist/blocks/editor.js`, same for both editions, so a Pro-only option is decided in PHP). In production `react`, `react/jsx-runtime` (WordPress 6.6+ `react-jsx-runtime`), `react-dom` and `@wordpress/*` are externals.
 
 ## Recipes
 
