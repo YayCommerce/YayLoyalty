@@ -62,16 +62,16 @@ Pro-only rows are `n/a` in Lite.
 
 | Flow | Lite classic | Lite block | Pro classic | Pro block | Pro block + YayPricing | Pro classic + YayCurrency |
 |---|---|---|---|---|---|---|
-| Earn on a completed order | todo | todo | todo | todo | todo | todo |
-| Points discount | todo | todo | todo | todo | todo | todo |
-| Coupon reward | n/a | n/a | todo | todo | todo | todo |
-| Free shipping reward | n/a | n/a | todo | todo | todo | todo |
-| Free product reward | n/a | n/a | todo | todo | todo | todo |
-| Tier multiplier | n/a | n/a | todo | todo | todo | todo |
-| Friend's discount | n/a | n/a | todo | todo | todo | todo |
-| Advocate payout | n/a | n/a | todo | todo | todo | todo |
-| Full refund | todo | todo | todo | todo | todo | todo |
-| Partial refund | todo | todo | todo | todo | todo | todo |
+| Earn on a completed order | todo | todo | pass | pass | todo | todo |
+| Points discount | todo | todo | pass | pass | todo | todo |
+| Coupon reward | n/a | n/a | pass | pass | todo | todo |
+| Free shipping reward | n/a | n/a | pass | pass | todo | todo |
+| Free product reward | n/a | n/a | pass | pass | todo | todo |
+| Tier multiplier | n/a | n/a | pass | pass | todo | todo |
+| Friend's discount | n/a | n/a | pass | pass | todo | todo |
+| Advocate payout | n/a | n/a | pass | pass | todo | todo |
+| Full refund | todo | todo | pass | pass | todo | todo |
+| Partial refund | todo | todo | pass | pass | todo | todo |
 | Subscription renewal | n/a | n/a | todo | todo | todo | todo |
 | Daily limit | n/a | n/a | todo | todo | todo | todo |
 | Visibility switches | todo | todo | todo | todo | todo | todo |
@@ -85,19 +85,19 @@ The advocate owns a referral link. All numbers are for the everything-on store.
 
 | # | Step | Expected | Block | Classic | Block, HPOS off |
 |---|---|---|---|---|---|
-| 1.1 | Open the link as a guest, register | 100 points, Bronze, listed as the advocate's friend | todo | todo | todo |
-| 1.2 | Staff add 1000 points, with notify, not counted toward the tier | balance 1100, still Bronze, the email arrives | todo | todo | todo |
-| 1.3 | Cart: 2 Tees and a Cap ($105), `SAVE5`, friend's discount, $5 reward, free Mug, free shipping, 500 points | discounts $25, shipping $0, tax $8, **total $88**, Mug at $0, 50 points left | todo | todo | todo |
-| 1.4 | Remove every paid item, then add them back | the Mug never stays alone in the cart, the total is $88 again after re-picking what was dropped | todo | todo | todo |
-| 1.5 | Remove the friend's discount, change a quantity and back | it stays off in this session; the total is $99 | todo | todo | todo |
-| 1.6 | New session, pay with the friend's discount back | order total $88, 1050 points spent, 50 left | todo | todo | todo |
-| 1.7 | Complete the order | +80 purchase, +200 first order, +300 spend ($50); tier note says Bronze; the customer is Silver (680) afterwards | todo | todo | todo |
-| 1.8 | Compare the numbers everywhere | cart, order, email, My Points, launcher, ledger, drawer, dashboard agree | todo | todo | todo |
-| 1.9 | Advocate | held 14 days, then 1000 once approved | todo | todo | todo |
-| 1.10 | Second order, one Tee ($40, total $51.70) | ×1.25: 50 purchase, 125 order count, 375 for the $100 spend step ($139.70 spent) | todo | todo | todo |
-| 1.11 | Refund half of the first order ($44) | 40 purchase points back, first-order bonus kept, the points spent returned by their share | todo | todo | todo |
-| 1.12 | Refund the rest | everything earned on it is gone, everything spent on it is back | todo | todo | todo |
-| 1.13 | Delete that refund | what it reversed comes back | todo | todo | todo |
+| 1.1 | Open the link as a guest, register | 100 points, Bronze, listed as the advocate's friend | pass | pass | pass |
+| 1.2 | Staff add 1000 points, with notify, not counted toward the tier | balance 1100, still Bronze, the email arrives | pass | pass | pass |
+| 1.3 | Cart: 2 Tees and a Cap ($105), `SAVE5`, friend's discount, $5 reward, free Mug, free shipping, 500 points | discounts $25, shipping $0, tax $8, **total $88**, Mug at $0, 50 points left | pass | pass | pass |
+| 1.4 | Remove every paid item, then add them back | the Mug never stays alone in the cart, the total is $88 again after re-picking what was dropped | pass | pass | pass |
+| 1.5 | Remove the friend's discount, change a quantity and back | it stays off in this session; the total is $99 | pass | pass | pass |
+| 1.6 | New session, pay with the friend's discount back | order total $88, 1050 points spent, 50 left | pass | pass | pass |
+| 1.7 | Complete the order | +80 purchase, +200 first order, +300 spend ($50); no tier note (×1 changes nothing); the customer is Silver (680) afterwards | pass | pass | pass |
+| 1.8 | Compare the numbers everywhere | cart, order, email, My Points, launcher, ledger, drawer, dashboard agree | pass | pass | pass |
+| 1.9 | Advocate | held 14 days, then 1000 once approved | pass | pass | pass |
+| 1.10 | Second order, one Tee ($40, total $51.70) | ×1.25: 50 purchase, 125 order count, 375 for the $100 spend step ($139.70 spent) | pass | pass | pass |
+| 1.11 | Refund half of the first order ($44) | 40 purchase points back, first-order bonus kept, the points spent returned by their share | pass | pass | pass |
+| 1.12 | Refund the rest | everything earned on it is gone, everything spent on it is back | pass | pass | pass |
+| 1.13 | Delete that refund | what it reversed comes back | pass | pass | pass |
 
 ### 2. Subscriptions, tiers and the limit
 
@@ -141,19 +141,19 @@ The advocate owns a referral link. All numbers are for the everything-on store.
 
 | Promise | Proved by | Mark |
 |---|---|---|
-| R-8 Launcher and My Points list only the rewards the shopper qualifies for | 1.8, with the Silver-only reward | todo |
+| R-8 Launcher and My Points list only the rewards the shopper qualifies for | 1.8, with the Silver-only reward | pass |
 | R-9 Privacy export and erase | 3.10, 3.11 | todo |
-| R-15 First order, order count and spend milestones pay and reverse | 1.7, 1.10, 1.11, 1.12 | todo |
+| R-15 First order, order count and spend milestones pay and reverse | 1.7, 1.10, 1.11, 1.12 | pass |
 | R-24 Custom CSS | 3.5 | todo |
 | R-25 One tier per order; a skipped renewal earns order points | 1.7, 1.10, 2.1-2.4 | todo |
 | R-26 Friend's discount stays off; paused Pro; queued emails | 1.5, 1.6, 3.6-3.9 | todo |
 | R-27 Display switches | 3.3, 3.4 | todo |
 | R-28 Placements | 3.1, 3.2 | todo |
-| B-4 Approving a referral never shows a false error | 1.9 | todo |
-| B-5 Adjusting with notify never shows a false failure | 1.2 | todo |
+| B-4 Approving a referral never shows a false error | 1.9 | pass |
+| B-5 Adjusting with notify never shows a false failure | 1.2 | pass |
 | B-6 Duplicate a paused reward, create one paused | A, Rewards | todo |
 | B-7 A failed background refresh keeps the screen and unsaved edits | A, Campaigns | todo |
-| B-8 A free product never stays alone in the cart | 1.4 | todo |
+| B-8 A free product never stays alone in the cart | 1.4 | pass |
 
 ## E. Other Yay plugins
 Beyond the R-29 brief, except YayPricing and YayCurrency. Each repeats steps 1.3, 1.7 and 1.12.
