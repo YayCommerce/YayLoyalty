@@ -47,7 +47,6 @@ abstract class PlacementElement extends Element {
                         'yes' => __( 'Yes', 'yayloyalty' ),
                         'no'  => __( 'No', 'yayloyalty' ),
                     ],
-                    'inline'      => true,
                     'placeholder' => __( 'Yes', 'yayloyalty' ),
                 ];
         }
