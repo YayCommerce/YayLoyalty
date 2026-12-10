@@ -99,6 +99,21 @@ final class PlacementOptions {
         return $options;
     }
 
+    /**
+     * The heading a placement prints: its title option, else $fallback; '' while "Show title" is off.
+     *
+     * @param array|null $options read()'s answer; null outside a placement.
+     */
+    public static function heading( ?array $options, string $fallback ): string {
+        if ( ! ( $options['show_title'] ?? true ) ) {
+            return '';
+        }
+
+        $title = $options['title'] ?? '';
+
+        return '' === $title ? $fallback : $title;
+    }
+
     /** @param mixed $value */
     private static function is_no( $value ): bool {
         return false === $value || ( is_string( $value ) && in_array( strtolower( trim( $value ) ), [ 'no', 'false' ], true ) );

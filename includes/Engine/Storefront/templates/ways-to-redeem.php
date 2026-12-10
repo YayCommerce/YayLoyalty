@@ -6,11 +6,13 @@
  *
  * @var array $yayloyalty_payload LauncherPayload::for_user(), or Launcher::view() in the panel: its `redeem` (null
  *                                 while the discount reward is not live) and `offers`.
+ * @var array|null $yayloyalty_options PlacementOptions::read(); unset where everything shows.
  */
 
 use YayLoyalty\Engine\Storefront\AccountMyPointsIcon;
 use YayLoyalty\Engine\Storefront\LauncherCopy;
 use YayLoyalty\Engine\Storefront\LauncherPayload;
+use YayLoyalty\Engine\Storefront\PlacementOptions;
 use YayLoyalty\Helpers\SettingsHelper;
 
 defined( 'ABSPATH' ) || exit;
@@ -22,7 +24,8 @@ if ( LauncherPayload::redeem_is_empty( $yayloyalty_payload ) ) {
     return;
 }
 
-$yayloyalty_items = [];
+$yayloyalty_heading = PlacementOptions::heading( $yayloyalty_options ?? null, __( 'Ways to redeem', 'yayloyalty' ) );
+$yayloyalty_items   = [];
 
 if ( null !== $yayloyalty_redeem ) {
     $yayloyalty_items[] = [
@@ -43,7 +46,9 @@ foreach ( $yayloyalty_offers as $yayloyalty_offer ) {
 }
 ?>
 <section class="yayloyalty-account__section yayloyalty-account__redeem">
-    <h3 class="yayloyalty-account__title"><?php esc_html_e( 'Ways to redeem', 'yayloyalty' ); ?></h3>
+    <?php if ( '' !== $yayloyalty_heading ) : ?>
+        <h3 class="yayloyalty-account__title"><?php echo esc_html( $yayloyalty_heading ); ?></h3>
+    <?php endif; ?>
     <ul class="yayloyalty-account__list">
         <?php
         foreach ( $yayloyalty_items as $yayloyalty_item ) {
