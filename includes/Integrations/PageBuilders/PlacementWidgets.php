@@ -3,6 +3,7 @@ namespace YayLoyalty\Integrations\PageBuilders;
 
 use YayLoyalty\Engine\Register\ScriptName;
 use YayLoyalty\Engine\Storefront\OutputCapture;
+use YayLoyalty\Engine\Storefront\PlacementOptions;
 use YayLoyalty\Engine\Storefront\Placements;
 use YayLoyalty\Engine\Storefront\RedeemCard;
 
@@ -15,10 +16,10 @@ defined( 'ABSPATH' ) || exit;
  */
 final class PlacementWidgets {
 
-    public const POINTS_BALANCE = 'points-balance';
-    public const WAYS_TO_EARN   = 'ways-to-earn';
-    public const WAYS_TO_REDEEM = 'ways-to-redeem';
-    public const REDEEM_CARD    = 'redeem-card';
+    public const POINTS_BALANCE = PlacementOptions::POINTS_BALANCE;
+    public const WAYS_TO_EARN   = PlacementOptions::WAYS_TO_EARN;
+    public const WAYS_TO_REDEEM = PlacementOptions::WAYS_TO_REDEEM;
+    public const REDEEM_CARD    = PlacementOptions::REDEEM_CARD;
 
     private const SHORTCODES = [
         self::POINTS_BALANCE => Placements::BALANCE_SHORTCODE,

@@ -9,6 +9,7 @@ use YayLoyalty\Engine\Rewards\Context;
 use YayLoyalty\Engine\Rewards\Result;
 use YayLoyalty\Engine\Storefront\LauncherCopy;
 use YayLoyalty\Engine\Storefront\LauncherPayload;
+use YayLoyalty\Engine\Storefront\PlacementOptions;
 use YayLoyalty\Engine\Storefront\RedeemCard;
 use YayLoyalty\Enums\RewardType;
 use YayLoyalty\Helpers\SettingsHelper;
@@ -34,6 +35,18 @@ final class RewardsPanel {
     public function register(): void {
         add_filter( RedeemCard::ROWS_FILTER, [ $this, 'rows' ], 10, 2 );
         add_filter( LauncherPayload::REDEEM_OFFERS_FILTER, [ $this, 'redeem_offers' ], 10, 3 );
+        add_filter( PlacementOptions::OPTIONS_FILTER, [ $this, 'placement_options' ], 10, 2 );
+    }
+
+    /**
+     * "Ways to redeem" can hide the points discount and the rewards.
+     *
+     * @param string[] $names
+     * @param string   $placement A PlacementOptions placement.
+     * @return string[]
+     */
+    public function placement_options( array $names, string $placement ): array {
+        return PlacementOptions::WAYS_TO_REDEEM === $placement ? array_merge( $names, [ 'show_discount', 'show_rewards' ] ) : $names;
     }
 
     /**
