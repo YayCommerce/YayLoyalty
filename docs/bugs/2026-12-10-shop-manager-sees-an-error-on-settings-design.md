@@ -7,7 +7,7 @@ editions: [pro, lite]
 found_in: 1.1.1-rc.1
 fixed_in:
 branch: fix/b-11-shop-manager-sees-an-error-on-settings-design
-pr:
+pr: 292
 created: 2026-12-10
 ---
 # B-11 Shop manager sees an error on Settings Design
