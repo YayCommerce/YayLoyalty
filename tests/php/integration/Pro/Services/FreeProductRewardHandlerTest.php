@@ -19,6 +19,11 @@ require_once dirname( __DIR__, 2 ) . '/Engine/Redemption/FreeRewardTestCase.php'
  */
 final class FreeProductRewardHandlerTest extends FreeRewardTestCase {
 
+	public function set_up() {
+		parent::set_up();
+		WC()->cart->add_to_cart( $this->product( 30 )->get_id(), 1 );
+	}
+
 	public function test_free_product_quote_denies_no_value_for_a_missing_or_out_of_stock_product() {
 		$in_stock = $this->product( 8 );
 		$sold_out = $this->product(
@@ -60,6 +65,17 @@ final class FreeProductRewardHandlerTest extends FreeRewardTestCase {
 		WC()->cart->add_to_cart( $product->get_id(), 1 );
 
 		$this->assertSame( RewardCoupons::REASON_SOLD_INDIVIDUALLY, $this->quote( $product->get_id(), 1 )->get_reason() );
+	}
+
+	/** @group B-8 */
+	public function test_free_product_is_denied_when_the_shopper_is_buying_nothing() {
+		$product = $this->product( 8 );
+
+		$this->assertTrue( $this->quote( $product->get_id(), 1 )->is_allowed() );
+
+		WC()->cart->empty_cart();
+
+		$this->assertSame( RewardCoupons::REASON_NO_VALUE, $this->quote( $product->get_id(), 1 )->get_reason() );
 	}
 
 	private function quote( int $product_id, int $qty ): \YayLoyalty\Engine\Rewards\Result {
