@@ -74,8 +74,8 @@ Pro-only rows are `n/a` in Lite.
 | Partial refund | todo | todo | pass | pass | todo | todo |
 | Subscription renewal | n/a | n/a | pass | pass | todo | todo |
 | Daily limit | n/a | n/a | pass | pass | todo | todo |
-| Visibility switches | todo | todo | todo | todo | todo | todo |
-| Placements | todo | todo | todo | todo | todo | todo |
+| Visibility switches | todo | todo | pass | pass | todo | todo |
+| Placements | todo | todo | pass | pass | todo | todo |
 | **Upgrade from 1.1.0 with data** (Pro, then Lite) | todo | todo | todo | todo | n/a | n/a |
 
 ## C. Scenarios
@@ -115,18 +115,18 @@ The advocate owns a referral link. All numbers are for the everything-on store.
 
 | # | Step | Expected | Mark |
 |---|---|---|---|
-| 3.1 | Four placements as shortcode, block, Elementor, Bricks and Divi, on one page | the same content in all; title and part options work the same | todo |
-| 3.2 | Two placed cards and the built-in one, apply 100 points in one | one $1 discount; all cards, the totals and the launcher agree without a reload | todo |
-| 3.3 | Every Design switch off | built-in elements gone, placements stay, both warnings show, My Points address lands on the dashboard | todo |
-| 3.4 | Points applied, then the cart card switched off | the discount stays, removable as a coupon | todo |
-| 3.5 | Custom CSS | styles the launcher and placed cards on block and classic themes; outside lines removed and listed; nothing on a page without loyalty elements | todo |
-| 3.6 | Remove the licence key | storefront empty, orders, sign-ups and reviews earn 0, no email, notice on Plugins (BL-52) | todo |
-| 3.7 | During the pause: complete an earlier order, let a payout fall due, refund another, deactivate and reactivate | refund takes points back; nothing else moves | todo |
-| 3.8 | Put the key back | the earlier order earns once, the payout is paid once, queued emails go out, pause-time orders earn nothing | todo |
-| 3.9 | Expired key | everything works | todo |
-| 3.10 | Export a customer with a tier, a referral, redemptions and an open order | every section of the R-9 brief is there | todo |
-| 3.11 | Erase them, complete and refund the open order, use their old referral code | store totals unchanged, "Erased customer", new record stays 0, old code credits nobody; a second erase does nothing | todo |
-| 3.12 | Import, adjust, expire, remind, save a segment, export | each lands in the ledger once | todo |
+| 3.1 | Four placements as shortcode, block, Elementor, Bricks and Divi, on one page | the same content in all; title and part options work the same | pass |
+| 3.2 | Two placed cards and the built-in one, apply 100 points in one | one $1 discount; all cards, the totals and the launcher agree without a reload | pass |
+| 3.3 | Every Design switch off | built-in elements gone, placements stay, both warnings show, My Points address lands on the dashboard | pass |
+| 3.4 | Points applied, then the cart card switched off | the discount stays, removable as a coupon | pass |
+| 3.5 | Custom CSS | styles the launcher and placed cards on block and classic themes; outside lines removed and listed; nothing on a page without loyalty elements | pass |
+| 3.6 | Remove the licence key | storefront empty, orders, sign-ups and reviews earn 0, no email, notice on Plugins (BL-52) | pass |
+| 3.7 | During the pause: complete an earlier order, let a payout fall due, refund another, deactivate and reactivate | refund takes points back; nothing else moves | pass |
+| 3.8 | Put the key back | the earlier order earns once, the payout is paid once, queued emails go out, pause-time orders earn nothing | pass |
+| 3.9 | Expired key | everything works | pass |
+| 3.10 | Export a customer with a tier, a referral, redemptions and an open order | every section of the R-9 brief is there | pass |
+| 3.11 | Erase them, complete and refund the open order, use their old referral code | store totals unchanged, "Erased customer", new record stays 0, old code credits nobody; a second erase does nothing | pass |
+| 3.12 | Import, adjust, expire, remind, save a segment, export | each lands in the ledger once | pass |
 
 ### 4. Lite and moving between versions
 
@@ -142,13 +142,13 @@ The advocate owns a referral link. All numbers are for the everything-on store.
 | Promise | Proved by | Mark |
 |---|---|---|
 | R-8 Launcher and My Points list only the rewards the shopper qualifies for | 1.8, with the Silver-only reward | pass |
-| R-9 Privacy export and erase | 3.10, 3.11 | todo |
+| R-9 Privacy export and erase | 3.10, 3.11 | pass |
 | R-15 First order, order count and spend milestones pay and reverse | 1.7, 1.10, 1.11, 1.12 | pass |
-| R-24 Custom CSS | 3.5 | todo |
+| R-24 Custom CSS | 3.5 | pass |
 | R-25 One tier per order; a skipped renewal earns order points | 1.7, 1.10, 2.1-2.4 | pass |
-| R-26 Friend's discount stays off; paused Pro; queued emails | 1.5, 1.6, 3.6-3.9 | todo |
-| R-27 Display switches | 3.3, 3.4 | todo |
-| R-28 Placements | 3.1, 3.2 | todo |
+| R-26 Friend's discount stays off; paused Pro; queued emails | 1.5, 1.6, 3.6-3.9 | pass |
+| R-27 Display switches | 3.3, 3.4 | pass |
+| R-28 Placements | 3.1, 3.2 | pass |
 | B-4 Approving a referral never shows a false error | 1.9 | pass |
 | B-5 Adjusting with notify never shows a false failure | 1.2 | pass |
 | B-6 Duplicate a paused reward, create one paused | A, Rewards | pass |
