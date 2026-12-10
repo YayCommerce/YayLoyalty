@@ -1,7 +1,7 @@
 ---
 id: P-19
 title: Placement options and redeem cards that stay in sync
-status: in-progress
+status: done
 from: BS-15
 roadmap: R-28
 design:
