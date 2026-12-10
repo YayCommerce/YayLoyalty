@@ -23,7 +23,8 @@ final class FreeProductRewardHandler implements RewardHandler {
 
     /**
      * Without a cart (the commit, which checks the order's own line) the cost alone, at value 0. With one, denied
-     * REASON_NO_VALUE when the product (or its variation) is gone, can't be bought or costs nothing;
+     * REASON_NO_VALUE when the shopper's own items have left the cart, or the product (or its variation) is gone,
+     * can't be bought or costs nothing;
      * REASON_SOLD_INDIVIDUALLY when it sells one per order and the shopper already has it; REASON_OUT_OF_STOCK when
      * the stock can't cover `qty` on top of the shopper's own copies; else worth its price × qty.
      */
@@ -33,6 +34,10 @@ final class FreeProductRewardHandler implements RewardHandler {
 
         if ( null === $cart ) {
             return Result::allowed( $reward, $cost, $cost, 0.0, $ctx->get_currency(), 0.0 );
+        }
+
+        if ( ! self::has_shopper_line( $cart ) ) {
+            return Result::denied( RewardCoupons::REASON_NO_VALUE );
         }
 
         $item    = $this->coupon_props( $reward )['free_item'];
@@ -53,6 +58,17 @@ final class FreeProductRewardHandler implements RewardHandler {
         }
 
         return Result::allowed( $reward, $cost, $cost, $value, $ctx->get_currency(), 0.0 );
+    }
+
+    /** Whether the cart holds anything but reward lines. */
+    private static function has_shopper_line( \WC_Cart $cart ): bool {
+        foreach ( $cart->get_cart() as $line ) {
+            if ( ! RewardCartLines::is_reward_line( $line ) ) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
