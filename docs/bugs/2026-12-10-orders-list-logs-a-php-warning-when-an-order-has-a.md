@@ -7,7 +7,7 @@ editions: [pro, lite]
 found_in: 1.1.1-rc.1
 fixed_in:
 branch: fix/b-13-orders-list-logs-a-php-warning-when-an-order
-pr:
+pr: 294
 created: 2026-12-10
 ---
 # B-13 Orders list logs a PHP warning when an order has a refund
