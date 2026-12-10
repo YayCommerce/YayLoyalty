@@ -7,7 +7,7 @@ editions: [pro]
 found_in: 1.1.0
 fixed_in:
 branch: fix/b-8-a-free-product-stays-alone-in-the-cart-at-0-af
-pr:
+pr: 288
 created: 2026-12-10
 ---
 # B-8 A free product stays alone in the cart at 0 after the paid items are removed
