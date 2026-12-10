@@ -19,7 +19,7 @@
 - [ ] In Lite and Pro, each storefront element can be turned off on one settings screen, and the storefront follows on classic and block pages
 - [ ] A store upgraded from 1.1.0 shows exactly what it showed before until the merchant changes a display setting
 - [ ] The balance, ways to earn, ways to redeem and redeem card each exist as a shortcode, a block and an Elementor, Bricks and Divi widget with the same options, and render the same
-- [ ] One recorded compatibility run (Lite and Pro, classic and block checkout, YayPricing and YayCurrency on and off) has no open failure
+- [ ] One recorded [compatibility run](../releases/compat-checklist.md) (Lite and Pro, classic and block checkout, YayPricing and YayCurrency on and off) has no open failure
 - [ ] Lite contains no Pro-only feature, and the Lite zip passes the build validator
 - [ ] Upgrading from 1.1.0 keeps every balance and ledger row
 

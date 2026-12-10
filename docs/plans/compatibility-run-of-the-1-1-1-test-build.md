@@ -42,7 +42,9 @@ Done means:
 - D11 Emails are checked by capturing them: a test-only mu-plugin stores each message instead of sending it, so "email sent" is a pass condition after all (developer).
 - D12 The browser is Playwright's Chromium, with each step's screenshot looked at; Claude in Chrome for what can't be scripted. The scripts are throwaway, since automating each cell is out of the brief's scope. Evidence goes in `.yay/reports/R-29/` (gitignored) (developer).
 
-**Not in this plan:** Bricks (no licensed copy) and Divi, real payment gateways, the other Yay plugins (YaySMTP, YaySwatches, YayReviews, YayBoost and so on), cutting the release.
+- D13 Bricks 2.4.5, Divi 4.27.1 (the Divi theme) and Elementor Pro 4.4.0 join T7's placements, from the user's own copies, never committed (user, 2026-12-10). `ds-divi-widget-builder.zip` is a Divi add-on and isn't needed.
+
+**Not in this plan:** real payment gateways, the other Yay plugins (YaySMTP, YaySwatches, YayReviews, YayBoost and so on), cutting the release.
 
 ## Coverage
 
@@ -56,7 +58,7 @@ Done means:
 - A friend follows a referral link and signs up. Their first order carries the friend's discount, a points discount, a free product, free shipping and a merchant's coupon at once; paid items are removed and re-added mid-cart, and the friend's discount is removed. Completing it crosses first order, order count and spend milestone, meets the daily limit and promotes the tier. Every number then has to agree in cart, order, email, My Points, launcher, ledger, customer drawer and dashboard. The advocate's payout is held, approved and paid. Then a partial and a full refund, and the refund deleted.
 
 **Scenario 3 (T7)**
-- **Display:** all four placements, as shortcode, block and Elementor widget with different options, on one cart and one checkout page beside the built-in cards, under custom CSS with unsafe lines, while the Design switches go off and on; redeem in one card, watch the others, the launcher and the totals.
+- **Display:** all four placements, as shortcode, block, Elementor, Bricks and Divi element with different options, on one cart and one checkout page beside the built-in cards, under custom CSS with unsafe lines, while the Design switches go off and on; redeem in one card, watch the others, the launcher and the totals.
 - **Licence:** place orders, leave a referral payout due and emails queued, remove the key, complete and place more, deactivate and reactivate the plugin, put the key back; nothing pays twice. An expired key keeps working.
 - **Privacy:** export then erase a customer with a tier, expiring lots, a held referral and an open order; complete and refund that order; store totals don't move.
 - **Data:** import balances, adjust, expire and remind, segments, CSV exports, in the middle of the above.
@@ -66,7 +68,7 @@ Done means:
 - What each must show. YayCurrency: points and rewards right in both currencies, refund included. YayPricing: a cart rule and a loyalty-condition rule beside rewards, the free line untouched. YayMail 4.4.8: each loyalty email in its editor and as captured; then Pro 4.4.9 activates cleanly. YayExtra: points on a product with a paid option. YayWholesale: points and rewards at a wholesale price and role. YayCheckout: redeem card and friend's discount on its checkout. Also: the shared YayCommerce menu keeps every plugin.
 
 ## Tasks
-- [ ] T1 Write the checklist with no marks: parts A-E (Coverage), each step with its exact expected numbers worked out before the run, and the known open notes beside their rows (BL-9, BL-26, BL-27, BL-36, BL-48, BL-52, BL-56), so they aren't filed again — `docs/releases/compat-checklist.md` (new), linked from `docs/roadmap/release-1.1.1.md` [size: M]
+- [x] T1 Write the checklist with no marks: parts A-E (Coverage), each step with its exact expected numbers worked out before the run, and the known open notes beside their rows (BL-9, BL-26, BL-27, BL-36, BL-48, BL-52, BL-56), so they aren't filed again — `docs/releases/compat-checklist.md` (new), linked from `docs/roadmap/release-1.1.1.md` [size: M]
 - [ ] T2 Build the test site: a wp-env folder with no YayLoyalty mapping, `release/` readable inside it, and the mail capture; the specs and seed take the site folder and plugin folder from the environment (`E2E_SITE_DIR`, `E2E_PLUGIN`), defaulting to today's values — `tests/e2e/zip-site/.wp-env.json` (new), `tests/e2e/zip-site/mu-plugins/mail-capture.php` (new), `tests/e2e/fixtures/test.ts` (`wp()`), `tests/e2e/bin/setup-env.sh`, `.gitignore` [size: M]
   - Paid and local plugins are listed in a gitignored `.wp-env.override.json`. wp-env activates what it lists, so the seed deactivates every partner. `WP_HTTP_BLOCK_EXTERNAL` stays on: YayCurrency rates are typed by hand.
   - If the specs need more than half a day to run here, drop them and run those cells by hand (BS-16).
