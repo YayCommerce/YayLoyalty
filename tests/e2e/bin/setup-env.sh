@@ -3,9 +3,11 @@
 # step must be safe to repeat.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-wp() { ./node_modules/.bin/wp-env run cli wp "$@"; }
+# E2E_SITE_DIR and E2E_PLUGIN seed another wp-env folder and plugin folder, such as zip-site and yayloyalty-pro.
+wp_env="$PWD/node_modules/.bin/wp-env"
+wp() { (cd "${E2E_SITE_DIR:-.}" && "$wp_env" run cli wp "$@"); }
 
-wp plugin activate yayloyalty
+wp plugin activate "${E2E_PLUGIN:-yayloyalty}"
 wp rewrite structure '/%postname%/' --hard
 wp option update blogname 'YayLoyalty — Points,  Rewards,  Referral & VIP for WooCommerce E2E'
 wp user get customer >/dev/null 2>&1 || wp user create customer customer@example.com \
