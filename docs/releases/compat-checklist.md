@@ -62,20 +62,20 @@ Pro-only rows are `n/a` in Lite.
 
 | Flow | Lite classic | Lite block | Pro classic | Pro block | Pro block + YayPricing | Pro classic + YayCurrency |
 |---|---|---|---|---|---|---|
-| Earn on a completed order | pass | pass | pass | pass | todo | todo |
-| Points discount | pass | pass | pass | pass | todo | todo |
-| Coupon reward | n/a | n/a | pass | pass | todo | todo |
-| Free shipping reward | n/a | n/a | pass | pass | todo | todo |
-| Free product reward | n/a | n/a | pass | pass | todo | todo |
-| Tier multiplier | n/a | n/a | pass | pass | todo | todo |
-| Friend's discount | n/a | n/a | pass | pass | todo | todo |
-| Advocate payout | n/a | n/a | pass | pass | todo | todo |
-| Full refund | pass | pass | pass | pass | todo | todo |
-| Partial refund | pass | pass | pass | pass | todo | todo |
-| Subscription renewal | n/a | n/a | pass | pass | todo | todo |
-| Daily limit | n/a | n/a | pass | pass | todo | todo |
-| Visibility switches | pass | pass | pass | pass | todo | todo |
-| Placements | pass | pass | pass | pass | todo | todo |
+| Earn on a completed order | pass | pass | pass | pass | pass | pass |
+| Points discount | pass | pass | pass | pass | pass | pass |
+| Coupon reward | n/a | n/a | pass | pass | pass | pass |
+| Free shipping reward | n/a | n/a | pass | pass | pass | pass |
+| Free product reward | n/a | n/a | pass | pass | pass | pass |
+| Tier multiplier | n/a | n/a | pass | pass | pass | pass |
+| Friend's discount | n/a | n/a | pass | pass | pass | pass |
+| Advocate payout | n/a | n/a | pass | pass | pass | pass |
+| Full refund | pass | pass | pass | pass | pass | pass |
+| Partial refund | pass | pass | pass | pass | pass | pass |
+| Subscription renewal | n/a | n/a | pass | pass | pass | pass |
+| Daily limit | n/a | n/a | pass | pass | pass | pass |
+| Visibility switches | pass | pass | pass | pass | pass | pass |
+| Placements | pass | pass | pass | pass | pass | pass |
 | **Upgrade from 1.1.0 with data** (Pro, then Lite) | pass | pass | pass | pass | n/a | n/a |
 
 ## C. Scenarios
@@ -158,17 +158,19 @@ The advocate owns a referral link. All numbers are for the everything-on store.
 ## E. Other Yay plugins
 Beyond the R-29 brief, except YayPricing and YayCurrency. Each repeats steps 1.3, 1.7 and 1.12.
 
+Seen on the way, in the partners: YayPricing 3.6.0 on WooCommerce 11.3.1 answers the first load of the block checkout with "Your cart changed during checkout" (a reload clears it; the same with YayLoyalty off), and YayCheckout 1.0.0 hides Place order or the address in every free layout but Live receipt (the same with only WooCommerce active). YayCheckout was tested on Live receipt.
+
 | Setup | Expected | Mark |
 |---|---|---|
-| YayPricing alone, block | a cart rule and a loyalty-condition rule apply; the free Mug stays $0; points follow the discounted total | todo |
-| YayCurrency alone, classic, second currency | discounts converted once; points counted in the store currency; the refund returns the same points | todo |
-| YayMail 4.4.8 | each loyalty email opens in the editor and arrives in its design | todo |
-| YayMail Pro 4.4.9 | activates beside YayLoyalty with no error | todo |
-| YayExtra | a paid option earns points and is discounted | todo |
-| YayWholesale | a wholesale price and role earn and spend correctly | todo |
-| YayCheckout | redeem card and friend's discount work on its checkout | todo |
-| All six at once, Pro | the big order, the same numbers, no error; the YayCommerce menu keeps every plugin | todo |
-| All six at once, Lite | earn, spend, refund | todo |
+| YayPricing alone, block | a cart rule and a loyalty-condition rule apply; the free Mug stays $0; points follow the discounted total | pass |
+| YayCurrency alone, classic, second currency | discounts converted once; points counted in the store currency; the refund returns the same points | pass |
+| YayMail 4.4.8 | each loyalty email opens in the editor and arrives in its design | pass |
+| YayMail Pro 4.4.9 | activates beside YayLoyalty with no error | pass |
+| YayExtra | a paid option earns points and is discounted | pass |
+| YayWholesale | a wholesale price and role earn and spend correctly | pass |
+| YayCheckout | redeem card and friend's discount work on its checkout | pass |
+| All six at once, Pro | the big order, the same numbers, no error; the YayCommerce menu keeps every plugin | pass |
+| All six at once, Lite | earn, spend, refund | pass |
 
 ## Runs
 

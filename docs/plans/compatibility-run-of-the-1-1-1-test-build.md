@@ -80,7 +80,7 @@ Done means:
 - [x] T7 Scenario 3, the 1.1.1 changes crossing each other, on T5's customers (Coverage) — `docs/releases/compat-checklist.md` (new) [size: L]
 - [x] T8 Lite on a wiped site (the loop on both checkouts, with placements, switches, refunds, expiry, import and privacy together), then upgrades: Pro and Lite 1.1.0 stores built through the screens and upgraded by upload, and Lite → Pro → Lite — `docs/releases/compat-checklist.md` (new) [size: L]
   - The Pro 1.1.0 store holds balances, a tier, a held referral and one reward of each type, used and unused. Before and after: same balances, ledger rows and storefront.
-- [ ] T9 Partner plugins on the everything-on Pro store, each time repeating T5's big order (Coverage) — `docs/releases/compat-checklist.md` (new) [size: L]
+- [x] T9 Partner plugins on the everything-on Pro store, each time repeating T5's big order (Coverage) — `docs/releases/compat-checklist.md` (new) [size: L]
 - [ ] T10 Settle the failures as D5 and D6 say; build the next rc; rerun each failed step, and the whole scenario it sits in when the fix touched earning, redemption or tiers — `docs/bugs/` [size: L]
 - [ ] T11 Final pass on the zip of `dev-1.1.1` with the fixes merged: marks stamped with its sha256, knowledge updated (the zip site, emails can now be asserted), the results summed up for the release brief — `docs/releases/compat-checklist.md` (new), `docs/knowledge/e2e.md`, `docs/roadmap/release-1.1.1.md` [size: M] [risk: 1]
 
