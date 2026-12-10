@@ -37,46 +37,46 @@ Each opens, saves, survives a reload, shows its empty and full state, fits 1280p
 
 | Screen | Lite | Pro |
 |---|---|---|
-| Setup wizard | todo | pass |
-| Dashboard | todo | fail B-9, B-10 |
-| Customers, drawer, adjust points | todo | pass |
+| Setup wizard | pass | pass |
+| Dashboard | fail B-10 | fail B-9, B-10 |
+| Customers, drawer, adjust points | pass | pass |
 | Ledger | n/a | pass |
-| Campaigns: list, add, create, edit, performance | todo | fail B-9 |
-| Rewards: list, one editor per type, pause, archive, duplicate | todo | fail B-12 |
+| Campaigns: list, add, create, edit, performance | pass | fail B-9 |
+| Rewards: list, one editor per type, pause, archive, duplicate | fail B-10 | fail B-12 |
 | Tiers | n/a | fail B-10 |
 | Referral: Referrals, Approvals, Settings | n/a | pass |
-| Tools: import, export | todo | pass |
-| Settings › General | todo | pass |
-| Settings › Expiry | todo | pass |
-| Settings › Design | todo | pass |
-| Settings › Emails | todo | fail B-10 |
-| Order screen, Orders list, Reviews | todo | pass |
-| Plugins row, Licenses | todo | pass |
-| Shop manager and customer access | todo | fail B-11 |
-| Storefront: shop, product, cart, checkout, thank-you | todo | pass |
-| My Points, Referrals | todo | pass |
-| Launcher, guest and member | todo | pass |
+| Tools: import, export | pass | pass |
+| Settings › General | pass | pass |
+| Settings › Expiry | pass | pass |
+| Settings › Design | pass | pass |
+| Settings › Emails | fail B-10 | fail B-10 |
+| Order screen, Orders list, Reviews | fail B-13 | fail B-13 |
+| Plugins row, Licenses | pass | pass |
+| Shop manager and customer access | fail B-11 | fail B-11 |
+| Storefront: shop, product, cart, checkout, thank-you | pass | pass |
+| My Points, Referrals | pass | pass |
+| Launcher, guest and member | pass | pass |
 
 ## B. The matrix
 Pro-only rows are `n/a` in Lite.
 
 | Flow | Lite classic | Lite block | Pro classic | Pro block | Pro block + YayPricing | Pro classic + YayCurrency |
 |---|---|---|---|---|---|---|
-| Earn on a completed order | todo | todo | pass | pass | todo | todo |
-| Points discount | todo | todo | pass | pass | todo | todo |
+| Earn on a completed order | pass | pass | pass | pass | todo | todo |
+| Points discount | pass | pass | pass | pass | todo | todo |
 | Coupon reward | n/a | n/a | pass | pass | todo | todo |
 | Free shipping reward | n/a | n/a | pass | pass | todo | todo |
 | Free product reward | n/a | n/a | pass | pass | todo | todo |
 | Tier multiplier | n/a | n/a | pass | pass | todo | todo |
 | Friend's discount | n/a | n/a | pass | pass | todo | todo |
 | Advocate payout | n/a | n/a | pass | pass | todo | todo |
-| Full refund | todo | todo | pass | pass | todo | todo |
-| Partial refund | todo | todo | pass | pass | todo | todo |
+| Full refund | pass | pass | pass | pass | todo | todo |
+| Partial refund | pass | pass | pass | pass | todo | todo |
 | Subscription renewal | n/a | n/a | pass | pass | todo | todo |
 | Daily limit | n/a | n/a | pass | pass | todo | todo |
-| Visibility switches | todo | todo | pass | pass | todo | todo |
-| Placements | todo | todo | pass | pass | todo | todo |
-| **Upgrade from 1.1.0 with data** (Pro, then Lite) | todo | todo | todo | todo | n/a | n/a |
+| Visibility switches | pass | pass | pass | pass | todo | todo |
+| Placements | pass | pass | pass | pass | todo | todo |
+| **Upgrade from 1.1.0 with data** (Pro, then Lite) | pass | pass | pass | pass | n/a | n/a |
 
 ## C. Scenarios
 
@@ -132,10 +132,10 @@ The advocate owns a referral link. All numbers are for the everything-on store.
 
 | # | Step | Expected | Mark |
 |---|---|---|---|
-| 4.1 | Lite: earn, spend, refund, with placements, switches, expiry, import and privacy on | works on both checkouts, no Pro feature shown | todo |
-| 4.2 | Pro 1.1.0 store upgraded by upload | same balances, ledger, tier, held referral, rewards and storefront | todo |
-| 4.3 | Lite 1.1.0 store upgraded by upload | same balances, ledger and storefront | todo |
-| 4.4 | Lite → Pro → Lite → Pro | nothing lost; Pro rows kept in Lite | todo |
+| 4.1 | Lite: earn, spend, refund, with placements, switches, expiry, import and privacy on | works on both checkouts, no Pro feature shown | pass |
+| 4.2 | Pro 1.1.0 store upgraded by upload | same balances, ledger, tier, held referral, rewards and storefront | pass |
+| 4.3 | Lite 1.1.0 store upgraded by upload | same balances, ledger and storefront | pass |
+| 4.4 | Lite → Pro → Lite → Pro | nothing lost; Pro rows kept in Lite | pass |
 
 ## D. New in 1.1.1
 
