@@ -47,17 +47,42 @@ final class PlacementWidgets {
     }
 
     /**
+     * The options in a builder's settings, with the value it stores for a switch turned off read as "no".
+     *
+     * @param string $key      One of the class constants.
+     * @param array  $settings The element's settings.
+     * @param string $off      What the builder stores for "off".
+     * @return array<string, mixed>
+     */
+    public static function options( string $key, array $settings, string $off ): array {
+        $options = array_intersect_key( $settings, PlacementOptions::controls( $key ) );
+
+        foreach ( $options as $name => $value ) {
+            if ( 'title' !== $name && $off === $value ) {
+                $options[ $name ] = 'no';
+            }
+        }
+
+        return $options;
+    }
+
+    /**
      * The placement's HTML: its shortcode's output, or, when that is empty in a builder preview, the placeholder.
      *
      * @param string $key        One of the class constants.
      * @param bool   $is_preview Whether the builder is drawing its editing canvas.
+     * @param array  $options    The shortcode's attributes.
      */
-    public static function output( string $key, bool $is_preview ): string {
-        if ( ! isset( self::SHORTCODES[ $key ] ) ) {
+    public static function output( string $key, bool $is_preview, array $options = [] ): string {
+        $tag      = self::SHORTCODES[ $key ] ?? '';
+        $callback = $GLOBALS['shortcode_tags'][ $tag ] ?? null;
+
+        if ( '' === $tag ) {
             return '';
         }
 
-        $html = trim( (string) do_shortcode( '[' . self::SHORTCODES[ $key ] . ']' ) );
+        // Called rather than written as a shortcode: a title may hold quotes or brackets.
+        $html = is_callable( $callback ) ? trim( (string) call_user_func( $callback, $options, '', $tag ) ) : '';
 
         if ( '' !== $html || ! $is_preview ) {
             return $html;

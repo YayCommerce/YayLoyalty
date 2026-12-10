@@ -9,6 +9,7 @@ use YayLoyalty\Integrations\PageBuilders\PlacementWidgets;
  * The elements' output against the real shortcodes, for a signed-in customer.
  *
  * @group P-2
+ * @group P-19
  */
 final class PlacementWidgetsTest extends WP_UnitTestCase {
 
@@ -31,6 +32,20 @@ final class PlacementWidgetsTest extends WP_UnitTestCase {
 		}
 
 		$this->assertStringContainsString( 'yayloyalty-placement', PlacementWidgets::output( PlacementWidgets::POINTS_BALANCE, false ) );
+	}
+
+	public function test_a_title_with_quotes_brackets_and_tags_prints_as_text() {
+		foreach ( [ PlacementWidgets::POINTS_BALANCE, PlacementWidgets::WAYS_TO_EARN, PlacementWidgets::WAYS_TO_REDEEM ] as $key ) {
+			$html = PlacementWidgets::output( $key, false, [ 'title' => 'Say "hi" [now] <b>x</b>' ] );
+
+			$this->assertStringContainsString( '>Say &quot;hi&quot; [now] x</h', $html, $key );
+			$this->assertStringNotContainsString( '<b>', $html, $key );
+		}
+	}
+
+	public function test_a_switch_turned_off_hides_its_part() {
+		$this->assertStringContainsString( 'yayloyalty-account__art', PlacementWidgets::output( PlacementWidgets::POINTS_BALANCE, false, [ 'show_image' => 'yes' ] ) );
+		$this->assertStringNotContainsString( 'yayloyalty-account__art', PlacementWidgets::output( PlacementWidgets::POINTS_BALANCE, false, [ 'show_image' => 'no' ] ) );
 	}
 
 	public function test_a_paused_program_prints_nothing_live_and_the_placeholder_in_preview() {
