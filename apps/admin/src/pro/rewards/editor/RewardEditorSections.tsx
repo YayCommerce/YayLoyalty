@@ -226,6 +226,7 @@ function RewardEditorValue({ type }: { type: RewardType }) {
               className={full}
               value={numberConfig(config, 'min_order')}
               currency={currency}
+              min={0}
               placeholder={__('No minimum', 'yayloyalty')}
               onValueChange={(min_order) => patchConfig({ min_order })}
             />
