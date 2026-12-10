@@ -1,7 +1,7 @@
 ---
 area: integrations
-updated: 2026-12-08
-updated_ref: ea7cb27e
+updated: 2026-12-10
+updated_ref: 0066ceac
 covers: [includes/Integrations/, includes/Pro/Integrations/, includes/Pro/Renewals/, includes/Engine/ActDeact.php, includes/Engine/Redemption/Adapters/, includes/Utils/CurrencyRate.php, includes/Utils/WooOrders.php]
 ---
 
