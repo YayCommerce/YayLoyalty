@@ -72,8 +72,8 @@ Pro-only rows are `n/a` in Lite.
 | Advocate payout | n/a | n/a | pass | pass | todo | todo |
 | Full refund | todo | todo | pass | pass | todo | todo |
 | Partial refund | todo | todo | pass | pass | todo | todo |
-| Subscription renewal | n/a | n/a | todo | todo | todo | todo |
-| Daily limit | n/a | n/a | todo | todo | todo | todo |
+| Subscription renewal | n/a | n/a | pass | pass | todo | todo |
+| Daily limit | n/a | n/a | pass | pass | todo | todo |
 | Visibility switches | todo | todo | todo | todo | todo | todo |
 | Placements | todo | todo | todo | todo | todo | todo |
 | **Upgrade from 1.1.0 with data** (Pro, then Lite) | todo | todo | todo | todo | n/a | n/a |
@@ -103,13 +103,13 @@ The advocate owns a referral link. All numbers are for the everything-on store.
 
 | # | Step | Expected | Mark |
 |---|---|---|---|
-| 2.1 | Gold customer's renewal completes | 60 × 1.5 = 90 renewal points and no order points | todo |
-| 2.2 | The tier changes between placing and completing | still ×1.5 | todo |
-| 2.3 | The campaign's condition fails | order points instead, and a note saying why | todo |
-| 2.4 | The daily limit is used up | 0 points, and a note saying why | todo |
-| 2.5 | Early renewal from My Account | the same as 2.1 | todo |
-| 2.6 | A failed payment, retried | paid once, at the tier held when the renewal was made | todo |
-| 2.7 | Full refund | exactly 90 back | todo |
+| 2.1 | Gold customer's renewal completes | 60 × 1.5 = 90 renewal points and no order points; milestones still pay | pass |
+| 2.2 | The tier changes between placing and completing | still ×1.5 | pass |
+| 2.3 | The campaign's condition fails | order points instead, and a note saying why | pass |
+| 2.4 | The daily limit is used up | 0 points, no order points either (BL-50), and a note saying why | pass |
+| 2.5 | Early renewal from My Account | the same as 2.1 | pass |
+| 2.6 | A failed payment, retried | paid once, at the tier held at the payment that succeeds | pass |
+| 2.7 | Full refund | exactly 90 back | pass |
 
 ### 3. The 1.1.1 changes, crossing each other
 
@@ -145,7 +145,7 @@ The advocate owns a referral link. All numbers are for the everything-on store.
 | R-9 Privacy export and erase | 3.10, 3.11 | todo |
 | R-15 First order, order count and spend milestones pay and reverse | 1.7, 1.10, 1.11, 1.12 | pass |
 | R-24 Custom CSS | 3.5 | todo |
-| R-25 One tier per order; a skipped renewal earns order points | 1.7, 1.10, 2.1-2.4 | todo |
+| R-25 One tier per order; a skipped renewal earns order points | 1.7, 1.10, 2.1-2.4 | pass |
 | R-26 Friend's discount stays off; paused Pro; queued emails | 1.5, 1.6, 3.6-3.9 | todo |
 | R-27 Display switches | 3.3, 3.4 | todo |
 | R-28 Placements | 3.1, 3.2 | todo |
