@@ -53,7 +53,7 @@ export function setBalance( user: number, points: number ): void {
 
 /** Drops the customer's cart and WooCommerce session, so a points intent from an earlier test does not carry over. */
 export function emptyCart( user: number ): void {
-	wp( 'user', 'meta', 'delete', String( user ), '_woocommerce_persistent_cart_1' );
+	wp( 'eval', `delete_user_meta( ${ user }, '_woocommerce_persistent_cart_1' );` );
 	wp( 'db', 'query', `DELETE FROM wp_woocommerce_sessions WHERE session_key = '${ user }'` );
 }
 
