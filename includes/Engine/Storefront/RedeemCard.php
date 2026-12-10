@@ -117,8 +117,7 @@ final class RedeemCard {
 
     /**
      * Every placed card as it is now: POST `security` and `cards`, each card's options as JSON, answered in order
-     * ('' HTML for a card that shows nothing). The session isn't saved: WooCommerce writes all of it at once, so a
-     * save here could put back the points an apply running beside it just changed.
+     * ('' HTML for a card that shows nothing).
      */
     public function on_refresh(): void {
         check_ajax_referer( self::NONCE_ACTION, 'security' );
@@ -128,6 +127,7 @@ final class RedeemCard {
         $cart          = RedemptionService::cart();
 
         if ( null !== $cart ) {
+            // Saving writes the whole session, which could undo an apply running beside this.
             remove_action( 'shutdown', [ WC()->session, 'save_data' ], 20 );
             // Pricing plugins set a product's price only during a totals run.
             $cart->calculate_totals();

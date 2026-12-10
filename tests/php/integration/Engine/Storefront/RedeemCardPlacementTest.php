@@ -1,7 +1,6 @@
 <?php
 namespace YayTests\Integration\Engine\Storefront;
 
-use YayLoyalty\Engine\Redemption\SessionIntent;
 use YayLoyalty\Engine\Storefront\RedeemCard;
 use YayTests\Integration\Engine\Redemption\FreeRewardTestCase;
 
@@ -75,7 +74,7 @@ final class RedeemCardPlacementTest extends FreeRewardTestCase {
 		$versions = [];
 
 		foreach ( [ 0, 0, 100 ] as $points ) {
-			( new SessionIntent() )->set( $points );
+			$this->intent->set( $points );
 			preg_match( '/data-options="([^"]*)" data-version="([^"]*)"/', do_shortcode( '[yayloyalty_redeem title="A &quot;b&quot;"]' ), $match );
 			$options[]  = json_decode( html_entity_decode( $match[1] ), true );
 			$versions[] = $match[2];
