@@ -62,6 +62,43 @@ final class RewardCartLinesTest extends FreeRewardTestCase {
 		$this->assertSame( [], $this->free_lines() );
 	}
 
+	/** @group B-8 */
+	public function test_a_free_product_leaves_with_the_last_item_the_shopper_added() {
+		$reward = $this->reward( RewardType::FREE_PRODUCT, [ 'product_id' => $this->product( 10 )->get_id(), 'qty' => 1 ] );
+		$first  = WC()->cart->add_to_cart( $this->product( 30 )->get_id(), 1 );
+		$last   = WC()->cart->add_to_cart( $this->product( 20 )->get_id(), 1 );
+		$this->pick( [ (int) $reward->get_id() ] );
+
+		WC()->cart->remove_cart_item( $first );
+		WC()->cart->calculate_totals();
+
+		$this->assertCount( 1, $this->free_lines(), 'Another item is still being bought.' );
+
+		WC()->cart->remove_cart_item( $last );
+		WC()->cart->calculate_totals();
+
+		$this->assertTrue( WC()->cart->is_empty() );
+		$this->assertSame( [], $this->intent->rewards() );
+		$this->assertNotContains( $reward->get_coupon_code(), WC()->cart->get_applied_coupons() );
+	}
+
+	/** @group B-8 */
+	public function test_two_free_products_do_not_keep_each_other() {
+		$ids = [];
+		foreach ( [ 10, 15 ] as $price ) {
+			$ids[] = (int) $this->reward( RewardType::FREE_PRODUCT, [ 'product_id' => $this->product( $price )->get_id(), 'qty' => 1 ] )->get_id();
+		}
+		$paid = WC()->cart->add_to_cart( $this->product( 30 )->get_id(), 1 );
+		$this->pick( $ids );
+		$this->assertCount( 2, $this->free_lines() );
+
+		WC()->cart->remove_cart_item( $paid );
+		WC()->cart->calculate_totals();
+
+		$this->assertTrue( WC()->cart->is_empty() );
+		$this->assertSame( [], $this->intent->rewards() );
+	}
+
 	/** @return array<int, array> */
 	private function free_lines(): array {
 		$lines = [];
