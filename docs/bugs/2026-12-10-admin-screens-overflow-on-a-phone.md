@@ -7,7 +7,7 @@ editions: [pro, lite]
 found_in: 1.1.1-rc.1
 fixed_in:
 branch: fix/b-10-admin-screens-overflow-on-a-phone
-pr:
+pr: 291
 created: 2026-12-10
 ---
 # B-10 Admin screens overflow on a phone
