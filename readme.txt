@@ -69,7 +69,7 @@ Yes. Each builder gets four YayLoyalty elements: Points balance, Ways to earn, W
 = Which shortcodes are there, and what can I change? =
 
 * `[yayloyalty_balance]`: the points balance. Parts: `show_pending`, `show_worth`, `show_button`, `show_expiry`, `show_image`.
-* `[yayloyalty_ways_to_earn]`: the ways to earn. Part: `show_limit` (the daily earning limit).
+* `[yayloyalty_ways_to_earn]`: the ways to earn. Part, in YayLoyalty Pro: `show_limit` (the daily earning limit).
 * `[yayloyalty_ways_to_redeem]`: the ways to redeem. Parts, in YayLoyalty Pro: `show_discount`, `show_rewards`.
 * `[yayloyalty_redeem]`: the redeem card, for a page with a cart. Part: `show_balance`.
 

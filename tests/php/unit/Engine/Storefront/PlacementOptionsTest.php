@@ -101,12 +101,13 @@ final class PlacementOptionsTest extends TestCase {
 		$this->assertSame( '', PlacementOptions::read( PlacementOptions::REDEEM_CARD, [ 'title' => [ 'x' ] ] )['title'] );
 	}
 
-	public function test_lite_offers_seven_parts_and_a_stored_pro_option_still_shows() {
-		$this->assertCount( 7, $this->offered_parts() );
+	public function test_lite_offers_six_parts_and_a_stored_pro_option_still_shows() {
+		$this->assertCount( 6, $this->offered_parts() );
 
 		$options = PlacementOptions::read( PlacementOptions::WAYS_TO_REDEEM, [ 'show_discount' => 'no', 'show_rewards' => false ] );
 		$this->assertTrue( $options['show_discount'] );
 		$this->assertTrue( $options['show_rewards'] );
+		$this->assertTrue( PlacementOptions::read( PlacementOptions::WAYS_TO_EARN, [ 'show_limit' => 'no' ] )['show_limit'] );
 		$this->assertArrayHasKey( 'show_rewards', PlacementOptions::attributes( PlacementOptions::WAYS_TO_REDEEM ) );
 	}
 
@@ -114,6 +115,7 @@ final class PlacementOptionsTest extends TestCase {
 		$this->given_pro();
 
 		$this->assertCount( 9, $this->offered_parts() );
+		$this->assertFalse( PlacementOptions::read( PlacementOptions::WAYS_TO_EARN, [ 'show_limit' => 'no' ] )['show_limit'] );
 		$this->assertFalse( PlacementOptions::read( PlacementOptions::WAYS_TO_REDEEM, [ 'show_discount' => 'no' ] )['show_discount'] );
 		$this->assertTrue( PlacementOptions::read( PlacementOptions::WAYS_TO_REDEEM, [ 'show_discount' => 'no' ] )['show_rewards'] );
 	}

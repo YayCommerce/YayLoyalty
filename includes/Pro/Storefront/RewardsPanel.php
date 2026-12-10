@@ -39,13 +39,17 @@ final class RewardsPanel {
     }
 
     /**
-     * "Ways to redeem" can hide the points discount and the rewards.
+     * "Ways to earn" can hide the daily limit, "Ways to redeem" the points discount and the rewards.
      *
      * @param string[] $names
      * @param string   $placement A PlacementOptions placement.
      * @return string[]
      */
     public function placement_options( array $names, string $placement ): array {
+        if ( PlacementOptions::WAYS_TO_EARN === $placement ) {
+            return array_merge( $names, [ 'show_limit' ] );
+        }
+
         return PlacementOptions::WAYS_TO_REDEEM === $placement ? array_merge( $names, [ 'show_discount', 'show_rewards' ] ) : $names;
     }
 

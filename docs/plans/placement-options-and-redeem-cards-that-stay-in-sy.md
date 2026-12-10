@@ -43,7 +43,7 @@ Done means the brief's checklist holds:
   One set of names needs no mapping between forms (developer).
 - D5 Only `no` (any case, trimmed) or `false` hides; anything else shows, so a missing or misspelled value never hides a part (BS-15). Each builder turns its own "off" value into `no`.
 - D6 `show_worth` hides the whole line under the balance, so also "Earn 40 Points more to unlock…", because both fill the same slot. `show_button` covers "Use points at checkout" and "Start earning". A guest's sign-in link always shows (developer).
-- D7 Lite knows all nine names but offers seven. Pro adds `show_discount` and `show_rewards` through the filter `yayloyalty_placement_options` (an internal seam). A name that isn't offered reads as shown, so a site that goes from Pro to Lite never has a blank Ways to redeem (hard rules 1 and 6).
+- D7 Lite knows all nine names but offers six. Pro adds `show_limit`, `show_discount` and `show_rewards` through the filter `yayloyalty_placement_options` (an internal seam). `show_limit` is Pro only because the daily limit is a Pro feature, so its switch did nothing in Lite (user, 2026-12-10). A name that isn't offered reads as shown, so a site that goes from Pro to Lite never has a blank Ways to redeem (hard rules 1 and 6).
 - D8 A placed redeem card gets a wrapper element carrying its options and a version. This is the one change to the markup of a placement with no options set (developer).
 - D9 Refreshing has its own `wc-ajax` endpoint that never calls `SessionIntent::apply()`, because `apply( null, null )` sets the points to 0 (BS-15).
 - D10 In Bricks each show option is a Yes/No select, not a checkbox, so an element saved before 1.1.1 reads as shown (BS-15).
@@ -89,7 +89,7 @@ Every check is run and observed; one that can't be run is reported as not verifi
 
 **Options**
 - ✅ `no`, ` NO ` and `false` hide; `yes`, an empty value, `0`, `off` and a missing one show; an unknown name is dropped; a title loses its HTML. (unit) — proof: `yayh test run all` → exit 0
-- ✅ Lite offers seven part options and Pro nine; in Lite `show_discount="no"` still shows the discount. (unit) — proof: `yayh test run all` → exit 0
+- ✅ Lite offers six part options and Pro nine; in Lite `show_discount="no"` still shows the discount. (unit) — proof: `yayh test run all` → exit 0
 - ✅ On each of the four placements, Title replaces the heading and Show title off removes it; each of the nine parts disappears alone when off, and all others stay. (integration) — proof: `yayh test run all` → exit 0
 - ✅ With no options, and with every option at its default, the output is the same. The launcher and My Points are unchanged. (integration) — proof: `yayh test run all` → exit 0
 - ✅ `[yayloyalty_balance titel="x"]` prints nothing of the attribute. (integration) — proof: `yayh test run all` → exit 0

@@ -80,20 +80,20 @@ final class PlacementWidgetsTest extends TestCase {
 
 	public function test_a_builders_off_value_reads_as_no_and_its_other_settings_stay_out() {
 		$settings = [
-			'title'      => '',
-			'show_title' => '',
-			'show_limit' => 'yes',
-			'_margin'    => '',
+			'title'        => '',
+			'show_title'   => '',
+			'show_balance' => 'yes',
+			'_margin'      => '',
 		];
 
 		$this->assertSame(
 			[
-				'title'      => '',
-				'show_title' => 'no',
-				'show_limit' => 'yes',
+				'title'        => '',
+				'show_title'   => 'no',
+				'show_balance' => 'yes',
 			],
-			PlacementWidgets::options( PlacementWidgets::WAYS_TO_EARN, $settings, '' )
+			PlacementWidgets::options( PlacementWidgets::REDEEM_CARD, $settings, '' )
 		);
-		$this->assertSame( [ 'show_limit' => 'no' ], PlacementWidgets::options( PlacementWidgets::WAYS_TO_EARN, [ 'show_limit' => 'off' ], 'off' ) );
+		$this->assertSame( [ 'show_balance' => 'no' ], PlacementWidgets::options( PlacementWidgets::REDEEM_CARD, [ 'show_balance' => 'off' ], 'off' ) );
 	}
 }

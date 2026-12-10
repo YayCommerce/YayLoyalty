@@ -20,13 +20,14 @@ final class PlacementOptions {
 
     private const PARTS = [
         self::POINTS_BALANCE => [ 'show_pending', 'show_worth', 'show_button', 'show_expiry', 'show_image' ],
-        self::WAYS_TO_EARN   => [ 'show_limit' ],
+        self::WAYS_TO_EARN   => [],
         self::WAYS_TO_REDEEM => [],
         self::REDEEM_CARD    => [ 'show_balance' ],
     ];
 
     /** Parts a placement knows but offers only through OPTIONS_FILTER. */
     private const EXTRA_PARTS = [
+        self::WAYS_TO_EARN   => [ 'show_limit' ],
         self::WAYS_TO_REDEEM => [ 'show_discount', 'show_rewards' ],
     ];
 
@@ -127,7 +128,7 @@ final class PlacementOptions {
     /** @return string[] */
     private static function offered( string $placement ): array {
         /**
-         * The part options a placement offers; Pro adds the ones for its rewards.
+         * The part options a placement offers; Pro adds the ones for its rewards and its daily limit.
          *
          * @since 1.1.1
          *
