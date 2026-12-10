@@ -38,21 +38,21 @@ Each opens, saves, survives a reload, shows its empty and full state, fits 1280p
 | Screen | Lite | Pro |
 |---|---|---|
 | Setup wizard | pass | pass |
-| Dashboard | fail B-10 | fail B-9, B-10 |
+| Dashboard | pass | pass |
 | Customers, drawer, adjust points | pass | pass |
 | Ledger | n/a | pass |
-| Campaigns: list, add, create, edit, performance | pass | fail B-9 |
-| Rewards: list, one editor per type, pause, archive, duplicate | fail B-10 | fail B-12 |
-| Tiers | n/a | fail B-10 |
+| Campaigns: list, add, create, edit, performance | pass | pass |
+| Rewards: list, one editor per type, pause, archive, duplicate | pass | pass |
+| Tiers | n/a | pass |
 | Referral: Referrals, Approvals, Settings | n/a | pass |
 | Tools: import, export | pass | pass |
 | Settings › General | pass | pass |
 | Settings › Expiry | pass | pass |
 | Settings › Design | pass | pass |
-| Settings › Emails | fail B-10 | fail B-10 |
-| Order screen, Orders list, Reviews | fail B-13 | fail B-13 |
+| Settings › Emails | pass | pass |
+| Order screen, Orders list, Reviews | pass | pass |
 | Plugins row, Licenses | pass | pass |
-| Shop manager and customer access | fail B-11 | fail B-11 |
+| Shop manager and customer access | pass | pass |
 | Storefront: shop, product, cart, checkout, thank-you | pass | pass |
 | My Points, Referrals | pass | pass |
 | Launcher, guest and member | pass | pass |
@@ -176,3 +176,5 @@ Seen on the way, in the partners: YayPricing 3.6.0 on WooCommerce 11.3.1 answers
 
 | Release | Build | Date | Site | Result |
 |---|---|---|---|---|
+| 1.1.1 | rc.1, `dev-1.1.1` at `71f80d8c` | 2026-12-10 | WordPress 7.2, WooCommerce 11.3.1, HPOS | Every part run in both editions. Five failures: B-9 to B-13. |
+| 1.1.1 | rc.2, rc.1 plus the fixes of B-9 to B-13 (not merged yet). Pro sha256 `54d6fd69…f7bfca04`, Lite `4ba4790e…a33318f5` | 2026-12-10 | the same | No open failure. Rerun: the five failed screens, the big order with its refund on block and classic checkout (Pro), and earn, spend and refund (Lite). |
