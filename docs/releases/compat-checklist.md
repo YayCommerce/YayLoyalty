@@ -37,25 +37,25 @@ Each opens, saves, survives a reload, shows its empty and full state, fits 1280p
 
 | Screen | Lite | Pro |
 |---|---|---|
-| Setup wizard | todo | todo |
-| Dashboard | todo | todo |
-| Customers, drawer, adjust points | todo | todo |
-| Ledger | n/a | todo |
-| Campaigns: list, add, create, edit, performance | todo | todo |
-| Rewards: list, one editor per type, pause, archive, duplicate | todo | todo |
-| Tiers | n/a | todo |
-| Referral: Referrals, Approvals, Settings | n/a | todo |
-| Tools: import, export | todo | todo |
-| Settings › General | todo | todo |
-| Settings › Expiry | todo | todo |
-| Settings › Design | todo | todo |
-| Settings › Emails | todo | todo |
-| Order screen, Orders list, Reviews | todo | todo |
-| Plugins row, Licenses | todo | todo |
-| Shop manager and customer access | todo | todo |
-| Storefront: shop, product, cart, checkout, thank-you | todo | todo |
-| My Points, Referrals | todo | todo |
-| Launcher, guest and member | todo | todo |
+| Setup wizard | todo | pass |
+| Dashboard | todo | fail B-9, B-10 |
+| Customers, drawer, adjust points | todo | pass |
+| Ledger | n/a | pass |
+| Campaigns: list, add, create, edit, performance | todo | fail B-9 |
+| Rewards: list, one editor per type, pause, archive, duplicate | todo | fail B-12 |
+| Tiers | n/a | fail B-10 |
+| Referral: Referrals, Approvals, Settings | n/a | pass |
+| Tools: import, export | todo | pass |
+| Settings › General | todo | pass |
+| Settings › Expiry | todo | pass |
+| Settings › Design | todo | pass |
+| Settings › Emails | todo | fail B-10 |
+| Order screen, Orders list, Reviews | todo | pass |
+| Plugins row, Licenses | todo | pass |
+| Shop manager and customer access | todo | fail B-11 |
+| Storefront: shop, product, cart, checkout, thank-you | todo | pass |
+| My Points, Referrals | todo | pass |
+| Launcher, guest and member | todo | pass |
 
 ## B. The matrix
 Pro-only rows are `n/a` in Lite.
@@ -151,8 +151,8 @@ The advocate owns a referral link. All numbers are for the everything-on store.
 | R-28 Placements | 3.1, 3.2 | todo |
 | B-4 Approving a referral never shows a false error | 1.9 | pass |
 | B-5 Adjusting with notify never shows a false failure | 1.2 | pass |
-| B-6 Duplicate a paused reward, create one paused | A, Rewards | todo |
-| B-7 A failed background refresh keeps the screen and unsaved edits | A, Campaigns | todo |
+| B-6 Duplicate a paused reward, create one paused | A, Rewards | pass |
+| B-7 A failed background refresh keeps the screen and unsaved edits | A, Campaigns | pass |
 | B-8 A free product never stays alone in the cart | 1.4 | pass |
 
 ## E. Other Yay plugins

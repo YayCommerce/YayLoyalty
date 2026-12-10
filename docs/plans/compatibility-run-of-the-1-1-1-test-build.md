@@ -73,7 +73,7 @@ Done means:
   - Paid and local plugins are listed in a gitignored `.wp-env.override.json`. wp-env activates what it lists, so the seed deactivates every partner. `WP_HTTP_BLOCK_EXTERNAL` stays on: YayCurrency rates are typed by hand.
   - If the specs need more than half a day to run here, drop them and run those cells by hand (BS-16).
 - [x] T3 Build `1.1.1-rc.1` Pro then Lite with `scripts/run.sh`, put both in a bundle with their sha256, and upload each through Plugins › Add New on an empty site: activates, no PHP error, right name and version, Lite shows no Pro feature — `release/` [size: S]
-- [ ] T4 Make the everything-on Pro store through the screens, then run part A on it — `docs/releases/compat-checklist.md` (new) [size: L]
+- [x] T4 Make the everything-on Pro store through the screens, then run part A on it — `docs/releases/compat-checklist.md` (new) [size: L]
   - On together: tiers with Gold ×1.5 and Platinum ×2; every campaign type, with any/all conditions; a daily limit; batch expiry; referral with discount, minimum, hold and approval; points discount, coupon, free shipping and free product rewards, one of them tier-gated; custom CSS; every Design switch on; all emails on. Then run the existing specs against it once.
 - [x] T5 Scenario 1, one customer's whole life, on block checkout, then classic, then block again with HPOS off (Coverage) — `docs/releases/compat-checklist.md` (new) [size: L]
 - [ ] T6 Scenario 2, subscriptions with tiers and limits: renewal campaigns that replace order points, one that misses its conditions, the daily limit used up, an early renewal from My Account, a tier change between placing and paying, a retry, a refund. Real WooCommerce Subscriptions — `docs/releases/compat-checklist.md` (new) [size: M]
