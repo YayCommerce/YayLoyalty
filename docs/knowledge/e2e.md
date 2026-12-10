@@ -107,7 +107,8 @@ Both sites load `tests/e2e/mu-plugins/yayloyalty-e2e-memory.php` (a mapping), wh
 | Orders list points column and Missing filter | admin | minor | candidate | `includes/Engine/Admin/OrderMissingPoints.php` |
 | Review reversal note in the Reviews table | admin | minor | candidate | `includes/Engine/Admin/ReviewPointsNote.php` |
 | Elementor widgets: editor panel and preview, live page matches the shortcodes | admin, customer | important | `specs/page-builder-elementor.spec.ts` @flow-page-builder-elementor | `includes/Integrations/PageBuilders/Elementor/` |
-| Shortcodes and blocks render | guest, customer | minor | unit: none yet | `includes/Engine/Storefront/Placements.php` |
+| Shortcodes and blocks render | guest, customer | minor | integration: `tests/php/integration/Engine/Storefront/PlacementsTest.php` | `includes/Engine/Storefront/Placements.php` |
+| Two placed redeem cards stay in sync on the classic cart and block checkout | customer | critical | `specs/placement-options.spec.ts` @flow-placed-redeem-cards | `assets/storefront/redeem.js`, `includes/Engine/Storefront/RedeemCard.php` |
 | Completing an order awards points | admin | critical | unit: `tests/integration/Earning/PurchaseLifecycleTest.php` | `includes/Engine/Earning/Listeners/OrderListener.php` |
 | Refund, cancel or trash reverses points | admin | critical | unit: `tests/integration/Earning/ReversalFlowTest.php` | `includes/Engine/Earning/Listeners/OrderReversalListener.php` |
 | Review approval awards and unapproval reverses | admin | important | unit: `tests/integration/Earning/SignupReviewFlowTest.php` | `includes/Engine/Earning/Listeners/ReviewListener.php` |

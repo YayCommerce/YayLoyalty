@@ -66,6 +66,15 @@ Yes. The redeem card works in the classic shortcode Cart and Checkout and in the
 
 Yes. Each builder gets four YayLoyalty elements: Points balance, Ways to earn, Ways to redeem and Redeem card. Drag one onto a page and it shows exactly what its shortcode shows. In the builder, an element with nothing to show for you (for example the Redeem card with an empty cart) displays a short note in its place. Divi is supported through its Divi 4 modules.
 
+= Which shortcodes are there, and what can I change? =
+
+* `[yayloyalty_balance]`: the points balance. Parts: `show_pending`, `show_worth`, `show_button`, `show_expiry`, `show_image`.
+* `[yayloyalty_ways_to_earn]`: the ways to earn. Part: `show_limit` (the daily earning limit).
+* `[yayloyalty_ways_to_redeem]`: the ways to redeem. Parts, in YayLoyalty Pro: `show_discount`, `show_rewards`.
+* `[yayloyalty_redeem]`: the redeem card, for a page with a cart. Part: `show_balance`.
+
+All four also take `title` (your own heading) and `show_title`. Everything shows until you set it to `no`, for example `[yayloyalty_balance title="My wallet" show_image="no"]`. The blocks and the Elementor, Bricks and Divi elements have the same options in their settings.
+
 = What happens to points when an order is refunded? =
 
 The points earned from that order are taken back, and points the customer spent on it are returned. A partial refund takes back the matching share.
