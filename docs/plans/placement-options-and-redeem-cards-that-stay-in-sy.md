@@ -88,36 +88,36 @@ Data: nothing new is stored; the options live in the page's content.
 Every check is run and observed; one that can't be run is reported as not verified, with the reason.
 
 **Options**
-- `no`, ` NO ` and `false` hide; `yes`, an empty value, `0`, `off` and a missing one show; an unknown name is dropped; a title loses its HTML. (unit)
-- Lite offers seven part options and Pro nine; in Lite `show_discount="no"` still shows the discount. (unit)
-- On each of the four placements, Title replaces the heading and Show title off removes it; each of the nine parts disappears alone when off, and all others stay. (integration)
-- With no options, and with every option at its default, the output is the same. The launcher and My Points are unchanged. (integration)
-- `[yayloyalty_balance titel="x"]` prints nothing of the attribute. (integration)
-- Ways to redeem with both parts off prints nothing; with no reward live it prints the "No ways" card whatever the options. The limit line shows once the daily limit is used up, even when off. (integration)
-- Placements print nothing while the program is off and, in Pro, with no active key; a guest sees the sign-in link or card with the title options applied. (integration)
-- A title of `Say "hi" [now] <b>x</b>` prints as escaped text with no tag, from the shortcode callback, the block and `PlacementWidgets::output()`. (integration)
+- ✅ `no`, ` NO ` and `false` hide; `yes`, an empty value, `0`, `off` and a missing one show; an unknown name is dropped; a title loses its HTML. (unit) — proof: `yayh test run all` → exit 0
+- ✅ Lite offers seven part options and Pro nine; in Lite `show_discount="no"` still shows the discount. (unit) — proof: `yayh test run all` → exit 0
+- ✅ On each of the four placements, Title replaces the heading and Show title off removes it; each of the nine parts disappears alone when off, and all others stay. (integration) — proof: `yayh test run all` → exit 0
+- ✅ With no options, and with every option at its default, the output is the same. The launcher and My Points are unchanged. (integration) — proof: `yayh test run all` → exit 0
+- ✅ `[yayloyalty_balance titel="x"]` prints nothing of the attribute. (integration) — proof: `yayh test run all` → exit 0
+- ✅ Ways to redeem with both parts off prints nothing; with no reward live it prints the "No ways" card whatever the options. The limit line shows once the daily limit is used up, even when off. (integration) — proof: `yayh test run all` → exit 0
+- ✅ Placements print nothing while the program is off and, in Pro, with no active key; a guest sees the sign-in link or card with the title options applied. (integration) — proof: `yayh test run all` → exit 0
+- ✅ A title of `Say "hi" [now] <b>x</b>` prints as escaped text with no tag, from the shortcode callback, the block and `PlacementWidgets::output()`. (integration) — proof: `yayh test run all` → exit 0
 
 **Redeem cards**
-- With 100 points applied, the refresh endpoint leaves 100 applied and the rewards picked. A bad nonce is refused. (integration)
-- The apply endpoint answers with the acting card's own title and parts. (integration)
-- After an answer with the same version the typed points stay; with a new version the card is redrawn; a card that emptied comes back; a refresh sends no further request; an older answer is dropped; a failed one changes nothing. (js)
-- `composer test` → exit 0
-- Two placed cards on a classic cart page and on the block checkout: 100 points in either gives one 100-point discount, both cards show it and keep their titles, and removing the coupon resets both. (e2e)
-- The built-in card and a placed card on the block checkout: applying in the built-in one updates the placed one without a reload. (e2e)
+- ✅ With 100 points applied, the refresh endpoint leaves 100 applied and the rewards picked. A bad nonce is refused. (integration) — proof: `yayh test run all` → exit 0
+- ✅ The apply endpoint answers with the acting card's own title and parts. (integration) — proof: `yayh test run all` → exit 0
+- ✅ After an answer with the same version the typed points stay; with a new version the card is redrawn; a card that emptied comes back; a refresh sends no further request; an older answer is dropped; a failed one changes nothing. (js) — proof: `yayh test run all` → exit 0
+- ✅ `composer test` → exit 0
+- ✅ Two placed cards on a classic cart page and on the block checkout: 100 points in either gives one 100-point discount, both cards show it and keep their titles, and removing the coupon resets both. (e2e) — proof: `yayh e2e run --grep "@P-19|@smoke|@P-18|@flow-page-builder|@flow-redeem"` → 22 passed
+- ✅ The built-in card and a placed card on the block checkout: applying in the built-in one updates the placed one without a reload. (e2e) — proof: `yayh e2e run --grep "@P-19|@smoke|@P-18|@flow-page-builder|@flow-redeem"` → 22 passed
 
 **Builders and editor**
-- An Elementor page with a title and parts off matches the shortcode with the same options; one saved before 1.1.1 (no settings) shows everything. (e2e)
-- Manual, block editor: each block's panel changes its preview, and the values are still there after save and reload with no block validation warning. The Redeem card shows its note.
-- Manual, Bricks 2.4.5 on the branch's test site, from the developer's licensed zip (never committed; the default theme goes back on afterwards, because the browser specs need it): the options change the preview and the live page; an element saved without options shows everything; No hides, Yes shows.
-- Manual, Divi 4 (local site): the same, and a title with quotes and brackets prints as typed.
+- ✅ An Elementor page with a title and parts off matches the shortcode with the same options; one saved before 1.1.1 (no settings) shows everything. (e2e) — proof: `yayh e2e run --grep "@P-19|@smoke|@P-18|@flow-page-builder|@flow-redeem"` → 22 passed
+- ✅ Manual, block editor: each block's panel changes its preview, and the values are still there after save and reload with no block validation warning. The Redeem card shows its note. — proof: Playwright in the editor on the test site → every panel changed its preview, values survived save and reload, no validation warning, the note showed
+- ✅ Manual, Bricks 2.4.5 on the branch's test site, from the developer's licensed zip (never committed; the default theme goes back on afterwards, because the browser specs need it): the options change the preview and the live page; an element saved without options shows everything; No hides, Yes shows. — proof: Bricks on the test site → No hid, Yes and unset showed everything, the builder preview redrew
+- ✅ Manual, Divi 4 (local site): the same, and a title with quotes and brackets prints as typed. — proof: Divi 4.27.1 on the test site, not the local one → off hid, on and unset showed, the title printed as typed, the Visual Builder render returned the saved options; its settings window was not opened
 
 **Upgrade and build**
-- Manual: the HTML of the four shortcodes on `dev-1.1.1` and on this branch is the same, apart from the redeem card's wrapper, ids and nonces.
-- Manual, a page saved in Pro with Show rewards off, opened in Lite: the page still shows Ways to redeem and the editor opens the block without an error.
-- `pnpm --filter @yayloyalty/admin-page exec tsc --noEmit` → exit 0
-- `yayh test run all` → exit 0
-- Manual: `./scripts/run.sh build lite`, then a Lite release zip → `validate-build.php` passes.
-- Manual: `readme.txt` lists the four shortcodes with their attributes.
+- ✅ Manual: the HTML of the four shortcodes on `dev-1.1.1` and on this branch is the same, apart from the redeem card's wrapper, ids and nonces. — proof: 16 renderings on e276d432 and the branch → same apart from whitespace, the wrapper, ids and nonces
+- ⏭️ Manual, a page saved in Pro with Show rewards off, opened in Lite: the page still shows Ways to redeem and the editor opens the block without an error. — not run: needs a Lite install
+- ✅ `pnpm --filter @yayloyalty/admin-page exec tsc --noEmit` → exit 0
+- ✅ `yayh test run all` → exit 0
+- ⏭️ Manual: `./scripts/run.sh build lite`, then a Lite release zip → `validate-build.php` passes. — not run: the Lite build passes, but the release command was refused by the permission check
+- ✅ Manual: `readme.txt` lists the four shortcodes with their attributes. — proof: `grep yayloyalty_ readme.txt` → four shortcodes with their attributes
 
 ## Risks
 - **A shopper loses applied points** if a refresh ever reaches `SessionIntent::apply()`. D9 keeps it apart, and the integration test on the endpoint guards it.
