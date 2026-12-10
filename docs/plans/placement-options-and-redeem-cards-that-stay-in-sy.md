@@ -9,7 +9,7 @@ picture: confirmed 2026-12-10
 mockup:
 type: feat
 branch: feat/p-19-placement-options-and-redeem-cards-that-stay
-pr:
+pr: 286
 checked: e276d432
 editions: [pro, lite]
 created: 2026-12-10
