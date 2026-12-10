@@ -11,7 +11,7 @@
  *
  * @var array $view RedeemCard::view() plus endpoint, nonce, account_url and money; a customer's view also
  *                  carries heading_balance, worth, rows, summary (points, count) and dropped (the names for
- *                  the amber notice; '' for a deleted reward).
+ *                  the amber notice; '' for a deleted reward). `options` is the placement's, [] elsewhere.
  */
 
 use YayLoyalty\Engine\Redemption\ProgramGate;
@@ -39,6 +39,7 @@ $yayloyalty_off_template = sprintf( __( '%1$s = %2$s', 'yayloyalty' ), $yayloyal
 $yayloyalty_aria       = sprintf( __( '%s to spend', 'yayloyalty' ), $yayloyalty_label );
 $yayloyalty_is_applied = 'guest' !== $yayloyalty_state && $view['summary']['points'] > 0;
 $yayloyalty_list_id    = wp_unique_id( 'yayloyalty-redeem-' ) . '-list';
+$yayloyalty_heading    = RedeemCard::heading( $view['heading_balance'] ?? null, $view['worth'] ?? null, $view['options'] );
 $yayloyalty_icon       = '<svg class="yayloyalty-redeem__icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5C9.5 3 12 8 12 8s2.5-5 4.5-5a2.5 2.5 0 0 1 0 5"/></svg>';
 ?>
 <div
@@ -62,7 +63,9 @@ $yayloyalty_icon       = '<svg class="yayloyalty-redeem__icon" width="20" height
         <div class="yayloyalty-redeem__guest">
             <span class="yayloyalty-redeem__badge"><?php echo wp_kses( $yayloyalty_icon, Kses::svg() ); ?></span>
             <div class="yayloyalty-redeem__guest-text">
-                <h3 class="yayloyalty-redeem__heading"><?php echo wp_kses( RedeemCard::heading( null, null ), Kses::inline() ); ?></h3>
+                <?php if ( '' !== $yayloyalty_heading ) : ?>
+                    <h3 class="yayloyalty-redeem__heading"><?php echo wp_kses( $yayloyalty_heading, Kses::inline() ); ?></h3>
+                <?php endif; ?>
                 <p class="yayloyalty-redeem__text"><?php echo esc_html( RedemptionService::message_for( ProgramGate::REASON_NO_CUSTOMER ) ); ?></p>
             </div>
             <a class="yayloyalty-redeem__signin" href="<?php echo esc_url( $view['account_url'] ); ?>"><?php esc_html_e( 'Sign in', 'yayloyalty' ); ?></a>
@@ -70,7 +73,9 @@ $yayloyalty_icon       = '<svg class="yayloyalty-redeem__icon" width="20" height
     <?php else : ?>
         <div class="yayloyalty-redeem__header">
             <span class="yayloyalty-redeem__tile"><?php echo wp_kses( $yayloyalty_icon, Kses::svg() ); ?></span>
-            <h3 class="yayloyalty-redeem__heading"><?php echo wp_kses( RedeemCard::heading( $view['heading_balance'], $view['worth'] ), Kses::inline() ); ?></h3>
+            <?php if ( '' !== $yayloyalty_heading ) : ?>
+                <h3 class="yayloyalty-redeem__heading"><?php echo wp_kses( $yayloyalty_heading, Kses::inline() ); ?></h3>
+            <?php endif; ?>
             <?php if ( $yayloyalty_is_applied ) : ?>
                 <p class="yayloyalty-redeem__summary" data-yl-summary>
                     <span class="yayloyalty-redeem__tick" aria-hidden="true">✓</span>

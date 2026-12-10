@@ -71,12 +71,16 @@ final class RedeemCard {
 
     /** The "Redeem card" block, which shows wherever it is placed, whatever Design › Visibility says. */
     public function register_block(): void {
-        register_block_type( __DIR__ . '/blocks/redeem-card', [ 'render_callback' => [ $this, 'block' ] ] );
+        Placements::register_block( PlacementOptions::REDEEM_CARD, [ $this, 'block' ] );
     }
 
-    /** The "Redeem card" block: [yayloyalty_redeem] in the block's wrapper; '' when the card renders nothing. */
-    public function block(): string {
-        return Placements::in_block_wrapper( $this->shortcode() );
+    /**
+     * The "Redeem card" block: [yayloyalty_redeem] in the block's wrapper; '' when the card renders nothing.
+     *
+     * @param mixed $attributes
+     */
+    public function block( $attributes = [] ): string {
+        return Placements::in_block_wrapper( $this->shortcode( $attributes ) );
     }
 
     /**
@@ -101,17 +105,47 @@ final class RedeemCard {
 
         $cart->calculate_totals();
 
-        wp_send_json_success( [ 'html' => $this->shortcode() ] );
+        wp_send_json_success( [ 'html' => $this->html() ] );
     }
 
     /** The `yayloyalty_redeem_card` action: prints the card where a theme or a page builder calls it. */
     public function render(): void {
-        echo wp_kses( $this->markup(), Kses::storefront() );
+        echo wp_kses( $this->shortcode(), Kses::storefront() );
     }
 
-    /** The [yayloyalty_redeem] shortcode: the card, escaped. */
-    public function shortcode(): string {
-        return wp_kses( $this->markup(), Kses::storefront() );
+    /**
+     * The [yayloyalty_redeem] shortcode: the card, escaped, in a wrapper carrying its options and version().
+     *
+     * @param mixed $atts The shortcode's or block's attributes.
+     */
+    public function shortcode( $atts = [] ): string {
+        $options = PlacementOptions::read( PlacementOptions::REDEEM_CARD, $atts );
+        $html    = $this->html( $options );
+
+        if ( '' === $html ) {
+            return '';
+        }
+
+        return sprintf(
+            '<div data-yl-redeem-placed data-options="%1$s" data-version="%2$s">%3$s</div>',
+            esc_attr( (string) wp_json_encode( $options, JSON_HEX_AMP | JSON_HEX_QUOT | JSON_HEX_TAG | JSON_HEX_APOS ) ),
+            esc_attr( self::version( $html ) ),
+            $html
+        );
+    }
+
+    /**
+     * The card alone, escaped.
+     *
+     * @param array $options PlacementOptions::read()'s answer; [] shows everything.
+     */
+    public function html( array $options = [] ): string {
+        return wp_kses( $this->markup( $options ), Kses::storefront() );
+    }
+
+    /** A hash of the card's HTML without the id wp_unique_id() gave it. */
+    private static function version( string $html ): string {
+        return md5( (string) preg_replace( '/yayloyalty-redeem-\d+-list/', '', $html ) );
     }
 
     /**
@@ -193,8 +227,10 @@ final class RedeemCard {
      * alone, and nothing while the program is paused. A customer gets the header, then the list: the Points discount row from view(), then the rows
      * ROWS_FILTER adds. '' when nothing renders: no cart, an empty cart, neither a flexible discount nor a row to show
      * (a customer the gates refuse, a missing reward), or a failure.
+     *
+     * @param array $options PlacementOptions::read()'s answer; [] shows everything.
      */
-    public function markup(): string {
+    public function markup( array $options = [] ): string {
         if ( ! EarnProgramGate::storefront_allowed() ) {
             return '';
         }
@@ -220,7 +256,7 @@ final class RedeemCard {
 
                 self::enqueue_assets();
 
-                return self::template( self::view( null, $guest, $guest, 0, wc_get_price_decimals() ) + self::chrome() );
+                return self::template( self::view( null, $guest, $guest, 0, wc_get_price_decimals() ) + [ 'options' => $options ] + self::chrome() );
             }
 
             $balance = (int) $this->balance_of( $user_id );
@@ -246,6 +282,7 @@ final class RedeemCard {
                     'rows'            => $rows,
                     'summary'         => $this->summary( $cart, $user_id, $quote ),
                     'dropped'         => $this->dropped_once(),
+                    'options'         => $options,
                 ] + self::chrome()
             );
         } catch ( \Throwable $e ) {
@@ -320,17 +357,26 @@ final class RedeemCard {
     /**
      * The heading's inner HTML, escaped. A customer gets the title "Points & rewards" and a pill with the balance
      * as "9,850 Points" and, when $worth is non-null, "⇄ $98.50". The worth is the only money the heading prints,
-     * and only while `cart-discount` is live. A guest (null) gets "Your rewards" alone.
+     * and only while `cart-discount` is live. A guest (null) gets "Your rewards" alone. $options replaces or hides
+     * the title and hides the pill; '' with neither.
+     *
+     * @param array $options PlacementOptions::read()'s answer; [] shows everything.
      */
-    public static function heading( ?int $balance, ?float $worth ): string {
-        if ( null === $balance ) {
-            return '<span class="yayloyalty-redeem__title">' . esc_html__( 'Your rewards', 'yayloyalty' ) . '</span>';
+    public static function heading( ?int $balance, ?float $worth, array $options = [] ): string {
+        $title = PlacementOptions::heading(
+            $options,
+            null === $balance
+                ? __( 'Your rewards', 'yayloyalty' )
+                /* translators: %s: the store's points label, as "Points". */
+                : sprintf( __( '%s & rewards', 'yayloyalty' ), SettingsHelper::points_label_plural() )
+        );
+        $html = '' === $title ? '' : '<span class="yayloyalty-redeem__title">' . esc_html( $title ) . '</span>';
+
+        if ( null === $balance || ! ( $options['show_balance'] ?? true ) ) {
+            return $html;
         }
 
-        $html = '<span class="yayloyalty-redeem__title">' . esc_html(
-            /* translators: %s: the store's points label, as "Points". */
-            sprintf( __( '%s & rewards', 'yayloyalty' ), SettingsHelper::points_label_plural() )
-        ) . '</span><span class="yayloyalty-redeem__pill">';
+        $html .= '<span class="yayloyalty-redeem__pill">';
 
         // points_text()'s format, with the number and the label wrapped apart so the label can sit smaller.
         $html .= '<span class="yayloyalty-redeem__balance">' . sprintf(
