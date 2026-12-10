@@ -7,7 +7,7 @@ editions: [pro, lite]
 found_in: 1.1.1-rc.1
 fixed_in:
 branch: fix/b-9-refunds-count-as-orders-in-the-dashboard-and-c
-pr:
+pr: 290
 created: 2026-12-10
 ---
 # B-9 Refunds count as orders in the dashboard and campaign performance
