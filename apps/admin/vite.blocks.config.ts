@@ -11,6 +11,7 @@ const GLOBALS: Record<string, string> = {
   react: 'React',
   '@wordpress/blocks': 'wp.blocks',
   '@wordpress/block-editor': 'wp.blockEditor',
+  '@wordpress/components': 'wp.components',
   '@wordpress/server-side-render': 'wp.serverSideRender',
   '@wordpress/i18n': 'wp.i18n',
 };

@@ -37,15 +37,27 @@ final class Placements {
         wp_register_script(
             ScriptName::BLOCKS_EDITOR_SCRIPT,
             YAYLOYALTY_PLUGIN_URL . self::EDITOR_SCRIPT_PATH,
-            [ 'react', 'wp-blocks', 'wp-block-editor', 'wp-server-side-render', 'wp-i18n' ],
+            [ 'react', 'wp-blocks', 'wp-block-editor', 'wp-components', 'wp-server-side-render', 'wp-i18n' ],
             Launcher::asset_version( self::EDITOR_SCRIPT_PATH ),
             true
         );
         wp_set_script_translations( ScriptName::BLOCKS_EDITOR_SCRIPT, 'yayloyalty', YAYLOYALTY_PLUGIN_DIR . 'languages' );
+        wp_add_inline_script( ScriptName::BLOCKS_EDITOR_SCRIPT, 'window.yayloyaltyBlockOptions = ' . wp_json_encode( self::block_options(), JSON_HEX_TAG | JSON_HEX_AMP ) . ';', 'before' );
 
         self::register_block( PlacementOptions::POINTS_BALANCE, [ self::class, 'balance_block' ] );
         self::register_block( PlacementOptions::WAYS_TO_EARN, [ self::class, 'ways_to_earn_block' ] );
         self::register_block( PlacementOptions::WAYS_TO_REDEEM, [ self::class, 'ways_to_redeem_block' ] );
+    }
+
+    /** @return array<string, array<string, string>> Block name => PlacementOptions::controls(). */
+    private static function block_options(): array {
+        $options = [];
+
+        foreach ( [ PlacementOptions::POINTS_BALANCE, PlacementOptions::WAYS_TO_EARN, PlacementOptions::WAYS_TO_REDEEM, PlacementOptions::REDEEM_CARD ] as $placement ) {
+            $options[ 'yayloyalty/' . $placement ] = PlacementOptions::controls( $placement );
+        }
+
+        return $options;
     }
 
     /**
