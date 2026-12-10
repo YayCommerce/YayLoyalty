@@ -38,7 +38,7 @@ function Frame({ note, toolbar, children }: { note?: string | null; toolbar: Rea
     >
       <div className="flex flex-col gap-4 p-6">
         <div className="min-h-8">{toolbar}</div>
-        <div className="overflow-hidden rounded-lg border">
+        <div className="overflow-x-auto rounded-lg border">
           <Table>
             <TableHeader className="bg-muted/50">
               <TableRow>

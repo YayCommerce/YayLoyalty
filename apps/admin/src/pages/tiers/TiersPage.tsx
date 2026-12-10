@@ -13,7 +13,7 @@ export default function TiersPage() {
       title={__('Tiers', 'yayloyalty')}
       description={__('Reward your most loyal customers with higher tiers.', 'yayloyalty')}
     >
-      <div className="grid items-start gap-4 lg:grid-cols-[18rem_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[18rem_minmax(0,1fr)]">
         <Card className="gap-0 p-0">
           <TierSwitchCard />
           <TierModeCard />

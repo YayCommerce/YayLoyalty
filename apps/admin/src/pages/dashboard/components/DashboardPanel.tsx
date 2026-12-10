@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 
 /** A main column beside a side column; each row's cards stretch to the taller one. */
-export const DASHBOARD_ROW = 'grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]';
+export const DASHBOARD_ROW = 'grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]';
 
 /** A dashboard card: a bordered header row (title, optional note and action) above the body. */
 export function DashboardPanel({
