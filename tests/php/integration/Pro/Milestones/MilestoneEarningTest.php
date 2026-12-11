@@ -338,6 +338,26 @@ final class MilestoneEarningTest extends WP_UnitTestCase {
 		$this->assertSame( [ 'ms_' . $campaign . '_500000' => 500 ], $this->paid() );
 	}
 
+	/**
+	 * Lite has no reconcile: a partial refund takes a milestone's share back, as it does for order points.
+	 *
+	 * @group B-15
+	 */
+	public function test_without_pro_a_partial_refund_takes_back_a_share_of_the_milestone() {
+		$this->spend_campaign( false );
+		$order_id = $this->order( 600 );
+
+		remove_all_filters( 'yayloyalty_milestones_reconciled' );
+		remove_all_actions( 'yayloyalty_order_reversed' );
+
+		$row = $this->milestone_rows( $order_id )[0];
+		$this->refund( $order_id, 150 );
+		$this->assertSame( 125, ( new LedgerRepository() )->sum_refunded_for( $row, false ) );
+
+		$this->refund( $order_id, 450 );
+		$this->assertSame( 500, ( new LedgerRepository() )->sum_refunded_for( $row, false ), 'A full refund takes the rest.' );
+	}
+
 	public function test_a_step_re_earned_after_a_refund_is_reversed_again_by_the_same_order() {
 		$this->spend_campaign( true );
 		$first = $this->order( 600 );

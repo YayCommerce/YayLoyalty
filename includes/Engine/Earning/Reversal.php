@@ -63,7 +63,7 @@ final class Reversal {
      * nothing, unless it leaves nothing to refund: a fully refunded order owes
      * every point back.
      *
-     * @return Outcome[] One per earn row; none for a milestone row until the order is fully refunded.
+     * @return Outcome[] One per earn row; with Pro, none for a milestone row until the order is fully refunded.
      */
     public function refund( \WC_Order $order, int $refund_id ): array {
         list( $refunds, , $is_fully_refunded ) = self::refund_state( $order );
@@ -73,8 +73,8 @@ final class Reversal {
         $outcomes         = [];
 
         foreach ( $this->ledger->earn_rows_for_order( (int) $order->get_id() ) as $earn ) {
-            // A milestone step is taken back whole by Pro's reconcile, not pro rata.
-            if ( LedgerSource::MILESTONE === $earn->get_source() && ! $is_fully_refunded ) {
+            // A milestone step is taken back whole by Pro's reconcile, not pro rata; without Pro, pro rata like any other row.
+            if ( LedgerSource::MILESTONE === $earn->get_source() && ! $is_fully_refunded && self::milestones_reconciled() ) {
                 continue;
             }
 
@@ -85,6 +85,16 @@ final class Reversal {
         }
 
         return $outcomes;
+    }
+
+    /** Whether something else takes milestone steps back after a partial refund: Pro, not Lite. */
+    private static function milestones_reconciled(): bool {
+        /**
+         * Filters whether a partial refund leaves milestone rows alone. Internal seam, not a public API.
+         *
+         * @param bool $reconciled Default false; Pro answers true.
+         */
+        return (bool) apply_filters( 'yayloyalty_milestones_reconciled', false );
     }
 
     /**

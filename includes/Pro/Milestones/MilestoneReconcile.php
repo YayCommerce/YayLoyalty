@@ -39,6 +39,7 @@ final class MilestoneReconcile {
 
     /** After a deleted refund too, at 20, once Lite restored what it reversed: a restored step may no longer be reached. */
     public function register(): void {
+        add_filter( 'yayloyalty_milestones_reconciled', '__return_true' );
         add_action( 'yayloyalty_order_reversed', [ $this, 'on_order_reversed' ] );
         add_action( 'woocommerce_refund_deleted', [ $this, 'on_refund_deleted' ], 20, 2 );
     }
