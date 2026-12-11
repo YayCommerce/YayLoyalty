@@ -96,7 +96,7 @@ final class LauncherCopy {
             return sprintf( __( '%s%% off your order', 'yayloyalty' ), self::rate( (float) ( $config['percent'] ?? 0 ) ) );
         }
 
-        if ( isset( $config['min_order'] ) ) {
+        if ( (float) ( $config['min_order'] ?? 0 ) > 0 ) {
             /* translators: %s: money amount, as "$25". */
             return sprintf( __( 'On orders over %s', 'yayloyalty' ), self::money( self::from_base( (float) $config['min_order'] ) ) );
         }
