@@ -2,6 +2,7 @@
 namespace YayLoyalty\Repositories;
 
 use YayLoyalty\Database\QueryException;
+use YayLoyalty\Enums\CampaignTrigger;
 use YayLoyalty\Enums\LedgerSource;
 use YayLoyalty\Enums\LedgerType;
 use YayLoyalty\Enums\ReferenceType;
@@ -88,6 +89,8 @@ class LedgerRepository extends AbstractRepository {
      * @param string|null $source A LedgerSource constant, or null for all sources.
      */
     public function points_earned_on_site_day( ?int $user_id, string $at, ?string $source ): int {
+        global $wpdb;
+
         $day_start = Dates::site_day_start( $at );
 
         if ( null === $user_id || $user_id < 1 || null === $day_start ) {
@@ -97,6 +100,10 @@ class LedgerRepository extends AbstractRepository {
         // An automatic award has no actor; an admin's grant for a missed order has one and is not the customer's earning today.
         $where  = 'user_id = %d AND type = %s AND actor_id IS NULL';
         $values = [ $user_id, LedgerType::EARN ];
+
+        // A review's points given back (IdempotencyKey::next_review_qualifier()) were counted when first earned.
+        $where   .= " AND SUBSTRING_INDEX( idempotency_key, ':', -1 ) NOT LIKE %s";
+        $values[] = $wpdb->esc_like( CampaignTrigger::REVIEW . '_' ) . '%';
 
         if ( null !== $source ) {
             $where   .= ' AND source = %s';
@@ -201,12 +208,13 @@ class LedgerRepository extends AbstractRepository {
         return $this->select_entries( 'type = %s AND user_id = %d AND source = %s', [ LedgerType::EARN, $user_id, $source ] );
     }
 
-    /** The earn row a non-order reference paid (a review's comment), or null. */
+    /** The latest earn row a non-order reference paid (a review's comment), or null. */
     public function find_earn_for_reference( string $reference_type, int $reference_id ): ?LedgerEntry {
         return $this->select_entries(
             'type = %s AND reference_type = %s AND reference_id = %d',
             [ LedgerType::EARN, $reference_type, $reference_id ],
-            1
+            1,
+            true
         )[0] ?? null;
     }
 
@@ -228,7 +236,7 @@ class LedgerRepository extends AbstractRepository {
      * An order earn is matched by order and campaign (one earn row per
      * trigger, each with its campaign), and nets out ADJUST rows referencing
      * a refund: without them a restored refund would under-claw the next one.
-     * Any other earn is matched by its reference. The match rule is
+     * Any other earn is matched by its reference (a review also by approval). The match rule is
      * clawback_match_sql(), shared with window_total(). An unsaved earn has
      * nothing clawed back.
      *
@@ -375,8 +383,8 @@ class LedgerRepository extends AbstractRepository {
      * The one clawback ↔ earn match rule, as SQL over two aliases of this table. A clawback
      * copies its earn's user, order and campaign, so an order earn is matched by order and
      * campaign (NULL-safe: one earn row per trigger), and a milestone earn also by its step's key qualifier
-     * (one row per step). Any other earn, such as a review's, is
-     * matched by its reference. Nothing stores the reversed earn's id.
+     * (one row per step). Any other earn is matched by its reference, and a review also by its key qualifier
+     * (one row per approval that paid). Nothing stores the reversed earn's id.
      *
      * @param string $claw An alias from this class only, never input.
      * @param string $earn An alias from this class only, never input.
@@ -387,12 +395,14 @@ class LedgerRepository extends AbstractRepository {
              AND (
                ( %2\$s.order_id IS NOT NULL AND %1\$s.order_id = %2\$s.order_id AND %1\$s.campaign_id <=> %2\$s.campaign_id
                  AND ( %2\$s.source <> '%4\$s' OR SUBSTRING_INDEX( %1\$s.idempotency_key, ':', -1 ) = SUBSTRING_INDEX( %2\$s.idempotency_key, ':', -1 ) ) )
-               OR ( %2\$s.order_id IS NULL AND %1\$s.reference_type = %2\$s.reference_type AND %1\$s.reference_id = %2\$s.reference_id )
+               OR ( %2\$s.order_id IS NULL AND %1\$s.reference_type = %2\$s.reference_type AND %1\$s.reference_id = %2\$s.reference_id
+                 AND ( %2\$s.source <> '%5\$s' OR SUBSTRING_INDEX( %1\$s.idempotency_key, ':', -1 ) = SUBSTRING_INDEX( %2\$s.idempotency_key, ':', -1 ) ) )
              )",
             $claw,
             $earn,
             esc_sql( LedgerType::EARN ),
-            esc_sql( LedgerSource::MILESTONE )
+            esc_sql( LedgerSource::MILESTONE ),
+            esc_sql( LedgerSource::REVIEW )
         );
     }
 

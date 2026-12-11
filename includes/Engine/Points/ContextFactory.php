@@ -155,7 +155,7 @@ final class ContextFactory {
 
     /**
      * Whether another approved top-level review by the same user on the same
-     * product has an earn row. Approved only: a reversed review no longer
+     * product holds points it earned. A reversed review no longer
      * holds the product's slot. False for a guest.
      */
     private static function product_already_earned( \WP_Comment $comment ): bool {
@@ -178,7 +178,9 @@ final class ContextFactory {
         $ledger = new LedgerRepository();
 
         foreach ( (array) $others as $other_id ) {
-            if ( null !== $ledger->find_earn_for_reference( ReferenceType::COMMENT, (int) $other_id ) ) {
+            $earn = $ledger->find_earn_for_reference( ReferenceType::COMMENT, (int) $other_id );
+
+            if ( null !== $earn && $earn->get_points() > $ledger->sum_refunded_for( $earn, false ) ) {
                 return true;
             }
         }

@@ -30,7 +30,7 @@ defined( 'ABSPATH' ) || exit;
  * Pro\Services\TierEvaluator::build() (the tier entry bonus) and Engine\Privacy\PersonalDataEraser
  * (detach_customer()). Name an eighth here before adding it.
  * Manual rows enter through adjust() and record(). System rows enter through earn(),
- * refund_earn(), restore_refund(), expire(), redeem() and import(), which add the idempotency-key duplicate branch.
+ * earn_again(), refund_earn(), restore_refund(), expire(), redeem() and import(), which add the idempotency-key duplicate branch.
  * Lock order: the customer row, then, for an earn row, its campaign row shared, which
  * CampaignRestController::delete_item() locks exclusively before deleting.
  * It also keeps `lots` and `lot_allocations` in step with every row, through LotService, which
@@ -40,6 +40,9 @@ final class LedgerService {
 
     /** Outcome::skipped reason: the earn row is already clawed back as far as it is owed. */
     public const REASON_NOTHING_TO_CLAW_BACK = 'nothing_to_claw_back';
+
+    /** Outcome::skipped reason: nothing is taken back from the earn row, so there is nothing to give back. */
+    public const REASON_NOTHING_TO_GIVE_BACK = 'nothing_to_give_back';
 
     /** Outcome::skipped reason: the order was reversed in full, so a deleted refund gives nothing back. */
     public const REASON_ORDER_REVERSED = 'order_reversed';
@@ -207,6 +210,41 @@ final class LedgerService {
         ReferenceType::assert( $draft->get_reference_type() );
 
         return $this->write_keyed( $draft, $points_under_lock, $skip_reason );
+    }
+
+    /**
+     * Pays again what reversals took from an earn row, as a new EARN row of the same event keyed on $qualifier.
+     *
+     * @param string $qualifier An earn qualifier $earn's reference has not used (IdempotencyKey::next_review_qualifier()).
+     * @return Outcome awarded, duplicate, or skipped( REASON_NOTHING_TO_GIVE_BACK ).
+     */
+    public function earn_again( LedgerEntry $earn, string $qualifier ): Outcome {
+        $user_id        = $earn->get_user_id();
+        $reference_type = (string) $earn->get_reference_type();
+        $reference_id   = (int) $earn->get_reference_id();
+
+        $draft = new LedgerEntry(
+            null,
+            $user_id,
+            $earn->get_points(),
+            0,
+            LedgerType::EARN,
+            $earn->get_source(),
+            $reference_type,
+            $reference_id,
+            $earn->get_campaign_id(),
+            null,
+            $earn->get_order_id(),
+            null,
+            null,
+            Dates::now(),
+            IdempotencyKey::for_earn( $user_id, $reference_type, $reference_id, $qualifier ),
+            null,
+            $earn->get_tier_id(),
+            $earn->get_tier_multiplier()
+        );
+
+        return $this->earn( $draft, fn(): int => $this->ledger->sum_refunded_for( $earn ), self::REASON_NOTHING_TO_GIVE_BACK );
     }
 
     /**
