@@ -43,6 +43,8 @@ export const resolveRewardDisplayStatus = resolveDisplayStatus;
 export const rewardRedemptionSummarySchema = z.object({
   /** Every claim row in any status — what decides `is_deletable`. */
   claimed: z.number().int(),
+  /** Claims still on an order: not cancelled, refunded or removed. */
+  redeemed: z.number().int(),
   first_claimed_at: z.string().nullable(),
 });
 

@@ -67,9 +67,9 @@ final class MilestoneEarnRow {
         switch ( $trigger ) {
             case CampaignTrigger::ORDER_COUNT:
                 /* translators: %d: number of orders */
-                $label = sprintf( __( 'Place %d orders', 'yayloyalty' ), $count );
+                $label = sprintf( _n( 'Place %d order', 'Place %d orders', $count, 'yayloyalty' ), $count );
                 /* translators: %d: number of orders */
-                $description = $repeat ? sprintf( __( 'Every %d orders.', 'yayloyalty' ), $count ) : '';
+                $description = $repeat ? sprintf( _n( 'Every %d order.', 'Every %d orders.', $count, 'yayloyalty' ), $count ) : '';
                 break;
             case CampaignTrigger::SPEND_MILESTONE:
                 /* translators: %s: amount, as "$500" */

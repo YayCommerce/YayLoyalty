@@ -46,7 +46,7 @@ export function LedgerTabRows({
         icon: TYPE_ICONS[row.type],
         title: row.description,
         subLines: [row.subLine, balanceAfter(row.balance)],
-        trailing: <DrawerPointsBadge points={Number(row.points)} />,
+        trailing: <DrawerPointsBadge points={row.points} />,
         isMarked: row.isCause,
       }))}
     />

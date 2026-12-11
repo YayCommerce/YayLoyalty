@@ -58,7 +58,7 @@ export function CustomersSaveSegmentDialog({
         <DialogHeader>
           <DialogTitle>{__('Save current filters as segment', 'yayloyalty')}</DialogTitle>
           <DialogDescription>
-            {__('Balance range and Expiring soon are saved. Search is not.', 'yayloyalty')}
+            {__('Balance range, Tier and Expiring soon are saved. Search is not.', 'yayloyalty')}
           </DialogDescription>
         </DialogHeader>
 

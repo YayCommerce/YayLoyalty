@@ -29,7 +29,7 @@ export function RedemptionsTabRows({
         subLines: [redemptionDetails(row.value, row.order)],
         trailing: (
           <>
-            <DrawerPointsBadge points={Number(row.points)} />
+            <DrawerPointsBadge points={row.points} />
             <Badge variant="outline">{row.status}</Badge>
           </>
         ),

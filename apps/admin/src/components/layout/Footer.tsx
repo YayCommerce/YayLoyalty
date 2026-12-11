@@ -18,7 +18,7 @@ export default function Footer({
   const containerRef = useRef<HTMLDivElement>(null);
   function formatMenuLabel(menu: string) {
     return menu
-      .split('-')
+      .split(/[-_]/)
       .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
       .join(' ');
   }
