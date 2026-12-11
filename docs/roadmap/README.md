@@ -1,6 +1,6 @@
 ---
 horizon: 
-updated: 2026-12-10
+updated: 2026-12-11
 ---
 # Roadmap: YayLoyalty — Points,  Rewards,  Referral & VIP for WooCommerce
 

@@ -1,7 +1,7 @@
 ---
 id: P-20
 title: Compatibility run of the 1.1.1 test build
-status: in-progress
+status: done
 from: BS-16
 roadmap: R-29
 design:
