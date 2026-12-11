@@ -133,7 +133,7 @@ final class OrderMissingPoints {
         $ids    = [];
 
         foreach ( is_array( $orders ) ? $orders : [] as $order ) {
-            $ids[] = $order instanceof \WC_Order ? (int) $order->get_id() : (int) $order;
+            $ids[] = $order instanceof \WC_Abstract_Order ? (int) $order->get_id() : (int) $order;
         }
 
         $this->prime( $ids );

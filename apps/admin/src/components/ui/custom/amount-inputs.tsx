@@ -9,11 +9,13 @@ export const AMOUNT_INPUT_WIDTH = 'w-44';
 
 /** A whole number of points, with a "point(s)" unit. */
 export function PointsInput({
+  id,
   value,
   min,
   className,
   onValueChange,
 }: {
+  id?: string;
   value: number;
   min: number;
   className?: string;
@@ -27,7 +29,7 @@ export function PointsInput({
       value={value}
       onValueChange={onValueChange}
     >
-      <NumberInputInput />
+      <NumberInputInput id={id} />
       <NumberInputUnit unit={_n('point', 'points', value, 'yayloyalty')} />
     </NumberInputRoot>
   );
@@ -65,16 +67,18 @@ export function MoneyInput({
 /** Placeholder for an empty optional limit. */
 const noLimit = () => __('No limit', 'yayloyalty');
 
-/** A money limit that may be left empty: empty is null ("no limit"), and an entered amount is above 0. */
+/** A money limit that may be left empty: empty is null ("no limit"), and an entered amount is at least `min`. */
 export function OptionalMoneyInput({
   value,
   currency,
+  min = 0.01,
   placeholder,
   onValueChange,
   className,
 }: {
   value: number | null;
   currency: string;
+  min?: number;
   placeholder?: string;
   onValueChange: (value: number | null) => void;
   className?: string;
@@ -84,7 +88,7 @@ export function OptionalMoneyInput({
       size="small"
       className={cn(AMOUNT_INPUT_WIDTH, className)}
       nullable
-      min={0.01}
+      min={min}
       decimalScale={decimalsFor(currency)}
       value={value}
       onValueChange={onValueChange}

@@ -155,11 +155,12 @@ final class RedemptionRepository extends AbstractRepository {
     /**
      * A reward's summary when no redemption row names it; the one spelling of the shape.
      *
-     * @return array{claimed: int, first_claimed_at: string|null}
+     * @return array{claimed: int, redeemed: int, first_claimed_at: string|null}
      */
     public static function empty_summary(): array {
         return [
             'claimed'          => 0,
+            'redeemed'         => 0,
             'first_claimed_at' => null,
         ];
     }
@@ -168,11 +169,12 @@ final class RedemptionRepository extends AbstractRepository {
      * Claim figures per reward, for the rewards list and its archive/delete
      * dialog. `claimed` counts every row in any status: the delete guard needs
      * "has any claim ever named this reward", which a points or status filter
-     * cannot answer. Absent from the result for an id with no rows, and `[]`
+     * cannot answer. `redeemed` counts those on an order still: not cancelled,
+     * refunded or removed. Absent from the result for an id with no rows, and `[]`
      * while the table is not installed — true then, since no claim can exist.
      *
      * @param int[] $reward_ids
-     * @return array<int, array{claimed: int, first_claimed_at: string|null}>
+     * @return array<int, array{claimed: int, redeemed: int, first_claimed_at: string|null}>
      */
     public function summary_by_rewards( array $reward_ids ): array {
         if ( empty( $reward_ids ) || ! $this->table_exists() ) {
@@ -189,11 +191,12 @@ final class RedemptionRepository extends AbstractRepository {
             $wpdb->prepare(
                 'SELECT reward_id,
                         COUNT(*) AS claimed,
+                        SUM(status = %s) AS redeemed,
                         MIN(created_at) AS first_claimed_at
                  FROM `' . esc_sql( $this->table() ) . "`
                  WHERE reward_id IN ({$in})
                  GROUP BY reward_id",
-                $ids
+                array_merge( [ Redemption::STATUS_APPLIED ], $ids )
             ),
             ARRAY_A
         );

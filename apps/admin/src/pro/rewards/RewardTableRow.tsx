@@ -6,6 +6,7 @@ import { toast } from 'sonner';
 import { __, sprintf } from '@wordpress/i18n';
 
 import { toastApiError } from '@/lib/api/api';
+import { formatCount } from '@/lib/helpers/points.helper';
 import { useUpdateRewardStatusMutation } from '@/lib/queries/reward.queries';
 import { isCatalogRewardType, resolveRewardDisplayStatus, Reward } from '@/lib/schema/reward.schema';
 import { Badge } from '@/components/ui/badge';
@@ -92,8 +93,7 @@ export function RewardTableRow({
       </TableCell>
       <TableCell className="text-center tabular-nums">{costLabel(reward)}</TableCell>
       <TableCell>{availabilityLabel(reward)}</TableCell>
-      {/* TODO(redemption): em dash until redemption defines "redeemed"; the count then reads reward.redemption_summary, never a second query. */}
-      <TableCell className="text-muted-foreground text-center">—</TableCell>
+      <TableCell className="text-center tabular-nums">{formatCount(reward.redemption_summary.redeemed)}</TableCell>
       <TableCell>
         <CampaignStatusBadge status={displayStatus} />
       </TableCell>

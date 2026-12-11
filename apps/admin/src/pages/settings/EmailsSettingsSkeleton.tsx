@@ -18,49 +18,51 @@ export function EmailsSettingsSkeleton() {
         <CardHeader>
           <CardTitle>{__('Emails', 'yayloyalty')}</CardTitle>
         </CardHeader>
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>{__('Email', 'yayloyalty')}</TableHead>
-              <TableHead>{__('Goes to', 'yayloyalty')}</TableHead>
-              <TableHead>{__('Status', 'yayloyalty')}</TableHead>
-              <TableHead className="text-right">{__('Test and template', 'yayloyalty')}</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {GROUP_SIZES.map((size, group) => (
-              <Fragment key={group}>
-                <TableRow className="bg-muted/50 hover:bg-muted/50">
-                  <TableCell colSpan={4} className="h-8 py-0">
-                    <Skeleton tone="page" className="h-3 w-20" />
-                  </TableCell>
-                </TableRow>
-                {Array.from({ length: size }, (_, row) => (
-                  <TableRow key={row} className="hover:bg-transparent">
-                    <TableCell>
-                      <div className="flex flex-col gap-1.5">
-                        <Skeleton className="h-3.5 w-36" />
-                        <Skeleton className="h-3 w-64" />
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      <Skeleton className="h-3.5 w-16" />
-                    </TableCell>
-                    <TableCell>
-                      <Skeleton className="h-6 w-11 rounded-full" />
-                    </TableCell>
-                    <TableCell>
-                      <div className="flex items-center justify-end gap-2">
-                        <Skeleton className="size-9" />
-                        <Skeleton className="h-8 w-28" />
-                      </div>
+        <div className="overflow-x-auto">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>{__('Email', 'yayloyalty')}</TableHead>
+                <TableHead>{__('Goes to', 'yayloyalty')}</TableHead>
+                <TableHead>{__('Status', 'yayloyalty')}</TableHead>
+                <TableHead className="text-right">{__('Test and template', 'yayloyalty')}</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {GROUP_SIZES.map((size, group) => (
+                <Fragment key={group}>
+                  <TableRow className="bg-muted/50 hover:bg-muted/50">
+                    <TableCell colSpan={4} className="h-8 py-0">
+                      <Skeleton tone="page" className="h-3 w-20" />
                     </TableCell>
                   </TableRow>
-                ))}
-              </Fragment>
-            ))}
-          </TableBody>
-        </Table>
+                  {Array.from({ length: size }, (_, row) => (
+                    <TableRow key={row} className="hover:bg-transparent">
+                      <TableCell>
+                        <div className="flex flex-col gap-1.5">
+                          <Skeleton className="h-3.5 w-36" />
+                          <Skeleton className="h-3 w-64" />
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        <Skeleton className="h-3.5 w-16" />
+                      </TableCell>
+                      <TableCell>
+                        <Skeleton className="h-6 w-11 rounded-full" />
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex items-center justify-end gap-2">
+                          <Skeleton className="size-9" />
+                          <Skeleton className="h-8 w-28" />
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </Fragment>
+              ))}
+            </TableBody>
+          </Table>
+        </div>
       </Card>
 
       {IS_PRO_BUILD ? null : <EmailsMoreInProCard />}

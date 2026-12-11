@@ -102,7 +102,7 @@ final class ReferralCoupon {
         return null === self::referral_id( $coupon->get_code() ) ? $label : self::display_label();
     }
 
-    /** Block checkout reads the coupon's code as its totals label; this relabels the referral line. */
+    /** Block checkout reads the coupon's code as its totals label; this relabels the referral line and drops the removal notice, which names the code. */
     public function label_block_line(): void {
         if ( ! is_user_logged_in() || ! wp_script_is( 'wc-blocks-checkout', 'registered' ) ) {
             return;
@@ -111,7 +111,7 @@ final class ReferralCoupon {
         wp_add_inline_script(
             'wc-blocks-checkout',
             sprintf(
-                'window.wc.blocksCheckout.registerCheckoutFilters("yayloyalty-referral",{coupons:function(c){return Array.isArray(c)?c.map(function(x){return x&&0===String(x.code).indexOf(%1$s)?Object.assign({},x,{label:%2$s}):x;}):c;}});',
+                'window.wc.blocksCheckout.registerCheckoutFilters("yayloyalty-referral",{coupons:function(c){return Array.isArray(c)?c.map(function(x){return x&&0===String(x.code).indexOf(%1$s)?Object.assign({},x,{label:%2$s}):x;}):c;},showRemoveCouponNotice:function(s,e,a){return s&&0!==String(a&&a.couponCode).indexOf(%1$s);}});',
                 wp_json_encode( self::CODE_PREFIX, JSON_HEX_TAG | JSON_HEX_AMP ),
                 wp_json_encode( self::display_label(), JSON_HEX_TAG | JSON_HEX_AMP )
             )

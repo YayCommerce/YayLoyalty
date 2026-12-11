@@ -1,7 +1,7 @@
 import { __, sprintf } from '@wordpress/i18n';
 
 import { formatStoredDate } from '@/lib/helpers/format.helper';
-import { describeLedgerEntry, formatSignedPoints } from '@/lib/helpers/ledger.helper';
+import { describeLedgerEntry } from '@/lib/helpers/ledger.helper';
 import { formatPoints } from '@/lib/helpers/points.helper';
 import type { LedgerEntry, LedgerType } from '@/lib/schema/ledger.schema';
 
@@ -10,7 +10,7 @@ export type LedgerRow = {
   date: string;
   description: string;
   subLine: string | null;
-  points: string;
+  points: number;
   balance: string;
   /** True for the row `customer.negative_balance.cause_ledger_id` names. */
   isCause: boolean;
@@ -31,7 +31,7 @@ export function toLedgerRow(
     date: formatStoredDate(entry.created_at),
     description: describeLedgerEntry(entry),
     subLine: customerNoteSubLine(entry) ?? campaignSubLine(entry, campaignNames),
-    points: formatSignedPoints(entry.points),
+    points: entry.points,
     balance: formatPoints(entry.balance_after),
     isCause: entry.id === causeLedgerId,
   };

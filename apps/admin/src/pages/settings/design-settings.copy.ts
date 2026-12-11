@@ -56,7 +56,7 @@ export const VISIBILITY_HIDE_FOR_ROLES_LABEL = () => __('Hide for roles', 'yaylo
 export const VISIBILITY_HIDE_FOR_ROLES_PLACEHOLDER = () => __('Select roles…', 'yayloyalty');
 export const VISIBILITY_HIDE_FOR_ROLES_DESCRIPTION = () =>
   __(
-    'Store staff are hidden by default, so you will not see the launcher while signed in as one. Preview it in a private window.',
+    'If one of your own roles is listed, you will not see the launcher while signed in. Preview it in a private window.',
     'yayloyalty',
   );
 

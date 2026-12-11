@@ -18,8 +18,8 @@ export function ConfigField({
   children: ReactNode;
 }) {
   return (
-    <div className="grid grid-cols-[14rem_1fr] items-start gap-x-5">
-      <span className="pt-2 text-sm font-medium">{label}</span>
+    <div className="grid grid-cols-1 items-start gap-x-5 gap-y-1.5 sm:grid-cols-[14rem_1fr]">
+      <span className="text-sm font-medium sm:pt-2">{label}</span>
       <div className="flex flex-col gap-1.5">
         {children}
         {error ? (

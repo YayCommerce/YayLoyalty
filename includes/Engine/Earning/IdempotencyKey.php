@@ -31,12 +31,15 @@ final class IdempotencyKey {
     /** A milestone step's earn qualifier: `ms_{campaign id}_{step}`. */
     private const MILESTONE_PATTERN = '/^ms_([1-9][0-9]*)_([1-9][0-9]*)$/D';
 
+    /** A review's earn qualifier after its first: `review_{n}`, from 2. */
+    private const REVIEW_AGAIN_PATTERN = '/^review_([2-9]|[1-9][0-9]+)$/D';
+
     /**
      * @param string $type           A LedgerType constant.
      * @param int    $user_id        Whose balance moves.
      * @param string $reference_type A ReferenceType constant.
      * @param int    $reference_id   The id in that namespace (order id, comment id, user id, year, redemption id).
-     * @param string $qualifier      A CampaignTrigger for earn/refund_earn rows, TIER_BONUS for an earn row referencing a tier, or a milestone_qualifier(); a RewardType, or `reward_{id}` for one reward's row, for redeem/refund_redeem rows; the UTC `Ymd` run day for expire rows; and `import` for an imported row's adjust key. Any build's, so a Pro value still composes after a downgrade.
+     * @param string $qualifier      A CampaignTrigger for earn/refund_earn rows, TIER_BONUS for an earn row referencing a tier, a milestone_qualifier(), or a next_review_qualifier(); a RewardType, or `reward_{id}` for one reward's row, for redeem/refund_redeem rows; the UTC `Ymd` run day for expire rows; and `import` for an imported row's adjust key. Any build's, so a Pro value still composes after a downgrade.
      * @throws \InvalidArgumentException When any part is outside its vocabulary or an id is not positive.
      */
     public static function compose( string $type, int $user_id, string $reference_type, int $reference_id, string $qualifier ): string {
@@ -77,13 +80,13 @@ final class IdempotencyKey {
         return $key;
     }
 
-    /** A CampaignTrigger, a milestone_qualifier(), or TIER_BONUS on an earn row referencing a tier. */
+    /** A CampaignTrigger, a milestone_qualifier(), a next_review_qualifier(), or TIER_BONUS on an earn row referencing a tier. */
     private static function is_earn_qualifier( string $type, string $reference_type, string $qualifier ): bool {
         if ( self::TIER_BONUS === $qualifier ) {
             return LedgerType::EARN === $type && ReferenceType::TIER === $reference_type;
         }
 
-        if ( null !== self::parse_milestone( $qualifier ) ) {
+        if ( null !== self::parse_milestone( $qualifier ) || 1 === preg_match( self::REVIEW_AGAIN_PATTERN, $qualifier ) ) {
             return true;
         }
 
@@ -107,6 +110,11 @@ final class IdempotencyKey {
     /** One milestone campaign step's earn qualifier, so an order can pay several steps and campaigns of one trigger. */
     public static function milestone_qualifier( int $campaign_id, int $step ): string {
         return 'ms_' . $campaign_id . '_' . $step;
+    }
+
+    /** The earn qualifier of a review approved again: `review_2` after `review`, then `review_3`. */
+    public static function next_review_qualifier( string $qualifier ): string {
+        return CampaignTrigger::REVIEW . '_' . ( max( 1, (int) substr( $qualifier, strlen( CampaignTrigger::REVIEW ) + 1 ) ) + 1 );
     }
 
     /**

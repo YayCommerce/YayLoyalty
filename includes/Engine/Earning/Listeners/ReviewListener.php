@@ -2,6 +2,7 @@
 namespace YayLoyalty\Engine\Earning\Listeners;
 
 use YayLoyalty\Engine\Earning\EarningService;
+use YayLoyalty\Engine\Earning\Outcome;
 use YayLoyalty\Engine\Earning\Reversal;
 use YayLoyalty\Engine\Points\ContextFactory;
 use YayLoyalty\Engine\Privacy\ErasedAccount;
@@ -12,7 +13,7 @@ defined( 'ABSPATH' ) || exit;
 
 /**
  * The review event family: one award per approved product review, keyed
- * "earn:{user}:comment:{id}:review". Approval can arrive on comment_post or on a
+ * "earn:{user}:comment:{id}:review", then `review_2` and up when it is approved again. Approval can arrive on comment_post or on a
  * later status transition; both build the same Context.
  */
 final class ReviewListener {
@@ -60,7 +61,7 @@ final class ReviewListener {
 
     /**
      * Approval awards. Leaving approved for unapproved, spam, trash or a hard delete takes the points back.
-     * Re-approval after a reversal is a duplicate, because the earn key is spent.
+     * Re-approval gives back what was taken.
      */
     public function on_comment_transition( string $new_status, string $old_status, \WP_Comment $comment ): void {
         if ( ! self::is_product_review( $comment ) ) {
@@ -78,13 +79,17 @@ final class ReviewListener {
         }
     }
 
-    /** Awards the review campaign, scored at the comment's date. */
+    /** Awards the review campaign, scored at the comment's date; one that already earned gets back what its reversal took. */
     public function on_approved( \WP_Comment $comment ): void {
         if ( ErasedAccount::review_predates_erase( $comment ) ) {
             return;
         }
 
         $outcome = $this->service->award( CampaignTrigger::REVIEW, ContextFactory::from_comment( $comment ) );
+
+        if ( Outcome::DUPLICATE === $outcome->get_status() ) {
+            $outcome = $this->reversal->restore_review( (int) $comment->comment_ID ) ?? $outcome;
+        }
 
         PreviewLog::write_outcome( 'ReviewListener', 'review #' . $comment->comment_ID, $outcome );
     }

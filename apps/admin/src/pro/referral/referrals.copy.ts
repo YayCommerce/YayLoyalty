@@ -1,4 +1,4 @@
-import { __, sprintf } from '@wordpress/i18n';
+import { __, _n, sprintf } from '@wordpress/i18n';
 
 import { formatCount } from '@/lib/helpers/points.helper';
 import type { ReferralStatus } from './referrals.schema';
@@ -8,7 +8,11 @@ export const REFERRALS_COPY = {
   tab: () => __('Referrals', 'yayloyalty'),
   description: (total: number, rewarded: number) =>
     /* translators: 1: number of referrals, 2: number of rewarded referrals */
-    sprintf(__('%1$s referrals · %2$s rewarded', 'yayloyalty'), formatCount(total), formatCount(rewarded)),
+    sprintf(
+      _n('%1$s referral · %2$s rewarded', '%1$s referrals · %2$s rewarded', total, 'yayloyalty'),
+      formatCount(total),
+      formatCount(rewarded),
+    ),
   search: () => __('Search advocate or friend', 'yayloyalty'),
   filterLabel: () => __('Filter by status', 'yayloyalty'),
   all: () => __('All', 'yayloyalty'),

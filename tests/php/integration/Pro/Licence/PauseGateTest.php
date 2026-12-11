@@ -49,7 +49,7 @@ final class PauseGateTest extends WP_UnitTestCase {
 		$signup   = EarningService::build()->award( CampaignTrigger::SIGNUP, ContextFactory::from_user( $this->user_id, Dates::now() ) );
 
 		$this->assertSame( [], ( new LedgerRepository() )->earn_rows_for_order( $order_id ) );
-		$this->assertContains( 'No points earned: licence_paused.', $this->notes( $order_id ) );
+		$this->assertContains( 'No points earned: Earned nothing while Pro had no active licence.', $this->notes( $order_id ) );
 		$this->assertSame( Outcome::SKIPPED, $signup->get_status() );
 		$this->assertSame( PauseGate::REASON_LICENCE_PAUSED, $signup->get_reason() );
 		$this->assertFalse( EmailsHelper::registered_emails()[ PointsEarnedEmail::ID ]->is_enabled() );
@@ -84,7 +84,7 @@ final class PauseGateTest extends WP_UnitTestCase {
 		$order_id = $this->complete( $this->place( 100, 90 * MINUTE_IN_SECONDS ) );
 
 		$this->assertSame( [], ( new LedgerRepository() )->earn_rows_for_order( $order_id ) );
-		$this->assertContains( 'No points earned: started_while_paused.', $this->notes( $order_id ) );
+		$this->assertContains( 'No points earned: Placed while Pro had no active licence, so it never earns.', $this->notes( $order_id ) );
 		$this->assertNotEmpty( ( new LedgerRepository() )->earn_rows_for_order( $this->complete( $this->place( 100, MINUTE_IN_SECONDS ) ) ) );
 	}
 

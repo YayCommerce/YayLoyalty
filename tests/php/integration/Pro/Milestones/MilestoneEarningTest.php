@@ -118,6 +118,23 @@ final class MilestoneEarningTest extends WP_UnitTestCase {
 		);
 	}
 
+	/** @group B-16 */
+	public function test_an_order_paying_several_steps_gets_one_note_per_campaign() {
+		$this->campaign( CampaignTrigger::FIRST_ORDER, [ 'points' => 100 ] );
+		$this->spend_campaign( true );
+
+		$order_id = $this->order( 1600 );
+		$earned   = array_filter(
+			array_column( wc_get_order_notes( [ 'order_id' => $order_id ] ), 'content' ),
+			fn( string $note ): bool => 1 === preg_match( '/^Earned (100|500|1500) points/', $note )
+		);
+
+		sort( $earned );
+		$this->assertCount( 2, $earned );
+		$this->assertStringContainsString( 'Earned 100 points', $earned[0] );
+		$this->assertStringContainsString( 'Earned 1500 points', $earned[1] );
+	}
+
 	public function test_an_order_paying_several_steps_sends_one_email_with_their_total() {
 		$this->campaign( CampaignTrigger::FIRST_ORDER, [ 'points' => 100 ] );
 		$this->spend_campaign( true );
@@ -336,6 +353,26 @@ final class MilestoneEarningTest extends WP_UnitTestCase {
 
 		$this->refund( $order_id, 200 );
 		$this->assertSame( [ 'ms_' . $campaign . '_500000' => 500 ], $this->paid() );
+	}
+
+	/**
+	 * Lite has no reconcile: a partial refund takes a milestone's share back, as it does for order points.
+	 *
+	 * @group B-15
+	 */
+	public function test_without_pro_a_partial_refund_takes_back_a_share_of_the_milestone() {
+		$this->spend_campaign( false );
+		$order_id = $this->order( 600 );
+
+		remove_all_filters( 'yayloyalty_milestones_reconciled' );
+		remove_all_actions( 'yayloyalty_order_reversed' );
+
+		$row = $this->milestone_rows( $order_id )[0];
+		$this->refund( $order_id, 150 );
+		$this->assertSame( 125, ( new LedgerRepository() )->sum_refunded_for( $row, false ) );
+
+		$this->refund( $order_id, 450 );
+		$this->assertSame( 500, ( new LedgerRepository() )->sum_refunded_for( $row, false ), 'A full refund takes the rest.' );
 	}
 
 	public function test_a_step_re_earned_after_a_refund_is_reversed_again_by_the_same_order() {

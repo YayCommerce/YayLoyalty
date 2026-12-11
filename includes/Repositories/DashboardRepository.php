@@ -252,6 +252,7 @@ class DashboardRepository {
         $result = wc_get_orders(
             array_merge(
                 [
+                    'type'         => 'shop_order',
                     'date_created' => $from_ts . '...' . ( $to_ts - 1 ),
                     'status'       => $statuses,
                     'return'       => 'ids',

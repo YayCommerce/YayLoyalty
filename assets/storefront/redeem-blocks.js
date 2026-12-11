@@ -116,5 +116,11 @@
         return label ? Object.assign({}, coupon, { label: label }) : coupon;
       });
     },
+    // WooCommerce's removal notice names the code, which the shopper never saw.
+    showRemoveCouponNotice: function (show, extensions, args) {
+      var code = String((args && args.couponCode) || "");
+
+      return show && (!config.prefix || code.indexOf(config.prefix) !== 0);
+    },
   });
 })();

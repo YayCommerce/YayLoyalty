@@ -596,6 +596,7 @@ final class RewardRestController extends AbstractRestController {
                     'readonly'    => true,
                     'properties'  => [
                         'claimed'          => [ 'type' => 'integer' ],
+                        'redeemed'         => [ 'type' => 'integer' ],
                         'first_claimed_at' => [ 'type' => [ 'string', 'null' ] ],
                     ],
                 ],

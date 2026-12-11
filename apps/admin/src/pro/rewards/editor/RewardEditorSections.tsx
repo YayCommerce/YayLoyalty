@@ -166,8 +166,13 @@ function RewardEditorValue({ type }: { type: RewardType }) {
       {type === 'free_product' && <RewardEditorProduct />}
 
       <div className="grid gap-4 sm:grid-cols-[repeat(auto-fit,minmax(170px,1fr))]">
-        <RewardField label={__('Points cost', 'yayloyalty')} error={formState.errors.cost_points}>
+        <RewardField
+          id="reward-cost-points"
+          label={__('Points cost', 'yayloyalty')}
+          error={formState.errors.cost_points}
+        >
           <PointsInput
+            id="reward-cost-points"
             className={full}
             value={costPoints ?? 0}
             min={0}
@@ -226,6 +231,7 @@ function RewardEditorValue({ type }: { type: RewardType }) {
               className={full}
               value={numberConfig(config, 'min_order')}
               currency={currency}
+              min={0}
               placeholder={__('No minimum', 'yayloyalty')}
               onValueChange={(min_order) => patchConfig({ min_order })}
             />
@@ -410,11 +416,13 @@ function productStockLabel(status: string, quantity: number | null): { label: st
 /* ─── field atoms ────────────────────────────────────────────────────── */
 
 function RewardField({
+  id,
   label,
   description,
   error,
   children,
 }: {
+  id?: string;
   label: string;
   description?: string;
   error?: { message?: string };
@@ -422,7 +430,7 @@ function RewardField({
 }) {
   return (
     <Field>
-      <FieldLabel>{label}</FieldLabel>
+      <FieldLabel htmlFor={id}>{label}</FieldLabel>
       <FieldContent>
         {children}
         <FieldError errors={[error]} />

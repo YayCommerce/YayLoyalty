@@ -9,9 +9,8 @@ use YayLoyalty\Utils\Log;
 defined( 'ABSPATH' ) || exit;
 
 /**
- * A line under a review in Products → Reviews once its points were taken back. Re-approving never
- * re-awards (the earn key is spent, as for an order), and a comment has no notes, so this is where the
- * merchant learns to adjust by hand: the review's counterpart of OrderListener's reversed-earlier note.
+ * A line under a review in Products → Reviews while its points are taken back. A comment has no notes, so this is where the
+ * merchant learns that approving it gives them back.
  */
 final class ReviewPointsNote {
 
@@ -46,13 +45,17 @@ final class ReviewPointsNote {
             return $output;
         }
 
-        /* translators: %d: points */
-        $note = sprintf( __( '%d points for this review were reversed when it was unpublished and are not awarded again (adjust manually if needed).', 'yayloyalty' ), $reversed );
+        $text = '1' === $item->comment_approved
+            /* translators: %d: points */
+            ? __( '%d points for this review were reversed when it was unpublished. To give them back, unapprove it and approve it again.', 'yayloyalty' )
+            /* translators: %d: points */
+            : __( '%d points for this review were reversed when it was unpublished. Approving it again gives them back.', 'yayloyalty' );
+        $note = sprintf( $text, $reversed );
 
         return $output . '<p class="yayloyalty-review-note"><em>' . esc_html( $note ) . '</em></p>';
     }
 
-    /** What reversals took back from the review's earn; 0 when it never earned. */
+    /** What reversals took back from the review's latest earn; 0 when it never earned. */
     private static function reversed_points( int $comment_id ): int {
         $ledger = new LedgerRepository();
         $earn   = $ledger->find_earn_for_reference( ReferenceType::COMMENT, $comment_id );
