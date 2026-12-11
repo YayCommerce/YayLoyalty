@@ -125,24 +125,29 @@ final class Installer {
 
         $builtins = [
             \YayLoyalty\Repositories\CampaignRepository::DEFAULT_PURCHASE_SLUG => [
-                'name'    => __( 'Points for purchases', 'yayloyalty' ),
+                'name'    => static fn(): string => __( 'Points for purchases', 'yayloyalty' ),
                 'trigger' => \YayLoyalty\Enums\CampaignTrigger::PURCHASE,
             ],
             \YayLoyalty\Repositories\CampaignRepository::SIGNUP_SLUG   => [
-                'name'    => __( 'Points for signing up', 'yayloyalty' ),
+                'name'    => static fn(): string => __( 'Points for signing up', 'yayloyalty' ),
                 'trigger' => \YayLoyalty\Enums\CampaignTrigger::SIGNUP,
             ],
             \YayLoyalty\Repositories\CampaignRepository::REVIEW_SLUG   => [
-                'name'    => __( 'Points for writing a review', 'yayloyalty' ),
+                'name'    => static fn(): string => __( 'Points for writing a review', 'yayloyalty' ),
                 'trigger' => \YayLoyalty\Enums\CampaignTrigger::REVIEW,
             ],
         ];
 
         foreach ( $builtins as $slug => $spec ) {
+            // An upgrade runs before translations may load, so an existing row's name is never translated.
+            if ( null !== $repository->find_by_slug( $slug ) ) {
+                continue;
+            }
+
             $repository->seed_builtin(
                 new \YayLoyalty\Models\Campaign(
                     null,
-                    $spec['name'],
+                    $spec['name'](),
                     $slug,
                     $spec['trigger'],
                     \YayLoyalty\Enums\Status::ACTIVE,
@@ -165,6 +170,10 @@ final class Installer {
         $repository = new \YayLoyalty\Repositories\RewardRepository();
         $now        = \YayLoyalty\Utils\Dates::now();
         $type       = \YayLoyalty\Enums\RewardType::FLEXIBLE_DISCOUNT;
+
+        if ( null !== $repository->find_by_slug( \YayLoyalty\Repositories\RewardRepository::FLEXIBLE_DISCOUNT_SLUG ) ) {
+            return;
+        }
 
         $repository->seed_builtin(
             new \YayLoyalty\Models\Reward(
