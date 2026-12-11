@@ -178,3 +178,4 @@ Seen on the way, in the partners: YayPricing 3.6.0 on WooCommerce 11.3.1 answers
 |---|---|---|---|---|
 | 1.1.1 | rc.1, `dev-1.1.1` at `71f80d8c` | 2026-12-10 | WordPress 7.2, WooCommerce 11.3.1, HPOS | Every part run in both editions. Five failures: B-9 to B-13. |
 | 1.1.1 | rc.2, rc.1 plus the fixes of B-9 to B-13 (not merged yet). Pro sha256 `54d6fd69…f7bfca04`, Lite `4ba4790e…a33318f5` | 2026-12-10 | the same | No open failure. Rerun: the five failed screens, the big order with its refund on block and classic checkout (Pro), and earn, spend and refund (Lite). |
+| 1.1.1 | rc.3, rc.2 plus the fixes of B-14 to B-17 (not merged yet). Pro sha256 `c6a24782…6665867a`, Lite `9bd5b790…950a48a9` | 2026-12-11 | the same, reinstalled | No open failure. Rerun: each new fix in the browser (Pro, and Lite after a downgrade), the big order with its refund on block and classic checkout (Pro), Lite's setup wizard, earn, spend and refund. |
