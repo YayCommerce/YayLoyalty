@@ -7,7 +7,7 @@ editions: [pro, lite]
 found_in: 1.1.1-rc.2
 fixed_in:
 branch: fix/b-14-a-review-approved-again-does-not-give-its-poi
-pr:
+pr: 295
 created: 2026-12-11
 ---
 # B-14 A review approved again does not give its points back
