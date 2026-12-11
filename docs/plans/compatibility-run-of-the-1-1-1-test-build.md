@@ -86,14 +86,14 @@ Done means:
 - [x] T11 Final pass on the zip of `dev-1.1.1` with the fixes merged: marks stamped with its sha256, knowledge updated (the zip site, emails can now be asserted), the results summed up for the release brief — `docs/releases/compat-checklist.md` (new), `docs/knowledge/e2e.md`, `docs/roadmap/release-1.1.1.md` [size: M] [risk: 1]
 
 ## Verify
-- `php scripts/validate-build.php "$(ls -t release/yayloyalty-pro-1.1.1-rc.*.zip | head -1)" pro` → exit 0
-- `php scripts/validate-build.php "$(ls -t release/yayloyalty-lite-1.1.1-rc.*.zip | head -1)" lite` → exit 0
-- `! grep -nE '\| *todo *\|' docs/releases/compat-checklist.md` → exit 0
-- `! grep -nE '\| *fail' docs/releases/compat-checklist.md | grep -vE 'B-[0-9]+|BL-[0-9]+'` → exit 0
-- On the zip site: Plugins shows YayLoyalty Pro 1.1.1-rc.<n>, and the sha256 in the checklist equals `shasum -a 256` of that zip.
-- On the zip site, all six partners active: open the product, cart, checkout, My Points and YayLoyalty Dashboard → each opens, T5's big order completes with the checklist's numbers, and `debug.log` has no error from YayLoyalty.
-- Pick any three `pass` marks in the checklist → each has a screenshot or a command output in `.yay/reports/R-29/` showing the expected number.
-- With `E2E_SITE_DIR` and `E2E_PLUGIN` unset, `yayh e2e run --grep @smoke` → passes on the source site as before.
+- ✅ `php scripts/validate-build.php "$(ls -t release/yayloyalty-pro-1.1.1-rc.*.zip | head -1)" pro` → exit 0
+- ✅ `php scripts/validate-build.php "$(ls -t release/yayloyalty-lite-1.1.1-rc.*.zip | head -1)" lite` → exit 0
+- ✅ `! grep -nE '\| *todo *\|' docs/releases/compat-checklist.md` → exit 0
+- ✅ `! grep -nE '\| *fail' docs/releases/compat-checklist.md | grep -vE 'B-[0-9]+|BL-[0-9]+'` → exit 0
+- ✅ On the zip site: Plugins shows YayLoyalty Pro 1.1.1-rc.<n>, and the sha256 in the checklist equals `shasum -a 256` of that zip. — proof: `shasum -a 256` of both rc.4 zips → equal to the checklist; Plugins screen → YayLoyalty Pro Version 1.1.1-rc.4 (`final/six_plugins_php.png`)
+- ✅ On the zip site, all six partners active: open the product, cart, checkout, My Points and YayLoyalty Dashboard → each opens, T5's big order completes with the checklist's numbers, and `debug.log` has no error from YayLoyalty. — proof: `final/six-pages.log` → product, cart, checkout, My Points and Dashboard open; `final/all6-pro.log` → the combined order €76.56 earns 480, and its refund restores 1000; no YayLoyalty line in `debug.log`
+- ✅ Pick any three `pass` marks in the checklist → each has a screenshot or a command output in `.yay/reports/R-29/` showing the expected number. — proof: `final/big-block.log` → $88.00 and 580 points; `final/fin2.log` → 0 while paused, 240 once after; `final/lite-pre.txt` and `lite-post.txt` → identical
+- ✅ With `E2E_SITE_DIR` and `E2E_PLUGIN` unset, `yayh e2e run --grep @smoke` → passes on the source site as before. — proof: `yayh e2e run --grep @smoke` → 5 passed (`final/smoke.log`)
 
 ## Risks
 - **Combined scenarios hide which feature broke.** D5's switch-off step answers it, at the cost of time per failure.

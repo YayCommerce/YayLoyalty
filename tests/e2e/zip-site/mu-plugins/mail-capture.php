@@ -14,7 +14,7 @@ add_filter(
         wp_mkdir_p( $dir );
         $mail['time'] = gmdate( 'c' );
         unset( $mail['attachments'] );
-        file_put_contents( sprintf( '%s/%s-%s.json', $dir, number_format( microtime( true ), 4, '-', '' ), wp_generate_password( 4, false ) ), wp_json_encode( $mail ) );
+        file_put_contents( sprintf( '%s/%s-%s.json', $dir, number_format( microtime( true ), 4, '-', '' ), wp_generate_password( 4, false ) ), wp_json_encode( $mail ) ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents
         return true;
     },
     10,
