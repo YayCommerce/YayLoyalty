@@ -10,6 +10,7 @@ zip="$1"; shift
 case "$zip" in *-lite-*) plugin=yayloyalty ;; *) plugin=yayloyalty-pro ;; esac
 
 wp db reset --yes
+site rm -rf wp-content/uploads/qa-mail wp-content/debug.log
 wp core install --url=http://localhost:9290 --title='YayLoyalty zip site' --admin_user=admin --admin_password=password --admin_email=admin@example.com --skip-email
 wp plugin delete yayloyalty yayloyalty-pro || true
 wp theme activate "${THEME:-twentytwentyfive}"

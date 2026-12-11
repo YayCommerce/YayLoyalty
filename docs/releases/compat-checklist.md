@@ -30,7 +30,7 @@ Tax 10% on products and shipping, prices without tax. Flat rate $7. Tee $40, Cap
 | Design | every switch on, custom CSS with an `@import` and an outside image |
 
 ## Known, don't file again
-BL-9 (a claimed guest order as a first order), BL-26 (reward label on orders and emails), BL-27 (removing a free reward's coupon from an order), BL-36 (guest launcher and conditional rewards), BL-48 (Custom CSS description), BL-52 (where the licence notice shows), BL-56 (a placed card on a cart that was empty at load).
+BL-9 (a claimed guest order as a first order), BL-26 (reward label on orders and emails), BL-27 (removing a free reward's coupon from an order), BL-36 (guest launcher and conditional rewards), BL-48 (Custom CSS description), BL-52 (where the licence notice shows), BL-56 (a placed card on a cart that was empty at load), BL-57 (the points estimate at a wholesale price), BL-58 (a debug notice at the upgrade), BL-59 ("No points earned" beside earned points). In a partner: YayCheckout's coupon chips show raw codes.
 
 ## A. Screens
 Each opens, saves, survives a reload, shows its empty and full state, fits 1280px and 375px, with no console or PHP error.
@@ -51,7 +51,8 @@ Each opens, saves, survives a reload, shows its empty and full state, fits 1280p
 | Settings › Design | pass | pass |
 | Settings › Emails | pass | pass |
 | Order screen, Orders list, Reviews | pass | pass |
-| Plugins row, Licenses | pass | pass |
+| Plugins row, Licenses (a placeholder key) | pass | pass |
+| Activating a real licence, and it expiring, against the licence server | n/a | not run: outside HTTP is blocked, a person does it |
 | Shop manager and customer access | pass | pass |
 | Storefront: shop, product, cart, checkout, thank-you | pass | pass |
 | My Points, Referrals | pass | pass |
@@ -95,8 +96,8 @@ The advocate owns a referral link. All numbers are for the everything-on store.
 | 1.8 | Compare the numbers everywhere | cart, order, email, My Points, launcher, ledger, drawer, dashboard agree | pass | pass | pass |
 | 1.9 | Advocate | held 14 days, then 1000 once approved | pass | pass | pass |
 | 1.10 | Second order, one Tee ($40, total $51.70) | ×1.25: 50 purchase, 125 order count, 375 for the $100 spend step ($139.70 spent) | pass | pass | pass |
-| 1.11 | Refund half of the first order ($44) | 40 purchase points back, first-order bonus kept, the points spent returned by their share | pass | pass | pass |
-| 1.12 | Refund the rest | everything earned on it is gone, everything spent on it is back | pass | pass | pass |
+| 1.11 | Refund half of the first order ($44) | 40 purchase points and the second order's 375 for the $100 spend step back ($95.70 left), first-order bonus kept, the points spent returned by their share | pass | pass | pass |
+| 1.12 | Refund the rest | everything earned on it is gone, everything spent on it is back; the second order keeps its 50 purchase and 125 order count points | pass | pass | pass |
 | 1.13 | Delete that refund | what it reversed comes back | pass | pass | pass |
 
 ### 2. Subscriptions, tiers and the limit
@@ -169,14 +170,14 @@ Seen on the way, in the partners: YayPricing 3.6.0 on WooCommerce 11.3.1 answers
 | YayExtra | a paid option earns points and is discounted | pass |
 | YayWholesale | a wholesale price and role earn and spend correctly | pass |
 | YayCheckout | redeem card and friend's discount work on its checkout | pass |
-| All six at once, Pro | the big order, the same numbers, no error; the YayCommerce menu keeps every plugin | pass |
+| All six at once, Pro | the big order by a referred friend at a wholesale price, with `SAVE5`, every reward, a paid option and YayPricing's rules, in euros: €57.20, 565 points, and the refund returns 1100; no error; the YayCommerce menu keeps every plugin | pass |
 | All six at once, Lite | earn, spend, refund | pass |
 
 ## Runs
 
 | Release | Build | Date | Site | Result |
 |---|---|---|---|---|
-| 1.1.1 | rc.1, `dev-1.1.1` at `71f80d8c` | 2026-12-10 | WordPress 7.2, WooCommerce 11.3.1, HPOS | Every part run in both editions. Five failures: B-9 to B-13. |
+| 1.1.1 | rc.1, `dev-1.1.1` at `71f80d8c`. Pro sha256 `e3746282…bee614ac`, Lite `e77dfeab…512566e1` | 2026-12-10 | WordPress 7.2, WooCommerce 11.3.1, HPOS | Every part run in both editions. Five failures: B-9 to B-13. |
 | 1.1.1 | rc.2, rc.1 plus the fixes of B-9 to B-13 (not merged yet). Pro sha256 `54d6fd69…f7bfca04`, Lite `4ba4790e…a33318f5` | 2026-12-10 | the same | No open failure. Rerun: the five failed screens, the big order with its refund on block and classic checkout (Pro), and earn, spend and refund (Lite). |
 | 1.1.1 | rc.3, rc.2 plus the fixes of B-14 to B-17 (not merged yet). Pro sha256 `c6a24782…6665867a`, Lite `9bd5b790…950a48a9` | 2026-12-11 | the same, reinstalled | No open failure. Rerun: each new fix in the browser (Pro, and Lite after a downgrade), the big order with its refund on block and classic checkout (Pro), Lite's setup wizard, earn, spend and refund. |
 | 1.1.1 | **rc.4, final**: `dev-1.1.1` at `c4dbf09e`, every fix merged. The code is rc.3's; only the version differs. Pro sha256 `512003f5db8b60f050fb2abac2431c970cbe61c1cbceaf2cea0e72b822fe5eb5`, Lite `7e83adb995fdfad28a8deb643b50eacb22d844686b4a05f14e4c615936c7d84c` | 2026-12-11 | the same, reinstalled | No open failure. Rerun: both editions upgraded from 1.1.0 by upload (same balances and ledger); every admin screen at 1280px and 375px; the big order with its refund on block and classic checkout (Pro); all six partner plugins with Pro, then with Lite; the licence pause; a referral payout held since 1.1.0; Lite's loop and setup wizard. The other marks stand from rc.1 to rc.3. Left open: a debug notice at the upgrade, also in 1.1.0 (BL-58). |

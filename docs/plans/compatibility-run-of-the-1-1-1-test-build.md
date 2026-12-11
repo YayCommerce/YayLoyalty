@@ -43,7 +43,8 @@ Done means:
 - D12 The browser is Playwright's Chromium, with each step's screenshot looked at; Claude in Chrome for what can't be scripted. The scripts are throwaway, since automating each cell is out of the brief's scope. Evidence goes in `.yay/reports/R-29/` (gitignored) (developer).
 
 - D13 Bricks 2.4.5, Divi 4.27.1 (the Divi theme) and Elementor Pro 4.4.0 join T7's placements, from the user's own copies, never committed (user, 2026-12-10). `ds-divi-widget-builder.zip` is a Divi add-on and isn't needed.
-- D14 open (BL-58): a WP_DEBUG notice at the upgrade, also in 1.1.0; left for later (developer).
+- D14 open (BL-59): the order note's wording when a limit holds back one campaign; kept as it is.
+- D15 open (BL-58): a WP_DEBUG notice at the upgrade, also in 1.1.0; left for later (developer).
 
 **Not in this plan:** real payment gateways, the other Yay plugins (YaySMTP, YaySwatches, YayReviews, YayBoost and so on), cutting the release.
 
@@ -71,7 +72,7 @@ Done means:
 ## Tasks
 - [x] T1 Write the checklist with no marks: parts A-E (Coverage), each step with its exact expected numbers worked out before the run, and the known open notes beside their rows (BL-9, BL-26, BL-27, BL-36, BL-48, BL-52, BL-56), so they aren't filed again — `docs/releases/compat-checklist.md` (new), linked from `docs/roadmap/release-1.1.1.md` [size: M]
 - [x] T2 Build the test site: a wp-env folder with no YayLoyalty mapping, `release/` readable inside it, and the mail capture; the specs and seed take the site folder and plugin folder from the environment (`E2E_SITE_DIR`, `E2E_PLUGIN`), defaulting to today's values — `tests/e2e/zip-site/.wp-env.json` (new), `tests/e2e/zip-site/mu-plugins/mail-capture.php` (new), `tests/e2e/fixtures/test.ts` (`wp()`), `tests/e2e/bin/setup-env.sh`, `.gitignore` [size: M]
-  - Paid and local plugins are listed in a gitignored `.wp-env.override.json`. wp-env activates what it lists, so the seed deactivates every partner. `WP_HTTP_BLOCK_EXTERNAL` stays on: YayCurrency rates are typed by hand.
+  - Paid and local plugins are zips in the gitignored `release/partners/`, unpacked inactive by `install.sh`. `WP_HTTP_BLOCK_EXTERNAL` stays on: YayCurrency rates are typed by hand.
   - If the specs need more than half a day to run here, drop them and run those cells by hand (BS-16).
 - [x] T3 Build `1.1.1-rc.1` Pro then Lite with `scripts/run.sh`, put both in a bundle with their sha256, and upload each through Plugins › Add New on an empty site: activates, no PHP error, right name and version, Lite shows no Pro feature — `release/` [size: S]
 - [x] T4 Make the everything-on Pro store through the screens, then run part A on it — `docs/releases/compat-checklist.md` (new) [size: L]
@@ -91,7 +92,7 @@ Done means:
 - ✅ `! grep -nE '\| *todo *\|' docs/releases/compat-checklist.md` → exit 0
 - ✅ `! grep -nE '\| *fail' docs/releases/compat-checklist.md | grep -vE 'B-[0-9]+|BL-[0-9]+'` → exit 0
 - ✅ On the zip site: Plugins shows YayLoyalty Pro 1.1.1-rc.<n>, and the sha256 in the checklist equals `shasum -a 256` of that zip. — proof: `shasum -a 256` of both rc.4 zips → equal to the checklist; Plugins screen → YayLoyalty Pro Version 1.1.1-rc.4 (`final/six_plugins_php.png`)
-- ✅ On the zip site, all six partners active: open the product, cart, checkout, My Points and YayLoyalty Dashboard → each opens, T5's big order completes with the checklist's numbers, and `debug.log` has no error from YayLoyalty. — proof: `final/six-pages.log` → product, cart, checkout, My Points and Dashboard open; `final/all6-pro.log` → the combined order €76.56 earns 480, and its refund restores 1000; no YayLoyalty line in `debug.log`
+- ✅ On the zip site, all six partners active: open the product, cart, checkout, My Points and YayLoyalty Dashboard → each opens, T5's big order completes with the checklist's numbers, and `debug.log` has no error from YayLoyalty. — proof: `final/six-pages.log` → product, cart, checkout, My Points and Dashboard open; `final/six-big.log` → the big order is €57.20 and earns 565, and its refund returns 1100; no YayLoyalty line in `debug.log`
 - ✅ Pick any three `pass` marks in the checklist → each has a screenshot or a command output in `.yay/reports/R-29/` showing the expected number. — proof: `final/big-block.log` → $88.00 and 580 points; `final/fin2.log` → 0 while paused, 240 once after; `final/lite-pre.txt` and `lite-post.txt` → identical
 - ✅ With `E2E_SITE_DIR` and `E2E_PLUGIN` unset, `yayh e2e run --grep @smoke` → passes on the source site as before. — proof: `yayh e2e run --grep @smoke` → 5 passed (`final/smoke.log`)
 

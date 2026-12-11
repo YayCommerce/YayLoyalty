@@ -19,7 +19,7 @@
 - [x] In Lite and Pro, each storefront element can be turned off on one settings screen, and the storefront follows on classic and block pages — parts A and D on rc.1; Lite's switches again on rc.4
 - [x] A store upgraded from 1.1.0 shows exactly what it showed before until the merchant changes a display setting — Pro and Lite upgrades by upload on rc.4
 - [x] The balance, ways to earn, ways to redeem and redeem card each exist as a shortcode, a block and an Elementor, Bricks and Divi widget with the same options, and render the same — scenario 3 on rc.1, Bricks and Divi included
-- [x] One recorded [compatibility run](../releases/compat-checklist.md) (Lite and Pro, classic and block checkout, YayPricing and YayCurrency on and off) has no open failure — checklist, Runs, rc.4
+- [x] One recorded [compatibility run](../releases/compat-checklist.md) (Lite and Pro, classic and block checkout, YayPricing and YayCurrency on and off) has no open failure — checklist, Runs, rc.4. Not run: activating a real licence
 - [x] Lite contains no Pro-only feature, and the Lite zip passes the build validator — `validate-build.php` and Lite's screens on rc.4
 - [x] Upgrading from 1.1.0 keeps every balance and ledger row — Pro and Lite upgrades by upload on rc.4: same balances and ledger rows
 
