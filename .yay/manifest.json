@@ -1,21 +1,21 @@
 {
-  "kitVersion": "0.40.0",
-  "updated": "2026-12-10",
+  "kitVersion": "0.40.1",
+  "updated": "2026-12-11",
   "files": {
     "CLAUDE.md#managed": {
-      "sha256": "e2d263531b404852cf8dca9870b2c27f62348f2ee8a5aeea02373c804f0ef65e",
+      "sha256": "039a1ed0ae26734ee9f447f43aa0ff785eb3560e93753678fe95bbb8e8b3c3af",
       "template": "CLAUDE.managed.md"
     },
     ".claude/rules/yay-workflow.md": {
-      "sha256": "7ef4d80dfdae0c464d2e02c3d81810ba10de625ea4e9e25f0cf0dfd9933ea977",
+      "sha256": "234a622cb1189407a99c3a5e2c060b536b98c30ecc466458e145d25f68271fa1",
       "template": "rules/yay-workflow.md"
     },
     ".claude/rules/yay-git.md": {
-      "sha256": "411fa8bf43c3679f2b2a8ece8ac307b971764f9020ade89abab0eebd4678d6c3",
+      "sha256": "e3b97e76b5f3749df170057d54da20e6ecd27f25cfd5c890a7d0502bd776da55",
       "template": "rules/yay-git.md"
     },
     ".claude/rules/yay-wordpress.md": {
-      "sha256": "67236efa746b0dc1f60081ff29e9df4999a5c12daf17e1adce3b6ebc490a3945",
+      "sha256": "3a6a430c54a7019352990ee8eb0c1eaa69eda3529b21674bb3f6f329b96584c7",
       "template": "rules/yay-wordpress.md"
     },
     ".claude/settings.json": {
@@ -27,7 +27,7 @@
       "template": "github/pull_request_template.md"
     },
     "docs/yay-workflow.md": {
-      "sha256": "5990727dea7ba72116de5fa3331586b27560e8d84ae6571c22ff6cc36f13c74c",
+      "sha256": "249953460757a886fea58a65dc7a0a62ab9fb73fee500089f9672d815cb6ac56",
       "template": "docs/yay-workflow.md"
     }
   }
