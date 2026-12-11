@@ -44,7 +44,7 @@ Done means:
 
 - D13 Bricks 2.4.5, Divi 4.27.1 (the Divi theme) and Elementor Pro 4.4.0 join T7's placements, from the user's own copies, never committed (user, 2026-12-10). `ds-divi-widget-builder.zip` is a Divi add-on and isn't needed.
 - D14 open (BL-59): the order note's wording when a limit holds back one campaign; kept as it is.
-- D15 open (BL-58): a WP_DEBUG notice at the upgrade, also in 1.1.0; left for later (developer).
+- D15 a WP_DEBUG notice at the upgrade, also in 1.1.0, is fixed by B-18 (user, 2026-12-11).
 
 **Not in this plan:** real payment gateways, the other Yay plugins (YaySMTP, YaySwatches, YayReviews, YayBoost and so on), cutting the release.
 
