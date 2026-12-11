@@ -7,7 +7,7 @@ editions: [pro, lite]
 found_in: 1.0.0
 fixed_in:
 branch: fix/b-18-a-debug-notice-appears-once-when-the-plugin-i
-pr:
+pr: 300
 created: 2026-12-11
 ---
 # B-18 A debug notice appears once when the plugin is upgraded
