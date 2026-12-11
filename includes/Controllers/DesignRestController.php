@@ -54,7 +54,7 @@ class DesignRestController extends AbstractRestController {
             [
                 'methods'             => \WP_REST_Server::CREATABLE,
                 'callback'            => fn( $request ) => $this->exec_read( [ $this, 'preview_design' ], $request ),
-                'permission_callback' => $this->requires( Capabilities::MANAGE_SETTINGS ),
+                'permission_callback' => $this->requires( Capabilities::VIEW ),
             ]
         );
     }
