@@ -21,7 +21,7 @@ export function EmailsThrottleCard() {
             name="throttle_per_week"
             render={({ field }) => (
               <OptionalCountInput
-                className="w-40"
+                className="w-40 shrink-0"
                 value={field.value}
                 unit={__('per week', 'yayloyalty')}
                 onValueChange={field.onChange}
