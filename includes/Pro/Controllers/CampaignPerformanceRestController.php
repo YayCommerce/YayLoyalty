@@ -210,7 +210,7 @@ final class CampaignPerformanceRestController extends AbstractRestController {
         }
 
         $shaped['orders_affected']       = $totals['orders_affected'];
-        $shaped['orders_count_all_time'] = $this->dashboard->count_orders( 0, time() + 1 );
+        $shaped['orders_count_all_time'] = $this->dashboard->count_orders( 1, time() + 1 );
 
         if ( $totals['orders_affected'] > 0 ) {
             $shaped['avg_points_per_order'] = intdiv( $totals['points_issued'], $totals['orders_affected'] );
