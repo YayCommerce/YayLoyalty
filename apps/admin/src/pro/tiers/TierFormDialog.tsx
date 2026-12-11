@@ -120,13 +120,19 @@ export function TierFormDialog({
             </Field>
 
             <Field data-invalid={!!errors.threshold}>
-              <FieldLabel>{__('Points to reach', 'yayloyalty')}</FieldLabel>
+              <FieldLabel htmlFor="yayloyalty-tier-threshold">{__('Points to reach', 'yayloyalty')}</FieldLabel>
               <FieldContent>
                 <Controller
                   control={form.control}
                   name="threshold"
                   render={({ field }) => (
-                    <PointsInput className="w-full" value={field.value} min={0} onValueChange={field.onChange} />
+                    <PointsInput
+                      id="yayloyalty-tier-threshold"
+                      className="w-full"
+                      value={field.value}
+                      min={0}
+                      onValueChange={field.onChange}
+                    />
                   )}
                 />
                 {errors.threshold && <FieldError>{errors.threshold.message}</FieldError>}

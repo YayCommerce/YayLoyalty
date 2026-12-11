@@ -1,4 +1,4 @@
-import { __, sprintf } from '@wordpress/i18n';
+import { __, _n, sprintf } from '@wordpress/i18n';
 
 import { formatWPCurrency } from '@/lib/helpers/format.helper';
 import { formatPoints } from '@/lib/helpers/points.helper';
@@ -23,7 +23,7 @@ export function ReviewProgramStep({ form, onEdit }: ReviewProgramStepProps) {
       label: __('Customers earn', 'yayloyalty'),
       /* translators: 1: points earned; 2: the spend that earns them, formatted. */
       value: sprintf(
-        __('%1$s points per %2$s spent', 'yayloyalty'),
+        _n('%1$s point per %2$s spent', '%1$s points per %2$s spent', v.earnPoints, 'yayloyalty'),
         formatPoints(v.earnPoints),
         formatWPCurrency(v.earnSpend),
       ),
@@ -33,7 +33,10 @@ export function ReviewProgramStep({ form, onEdit }: ReviewProgramStepProps) {
       label: __('Account signup', 'yayloyalty'),
       /* translators: %s: points awarded, formatted. */
       value: v.signupEnabled
-        ? sprintf(__('%s points, once per customer', 'yayloyalty'), formatPoints(v.signupPoints))
+        ? sprintf(
+            _n('%s point, once per customer', '%s points, once per customer', v.signupPoints, 'yayloyalty'),
+            formatPoints(v.signupPoints),
+          )
         : off,
       step: 2,
     },
@@ -41,7 +44,10 @@ export function ReviewProgramStep({ form, onEdit }: ReviewProgramStepProps) {
       label: __('Product review', 'yayloyalty'),
       value: v.reviewEnabled
         ? /* translators: %s: points awarded, formatted. */
-          sprintf(__('%s points, verified purchases only', 'yayloyalty'), formatPoints(v.reviewPoints))
+          sprintf(
+            _n('%s point, verified purchases only', '%s points, verified purchases only', v.reviewPoints, 'yayloyalty'),
+            formatPoints(v.reviewPoints),
+          )
         : off,
       step: 2,
     },
@@ -49,7 +55,7 @@ export function ReviewProgramStep({ form, onEdit }: ReviewProgramStepProps) {
       label: __('Points are worth', 'yayloyalty'),
       /* translators: 1: a points amount; 2: the discount it buys, formatted. */
       value: sprintf(
-        __('%1$s points = %2$s off', 'yayloyalty'),
+        _n('%1$s point = %2$s off', '%1$s points = %2$s off', v.worthPoints, 'yayloyalty'),
         formatPoints(v.worthPoints),
         formatWPCurrency(v.worthAmount),
       ),
@@ -59,7 +65,12 @@ export function ReviewProgramStep({ form, onEdit }: ReviewProgramStepProps) {
       label: __('Redemption limits', 'yayloyalty'),
       value: sprintf(
         /* translators: 1: the smallest redemption, in points; 2: the most of the order total after other discounts that points may cover, a percentage. */
-        __('from %1$s points, up to %2$s%% of the order total after other discounts', 'yayloyalty'),
+        _n(
+          'from %1$s point, up to %2$s%% of the order total after other discounts',
+          'from %1$s points, up to %2$s%% of the order total after other discounts',
+          v.minPoints,
+          'yayloyalty',
+        ),
         formatPoints(v.minPoints),
         String(v.maxPercent),
       ),

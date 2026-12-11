@@ -1,5 +1,6 @@
 import { Link } from 'react-router';
 
+import { formatSignedPoints } from '@/lib/helpers/ledger.helper';
 import type { StoreLedgerEntry } from '@/lib/schema/store-ledger.schema';
 import { cn } from '@/lib/utils';
 import { YayLoyaltyToolTip } from '@/components/ui/custom/tooltip';
@@ -91,11 +92,11 @@ export function StoreLedgerTable({
                 <TableCell
                   className={cn(
                     'text-right tabular-nums',
-                    row.points.startsWith('-') && 'text-destructive',
-                    row.points.startsWith('+') && 'text-success',
+                    row.points < 0 && 'text-destructive',
+                    row.points > 0 && 'text-success',
                   )}
                 >
-                  {row.points}
+                  {formatSignedPoints(row.points)}
                 </TableCell>
                 <TableCell className="text-muted-foreground text-right tabular-nums">{row.balance}</TableCell>
               </TableRow>

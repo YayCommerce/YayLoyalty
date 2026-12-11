@@ -454,7 +454,7 @@ final class RedemptionService {
     /**
      * Checkout-submission affordability, before totals freeze. Precondition:
      * called from the adapter's validation hook with the live cart.
-     * Postconditions: picked rewards first, rewards_error() when it has a
+     * Postconditions: null for an empty cart. Then picked rewards first, rewards_error() when it has a
      * key. Then the flexible discount: null when nothing is asked, when the quote
      * applies any points, even fewer than asked (the cart already shows the
      * clamped discount), or when it applies none beside a reward that
@@ -463,6 +463,11 @@ final class RedemptionService {
      * when it is denied, or its bound_by when it applies nothing. Writes nothing.
      */
     public function checkout_error( \WC_Cart $cart, ?int $user_id ): ?string {
+        // The cart block validates a cart just emptied too.
+        if ( $cart->is_empty() ) {
+            return null;
+        }
+
         $error = $this->rewards_error( $cart, $user_id );
 
         if ( null !== $error || 0 === $this->intent->get() ) {

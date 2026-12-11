@@ -31,7 +31,7 @@ final class EarningGatesTest extends IntegrationTestCase {
         $order = $this->transition( $this->create_order( $user_id, [ 40 ] ), 'completed' );
 
         $this->assertSame( [], $this->ledger_points( $user_id ) );
-        $this->assertContains( 'No points earned: ' . ProgramGate::REASON_PROGRAM_PAUSED . '.', $this->order_notes( $order ) );
+        $this->assertContains( 'No points earned: The loyalty program is paused.', $this->order_notes( $order ) );
     }
 
     public function test_opted_out_customer_awards_nothing(): void {

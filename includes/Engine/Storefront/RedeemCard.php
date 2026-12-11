@@ -2,6 +2,7 @@
 namespace YayLoyalty\Engine\Storefront;
 
 use YayLoyalty\Engine\Earning\ProgramGate as EarnProgramGate;
+use YayLoyalty\Engine\Points\Context as EarnContext;
 use YayLoyalty\Engine\Redemption\Adapters\StoreApiAdapter;
 use YayLoyalty\Engine\Redemption\CouponProvider;
 use YayLoyalty\Engine\Redemption\ProgramGate;
@@ -243,6 +244,7 @@ final class RedeemCard {
                     'code'      => null === $reward ? '' : $reward->get_coupon_code(),
                     'label'     => CouponProvider::display_label( $reward ),
                     'show'      => $show,
+                    'prefix'    => EarnContext::COUPON_CODE_PREFIX,
                 ],
                 JSON_HEX_TAG | JSON_HEX_AMP
             ) . ';',

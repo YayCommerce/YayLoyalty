@@ -2,11 +2,13 @@
 namespace YayLoyalty\Engine\Earning\Listeners;
 
 use Automattic\WooCommerce\Utilities\OrderUtil;
+use YayLoyalty\Engine\Admin\OrderMissingPoints;
 use YayLoyalty\Engine\Earning\EarningService;
 use YayLoyalty\Engine\Earning\Outcome;
 use YayLoyalty\Engine\Earning\PendingPoints;
 use YayLoyalty\Engine\Earning\ProgramGate;
 use YayLoyalty\Engine\Points\ContextFactory;
+use YayLoyalty\Engine\Points\Result;
 use YayLoyalty\Engine\Privacy\ErasedAccount;
 use YayLoyalty\Enums\CampaignTrigger;
 use YayLoyalty\Enums\OrderStatus;
@@ -224,8 +226,8 @@ final class OrderListener {
         switch ( $outcome->get_status() ) {
             case Outcome::SKIPPED:
                 if ( ProgramGate::REASON_NO_CUSTOMER !== $outcome->get_reason() ) {
-                    /* translators: %s: reason code */
-                    $order->add_order_note( sprintf( __( 'No points earned: %s.', 'yayloyalty' ), $outcome->get_reason() ) );
+                    /* translators: %s: the reason, as a sentence */
+                    $order->add_order_note( sprintf( __( 'No points earned: %s', 'yayloyalty' ), self::reason_text( (string) $outcome->get_reason() ) ) );
                 }
                 break;
             case Outcome::DUPLICATE:
@@ -234,6 +236,16 @@ final class OrderListener {
                 }
                 break;
         }
+    }
+
+    /** Why an order earned nothing. The order is scored as of its own date, so the two labels about today don't fit. */
+    private static function reason_text( string $reason ): string {
+        $labels = [
+            Result::REASON_NO_CAMPAIGNS => __( 'No matching campaign was live when the order was placed.', 'yayloyalty' ),
+            Result::REASON_ZERO_POINTS  => __( 'The live campaigns gave this order 0 points.', 'yayloyalty' ),
+        ];
+
+        return $labels[ $reason ] ?? OrderMissingPoints::reason_label( $reason );
     }
 
     /**

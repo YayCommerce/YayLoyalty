@@ -1,5 +1,6 @@
 import { __, sprintf } from '@wordpress/i18n';
 
+import { formatPoints } from '@/lib/helpers/points.helper';
 import type { LedgerEntry, LedgerFilterType, LedgerType } from '@/lib/schema/ledger.schema';
 
 /** A human description for a ledger row. Built here, not stored, so system rows stay translatable. */
@@ -138,5 +139,5 @@ export function ledgerFilterLabel(filter: LedgerFilterType): string {
 
 /** Signed display, so a clawback reads as -30 rather than 30. */
 export function formatSignedPoints(points: number): string {
-  return points > 0 ? `+${points}` : String(points);
+  return points > 0 ? `+${formatPoints(points)}` : formatPoints(points);
 }

@@ -9,11 +9,13 @@ export const AMOUNT_INPUT_WIDTH = 'w-44';
 
 /** A whole number of points, with a "point(s)" unit. */
 export function PointsInput({
+  id,
   value,
   min,
   className,
   onValueChange,
 }: {
+  id?: string;
   value: number;
   min: number;
   className?: string;
@@ -27,7 +29,7 @@ export function PointsInput({
       value={value}
       onValueChange={onValueChange}
     >
-      <NumberInputInput />
+      <NumberInputInput id={id} />
       <NumberInputUnit unit={_n('point', 'points', value, 'yayloyalty')} />
     </NumberInputRoot>
   );

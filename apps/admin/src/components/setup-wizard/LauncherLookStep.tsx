@@ -3,6 +3,7 @@ import { Controller, useWatch } from 'react-hook-form';
 import { __ } from '@wordpress/i18n';
 
 import type { DesignPreviewInput } from '@/lib/api/design.api';
+import { IS_PRO_BUILD } from '@/lib/is-pro-build';
 import { useDesignQuery } from '@/lib/queries/design.queries';
 import { cn } from '@/lib/utils';
 import { ColorPicker } from '@/components/ui/color-picker';
@@ -68,7 +69,9 @@ export function LauncherLookStep({ form }: WizardStepProps) {
           <div className="bg-muted/50 flex flex-col gap-1.5 rounded-md border p-3.5">
             <div className="text-xs font-semibold">{__('Later, in Settings → Design', 'yayloyalty')}</div>
             <div className="text-muted-foreground text-xs">
-              {__('Icons, page rules, custom CSS. One choice here is enough to go live.', 'yayloyalty')}
+              {IS_PRO_BUILD
+                ? __('Icons, page rules, custom CSS. One choice here is enough to go live.', 'yayloyalty')
+                : __('Icons and visibility. One choice here is enough to go live.', 'yayloyalty')}
             </div>
           </div>
         </div>

@@ -335,6 +335,7 @@ final class RewardRouteTest extends IntegrationTestCase {
         $this->assertSame(
             [
                 'claimed'          => 3,
+                'redeemed'         => 1,
                 'first_claimed_at' => '2026-01-02 00:00:00',
             ],
             $this->send( 'GET', '/yayloyalty/v1/rewards/' . $id )->get_data()['redemption_summary']
