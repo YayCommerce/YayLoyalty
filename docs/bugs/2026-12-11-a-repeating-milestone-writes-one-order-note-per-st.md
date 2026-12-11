@@ -7,7 +7,7 @@ editions: [pro]
 found_in: 1.1.1-rc.2
 fixed_in:
 branch: fix/b-16-a-repeating-milestone-writes-one-order-note-p
-pr:
+pr: 297
 created: 2026-12-11
 ---
 # B-16 A repeating milestone writes one order note per step
