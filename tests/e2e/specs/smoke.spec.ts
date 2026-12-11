@@ -3,7 +3,7 @@ import { expect, test } from '../fixtures/test';
 test.describe( 'smoke', { tag: '@smoke' }, () => {
 	test( 'YayLoyalty is active', async ( { page } ) => {
 		await page.goto( '/wp-admin/plugins.php' );
-		await expect( page.locator( 'tr.active[data-plugin^="yayloyalty/"]' ) ).toBeVisible();
+		await expect( page.locator( 'tr.active[data-plugin^="yayloyalty"]' ) ).toBeVisible();
 	} );
 
 	test( 'the admin app renders in its page', async ( { page } ) => {

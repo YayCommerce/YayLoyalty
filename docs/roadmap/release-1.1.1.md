@@ -10,18 +10,18 @@
 
 ## Release criteria
 <!-- Each line is something that must be true to ship, checked by /yay:release before it tags. Tick it when it's verified, with where (staging, a test site, the e2e run). -->
-- [ ] Every item in this version works end to end on a test site, for every edition it names
-- [ ] First-order, Nth-order and spend-milestone campaigns pay once when the qualifying order completes, and a refund that takes the customer back under the milestone reverses them
-- [ ] Tools › Export Personal Data includes a customer's loyalty data, and erasing anonymises it while the store's point totals stay the same
-- [ ] CSS a Pro merchant saves in Design › Custom CSS applies on the storefront, and parts that would load outside resources are removed on save
-- [ ] Every award from one order uses the tier held when the order was placed, and a renewal whose campaign is skipped earns the normal order points, with tiers, renewals and the daily limit all on
-- [ ] A removed referral discount stays off for that cart session; Pro with no active key earns nothing for new events and sends no loyalty email, with an admin notice; when the key is activated, work started before the pause finishes (orders placed before it earn, due referral payouts are paid, queued emails go out); an expired key keeps everything working; a queued loyalty email survives deactivate and reactivate
-- [ ] In Lite and Pro, each storefront element can be turned off on one settings screen, and the storefront follows on classic and block pages
-- [ ] A store upgraded from 1.1.0 shows exactly what it showed before until the merchant changes a display setting
-- [ ] The balance, ways to earn, ways to redeem and redeem card each exist as a shortcode, a block and an Elementor, Bricks and Divi widget with the same options, and render the same
-- [ ] One recorded compatibility run (Lite and Pro, classic and block checkout, YayPricing and YayCurrency on and off) has no open failure
-- [ ] Lite contains no Pro-only feature, and the Lite zip passes the build validator
-- [ ] Upgrading from 1.1.0 keeps every balance and ledger row
+- [x] Every item in this version works end to end on a test site, for every edition it names — checklist parts C and D, 2026-12-10 and 11
+- [x] First-order, Nth-order and spend-milestone campaigns pay once when the qualifying order completes, and a refund that takes the customer back under the milestone reverses them — scenario 1, first run on rc.1, again on rc.4
+- [x] Tools › Export Personal Data includes a customer's loyalty data, and erasing anonymises it while the store's point totals stay the same — scenario 3 on rc.1
+- [x] CSS a Pro merchant saves in Design › Custom CSS applies on the storefront, and parts that would load outside resources are removed on save — scenario 3 on rc.1, saved again on rc.4
+- [x] Every award from one order uses the tier held when the order was placed, and a renewal whose campaign is skipped earns the normal order points, with tiers, renewals and the daily limit all on — scenario 2 on rc.1
+- [x] A removed referral discount stays off for that cart session; Pro with no active key earns nothing for new events and sends no loyalty email, with an admin notice; when the key is activated, work started before the pause finishes (orders placed before it earn, due referral payouts are paid, queued emails go out); an expired key keeps everything working; a queued loyalty email survives deactivate and reactivate — scenario 3 on rc.1; the pause and the late order and payout again on rc.4
+- [x] In Lite and Pro, each storefront element can be turned off on one settings screen, and the storefront follows on classic and block pages — parts A and D on rc.1; Lite's switches again on rc.4
+- [x] A store upgraded from 1.1.0 shows exactly what it showed before until the merchant changes a display setting — Pro and Lite upgrades by upload on rc.4
+- [x] The balance, ways to earn, ways to redeem and redeem card each exist as a shortcode, a block and an Elementor, Bricks and Divi widget with the same options, and render the same — scenario 3 on rc.1, Bricks and Divi included
+- [x] One recorded [compatibility run](../releases/compat-checklist.md) (Lite and Pro, classic and block checkout, YayPricing and YayCurrency on and off) has no open failure — checklist, Runs, rc.4. Not run: activating a real licence
+- [x] Lite contains no Pro-only feature, and the Lite zip passes the build validator — `validate-build.php` and Lite's screens on rc.4
+- [x] Upgrading from 1.1.0 keeps every balance and ledger row — Pro and Lite upgrades by upload on rc.4: same balances and ledger rows
 
 ## Out of scope
 <!-- What people might expect in this release, and where it goes instead (a later version, Later, dropped). -->

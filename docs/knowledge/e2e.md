@@ -1,7 +1,7 @@
 ---
 area: e2e
-updated: 2026-12-10
-updated_ref: 0066ceac
+updated: 2026-12-11
+updated_ref: 1b8dbd27
 covers: [tests/e2e/]
 ---
 
@@ -34,6 +34,15 @@ Both sites load `tests/e2e/mu-plugins/yayloyalty-e2e-memory.php` (a mapping), wh
 - The plugin's own installer seeds the built-ins: purchase 1 point per $1, signup 100, review 50, and the "Points discount" reward (100 points = $1, min 100, `auto_max`).
 
 `wp user create` users get no signup points (signup awards self-registration only), so `customer` starts at 0.
+
+## Zip site (`tests/e2e/zip-site/`)
+
+A second wp-env site, http://localhost:9290, for testing a built zip as a store installs it: no checkout is mapped in, so it never runs unbuilt code. `tests/e2e/zip-site/install.sh <zip name in release/> [partner zips in release/partners/]` **wipes its database and captured emails**, installs the zip and seeds it. Outside HTTP is blocked, so nothing reaches a licence server.
+
+- Emails can be asserted there: `mu-plugins/mail-capture.php` writes each one to `wp-content/uploads/qa-mail/*.json`. Loyalty emails wait in Action Scheduler; run `wp action-scheduler run --force` first.
+- Specs against it run without `yayh`, which always points the browser at the checkout's own site: from `tests/e2e`, `E2E_SITE_DIR=zip-site E2E_PLUGIN=yayloyalty-pro E2E_BASE_URL=http://localhost:9290 ./node_modules/.bin/playwright test`.
+- The integration tests site keeps orders as posts, so a bug that only HPOS has doesn't show there; this site runs HPOS.
+- What to run on it before a release: [the compatibility checklist](../releases/compat-checklist.md).
 
 ## Fixtures
 

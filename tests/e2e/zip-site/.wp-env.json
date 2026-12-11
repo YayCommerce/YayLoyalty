@@ -1,0 +1,23 @@
+{
+  "core": "https://wordpress.org/wordpress-7.2.zip",
+  "phpVersion": "8.2",
+  "plugins": [
+    "https://downloads.wordpress.org/plugin/woocommerce.11.3.1.zip"
+  ],
+  "themes": [
+    "https://downloads.wordpress.org/theme/storefront.zip"
+  ],
+  "mappings": {
+    "wp-content/release-zips": "../../../release",
+    "wp-content/mu-plugins/yayloyalty-e2e-memory.php": "../mu-plugins/yayloyalty-e2e-memory.php",
+    "wp-content/mu-plugins/yayloyalty-e2e-mail-capture.php": "./mu-plugins/mail-capture.php"
+  },
+  "port": 9290,
+  "testsEnvironment": false,
+  "config": {
+    "WP_HTTP_BLOCK_EXTERNAL": true,
+    "WP_DEBUG": true,
+    "WP_DEBUG_LOG": true,
+    "WP_DEBUG_DISPLAY": false
+  }
+}
