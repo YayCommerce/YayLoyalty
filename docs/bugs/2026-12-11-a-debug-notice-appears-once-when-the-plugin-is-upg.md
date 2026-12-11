@@ -5,7 +5,7 @@ status: fixed
 severity: low
 editions: [pro, lite]
 found_in: 1.0.0
-fixed_in:
+fixed_in: 1.1.1
 branch: fix/b-18-a-debug-notice-appears-once-when-the-plugin-i
 pr: 300
 created: 2026-12-11

@@ -5,7 +5,7 @@ status: fixed
 severity: low
 editions: [lite]
 found_in: 1.1.1-rc.2
-fixed_in:
+fixed_in: 1.1.1
 branch: fix/b-15-after-a-downgrade-to-lite-a-partial-refund-le
 pr: 296
 created: 2026-12-11

@@ -5,7 +5,7 @@ status: fixed
 severity: low
 editions: [pro, lite]
 found_in: 1.1.1-rc.1
-fixed_in:
+fixed_in: 1.1.1
 branch: fix/b-13-orders-list-logs-a-php-warning-when-an-order
 pr: 294
 created: 2026-12-10

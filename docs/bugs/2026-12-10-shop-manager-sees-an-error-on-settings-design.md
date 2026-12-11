@@ -5,7 +5,7 @@ status: fixed
 severity: medium
 editions: [pro, lite]
 found_in: 1.1.1-rc.1
-fixed_in:
+fixed_in: 1.1.1
 branch: fix/b-11-shop-manager-sees-an-error-on-settings-design
 pr: 292
 created: 2026-12-10

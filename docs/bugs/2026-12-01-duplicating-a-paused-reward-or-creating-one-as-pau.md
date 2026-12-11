@@ -5,7 +5,7 @@ status: fixed
 severity: medium
 editions: [pro]
 found_in: 1.1.0
-fixed_in:
+fixed_in: 1.1.1
 branch: fix/b-6-duplicating-a-paused-reward-or-creating-one-as
 pr: 252
 created: 2026-12-01
