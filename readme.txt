@@ -122,28 +122,13 @@ To build them: install Node 22 and pnpm 11, then in the repository root run `pnp
 * Improved: All points from one order use the VIP tier the customer held when placing it, and an order note says which (Pro).
 * Improved: Redeem cards you place on a page follow the cart without a reload.
 * Improved: Loyalty emails waiting to be sent are kept when the plugin is deactivated and reactivated.
-* Improved: New installs start with the program off until you turn it on, and the dashboard shows a notice while it is off.
-* Improved: Refreshed design for the admin screens, and for the VIP tier section in My Account (Pro).
-* Improved: The tier in the launcher links to its section in My Points (Pro).
-* Improved: Social campaigns tell a follow from a share by the link (Pro).
-* Improved: WordPress now lists WooCommerce as a required plugin.
-* Fixed: Approving a referral (Pro), granting points or adjusting them with an email no longer shows an error when another plugin breaks the email.
 * Fixed: A failed background refresh no longer replaces an admin screen with an error or drops unsaved edits.
 * Fixed: A review's points come back when the review is approved again.
 * Fixed: The dashboard and campaign performance no longer count refunds as orders.
 * Fixed: Admin screens no longer scroll sideways on a phone or tablet.
 * Fixed: Shop managers see the launcher preview in Design instead of an error.
-* Fixed: Shop managers can no longer remove the license without permission to manage settings (Pro).
-* Fixed: The points limit per order now also applies after the VIP tier multiplier (Pro).
 * Fixed: A free product no longer stays alone in the cart after the paid items are removed (Pro).
 * Fixed: A reward's minimum order of 0 is kept instead of becoming 0.01 (Pro).
-* Fixed: A paused reward can be duplicated, and a new reward can start paused (Pro).
-* Fixed: Archived campaigns can be restored from their menu (Pro).
-* Fixed: The list of conditions opens in the reward editor, and long conditions no longer overflow (Pro).
-* Fixed: The VIP tier section no longer shows to an account that has not joined the program (Pro).
-* Fixed: Activating Pro replaces the free version instead of running both.
-* Fixed: WooCommerce recognises the plugin as compatible with the Cart and Checkout blocks.
-* Fixed: Dates in the customer CSV export use the store's time zone.
 * Fixed: PHP notices in the log when opening the orders list after a refund and when updating the plugin.
 * Fixed: Small wording and number mistakes in the admin, the launcher, the redeem card and order notes.
 
