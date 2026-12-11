@@ -237,18 +237,29 @@ final class OrderListener {
     }
 
     /**
-     * Notes an award and what an earning limit held back of it; false, noting nothing, for any other outcome.
+     * Notes one campaign's awards in one line, and what an earning limit held back of them; false, noting nothing, for any other outcomes.
      * Public for awards written outside this listener on the same order.
      */
-    public static function note_earned( \WC_Order $order, Outcome $outcome ): bool {
-        if ( Outcome::AWARDED === $outcome->get_status() ) {
-            $campaign = $outcome->get_evaluation() ? $outcome->get_evaluation()->get_campaign() : null;
+    public static function note_earned( \WC_Order $order, Outcome ...$outcomes ): bool {
+        $points    = 0;
+        $held_back = 0;
+        $campaign  = null;
+
+        foreach ( $outcomes as $outcome ) {
+            if ( Outcome::AWARDED === $outcome->get_status() ) {
+                $points    += $outcome->get_entry()->get_points();
+                $campaign   = $outcome->get_evaluation() ? $outcome->get_evaluation()->get_campaign() : null;
+                $held_back += $outcome->held_back();
+            } elseif ( Outcome::SKIPPED === $outcome->get_status() && EarningService::REASON_LIMIT_REACHED === $outcome->get_reason() ) {
+                $held_back += $outcome->held_back();
+            }
+        }
+
+        if ( $points > 0 ) {
             /* translators: 1: points, 2: campaign name */
-            $order->add_order_note( sprintf( __( 'Earned %1$d points (campaign: %2$s).', 'yayloyalty' ), $outcome->get_entry()->get_points(), $campaign ? $campaign->get_name() : '-' ) );
+            $order->add_order_note( sprintf( __( 'Earned %1$d points (campaign: %2$s).', 'yayloyalty' ), $points, $campaign ? $campaign->get_name() : '-' ) );
 
             // EarningService::AWARD_POINTS_FILTER lowered the award below what the campaign evaluated.
-            $held_back = $outcome->held_back();
-
             if ( $held_back > 0 ) {
                 /* translators: %d: points */
                 $order->add_order_note( sprintf( __( '%d points were held back by an earning limit.', 'yayloyalty' ), $held_back ) );
@@ -257,9 +268,9 @@ final class OrderListener {
             return true;
         }
 
-        if ( Outcome::SKIPPED === $outcome->get_status() && EarningService::REASON_LIMIT_REACHED === $outcome->get_reason() ) {
+        if ( $held_back > 0 ) {
             /* translators: %d: points */
-            $order->add_order_note( sprintf( __( 'No points earned: an earning limit held back all %d points.', 'yayloyalty' ), $outcome->held_back() ) );
+            $order->add_order_note( sprintf( __( 'No points earned: an earning limit held back all %d points.', 'yayloyalty' ), $held_back ) );
 
             return true;
         }

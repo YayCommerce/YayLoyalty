@@ -85,16 +85,24 @@ final class MilestoneAwards {
             return;
         }
 
-        $ctx  = ContextFactory::from_order( $order );
-        $last = null;
+        $ctx         = ContextFactory::from_order( $order );
+        $last        = null;
+        $by_campaign = [];
 
-        foreach ( $this->crossed( $order, $ctx, false ) as list( $trigger, $result, $qualifier ) ) {
-            $outcome = $this->service->award_step( $trigger, $result, $ctx, $qualifier, fn(): bool => $this->holds( $user_id, $qualifier ) );
+        try {
+            foreach ( $this->crossed( $order, $ctx, false ) as list( $trigger, $result, $qualifier ) ) {
+                $outcome = $this->service->award_step( $trigger, $result, $ctx, $qualifier, fn(): bool => $this->holds( $user_id, $qualifier ) );
 
-            OrderListener::note_earned( $order, $outcome );
+                $by_campaign[ (int) $result->get_campaign()->get_id() ][] = $outcome;
 
-            if ( Outcome::AWARDED === $outcome->get_status() && null !== $outcome->get_entry() ) {
-                $last = $outcome->get_entry();
+                if ( Outcome::AWARDED === $outcome->get_status() && null !== $outcome->get_entry() ) {
+                    $last = $outcome->get_entry();
+                }
+            }
+        } finally {
+            // Also when a step throws: the steps before it are paid.
+            foreach ( $by_campaign as $outcomes ) {
+                OrderListener::note_earned( $order, ...$outcomes );
             }
         }
 

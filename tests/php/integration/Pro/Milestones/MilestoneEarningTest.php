@@ -118,6 +118,23 @@ final class MilestoneEarningTest extends WP_UnitTestCase {
 		);
 	}
 
+	/** @group B-16 */
+	public function test_an_order_paying_several_steps_gets_one_note_per_campaign() {
+		$this->campaign( CampaignTrigger::FIRST_ORDER, [ 'points' => 100 ] );
+		$this->spend_campaign( true );
+
+		$order_id = $this->order( 1600 );
+		$earned   = array_filter(
+			array_column( wc_get_order_notes( [ 'order_id' => $order_id ] ), 'content' ),
+			fn( string $note ): bool => 1 === preg_match( '/^Earned (100|500|1500) points/', $note )
+		);
+
+		sort( $earned );
+		$this->assertCount( 2, $earned );
+		$this->assertStringContainsString( 'Earned 100 points', $earned[0] );
+		$this->assertStringContainsString( 'Earned 1500 points', $earned[1] );
+	}
+
 	public function test_an_order_paying_several_steps_sends_one_email_with_their_total() {
 		$this->campaign( CampaignTrigger::FIRST_ORDER, [ 'points' => 100 ] );
 		$this->spend_campaign( true );
