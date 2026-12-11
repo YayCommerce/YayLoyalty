@@ -7,7 +7,7 @@ editions: [lite]
 found_in: 1.1.1-rc.2
 fixed_in:
 branch: fix/b-15-after-a-downgrade-to-lite-a-partial-refund-le
-pr:
+pr: 296
 created: 2026-12-11
 ---
 # B-15 After a downgrade to Lite a partial refund leaves milestone points
