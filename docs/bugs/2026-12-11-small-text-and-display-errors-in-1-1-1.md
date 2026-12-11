@@ -7,7 +7,7 @@ editions: [pro, lite]
 found_in: 1.1.1-rc.2
 fixed_in:
 branch: fix/b-17-small-text-and-display-errors-in-1-1-1
-pr:
+pr: 298
 created: 2026-12-11
 ---
 # B-17 Small text and display errors in 1.1.1
