@@ -4,7 +4,7 @@ Tags: loyalty, points, rewards, woocommerce, discount
 Requires at least: 6.6
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.1.0
+Stable tag: 1.1.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -110,6 +110,42 @@ The admin app, the block editor script and the storefront stylesheet are compile
 To build them: install Node 22 and pnpm 11, then in the repository root run `pnpm install --ignore-scripts` and `./scripts/run.sh build lite`. The PHP dependencies already ship in the plugin, in `vendor/` and `vendor-prefixed/`.
 
 == Changelog ==
+
+= 1.1.1 =
+* New: Choose what shoppers see. Design › Visibility turns the launcher, the new points notice, the redeem card on the cart and on checkout, the My Points tab and each of its sections on or off.
+* New: Redeem card block, and the same options for every shortcode, block and Elementor, Bricks or Divi element: change or hide the title, and show or hide each part.
+* New: Privacy requests. Tools › Export Personal Data includes a customer's loyalty data, and Erase Personal Data anonymises it without changing the store's points totals.
+* New: First order, order count and spend milestone campaigns (Pro). Award points when a completed order takes a customer to the goal; a refund that takes them back under it takes the points back.
+* New: CSS saved in Design › Custom CSS now styles YayLoyalty on your storefront (Pro). Anything that would load from another site is removed when you save.
+* Improved: Pro pauses while it has no active license key: new orders, sign-ups and reviews earn nothing and no loyalty email is sent until you activate it. An expired key keeps everything working.
+* Improved: The launcher and My Points list only the rewards a customer qualifies for; guests see the others marked "For selected customers" (Pro).
+* Improved: All points from one order use the VIP tier the customer held when placing it, and an order note says which (Pro).
+* Improved: Redeem cards you place on a page follow the cart without a reload.
+* Improved: Loyalty emails waiting to be sent are kept when the plugin is deactivated and reactivated.
+* Improved: New installs start with the program off until you turn it on, and the dashboard shows a notice while it is off.
+* Improved: Refreshed design for the admin screens, and for the VIP tier section in My Account (Pro).
+* Improved: The tier in the launcher links to its section in My Points (Pro).
+* Improved: Social campaigns tell a follow from a share by the link (Pro).
+* Improved: WordPress now lists WooCommerce as a required plugin.
+* Fixed: Approving a referral (Pro), granting points or adjusting them with an email no longer shows an error when another plugin breaks the email.
+* Fixed: A failed background refresh no longer replaces an admin screen with an error or drops unsaved edits.
+* Fixed: A review's points come back when the review is approved again.
+* Fixed: The dashboard and campaign performance no longer count refunds as orders.
+* Fixed: Admin screens no longer scroll sideways on a phone or tablet.
+* Fixed: Shop managers see the launcher preview in Design instead of an error.
+* Fixed: Shop managers can no longer remove the license without permission to manage settings (Pro).
+* Fixed: The points limit per order now also applies after the VIP tier multiplier (Pro).
+* Fixed: A free product no longer stays alone in the cart after the paid items are removed (Pro).
+* Fixed: A reward's minimum order of 0 is kept instead of becoming 0.01 (Pro).
+* Fixed: A paused reward can be duplicated, and a new reward can start paused (Pro).
+* Fixed: Archived campaigns can be restored from their menu (Pro).
+* Fixed: The list of conditions opens in the reward editor, and long conditions no longer overflow (Pro).
+* Fixed: The VIP tier section no longer shows to an account that has not joined the program (Pro).
+* Fixed: Activating Pro replaces the free version instead of running both.
+* Fixed: WooCommerce recognises the plugin as compatible with the Cart and Checkout blocks.
+* Fixed: Dates in the customer CSV export use the store's time zone.
+* Fixed: PHP notices in the log when opening the orders list after a refund and when updating the plugin.
+* Fixed: Small wording and number mistakes in the admin, the launcher, the redeem card and order notes.
 
 = 1.1.0 =
 * New: VIP tiers (Pro). Customers move up tiers by the points they earn, over their lifetime, a rolling window or each calendar month, quarter or year. Each tier can multiply earned points and pay a one-time entry bonus, and customers see their tier and progress in My Account and the launcher.

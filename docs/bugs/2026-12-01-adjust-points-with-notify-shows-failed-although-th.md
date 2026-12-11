@@ -5,7 +5,7 @@ status: fixed
 severity: high
 editions: [lite, pro]
 found_in: 1.1.0
-fixed_in:
+fixed_in: 1.1.1
 branch: fix/b-5-adjust-points-with-notify-shows-failed-althoug
 pr: 248
 created: 2026-12-01

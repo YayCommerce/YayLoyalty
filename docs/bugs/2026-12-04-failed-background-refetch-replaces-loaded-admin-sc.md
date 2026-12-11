@@ -5,7 +5,7 @@ status: fixed
 severity: medium
 editions: [lite,pro]
 found_in: 1.1.0
-fixed_in:
+fixed_in: 1.1.1
 branch: fix/b-7-failed-background-refetch-replaces-loaded-admi
 pr: 266
 created: 2026-12-04

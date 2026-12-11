@@ -5,7 +5,7 @@ status: fixed
 severity: medium
 editions: [pro]
 found_in: 1.1.0
-fixed_in:
+fixed_in: 1.1.1
 branch: fix/b-8-a-free-product-stays-alone-in-the-cart-at-0-af
 pr: 288
 created: 2026-12-10

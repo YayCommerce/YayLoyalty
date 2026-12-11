@@ -5,7 +5,7 @@ status: fixed
 severity: low
 editions: [pro]
 found_in: 1.1.1-rc.2
-fixed_in:
+fixed_in: 1.1.1
 branch: fix/b-16-a-repeating-milestone-writes-one-order-note-p
 pr: 297
 created: 2026-12-11

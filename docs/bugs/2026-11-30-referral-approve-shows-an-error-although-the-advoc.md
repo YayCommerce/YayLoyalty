@@ -5,7 +5,7 @@ status: fixed
 severity: medium
 editions: [pro]
 found_in: 1.1.0
-fixed_in:
+fixed_in: 1.1.1
 branch: fix/b-4-referral-approve-shows-an-error-although-the-a
 pr: 240
 created: 2026-11-30

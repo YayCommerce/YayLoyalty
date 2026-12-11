@@ -5,7 +5,7 @@ status: fixed
 severity: medium
 editions: [pro, lite]
 found_in: 1.1.1-rc.2
-fixed_in:
+fixed_in: 1.1.1
 branch: fix/b-14-a-review-approved-again-does-not-give-its-poi
 pr: 295
 created: 2026-12-11

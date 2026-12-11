@@ -5,7 +5,7 @@ status: fixed
 severity: low
 editions: [pro, lite]
 found_in: 1.1.1-rc.2
-fixed_in:
+fixed_in: 1.1.1
 branch: fix/b-17-small-text-and-display-errors-in-1-1-1
 pr: 298
 created: 2026-12-11
