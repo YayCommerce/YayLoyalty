@@ -200,6 +200,11 @@ final class LedgerService {
         return $this->write_keyed( $draft, $points_under_lock, $skip_reason );
     }
 
+    /** The row written under this idempotency key, or null. Takes no lock. */
+    public function find_by_key( string $key ): ?LedgerEntry {
+        return $this->ledger->find_by_idempotency_key( $key );
+    }
+
     /**
      * Opens lots for a balance that predates them, under the customer lock. No ledger row and no
      * aggregate moves. A no-op when the user already has lots or no positive balance.

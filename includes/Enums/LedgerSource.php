@@ -24,6 +24,9 @@ final class LedgerSource {
     /** A tier's one-time entry bonus, written by Pro's TierEvaluator. Lite keeps it so stored rows still validate. */
     public const TIER_BONUS = 'tier_bonus';
 
+    /** Points an automation workflow awards, written by EarningService::award_automation(). */
+    public const AUTOMATION = 'automation';
+
     /** @return string[] */
     public static function all(): array {
         return [
@@ -40,6 +43,7 @@ final class LedgerSource {
             self::EXPIRY,
             self::SYSTEM,
             self::TIER_BONUS,
+            self::AUTOMATION,
         ];
     }
 

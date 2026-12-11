@@ -1,0 +1,154 @@
+<?php
+namespace YayLoyalty\Integrations\YayMatik;
+
+use YayLoyalty\Engine\Earning\Listeners\ListenerGuard;
+use YayLoyalty\Engine\Emails\Emails;
+use YayLoyalty\Engine\Expiry\ExpiryReminders;
+use YayLoyalty\Enums\LedgerSource;
+use YayLoyalty\Enums\LedgerType;
+use YayLoyalty\Enums\TierChangeReason;
+use YayLoyalty\Models\LedgerEntry;
+use YayLoyalty\Repositories\TierRepository;
+use YayLoyalty\Utils\Dates;
+
+defined( 'ABSPATH' ) || exit;
+
+/** Starts YayMatik's YayLoyalty triggers from YayLoyalty's own events. */
+final class TriggerListeners {
+
+    private const SOURCE = 'YayMatik';
+
+    /** The tier changes that start "tier reached". */
+    private const TIER_REASONS = [ TierChangeReason::EARN, TierChangeReason::ADJUSTMENT, TierChangeReason::MANUAL ];
+
+    /** @var callable */
+    private $find_tiers;
+
+    /** @var int The user of the last ledger row when it was an imported one, else 0. */
+    private $imported_user_id = 0;
+
+    /** @param callable|null $find_tiers fn( int[] $ids ): array<int, Tier>. Default: TierRepository::find_many(). */
+    public function __construct( ?callable $find_tiers = null ) {
+        $this->find_tiers = $find_tiers ?? [ new TierRepository(), 'find_many' ];
+    }
+
+    public function register(): void {
+        // Before Pro's TierLedgerListener (20), whose tier change must find the import row remembered.
+        add_action( 'yayloyalty_ledger_recorded', [ $this, 'on_ledger_recorded' ] );
+        add_action( 'yayloyalty_tier_changed', [ $this, 'on_tier_changed' ], 10, 4 );
+        add_action( Emails::POINTS_EXPIRING_SOON_ACTION, [ $this, 'on_points_expiring' ], 10, 3 );
+        add_filter( ExpiryReminders::CLAIM_FILTER, [ $this, 'is_claiming_reminders' ] );
+    }
+
+    /**
+     * @param mixed $entry Expected to be a LedgerEntry; anything else is ignored.
+     */
+    public function on_ledger_recorded( $entry ): void {
+        // An entry bonus is announced between the row that raised the tier and the tier change, so it keeps the memory.
+        if ( ! $entry instanceof LedgerEntry || LedgerSource::TIER_BONUS === $entry->get_source() ) {
+            return;
+        }
+
+        $this->imported_user_id = LedgerSource::IMPORT === $entry->get_source() ? $entry->get_user_id() : 0;
+
+        if ( LedgerType::EARN !== $entry->get_type() || $entry->get_points() < 1 || $entry->get_user_id() < 1 ) {
+            return;
+        }
+
+        self::fire(
+            'yayloyalty_points_earned',
+            $entry->get_user_id(),
+            static function () use ( $entry ): array {
+                // Not a fact: YayMatik counts equal payloads in one request once, so two equal awards need different ids.
+                return [
+                    'points'   => $entry->get_points(),
+                    'event_id' => (string) $entry->get_id(),
+                ];
+            }
+        );
+    }
+
+    /**
+     * @param mixed $user_id
+     * @param mixed $from_tier_id Null for no tier.
+     * @param mixed $to_tier_id   Null for no tier.
+     * @param mixed $reason       A TierChangeReason constant.
+     */
+    public function on_tier_changed( $user_id, $from_tier_id, $to_tier_id, $reason ): void {
+        $user_id = (int) $user_id;
+
+        if ( $user_id < 1 || ! in_array( $reason, self::TIER_REASONS, true ) ) {
+            return;
+        }
+
+        if ( TierChangeReason::ADJUSTMENT === $reason && $user_id === $this->imported_user_id ) {
+            return;
+        }
+
+        self::fire(
+            'yayloyalty_tier_reached',
+            $user_id,
+            function () use ( $from_tier_id, $to_tier_id ): ?array {
+                return $this->is_upward( (int) $from_tier_id, (int) $to_tier_id ) ? [ 'tier' => (string) $to_tier_id ] : null;
+            }
+        );
+    }
+
+    /**
+     * @param mixed $user_id
+     * @param mixed $points
+     * @param mixed $expires_at UTC MySQL datetime.
+     */
+    public function on_points_expiring( $user_id, $points, $expires_at ): void {
+        self::fire(
+            'yayloyalty_points_expiring',
+            (int) $user_id,
+            static function () use ( $points, $expires_at ): array {
+                $seconds = Dates::to_timestamp( (string) $expires_at ) - Dates::to_timestamp( Dates::now() );
+
+                return [
+                    'points'    => (int) $points,
+                    'days_left' => max( 1, (int) ceil( $seconds / DAY_IN_SECONDS ) ),
+                ];
+            }
+        );
+    }
+
+    /**
+     * Claims for a workflow only when an active one uses the trigger, since a claimed reminder is spent. Never takes
+     * back the claim of the WooCommerce email. A YayMatik without the check counts as in use.
+     *
+     * @param mixed $is_claiming Whether the Points expiring soon email is on.
+     */
+    public function is_claiming_reminders( $is_claiming ): bool {
+        $check = [ 'YayMatik\\Extension\\YayMatik', 'is_trigger_active' ];
+
+        return $is_claiming || ! is_callable( $check ) || call_user_func( $check, 'yayloyalty_points_expiring' );
+    }
+
+    /** By threshold, since a deleted tier's rank goes stale. No tier, or an id with no row, counts as 0 points, so nobody reaches a tier at 0. */
+    private function is_upward( int $from_tier_id, int $to_tier_id ): bool {
+        $tiers = ( $this->find_tiers )( [ $from_tier_id, $to_tier_id ] );
+        $from  = $tiers[ $from_tier_id ] ?? null;
+        $to    = $tiers[ $to_tier_id ] ?? null;
+
+        return null !== $to && $to->get_threshold() > ( null === $from ? 0 : $from->get_threshold() );
+    }
+
+    /**
+     * @param callable $facts fn(): ?array, the trigger's facts; null starts nothing.
+     */
+    private static function fire( string $trigger_id, int $user_id, callable $facts ): void {
+        ListenerGuard::run(
+            self::SOURCE,
+            $trigger_id . ' failed for user #' . $user_id,
+            static function () use ( $trigger_id, $user_id, $facts ): void {
+                $values = $facts();
+
+                if ( null !== $values ) {
+                    do_action( 'yaymatik_fire', $trigger_id, [ 'user_id' => $user_id ] + $values ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- YayMatik's hook.
+                }
+            }
+        );
+    }
+}
