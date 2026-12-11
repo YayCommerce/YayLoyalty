@@ -43,6 +43,7 @@ Done means:
 - D12 The browser is Playwright's Chromium, with each step's screenshot looked at; Claude in Chrome for what can't be scripted. The scripts are throwaway, since automating each cell is out of the brief's scope. Evidence goes in `.yay/reports/R-29/` (gitignored) (developer).
 
 - D13 Bricks 2.4.5, Divi 4.27.1 (the Divi theme) and Elementor Pro 4.4.0 join T7's placements, from the user's own copies, never committed (user, 2026-12-10). `ds-divi-widget-builder.zip` is a Divi add-on and isn't needed.
+- D14 open (BL-58): a WP_DEBUG notice at the upgrade, also in 1.1.0; left for later (developer).
 
 **Not in this plan:** real payment gateways, the other Yay plugins (YaySMTP, YaySwatches, YayReviews, YayBoost and so on), cutting the release.
 
@@ -82,7 +83,7 @@ Done means:
   - The Pro 1.1.0 store holds balances, a tier, a held referral and one reward of each type, used and unused. Before and after: same balances, ledger rows and storefront.
 - [x] T9 Partner plugins on the everything-on Pro store, each time repeating T5's big order (Coverage) — `docs/releases/compat-checklist.md` (new) [size: L]
 - [x] T10 Settle the failures as D5 and D6 say; build the next rc; rerun each failed step, and the whole scenario it sits in when the fix touched earning, redemption or tiers — `docs/bugs/` [size: L]
-- [ ] T11 Final pass on the zip of `dev-1.1.1` with the fixes merged: marks stamped with its sha256, knowledge updated (the zip site, emails can now be asserted), the results summed up for the release brief — `docs/releases/compat-checklist.md` (new), `docs/knowledge/e2e.md`, `docs/roadmap/release-1.1.1.md` [size: M] [risk: 1]
+- [x] T11 Final pass on the zip of `dev-1.1.1` with the fixes merged: marks stamped with its sha256, knowledge updated (the zip site, emails can now be asserted), the results summed up for the release brief — `docs/releases/compat-checklist.md` (new), `docs/knowledge/e2e.md`, `docs/roadmap/release-1.1.1.md` [size: M] [risk: 1]
 
 ## Verify
 - `php scripts/validate-build.php "$(ls -t release/yayloyalty-pro-1.1.1-rc.*.zip | head -1)" pro` → exit 0
