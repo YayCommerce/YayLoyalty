@@ -2,12 +2,13 @@
 id: BL-58
 title: A WP_DEBUG notice once at the upgrade: built-in names are translated before init
 kind: deferred
-status: open
+status: done
 from: P-20
 affects: []
 default: leave it; the notice is harmless
-decision:
+decision: B-18
 created: 2026-12-11
+settled: 2026-12-11
 ---
 # BL-58 A WP_DEBUG notice once at the upgrade: built-in names are translated before init
 
