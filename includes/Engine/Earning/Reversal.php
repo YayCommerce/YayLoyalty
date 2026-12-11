@@ -18,7 +18,7 @@ defined( 'ABSPATH' ) || exit;
 /**
  * Takes earned points back: in full when an order is cancelled or a paid review is removed,
  * in proportion per refund, and restored when a refund is deleted. Works per earn row, so each
- * trigger is reversed against its own campaign. There is no re-award after a reversal: the earn key is spent.
+ * trigger is reversed against its own campaign. An order is not re-awarded after a reversal: the earn key is spent.
  */
 final class Reversal {
 
@@ -131,6 +131,13 @@ final class Reversal {
         $earn = $this->ledger->find_earn_for_reference( ReferenceType::COMMENT, $comment_id );
 
         return null === $earn ? null : $this->writer->refund_earn( $earn, $earn->get_points(), ReferenceType::COMMENT, $comment_id );
+    }
+
+    /** Gives back what full_review() took, when the review is approved again; null when the review never earned. */
+    public function restore_review( int $comment_id ): ?Outcome {
+        $earn = $this->ledger->find_earn_for_reference( ReferenceType::COMMENT, $comment_id );
+
+        return null === $earn ? null : $this->writer->earn_again( $earn, IdempotencyKey::next_review_qualifier( IdempotencyKey::qualifier_of( (string) $earn->get_idempotency_key() ) ) );
     }
 
     /**
