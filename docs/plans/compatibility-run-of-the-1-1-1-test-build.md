@@ -9,7 +9,7 @@ picture: skipped nothing visible
 mockup:
 type: chore
 branch: chore/p-20-compatibility-run-of-the-1-1-1-test-build
-pr:
+pr: 299
 checked: 71f80d8c
 editions: [pro, lite]
 created: 2026-12-10
