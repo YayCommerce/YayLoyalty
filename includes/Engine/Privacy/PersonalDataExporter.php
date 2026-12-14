@@ -3,6 +3,7 @@ namespace YayLoyalty\Engine\Privacy;
 
 use YayLoyalty\Engine\Storefront\ShopperActivityRow;
 use YayLoyalty\Enums\ActivityEvent;
+use YayLoyalty\Helpers\SettingsHelper;
 use YayLoyalty\Repositories\CustomerMetaRepository;
 use YayLoyalty\Repositories\CustomerRepository;
 use YayLoyalty\Repositories\LedgerRepository;
@@ -184,13 +185,68 @@ final class PersonalDataExporter {
                 'yayloyalty-activity-' . (int) $event['id'],
                 [
                     __( 'Date', 'yayloyalty' )    => Dates::to_site_date( (string) $event['occurred_at'] ),
-                    __( 'Event', 'yayloyalty' )   => (string) $event['event_type'],
-                    __( 'Details', 'yayloyalty' ) => (string) wp_json_encode( $event['data'] ),
+                    __( 'Event', 'yayloyalty' )   => self::activity_title( (string) $event['event_type'] ),
+                    __( 'Details', 'yayloyalty' ) => self::activity_details( (string) $event['event_type'], (array) $event['data'] ),
                 ]
             );
         }
 
         return $items;
+    }
+
+    /** The shopper-facing name of an activity event; '' for an unknown one. */
+    private static function activity_title( string $event_type ): string {
+        $titles = [
+            ActivityEvent::MEMBERSHIP_STARTED       => __( 'Membership started', 'yayloyalty' ),
+            ActivityEvent::POINTS_ADJUSTED          => __( 'Points adjusted', 'yayloyalty' ),
+            ActivityEvent::TIER_CHANGED             => __( 'Tier changed', 'yayloyalty' ),
+            ActivityEvent::EXPIRY_RESET             => __( 'Expiry reset', 'yayloyalty' ),
+            ActivityEvent::REWARD_REDEEMED          => __( 'Reward redeemed', 'yayloyalty' ),
+            ActivityEvent::BALANCE_EMAIL_SENT       => __( 'Points balance email sent', 'yayloyalty' ),
+            ActivityEvent::EXPIRING_SOON_EMAIL_SENT => __( 'Expiring soon email sent', 'yayloyalty' ),
+            ActivityEvent::EARNING_LIMITED          => __( 'Earning limited', 'yayloyalty' ),
+            ActivityEvent::ACCOUNT_DELETED          => __( 'Account deleted', 'yayloyalty' ),
+        ];
+
+        return $titles[ $event_type ] ?? '';
+    }
+
+    /**
+     * The shopper-facing details of the events they can export; '' for the rest.
+     *
+     * @param array<string, mixed> $data The event's stored data.
+     */
+    private static function activity_details( string $event_type, array $data ): string {
+        switch ( $event_type ) {
+            case ActivityEvent::MEMBERSHIP_STARTED:
+                return SettingsHelper::points_text( (int) ( $data['points'] ?? 0 ) );
+            case ActivityEvent::EARNING_LIMITED:
+                $held_back = SettingsHelper::format_number( (int) ( $data['held_back'] ?? 0 ) );
+                $order     = empty( $data['order_id'] ) ? null : wc_get_order( (int) $data['order_id'] );
+                $evaluated = SettingsHelper::points_text( (int) ( $data['evaluated'] ?? 0 ) );
+
+                return ! $order instanceof \WC_Order
+                    /* translators: 1: points held back, formatted; 2: the points the award was worth, with the points label, such as "200 points". */
+                    ? sprintf( __( '%1$s of %2$s held back', 'yayloyalty' ), $held_back, $evaluated )
+                    /* translators: 1: points held back, formatted; 2: the points the award was worth, with the points label, such as "200 points"; 3: the order number. */
+                    : sprintf( __( '%1$s of %2$s held back · order #%3$s', 'yayloyalty' ), $held_back, $evaluated, $order->get_order_number() );
+            case ActivityEvent::EXPIRING_SOON_EMAIL_SENT:
+                return sprintf(
+                    /* translators: 1: the reminder window in days; 2: the deadline date, formatted. */
+                    __( '%1$s-day reminder · deadline was %2$s', 'yayloyalty' ),
+                    (int) ( $data['reminder_days'] ?? 0 ),
+                    empty( $data['expires_at'] ) ? '' : Dates::to_site_date( (string) $data['expires_at'] )
+                );
+            case ActivityEvent::ACCOUNT_DELETED:
+                return sprintf(
+                    /* translators: 1: the customer's email address; 2: their balance at deletion, with the points label, such as "1,200 points". */
+                    __( '%1$s · %2$s frozen', 'yayloyalty' ),
+                    (string) ( $data['email'] ?? '' ),
+                    SettingsHelper::points_text( (int) ( $data['balance_at_deletion'] ?? 0 ) )
+                );
+            default:
+                return '';
+        }
     }
 
     /**
