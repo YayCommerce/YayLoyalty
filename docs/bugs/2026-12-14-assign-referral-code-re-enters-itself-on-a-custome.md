@@ -34,7 +34,7 @@ YayLoyalty Pro 1.1.1 (`dev-1.1.1` at c76e9fcf), any WordPress, WooCommerce and P
 2. Unregister the listener while `assign_referral_code()` runs (`remove_action`/`add_action`): couples the repository to a Pro class.
 
 ## Regression test proposal
-[integration] `ReferralCodeAssignerTest::test_first_touch_assigns_the_code_once` (`tests/php/integration/Pro/Referrals/ReferralCodeAssignerTest.php`): count the `UPDATE … SET referral_code` queries through the `query` filter while `assign_referral_code()` creates a new customer's row; it must be 1 (it is 2 before the fix). A second case keeps the listener's job: `ensure_row()` on a new user still leaves a code.
+[integration] `ReferralCodeAssignerTest::test_assigning_a_code_on_first_touch_stores_it_once` (`tests/php/integration/Pro/Referrals/ReferralCodeAssignerTest.php`): count the `UPDATE … SET referral_code` queries through the `query` filter while `assign_referral_code()` creates a new customer's row; it must be 1 (it is 2 before the fix). The listener's own job (`ensure_row()` on a new user still leaves a code) is covered by the existing `test_a_row_first_created_by_a_ledger_touch_gets_a_code`.
 
 ## Fix
 `CustomerRepository::assign_referral_code()` now records the user it is assigning a code for (cleared in `finally`), and `ReferralCodeAssigner::on_customer_created()` returns early for that user, so a first touch stores the code once. Other first-touch paths (`ensure_row()` from the ledger) still get their code from the listener. Verified with `ReferralCodeAssignerTest::test_assigning_a_code_on_first_touch_stores_it_once` (fails without the fix: 2 code UPDATEs; passes with it) and the referral, account and privacy integration tests (19 tests, 79 assertions).

@@ -15,14 +15,14 @@ defined( 'ABSPATH' ) || exit;
 /** yayloyalty_customers. Readers that must not write depend on CustomerReader instead. */
 class CustomerRepository extends AbstractRepository implements CustomerReader {
 
+    /** @var array<int, true> Users assign_referral_code() is running for. */
+    private static array $assigning = [];
+
     /**
      * Sort key → join-qualified ORDER BY expression for the admin list.
      * Separate from sortable_columns(): these need the table aliases. Keep in
      * sync with CustomerRowSort::KEYS.
      */
-    /** @var array<int, true> Users assign_referral_code() is running for. */
-    private static array $assigning = [];
-
     private const LIST_ORDER_COLUMNS = [
         'name'          => 'u.display_name',
         'balance'       => 'c.balance',
