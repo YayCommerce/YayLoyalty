@@ -10,7 +10,7 @@
 -
 
 ## Worth a closer look
-<!-- The 2–5 places where the reasoning is subtle or the risk sits (risk-3 tasks first): path:line (or the function), what it does and why it's done that way. Not a list of every change. "nothing unusual" if none. -->
+<!-- The 2–5 places where the reasoning is subtle or the risk sits: path:line (or the function), what it does and why it's done that way. Not a list of every change. "nothing unusual" if none. -->
 -
 
 ## Verified
@@ -32,7 +32,7 @@
 <!-- Backlog notes this branch wrote, left open or settled: BL-<n>, the question or the work, and the default built. "none" if none. -->
 
 ## Review
-<!-- yay:bug-reviewer (correctness, security, compat, editions, data) and yay:code-reviewer (reuse, comments), plus `yayh review diff`: findings fixed (one line each), findings answered with the reason, open questions for the human reviewer. "clean" if none. -->
+<!-- /code-review against REVIEW.md (correctness, security, compat, editions, data, reuse, comments) and /simplify: findings fixed (one line each), findings answered with the reason, open questions for the human reviewer. "clean" if none. -->
 
 ## Editions
 <!-- pro, lite: which ones does this touch? -->
