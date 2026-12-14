@@ -4,12 +4,16 @@ namespace YayTests\Integration\Engine\Privacy;
 use WP_UnitTestCase;
 use YayLoyalty\Engine\Privacy\PersonalDataEraser;
 use YayLoyalty\Engine\Privacy\PersonalDataExporter;
+use YayLoyalty\Enums\ActivityEvent;
+use YayLoyalty\Enums\ActorKind;
 use YayLoyalty\Enums\LedgerSource;
 use YayLoyalty\Enums\LedgerType;
+use YayLoyalty\Models\CustomerMeta;
 use YayLoyalty\Pro\Enums\ReferralRejectReason;
 use YayLoyalty\Pro\Enums\ReferralStatus;
 use YayLoyalty\Pro\Repositories\ReferralRepository;
 use YayLoyalty\Repositories\CampaignRepository;
+use YayLoyalty\Repositories\CustomerMetaRepository;
 use YayLoyalty\Repositories\CustomerRepository;
 use YayLoyalty\Repositories\LedgerRepository;
 use YayLoyalty\Services\LedgerService;
@@ -71,6 +75,42 @@ final class PrivacyExportTest extends WP_UnitTestCase {
         $this->assertSame( '120', $this->summary_value( $result, 'Points balance' ) );
         $this->assertSame( '0', $this->summary_value( $result, 'Pending points' ) );
         $this->assertSame( '04-12', $this->summary_value( $result, 'Birthday' ) );
+    }
+
+    /**
+     * @group B-19
+     */
+    public function test_activity_rows_read_as_words_not_event_codes_or_json() {
+        $order = wc_create_order( [ 'customer_id' => $this->user_id ] );
+        ( new CustomerMetaRepository() )->insert(
+            CustomerMeta::event(
+                $this->user_id,
+                ActivityEvent::EARNING_LIMITED,
+                [
+                    'trigger'   => 'purchase',
+                    'evaluated' => 200,
+                    'awarded'   => 50,
+                    'held_back' => 150,
+                    'order_id'  => $order->get_id(),
+                ],
+                ActorKind::AUTOMATIC,
+                null,
+                false,
+                Dates::now()
+            )
+        );
+
+        $result = PersonalDataExporter::export( self::EMAIL, 1 );
+        $rows   = [];
+        foreach ( $result['data'] as $item ) {
+            if ( 'yayloyalty-activity' === $item['group_id'] ) {
+                $fields                   = array_column( $item['data'], 'value', 'name' );
+                $rows[ $fields['Event'] ] = $fields['Details'];
+            }
+        }
+
+        $this->assertSame( '120 points', $rows['Membership started'] ?? null );
+        $this->assertSame( '150 of 200 points held back · order #' . $order->get_order_number(), $rows['Earning limited'] ?? null );
     }
 
     public function test_without_the_pro_filter_the_export_has_no_pro_fields() {
