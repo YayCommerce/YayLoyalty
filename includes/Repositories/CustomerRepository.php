@@ -20,6 +20,9 @@ class CustomerRepository extends AbstractRepository implements CustomerReader {
      * Separate from sortable_columns(): these need the table aliases. Keep in
      * sync with CustomerRowSort::KEYS.
      */
+    /** @var array<int, true> Users assign_referral_code() is running for. */
+    private static array $assigning = [];
+
     private const LIST_ORDER_COLUMNS = [
         'name'          => 'u.display_name',
         'balance'       => 'c.balance',
@@ -81,6 +84,22 @@ class CustomerRepository extends AbstractRepository implements CustomerReader {
      * @throws QueryException When no code could be stored.
      */
     public function assign_referral_code( int $user_id ): string {
+        self::$assigning[ $user_id ] = true;
+
+        try {
+            return $this->store_referral_code( $user_id );
+        } finally {
+            unset( self::$assigning[ $user_id ] );
+        }
+    }
+
+    /** Whether assign_referral_code() is running for this user, so a listener on the row it creates can skip. */
+    public static function is_assigning_referral_code( int $user_id ): bool {
+        return isset( self::$assigning[ $user_id ] );
+    }
+
+    /** @throws QueryException When no code could be stored. */
+    private function store_referral_code( int $user_id ): string {
         global $wpdb;
 
         $table = esc_sql( $this->table() );

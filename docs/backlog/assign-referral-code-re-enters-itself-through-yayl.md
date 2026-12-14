@@ -2,12 +2,13 @@
 id: BL-18
 title: assign_referral_code re-enters itself through yayloyalty_customer_created on a customer's first touch
 kind: deferred
-status: open
+status: done
 from: P-6
 affects: []
 default: 
-decision:
+decision: B-20
 created: 2026-11-19
+settled: 2026-12-14
 ---
 # BL-18 assign_referral_code re-enters itself through yayloyalty_customer_created on a customer's first touch
 

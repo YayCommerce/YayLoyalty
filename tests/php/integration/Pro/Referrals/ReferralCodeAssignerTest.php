@@ -38,6 +38,27 @@ final class ReferralCodeAssignerTest extends WP_UnitTestCase {
 		$this->assertNull( $this->code( $user_id ) );
 	}
 
+	/** @group B-20 */
+	public function test_assigning_a_code_on_first_touch_stores_it_once() {
+		global $wpdb;
+		$user_id = self::factory()->user->create( [ 'role' => 'customer' ] );
+		$wpdb->delete( Table::name( 'customers' ), [ 'user_id' => $user_id ] ); // phpcs:ignore WordPress.DB
+		$updates = 0;
+		$count   = static function ( $sql ) use ( &$updates ) {
+			if ( false !== stripos( $sql, 'SET referral_code' ) ) {
+				++$updates;
+			}
+			return $sql;
+		};
+		add_filter( 'query', $count );
+
+		$code = ( new CustomerRepository() )->assign_referral_code( $user_id );
+		remove_filter( 'query', $count );
+
+		$this->assertSame( $code, $this->code( $user_id ) );
+		$this->assertSame( 1, $updates );
+	}
+
 	private function code( int $user_id ): ?string {
 		global $wpdb;
 
