@@ -7,7 +7,7 @@ editions: [free, pro]
 found_in: 1.1.1
 fixed_in:
 branch: fix/b-19-privacy-export-shows-raw-activity-event-codes
-pr:
+pr: 304
 created: 2026-12-14
 ---
 # B-19 Privacy export shows raw activity event codes and JSON
