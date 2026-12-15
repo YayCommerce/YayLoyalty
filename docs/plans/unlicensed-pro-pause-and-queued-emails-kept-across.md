@@ -16,7 +16,7 @@ created: 2026-12-08
 # P-17 Unlicensed Pro pause and queued emails kept across deactivation
 
 <!-- yay:links -->
-[BS-13](../brainstorms/2026-12-08-feature-harmony-referral-discount-unlicensed-pro-a.md) · [R-26](../roadmap/v1.1.1.md#r-26-feature-harmony-referral-discount-unlicensed-pro-and-queued-emails) · [R-26 brief](../briefs/R-26-feature-harmony-referral-discount-unlicensed-pro-a.md)
+[PR #282](https://github.com/YayCommerce/YayLoyalty/pull/282) · [BS-13](../brainstorms/2026-12-08-feature-harmony-referral-discount-unlicensed-pro-a.md) · [R-26](../roadmap/v1.1.1.md#r-26-feature-harmony-referral-discount-unlicensed-pro-and-queued-emails) · [R-26 brief](../briefs/R-26-feature-harmony-referral-discount-unlicensed-pro-a.md)
 <!-- /yay:links -->
 
 ## Goal

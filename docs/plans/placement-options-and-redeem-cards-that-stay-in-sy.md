@@ -17,7 +17,7 @@ created: 2026-12-10
 # P-19 Placement options and redeem cards that stay in sync
 
 <!-- yay:links -->
-[BS-15](../brainstorms/2026-12-10-placement-options-and-redeem-cards-that-stay-in-sy.md) · [R-28](../roadmap/v1.1.1.md#r-28-shortcode-block-and-widget-parity-with-a-redeem-card-block) · [R-28 brief](../briefs/R-28-shortcode-block-and-widget-parity-with-a-redeem-ca.md)
+[PR #286](https://github.com/YayCommerce/YayLoyalty/pull/286) · [BS-15](../brainstorms/2026-12-10-placement-options-and-redeem-cards-that-stay-in-sy.md) · [R-28](../roadmap/v1.1.1.md#r-28-shortcode-block-and-widget-parity-with-a-redeem-card-block) · [R-28 brief](../briefs/R-28-shortcode-block-and-widget-parity-with-a-redeem-ca.md)
 <!-- /yay:links -->
 
 ## Goal
