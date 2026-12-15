@@ -2,6 +2,7 @@
 namespace YayLoyalty\Pro\Renewals;
 
 use YayLoyalty\Engine\Earning\EarningService;
+use YayLoyalty\Engine\Earning\Listeners\OrderListener;
 use YayLoyalty\Engine\Points\ContextFactory;
 use YayLoyalty\Engine\Points\PointsEngine;
 use YayLoyalty\Enums\CampaignTrigger;
@@ -21,32 +22,60 @@ defined( 'ABSPATH' ) || exit;
  */
 final class RenewalTriggers {
 
+    /** Whether this request's checkout save of an early renewal staged nothing. */
+    private bool $is_deferred = false;
+
     public function register(): void {
         add_filter( 'yayloyalty_order_award_triggers', [ $this, 'filter' ], 10, 2 );
         // Before MilestoneAwards (10) adds its bonuses, so only the order points are dropped.
         add_filter( 'yayloyalty_order_pending_points', [ $this, 'on_pending_points' ], 5, 2 );
+        // After every bonus: a staged figure is never corrected, so this save must stage nothing at all.
+        add_filter( 'yayloyalty_order_pending_points', [ $this, 'defer_early_renewal' ], PHP_INT_MAX );
+        add_action( 'woocommerce_checkout_order_processed', [ $this, 'stage_early_renewal' ], 20, 3 );
     }
 
-    /** Stages no order points for an open renewal order whose campaign will replace them. */
+    /** Stages no order points for an open renewal order whose campaign will replace them, or already did. */
     public function on_pending_points( int $points, \WC_Order $order ): int {
-        if ( $points < 1 ) {
+        if ( $points < 1 || ! self::is_renewal( $order ) ) {
             return $points;
         }
 
-        $campaigns = new CampaignRepository();
-
-        // Not marked as a renewal yet, and a staged figure is never corrected: on-hold stages it, once its campaign is known.
-        if ( self::is_creating_early_renewal() ) {
-            return self::has_active_replacing( $campaigns ) ? 0 : $points;
+        if ( in_array( LedgerSource::RENEWAL, self::sources( ( new LedgerRepository() )->earn_rows_for_order( (int) $order->get_id() ) ), true ) ) {
+            return 0;
         }
 
-        if ( ! self::is_renewal( $order ) ) {
-            return $points;
-        }
-
-        $paying = self::paying_campaign( $campaigns, $order );
+        $paying = self::paying_campaign( new CampaignRepository(), $order );
 
         return null !== $paying && self::replaces_purchase( $paying ) ? 0 : $points;
+    }
+
+    /** Classic checkout: WooCommerce Subscriptions saves an early renewal before it marks it, so stage_early_renewal() stages it instead. */
+    public function defer_early_renewal( int $points ): int {
+        if ( ! doing_action( 'woocommerce_checkout_create_order' ) || ! function_exists( 'wcs_cart_contains_early_renewal' ) || ! wcs_cart_contains_early_renewal() ) {
+            return $points;
+        }
+
+        $this->is_deferred = true;
+
+        return 0;
+    }
+
+    /**
+     * Stages the deferred early renewal, marked as a renewal by now and not paid yet.
+     *
+     * @param int       $order_id
+     * @param array     $posted_data
+     * @param \WC_Order $order
+     */
+    public function stage_early_renewal( $order_id, $posted_data, $order ): void { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter -- WooCommerce passes the order last.
+        if ( ! $this->is_deferred || ! $order instanceof \WC_Order ) {
+            return;
+        }
+
+        $this->is_deferred = false;
+
+        /** Documented on OrderListener::STAGE_ACTION. */
+        do_action( OrderListener::STAGE_ACTION, $order ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.DynamicHooknameFound -- the constant holds the prefixed name; the sniff cannot read it.
     }
 
     /**
@@ -69,7 +98,7 @@ final class RenewalTriggers {
             self::note_once( $order, __( 'No renewal campaign applied (its conditions or dates). This renewal earns order points instead.', 'yayloyalty' ) );
         }
 
-        $sources          = array_map( static fn( LedgerEntry $row ): string => $row->get_source(), $earned );
+        $sources          = self::sources( $earned );
         $has_order_points = in_array( LedgerSource::ORDER, $sources, true );
 
         // A renewal row without order points replaced them, even if its campaign has changed since.
@@ -86,9 +115,12 @@ final class RenewalTriggers {
         return function_exists( 'wcs_order_contains_renewal' ) && wcs_order_contains_renewal( $order );
     }
 
-    /** Whether classic checkout is building an early renewal: WooCommerce Subscriptions saves that order before it marks it. */
-    private static function is_creating_early_renewal(): bool {
-        return doing_action( 'woocommerce_checkout_create_order' ) && function_exists( 'wcs_cart_contains_early_renewal' ) && wcs_cart_contains_early_renewal();
+    /**
+     * @param LedgerEntry[] $rows
+     * @return string[]
+     */
+    private static function sources( array $rows ): array {
+        return array_map( static fn( LedgerEntry $row ): string => $row->get_source(), $rows );
     }
 
     /** The renewal campaign that would pay this order; null when none does, so one whose conditions don't match keeps order points. */
