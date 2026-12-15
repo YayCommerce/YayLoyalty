@@ -14,6 +14,7 @@ final class PlacementWidgetsTest extends TestCase {
 	protected function set_up() {
 		parent::set_up();
 		Functions\when( 'wp_enqueue_style' )->justReturn( null );
+		Functions\when( 'wp_strip_all_tags' )->alias( 'strip_tags' );
 	}
 
 	protected function tear_down() {

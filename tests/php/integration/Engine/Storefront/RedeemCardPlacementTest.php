@@ -1,7 +1,9 @@
 <?php
 namespace YayTests\Integration\Engine\Storefront;
 
+use YayLoyalty\Engine\Register\ScriptName;
 use YayLoyalty\Engine\Storefront\RedeemCard;
+use YayLoyalty\Helpers\SettingsHelper;
 use YayTests\Integration\Engine\Redemption\FreeRewardTestCase;
 
 require_once dirname( __DIR__ ) . '/Redemption/FreeRewardTestCase.php';
@@ -101,14 +103,20 @@ final class RedeemCardPlacementTest extends FreeRewardTestCase {
 		$this->assertStringNotContainsString( '<h3', do_shortcode( '[yayloyalty_redeem show_title="no"]' ) );
 	}
 
-	public function test_an_empty_cart_or_no_key_prints_nothing() {
+	public function test_no_key_prints_nothing_and_an_empty_cart_an_empty_wrapper() {
 		delete_option( 'yayloyalty_license_key' );
 		$this->assertSame( '', do_shortcode( '[yayloyalty_redeem title="Wallet"]' ) );
 
 		update_option( 'yayloyalty_license_key', 'tests-placeholder' );
 		$this->assertNotSame( '', do_shortcode( '[yayloyalty_redeem title="Wallet"]' ) );
 
+		// BL-56: redeem.js fills it when a product is added, so its script has to be on the page.
 		WC()->cart->empty_cart();
-		$this->assertSame( '', do_shortcode( '[yayloyalty_redeem title="Wallet"]' ) );
+		wp_dequeue_script( ScriptName::STOREFRONT_REDEEM_SCRIPT );
+		$this->assertMatchesRegularExpression( '#^<div data-yl-redeem-placed data-options="[^"]*Wallet[^"]*"[^>]*></div>$#', do_shortcode( '[yayloyalty_redeem title="Wallet"]' ) );
+		$this->assertTrue( wp_script_is( ScriptName::STOREFRONT_REDEEM_SCRIPT ) );
+
+		SettingsHelper::update_settings( [ 'enabled' => false ] );
+		$this->assertSame( '', do_shortcode( '[yayloyalty_redeem]' ) );
 	}
 }

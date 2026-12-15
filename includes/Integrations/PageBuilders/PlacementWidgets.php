@@ -67,7 +67,7 @@ final class PlacementWidgets {
     }
 
     /**
-     * The placement's HTML: its shortcode's output, or, when that is empty in a builder preview, the placeholder.
+     * The placement's HTML: its shortcode's output, or, when that shows nothing in a builder preview, the placeholder.
      *
      * @param string $key        One of the class constants.
      * @param bool   $is_preview Whether the builder is drawing its editing canvas.
@@ -84,7 +84,8 @@ final class PlacementWidgets {
         // Called rather than written as a shortcode: a title may hold quotes or brackets.
         $html = is_callable( $callback ) ? trim( (string) call_user_func( $callback, $options, '', $tag ) ) : '';
 
-        if ( '' !== $html || ! $is_preview ) {
+        // On an empty cart the redeem card is a wrapper with no text.
+        if ( ! $is_preview || '' !== wp_strip_all_tags( $html, true ) ) {
             return $html;
         }
 

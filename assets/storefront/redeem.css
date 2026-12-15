@@ -10,6 +10,12 @@
  */
 @import url("storefront-tokens.css");
 
+/* A placed card with nothing to show yet (an empty cart) takes no room in the page until redeem.js fills it. */
+[data-yl-redeem-placed]:empty,
+.wp-block-yayloyalty-redeem-card:has(> [data-yl-redeem-placed]:empty) {
+  display: none;
+}
+
 /* A flat section of the order summary: no box of its own, the header above the list. */
 .yayloyalty-redeem {
   box-sizing: border-box;

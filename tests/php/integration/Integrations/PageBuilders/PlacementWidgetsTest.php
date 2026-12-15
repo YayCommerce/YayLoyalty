@@ -34,6 +34,16 @@ final class PlacementWidgetsTest extends WP_UnitTestCase {
 		$this->assertStringContainsString( 'yayloyalty-placement', PlacementWidgets::output( PlacementWidgets::POINTS_BALANCE, false ) );
 	}
 
+	/** BL-56: the card's empty wrapper is not something a merchant can see in the builder. */
+	public function test_an_empty_cart_previews_the_redeem_cards_placeholder() {
+		wc_load_cart();
+		WC()->cart->empty_cart();
+
+		$this->assertStringContainsString( 'data-yl-redeem-placed', PlacementWidgets::output( PlacementWidgets::REDEEM_CARD, false ) );
+		$this->assertStringContainsString( 'yayloyalty-account__state', PlacementWidgets::output( PlacementWidgets::REDEEM_CARD, true ) );
+		$this->assertStringNotContainsString( 'yayloyalty-account__state', PlacementWidgets::output( PlacementWidgets::POINTS_BALANCE, true ) );
+	}
+
 	public function test_a_title_with_quotes_brackets_and_tags_prints_as_text() {
 		foreach ( [ PlacementWidgets::POINTS_BALANCE, PlacementWidgets::WAYS_TO_EARN, PlacementWidgets::WAYS_TO_REDEEM ] as $key ) {
 			$html = PlacementWidgets::output( $key, false, [ 'title' => 'Say "hi" [now] <b>x</b>' ] );

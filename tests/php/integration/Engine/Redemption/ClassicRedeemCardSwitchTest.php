@@ -147,7 +147,7 @@ final class ClassicRedeemCardSwitchTest extends WP_UnitTestCase {
 		];
 	}
 
-	public function test_the_redeem_card_block_shows_with_both_switches_off_and_not_for_an_empty_cart() {
+	public function test_the_redeem_card_block_shows_with_both_switches_off_and_is_empty_for_an_empty_cart() {
 		DesignHelper::update_design(
 			[
 				'visibility' => [
@@ -163,7 +163,7 @@ final class ClassicRedeemCardSwitchTest extends WP_UnitTestCase {
 
 		WC()->cart->empty_cart();
 
-		$this->assertSame( '', trim( do_blocks( $block ) ) );
+		$this->assertMatchesRegularExpression( '#data-yl-redeem-placed[^>]*></div></div>$#', trim( do_blocks( $block ) ) );
 	}
 
 	public function test_a_request_checkout_would_refuse_shows_the_card_with_its_switch_off() {

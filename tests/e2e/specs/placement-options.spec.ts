@@ -101,6 +101,45 @@ test.describe( 'Placed redeem cards', { tag: [ '@P-19', '@flow-placed-redeem-car
 		} );
 	}
 
+	/** BL-56: the card was missing until the next page load. */
+	test.describe( 'on a page opened with an empty cart', { tag: '@P-21' }, () => {
+		const SHOPS = {
+			'the classic shop button': '[products ids="{id}"]',
+			'the product block button':
+				'<!-- wp:woocommerce/single-product {"productId":{id}} --><div class="wp-block-woocommerce-single-product"><!-- wp:woocommerce/product-button {"isDescendentOfSingleProductBlock":true} /--></div><!-- /wp:woocommerce/single-product -->',
+		};
+
+		for ( const [ name, shop ] of Object.entries( SHOPS ) ) {
+			test( `${ name } brings the card in without a reload`, async ( { customerPage: page } ) => {
+				const id = wp(
+					'post',
+					'create',
+					'--post_type=page',
+					'--post_status=publish',
+					'--post_title=E2E empty cart card',
+					`--post_content=<!-- wp:yayloyalty/redeem-card /-->\n${ shop.replace( '{id}', product ) }`,
+					'--porcelain'
+				);
+
+				try {
+					emptyCart( customer );
+					await page.goto( `/?page_id=${ id }` );
+					let loads = 1;
+					page.on( 'load', () => loads++ );
+					await expect( page.locator( '[data-yl-redeem-placed]' ) ).toHaveCount( 1 );
+					await expect( page.locator( '.wp-block-yayloyalty-redeem-card' ) ).toBeHidden();
+
+					await page.locator( '.add_to_cart_button' ).first().click();
+
+					await expect( placedCards( page ) ).toBeVisible();
+					expect( loads ).toBe( 1 );
+				} finally {
+					wp( 'post', 'delete', id, '--force' );
+				}
+			} );
+		}
+	} );
+
 	test( 'block checkout: points applied in the built-in card show in the placed ones', async ( { customerPage: page } ) => {
 		await page.goto( '/checkout/' );
 		await apply( page.locator( '[data-yl-redeem-blocks] [data-yl-redeem]' ) );

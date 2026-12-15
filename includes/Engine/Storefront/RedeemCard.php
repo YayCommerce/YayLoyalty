@@ -162,6 +162,7 @@ final class RedeemCard {
 
     /**
      * The [yayloyalty_redeem] shortcode: the card, escaped, in a wrapper carrying its options, version() and where it refreshes from.
+     * On an empty cart the wrapper prints empty, so redeem.js can fill it when a product is added.
      *
      * @param mixed $atts The shortcode's or block's attributes.
      */
@@ -170,7 +171,13 @@ final class RedeemCard {
         $html    = $this->html( $options );
 
         if ( '' === $html ) {
-            return '';
+            $cart = RedemptionService::cart();
+
+            if ( null === $cart || ! $cart->is_empty() || ! EarnProgramGate::storefront_enabled() ) {
+                return '';
+            }
+
+            self::enqueue_assets();
         }
 
         return sprintf(
