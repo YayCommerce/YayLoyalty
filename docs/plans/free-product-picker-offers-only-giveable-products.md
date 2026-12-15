@@ -9,7 +9,7 @@ picture:
 mockup:
 type: feat
 branch: feat/p-22-free-product-picker-offers-only-giveable-prod
-pr:
+pr: 317
 editions: [pro]
 created: 2026-12-15
 ---
