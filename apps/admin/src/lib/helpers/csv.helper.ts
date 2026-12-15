@@ -1,8 +1,22 @@
 import { dateI18n } from '@wordpress/date';
 
-/** Quotes a field only when it needs it, doubling any embedded quotes — RFC 4180. */
+/** What makes a spreadsheet read a cell as a formula. Mirrors `AccountHistoryCsv::cell()`. */
+const FORMULA_START = /^[=+\-@\t\r]/;
+const SIGNED_NUMBER = /^[+-]\d+(\.\d+)?$/;
+
+/** Text a spreadsheet won't run as a formula: a leading quote marks it as text. A number such as -50 stays one. */
+function escapeFormula(text: string): string {
+  return FORMULA_START.test(text) && !SIGNED_NUMBER.test(text) ? `'${text}` : text;
+}
+
+/** Undoes escapeFormula(), for a file this app exported and the merchant imports again. */
+export function unescapeFormula(text: string): string {
+  return text.startsWith("'") && FORMULA_START.test(text.slice(1)) ? text.slice(1) : text;
+}
+
+/** One cell: formulas escaped, then quoted only when it needs it, doubling any embedded quotes — RFC 4180. */
 export function csvField(value: string | number): string {
-  const text = String(value);
+  const text = escapeFormula(String(value));
   return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
 }
 
