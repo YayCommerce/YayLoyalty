@@ -23,6 +23,19 @@ final class RenewalTriggers {
 
     public function register(): void {
         add_filter( 'yayloyalty_order_award_triggers', [ $this, 'filter' ], 10, 2 );
+        // Before MilestoneAwards (10) adds its bonuses, so only the order points are dropped.
+        add_filter( 'yayloyalty_order_pending_points', [ $this, 'on_pending_points' ], 5, 2 );
+    }
+
+    /** Stages no order points for an open renewal order whose campaign will replace them. */
+    public function on_pending_points( int $points, \WC_Order $order ): int {
+        if ( $points < 1 || ! self::is_renewal( $order ) ) {
+            return $points;
+        }
+
+        $paying = self::paying_campaign( new CampaignRepository(), $order );
+
+        return null !== $paying && self::replaces_purchase( $paying ) ? 0 : $points;
     }
 
     /**
@@ -31,16 +44,14 @@ final class RenewalTriggers {
      * @return string[]
      */
     public function filter( array $triggers, \WC_Order $order ): array {
-        if ( ! function_exists( 'wcs_order_contains_renewal' ) || ! wcs_order_contains_renewal( $order ) ) {
+        if ( ! self::is_renewal( $order ) ) {
             return $triggers;
         }
 
         $triggers[] = CampaignTrigger::RENEWAL;
 
-        // Decided by the campaign that would pay this order, so one whose conditions don't match keeps order points.
         $campaigns = new CampaignRepository();
-        $result    = PointsEngine::build( $campaigns )->evaluate( CampaignTrigger::RENEWAL, ContextFactory::from_order( $order ) );
-        $paying    = $result->is_awarded() ? $result->get_campaign() : null;
+        $paying    = self::paying_campaign( $campaigns, $order );
         $earned    = ( new LedgerRepository() )->earn_rows_for_order( (int) $order->get_id() );
 
         if ( null === $paying && [] === $earned && self::has_active_replacing( $campaigns ) && self::pays_order_points( $order ) ) {
@@ -58,6 +69,17 @@ final class RenewalTriggers {
         }
 
         return array_values( array_unique( $triggers ) );
+    }
+
+    private static function is_renewal( \WC_Order $order ): bool {
+        return function_exists( 'wcs_order_contains_renewal' ) && wcs_order_contains_renewal( $order );
+    }
+
+    /** The renewal campaign that would pay this order; null when none does, so one whose conditions don't match keeps order points. */
+    private static function paying_campaign( CampaignRepository $campaigns, \WC_Order $order ): ?Campaign {
+        $result = PointsEngine::build( $campaigns )->evaluate( CampaignTrigger::RENEWAL, ContextFactory::from_order( $order ) );
+
+        return $result->is_awarded() ? $result->get_campaign() : null;
     }
 
     /** Whether the purchase award would pay: no gate refuses it, a campaign pays, and the daily limit leaves room. */

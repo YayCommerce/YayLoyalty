@@ -2,12 +2,13 @@
 id: BL-21
 title: A renewal order at pending or on-hold stages its order points as pending even when its renewal campaign replaces them
 kind: deferred
-status: open
+status: done
 from: P-7
 affects: [R-5]
 default: 
-decision:
+decision: fix/stage-no-order-points-a-renewal-campaign-replaces
 created: 2026-11-19
+settled: 2026-12-15
 ---
 # BL-21 A renewal order at pending or on-hold stages its order points as pending even when its renewal campaign replaces them
 
