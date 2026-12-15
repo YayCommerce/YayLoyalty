@@ -2,12 +2,13 @@
 id: BL-24
 title: Label adjustments that don't count toward tier points in the drawer ledger and activity
 kind: deferred
-status: open
+status: dropped
 from: P-9
 affects: [R-20]
 default: 
-decision:
+decision: Not planned: its roadmap item was dropped on 2026-11-30 (product owner, 2026-12-15)
 created: 2026-11-23
+settled: 2026-12-15
 ---
 # BL-24 Label adjustments that don't count toward tier points in the drawer ledger and activity
 

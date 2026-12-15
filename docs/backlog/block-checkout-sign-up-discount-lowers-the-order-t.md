@@ -2,12 +2,13 @@
 id: BL-17
 title: Block checkout sign-up discount lowers the order total after an express wallet authorised the full amount
 kind: decision
-status: open
+status: decided
 from: P-6
 affects: []
 default: The referral coupon is added in woocommerce_store_api_checkout_order_processed, before payment; the customer pays the lower total, as classic checkout already does
-decision:
+decision: Accepted as it works today, not tested with a real wallet (product owner, 2026-12-15)
 created: 2026-11-19
+settled: 2026-12-15
 ---
 # BL-17 Block checkout sign-up discount lowers the order total after an express wallet authorised the full amount
 

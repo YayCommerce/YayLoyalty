@@ -2,12 +2,13 @@
 id: BL-8
 title: Should one advocate's paid referrals be capped?
 kind: decision
-status: open
+status: decided
 from: P-3
 affects: [R-12]
 default: No cap
-decision:
+decision: Yes, 5 rewarded referrals per advocate by default, 0 for no limit; built in P-21 (product owner, 2026-12-15)
 created: 2026-11-17
+settled: 2026-12-15
 ---
 # BL-8 Should one advocate's paid referrals be capped?
 

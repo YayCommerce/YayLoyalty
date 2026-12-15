@@ -116,6 +116,7 @@ To build them: install Node 22 and pnpm 11, then in the repository root run `pnp
 * New: Redeem card block, and the same options for every shortcode, block and Elementor, Bricks or Divi element: change or hide the title, and show or hide each part.
 * New: Privacy requests. Tools › Export Personal Data includes a customer's loyalty data, and Erase Personal Data anonymises it without changing the store's points totals.
 * New: First order, order count and spend milestone campaigns (Pro). Award points when a completed order takes a customer to the goal; a refund that takes them back under it takes the points back.
+* New: A limit on rewarded referrals (Pro). Each advocate is now rewarded for 5 referrals at most, counting those already paid; friends still get their discount. Change it in Referral › Settings, or enter 0 for no limit.
 * New: CSS saved in Design › Custom CSS now styles YayLoyalty on your storefront (Pro). Anything that would load from another site is removed when you save.
 * Improved: Pro pauses while it has no active license key: new orders, sign-ups and reviews earn nothing and no loyalty email is sent until you activate it. An expired key keeps everything working.
 * Improved: The launcher and My Points list only the rewards a customer qualifies for; guests see the others marked "For selected customers" (Pro).
@@ -124,6 +125,8 @@ To build them: install Node 22 and pnpm 11, then in the repository root run `pnp
 * Improved: Loyalty emails waiting to be sent are kept when the plugin is deactivated and reactivated.
 * Improved: The order note about points held back by the daily earning limit names the campaign (Pro).
 * Fixed: A failed background refresh no longer replaces an admin screen with an error or drops unsaved edits.
+* Fixed: A redeem card placed on a page appears when the first product is added to the cart, without a reload.
+* Fixed: The points estimate on product pages uses the wholesale price for YayWholesale customers.
 * Fixed: A review's points come back when the review is approved again.
 * Fixed: The dashboard and campaign performance no longer count refunds as orders.
 * Fixed: Admin screens no longer scroll sideways on a phone or tablet.

@@ -2,12 +2,13 @@
 id: BL-11
 title: Point RedemptionRepository::table_exists() at AbstractTableSchema::exists()
 kind: deferred
-status: open
+status: done
 from: P-3
 affects: []
 default: 
-decision:
+decision: P-21
 created: 2026-11-17
+settled: 2026-12-15
 ---
 # BL-11 Point RedemptionRepository::table_exists() at AbstractTableSchema::exists()
 

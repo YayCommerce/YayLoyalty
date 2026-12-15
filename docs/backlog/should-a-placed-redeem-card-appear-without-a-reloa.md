@@ -2,12 +2,13 @@
 id: BL-56
 title: Should a placed redeem card appear without a reload when the cart was empty at page load?
 kind: deferred
-status: open
+status: done
 from: P-19
 affects: []
 default: No: it prints nothing on an empty cart, as before 1.1.1, and shows on the next page load
-decision:
+decision: P-21
 created: 2026-12-10
+settled: 2026-12-15
 ---
 # BL-56 Should a placed redeem card appear without a reload when the cart was empty at page load?
 

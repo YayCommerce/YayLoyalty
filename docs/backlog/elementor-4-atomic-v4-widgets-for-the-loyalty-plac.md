@@ -2,12 +2,13 @@
 id: BL-3
 title: Elementor 4 atomic (v4) widgets for the loyalty placements
 kind: deferred
-status: open
+status: dropped
 from: P-2
 affects: [R-22]
 default: 
-decision:
+decision: Not planned: its roadmap item was dropped on 2026-11-30 (product owner, 2026-12-15)
 created: 2026-11-16
+settled: 2026-12-15
 ---
 # BL-3 Elementor 4 atomic (v4) widgets for the loyalty placements
 

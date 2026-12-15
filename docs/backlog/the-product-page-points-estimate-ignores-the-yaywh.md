@@ -2,12 +2,13 @@
 id: BL-57
 title: The product page points estimate ignores the YayWholesale price
 kind: deferred
-status: open
+status: done
 from: P-20
 affects: []
 default: 
-decision:
+decision: P-21
 created: 2026-12-11
+settled: 2026-12-15
 ---
 # BL-57 The product page points estimate ignores the YayWholesale price
 

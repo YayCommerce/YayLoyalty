@@ -2,12 +2,13 @@
 id: BL-38
 title: New Fixed discount reward seeds USD-sized values (5 off over 25) in every currency
 kind: deferred
-status: open
+status: dropped
 from: R-7
 affects: []
 default: Seeds stay as in 1.0.0; the merchant edits them
-decision:
+decision: Seeds stay as they are; the merchant edits them (product owner, 2026-12-15)
 created: 2026-11-26
+settled: 2026-12-15
 ---
 # BL-38 New Fixed discount reward seeds USD-sized values (5 off over 25) in every currency
 

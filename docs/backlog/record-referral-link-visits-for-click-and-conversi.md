@@ -2,12 +2,13 @@
 id: BL-5
 title: Record referral link visits for click and conversion stats (referral_visits table)
 kind: deferred
-status: open
+status: dropped
 from: P-3
 affects: [R-10]
 default: 
-decision:
+decision: Not planned: its roadmap item was dropped on 2026-11-30 (product owner, 2026-12-15)
 created: 2026-11-17
+settled: 2026-12-15
 ---
 # BL-5 Record referral link visits for click and conversion stats (referral_visits table)
 
