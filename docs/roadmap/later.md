@@ -15,6 +15,7 @@
 - why: BL-20 (deferred from P-8): Tools › Export balances fails above 50,000 customers because the export fetches every match in one capped request
 - acceptance: A store with more than 50,000 customers downloads one CSV holding every customer's balance from Tools; a store with none gets a CSV with only the header
 - started: 2026-12-15
+- built: 2026-12-15
 
 ### R-34 Free product reward picker lists only products the reward can give
 - status: in-progress

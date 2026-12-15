@@ -1,7 +1,7 @@
 ---
 id: P-23
 title: Export every customer balance however many
-status: in-progress
+status: done
 from: BL-20
 roadmap: R-33
 design:
