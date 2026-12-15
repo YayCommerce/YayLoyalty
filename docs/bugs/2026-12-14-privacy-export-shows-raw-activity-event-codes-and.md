@@ -5,7 +5,7 @@ status: fixed
 severity: low
 editions: [free, pro]
 found_in: 1.1.1
-fixed_in:
+fixed_in: 1.1.1
 branch: fix/b-19-privacy-export-shows-raw-activity-event-codes
 pr: 304
 created: 2026-12-14

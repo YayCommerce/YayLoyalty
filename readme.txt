@@ -122,6 +122,7 @@ To build them: install Node 22 and pnpm 11, then in the repository root run `pnp
 * Improved: All points from one order use the VIP tier the customer held when placing it, and an order note says which (Pro).
 * Improved: Redeem cards you place on a page follow the cart without a reload.
 * Improved: Loyalty emails waiting to be sent are kept when the plugin is deactivated and reactivated.
+* Improved: The order note about points held back by the daily earning limit names the campaign (Pro).
 * Fixed: A failed background refresh no longer replaces an admin screen with an error or drops unsaved edits.
 * Fixed: A review's points come back when the review is approved again.
 * Fixed: The dashboard and campaign performance no longer count refunds as orders.
@@ -131,6 +132,7 @@ To build them: install Node 22 and pnpm 11, then in the repository root run `pnp
 * Fixed: A reward's minimum order of 0 is kept instead of becoming 0.01 (Pro).
 * Fixed: PHP notices in the log when opening the orders list after a refund and when updating the plugin.
 * Fixed: Small wording and number mistakes in the admin, the launcher, the redeem card and order notes.
+* Fixed: An open subscription renewal no longer shows order points as pending when its campaign gives renewal points instead (Pro).
 
 = 1.1.0 =
 * New: VIP tiers (Pro). Customers move up tiers by the points they earn, over their lifetime, a rolling window or each calendar month, quarter or year. Each tier can multiply earned points and pay a one-time entry bonus, and customers see their tier and progress in My Account and the launcher.
