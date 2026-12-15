@@ -4,10 +4,10 @@ import { getLookup, getProductSummary } from '@/lib/api/lookup.api';
 import type { LookupEntity } from '@/lib/schema/lookup.schema';
 
 export const LOOKUP_QUERIES = {
-  search: (entity: LookupEntity, term: string) =>
+  search: (entity: LookupEntity, term: string, giveable = false) =>
     queryOptions({
-      queryKey: ['lookup', entity, 'search', term],
-      queryFn: ({ signal }) => getLookup(entity, { search: term }, signal),
+      queryKey: ['lookup', entity, 'search', term, giveable],
+      queryFn: ({ signal }) => getLookup(entity, { search: term, giveable }, signal),
       staleTime: 60_000,
       // Keeps the last list on screen while the next term loads, so the popover never blanks mid-typing.
       placeholderData: keepPreviousData,
@@ -33,8 +33,8 @@ export const LOOKUP_QUERIES = {
     }),
 };
 
-export function useLookupSearchQuery(entity: LookupEntity, term: string) {
-  return useQuery(LOOKUP_QUERIES.search(entity, term));
+export function useLookupSearchQuery(entity: LookupEntity, term: string, giveable?: boolean) {
+  return useQuery(LOOKUP_QUERIES.search(entity, term, giveable));
 }
 
 /** Labels for ids the picker already holds but has not seen in a search result. */

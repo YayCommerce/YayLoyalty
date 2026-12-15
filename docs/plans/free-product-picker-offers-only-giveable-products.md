@@ -31,7 +31,7 @@ A Pro merchant choosing the product of a free product reward sees only products 
 
 ## Tasks
 - [x] T1 Save refuses a subscription product, and `lookups/products` can answer only giveable products — `includes/Models/Reward.php`, `includes/Controllers/LookupRestController.php`, `tests/php/integration/Models/RewardFreeProductValidationTest.php`, `tests/php/integration/Controllers/LookupRestControllerTest.php` (new) [size: S]
-- [ ] T2 The reward editor's picker asks for giveable products only and says what is left out — `apps/admin/src/lib/api/lookup.api.ts`, `apps/admin/src/lib/queries/lookup.queries.ts`, `apps/admin/src/components/ui/custom/lookup-multi-select.tsx`, `apps/admin/src/pro/rewards/editor/RewardEditorSections.tsx`, `tests/e2e/specs/reward-editor.spec.ts` [size: S]
+- [x] T2 The reward editor's picker asks for giveable products only and says what is left out — `apps/admin/src/lib/api/lookup.api.ts`, `apps/admin/src/lib/queries/lookup.queries.ts`, `apps/admin/src/components/ui/custom/lookup-multi-select.tsx`, `apps/admin/src/pro/rewards/editor/RewardEditorSections.tsx`, `tests/e2e/specs/reward-editor.spec.ts` [size: S]
 
 ## Verify
 - Save refuses a subscription and a variable subscription product (integration)

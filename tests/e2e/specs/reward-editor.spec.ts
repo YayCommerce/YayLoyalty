@@ -1,13 +1,15 @@
 import { expect, test, wp } from '../fixtures/test';
 
-test.describe( 'Reward editor', { tag: [ '@P-11', '@flow-reward-editor' ] }, () => {
+test.describe( 'Reward editor', { tag: [ '@P-11', '@P-22', '@flow-reward-editor' ] }, () => {
 	// A claimed reward can only be archived, so each run names its own.
 	const run = Date.now();
 	const rewardName = `E2E free gift ${ run }`;
 	let product: string;
+	let variable: string;
 
 	test.beforeAll( () => {
 		product = wp( 'wc', 'product', 'create', `--name=E2E P11 gift ${ run }`, '--regular_price=9', '--user=admin', '--porcelain' );
+		variable = wp( 'wc', 'product', 'create', `--name=E2E P11 gift ${ run } in sizes`, '--type=variable', '--user=admin', '--porcelain' );
 	} );
 
 	test.afterAll( () => {
@@ -18,6 +20,7 @@ test.describe( 'Reward editor', { tag: [ '@P-11', '@flow-reward-editor' ] }, () 
 		}
 
 		wp( 'wc', 'product', 'delete', product, '--force=true', '--user=admin' );
+		wp( 'wc', 'product', 'delete', variable, '--force=true', '--user=admin' );
 	} );
 
 	test( 'a free product reward is added from the catalog and kept after a reload', async ( { page } ) => {
@@ -27,6 +30,8 @@ test.describe( 'Reward editor', { tag: [ '@P-11', '@flow-reward-editor' ] }, () 
 		await page.getByLabel( 'Reward name' ).fill( rewardName );
 		await page.getByText( 'Search products' ).click();
 		await page.getByPlaceholder( 'Type to search…' ).fill( `E2E P11 gift ${ run }` );
+		// The variable product of the same name can't be given, so it isn't offered.
+		await expect( page.getByRole( 'option', { name: new RegExp( `E2E P11 gift ${ run }` ) } ) ).toHaveCount( 1 );
 		await page.getByRole( 'option', { name: new RegExp( `E2E P11 gift ${ run }` ) } ).click();
 		await page.getByRole( 'button', { name: 'Save reward' } ).click();
 		await expect( page.getByText( 'Reward created.' ) ).toBeVisible();
