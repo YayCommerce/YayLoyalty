@@ -7,7 +7,7 @@ import { useBulkAdjustPointsMutation } from '@/lib/queries/customer.queries';
 import type { AdjustPointsInput, CustomerListRow } from '@/lib/schema/customer.schema';
 import { useCsvExport } from '@/hooks/useCsvExport';
 import { bulkSelectionChanged } from './components/customers-adjust-points.bulk.copy';
-import { exportCustomersToCsv } from './customers-page.export';
+import { exportCustomersToCsv, fetchCustomersForExport } from './customers-page.export';
 import type { CustomerListFilters } from './customers-page.filters';
 import {
   fetchAllMatchingCustomers,
@@ -17,7 +17,7 @@ import {
 import { EMPTY_SELECTION, type SelectionState } from './customers-page.selection';
 import type { SortDirection, SortKey } from './customers-page.sort';
 
-/** Bulk Export and Adjust points. Both resolve the target rows through resolveSelectedRows() first. */
+/** Bulk Export and Adjust points. Only Adjust points is limited to MAX_MATCHING_ROWS. */
 export function useCustomersBulkActions({
   rows,
   queryFilters,
@@ -49,7 +49,10 @@ export function useCustomersBulkActions({
   }
 
   const { isExporting, start: handleExport } = useCsvExport({
-    fetchRows: resolveSelectedRows,
+    fetchRows: (signal) =>
+      isSelectionFullyLoaded(rows, selection)
+        ? Promise.resolve(resolveSelectedCustomers(rows, selection))
+        : fetchCustomersForExport(queryFilters, sort, signal, selection),
     download: exportCustomersToCsv,
     emptyMessage: () => __('No selected customers to export.', 'yayloyalty'),
     errorFallback: () => __('Could not export the selected customers.', 'yayloyalty'),

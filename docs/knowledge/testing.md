@@ -1,7 +1,7 @@
 ---
 area: testing
 updated: 2026-12-15
-updated_ref: 286a14be
+updated_ref: cc8e1024
 covers: [tests/php/, tests/js/, tests/unit/, tests/integration/, tests/bootstrap.php, phpunit.xml.dist, phpunit-integration.xml.dist, tests/e2e/.wp-env.json]
 ---
 
@@ -97,6 +97,8 @@ Run one test with `vendor/bin/phpunit -c tests/php/unit.xml.dist --filter <Name>
 | `Reversal::gift_target` (free reward refunds) | integration | critical | `tests/php/integration/Engine/Redemption/FreeRewardRefundTest.php` @P-11 | `includes/Engine/Redemption/Reversal.php` |
 | `Reward::config_conflict` (free product targets) | integration | important | `tests/php/integration/Models/RewardFreeProductValidationTest.php` @P-11 @P-22 | `includes/Models/Reward.php` |
 | `lookups/products` with `giveable` (the free product picker) | integration | important | `tests/php/integration/Controllers/LookupRestControllerTest.php` @P-22 | `includes/Controllers/LookupRestController.php` |
+| `customers/export` (ids in list order, then their rows) | integration | important | `tests/php/integration/Controllers/CustomerExportRestControllerTest.php` @P-23 | `includes/Controllers/CustomerExportRestController.php` |
+| `fetchCustomersForExport` (every customer once, past 50,000) | js | important | `tests/js/pages/customers/customers-page.export.test.ts` @P-23 | `apps/admin/src/pages/customers/customers-page.export.ts` |
 | `CouponProvider::drop_stale_rewards` | integration | important | `tests/php/integration/Engine/Redemption/RewardShippingTest.php` @P-11 | `includes/Engine/Redemption/CouponProvider.php` |
 | `ToolsImportRestController` preview and apply | integration | critical | `tests/php/integration/Controllers/ToolsImportRestControllerTest.php` @P-8 | `includes/Controllers/ToolsImportRestController.php` |
 | `parseImportCsv`, `importIdForRows` | js | important | `tests/js/lib/tools-import.csv.test.ts` @P-8 | `apps/admin/src/pages/tools/tools-import.csv.ts` |

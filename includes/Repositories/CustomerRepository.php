@@ -33,6 +33,11 @@ class CustomerRepository extends AbstractRepository implements CustomerReader {
         'tier'          => 'c.tier_id',
     ];
 
+    /** A list row's columns, read from the customers table as `c` and wp_users as `u`. */
+    private const LIST_ROW_COLUMNS = 'c.user_id, u.display_name AS name, u.user_email AS email,
+                        c.balance, c.pending_points, c.lifetime_earned,
+                        c.last_activity_at, c.expires_at, c.tier_id';
+
     protected function table_slug(): string {
         return 'customers';
     }
@@ -751,10 +756,7 @@ class CustomerRepository extends AbstractRepository implements CustomerReader {
         // phpcs:disable WordPress.DB.PreparedSQL.NotPrepared -- $where_sql fragments are already prepared (see where_fragments()); identifiers are escaped above; only LIMIT/OFFSET are bound here.
         $rows = $wpdb->get_results( // phpcs:ignore PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.DirectDatabaseQuery -- a direct query: the plugin's own table has no WordPress API.
             $wpdb->prepare(
-                'SELECT c.user_id, u.display_name AS name, u.user_email AS email,
-                        c.balance, c.pending_points, c.lifetime_earned,
-                        c.last_activity_at, c.expires_at, c.tier_id
-                 FROM `' . $table . '` c LEFT JOIN `' . $users . '` u ON u.ID = c.user_id'
+                'SELECT ' . self::LIST_ROW_COLUMNS . ' FROM `' . $table . '` c LEFT JOIN `' . $users . '` u ON u.ID = c.user_id'
                 . $where_sql . ' ORDER BY ' . $this->order_by_sql( $order )
                 . ' LIMIT %d OFFSET %d',
                 $per_page,
@@ -770,6 +772,67 @@ class CustomerRepository extends AbstractRepository implements CustomerReader {
             'page'     => $page,
             'per_page' => $per_page,
         ];
+    }
+
+    /**
+     * Every user id paginate_list() would list, in its order.
+     *
+     * @param array<string, mixed> $criteria CustomerRowFilters::to_criteria()'s shape.
+     * @param array<string, mixed> $order    CustomerRowSort::to_order()'s shape.
+     * @return int[]
+     * @throws QueryException When the read fails: an empty list would pass for a store with no customers.
+     */
+    public function list_ids( array $criteria, array $order ): array {
+        global $wpdb;
+
+        // phpcs:disable WordPress.DB.PreparedSQL.NotPrepared -- list_where_sql()'s and order_by_sql()'s fragments are already prepared; identifiers are escaped.
+        $ids = $wpdb->get_col( // phpcs:ignore PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.DirectDatabaseQuery -- a direct query: the plugin's own table has no WordPress API.
+            'SELECT c.user_id FROM `' . esc_sql( $this->table() ) . '` c LEFT JOIN `' . esc_sql( $wpdb->users ) . '` u ON u.ID = c.user_id'
+            . $this->list_where_sql( $criteria ) . ' ORDER BY ' . $this->order_by_sql( $order )
+        );
+        // phpcs:enable WordPress.DB.PreparedSQL.NotPrepared
+
+        $this->throw_on_read_error( 'list_ids' );
+
+        return array_map( 'intval', $ids );
+    }
+
+    /**
+     * paginate_list()'s rows for these users, in the order given; an id with no row is left out.
+     *
+     * @param int[] $user_ids
+     * @return array<int, array<string, mixed>>
+     * @throws QueryException When the read fails: the rows would be missing without a word.
+     */
+    public function list_rows( array $user_ids ): array {
+        global $wpdb;
+
+        if ( [] === $user_ids ) {
+            return [];
+        }
+
+        $rows = $wpdb->get_results( // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- a direct query: the plugin's own table has no WordPress API.
+            $wpdb->prepare(
+                'SELECT ' . self::LIST_ROW_COLUMNS . ' FROM `' . esc_sql( $this->table() ) . '` c LEFT JOIN `' . esc_sql( $wpdb->users ) . '` u ON u.ID = c.user_id WHERE c.user_id IN (' . Sql::in_placeholders( $user_ids, '%d' ) . ')', // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders -- the IN list is placeholders only; identifiers are escaped.
+                ...$user_ids
+            ),
+            ARRAY_A
+        );
+
+        $this->throw_on_read_error( 'list_rows' );
+
+        $by_id = array_column( (array) $rows, null, 'user_id' );
+
+        return array_values( array_filter( array_map( fn( $id ) => $by_id[ $id ] ?? null, $user_ids ) ) );
+    }
+
+    /** @throws QueryException When the last read failed. */
+    private function throw_on_read_error( string $method ): void {
+        global $wpdb;
+
+        if ( '' !== $wpdb->last_error ) {
+            throw new QueryException( 'select', esc_html( $wpdb->last_error ), esc_html( $this->table() . ' (' . $method . ')' ) );
+        }
     }
 
     /**

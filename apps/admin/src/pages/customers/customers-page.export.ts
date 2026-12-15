@@ -1,6 +1,10 @@
+import { getCustomerExportIds, getCustomerExportRows } from '@/lib/api/customer.api';
 import { downloadCsv, toCsv } from '@/lib/helpers/csv.helper';
 import { formatWPDate } from '@/lib/helpers/format.helper';
-import type { CustomerListRow } from '@/lib/schema/customer.schema';
+import { CUSTOMER_EXPORT_MAX_ROWS, type CustomerListRow } from '@/lib/schema/customer.schema';
+import type { CustomerListFilters } from './customers-page.filters';
+import { isRowSelected, type SelectionState } from './customers-page.selection';
+import type { SortDirection, SortKey } from './customers-page.sort';
 
 const CSV_HEADERS = [
   'User ID',
@@ -12,6 +16,28 @@ const CSV_HEADERS = [
   'Last activity',
   'Expires',
 ] as const;
+
+/**
+ * Every customer matching the filters, or only the selected ones, in the list's order. The ids are read
+ * once up front, so a balance that changes midway can't repeat or skip a customer.
+ */
+export async function fetchCustomersForExport(
+  filters: CustomerListFilters,
+  sort: { by: SortKey; dir: SortDirection },
+  signal?: AbortSignal,
+  selection?: SelectionState,
+): Promise<CustomerListRow[]> {
+  const matching = await getCustomerExportIds({ ...filters, orderBy: sort.by, order: sort.dir }, signal);
+  const ids = selection ? matching.filter((id) => isRowSelected(selection, id)) : matching;
+  const rows: CustomerListRow[] = [];
+
+  // Sequential, like fetchAllPages(): it runs from a click, and parallel reads are worse for the server.
+  for (let start = 0; start < ids.length; start += CUSTOMER_EXPORT_MAX_ROWS) {
+    rows.push(...(await getCustomerExportRows(ids.slice(start, start + CUSTOMER_EXPORT_MAX_ROWS), signal)));
+  }
+
+  return rows;
+}
 
 export function buildCustomersCsv(rows: CustomerListRow[]): string {
   return toCsv(

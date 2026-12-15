@@ -16,5 +16,5 @@ One file per version (`v<x.y.z>.md`) with its missions and items, and `later.md`
 |---|---|---|---|
 | [1.1.0](v1.1.0.md) · [brief](release-1.1.0.md) | - | 2 items: 0 open, 0 in progress, 2 shipped, 0 dropped | 0 |
 | [1.1.2](v1.1.2.md) | Guests earn, Show it anywhere, Ready-made emails | 4 items: 4 open, 0 in progress, 0 shipped, 0 dropped | 8 |
-| [Later](later.md) | - | 2 items: 1 open, 1 in progress, 0 shipped, 0 dropped | 2.5 |
+| [Later](later.md) | - | 2 items: 0 open, 2 in progress, 0 shipped, 0 dropped | 2.5 |
 <!-- yay:roadmap-index:end -->

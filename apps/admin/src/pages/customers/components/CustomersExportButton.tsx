@@ -3,13 +3,12 @@ import { __ } from '@wordpress/i18n';
 import { Can, CAP } from '@/lib/access';
 import { useCsvExport } from '@/hooks/useCsvExport';
 import { Button, type ButtonProps } from '@/components/ui/button';
-import { exportCustomersToCsv } from '../customers-page.export';
+import { exportCustomersToCsv, fetchCustomersForExport } from '../customers-page.export';
 import { EXPORTING_LABEL } from '../customers-page.export.copy';
 import type { CustomerListFilters } from '../customers-page.filters';
-import { fetchAllMatchingCustomers } from '../customers-page.matching-customers';
 import type { SortDirection, SortKey } from '../customers-page.sort';
 
-/** Exports every row matching the current filters, client-side: there is no export endpoint. */
+/** Exports every row matching the current filters; the CSV is built in the browser. */
 export function CustomersExportButton({
   disabled,
   queryFilters,
@@ -24,9 +23,8 @@ export function CustomersExportButton({
   className?: string;
 }) {
   const { isExporting, start } = useCsvExport({
-    fetchRows: (signal) => fetchAllMatchingCustomers(queryFilters, sort, signal),
+    fetchRows: (signal) => fetchCustomersForExport(queryFilters, sort, signal),
     download: exportCustomersToCsv,
-    emptyMessage: () => __('No customers to export.', 'yayloyalty'),
     errorFallback: () => __('Could not export customers.', 'yayloyalty'),
   });
 
