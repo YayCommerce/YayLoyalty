@@ -1,7 +1,7 @@
 ---
 id: P-22
 title: Free product picker offers only giveable products
-status: in-progress
+status: done
 from: BL-37
 roadmap: R-34
 design:
@@ -34,10 +34,10 @@ A Pro merchant choosing the product of a free product reward sees only products 
 - [x] T2 The reward editor's picker asks for giveable products only and says what is left out — `apps/admin/src/lib/api/lookup.api.ts`, `apps/admin/src/lib/queries/lookup.queries.ts`, `apps/admin/src/components/ui/custom/lookup-multi-select.tsx`, `apps/admin/src/pro/rewards/editor/RewardEditorSections.tsx`, `tests/e2e/specs/reward-editor.spec.ts` [size: S]
 
 ## Verify
-- Save refuses a subscription and a variable subscription product (integration)
-- The giveable lookup leaves out variable, grouped, external and subscription products, with and without a search term, also when more than 20 of them come first (integration)
-- The plain product lookup still lists every type (integration)
-- In the reward editor, searching a name shared by a simple and a variable product offers only the simple one, and it saves (e2e)
+- ✅ Save refuses a subscription and a variable subscription product (integration) — proof: `yayh test run integration --id=P-22` → OK
+- ✅ The giveable lookup leaves out variable, grouped, external and subscription products, with and without a search term, also when more than 20 of them come first (integration) — proof: `yayh test run integration --id=P-22` → OK
+- ✅ The plain product lookup still lists every type (integration) — proof: `yayh test run integration --id=P-22` → OK
+- ✅ In the reward editor, searching a name shared by a simple and a variable product offers only the simple one, and it saves (e2e) — proof: `yayh e2e run --grep @P-22` → 3 passed
 
 ## Risks
 - A reward already saved with a subscription product can't be saved again until another product is chosen. No shopper can claim it since B-21, and the message says why.

@@ -23,3 +23,4 @@
 - why: BL-37 (deferred from R-7): the picker offers variable, grouped and external products that Save then refuses
 - acceptance: Choosing a free product reward offers only the product types Save accepts, so Save never refuses a pick; a reward saved before keeps its product
 - started: 2026-12-15
+- built: 2026-12-15
