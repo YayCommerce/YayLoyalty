@@ -2,12 +2,13 @@
 id: BL-36
 title: Should the guest launcher panel list conditional rewards, labelled For selected customers?
 kind: decision
-status: open
+status: decided
 from: P-12
 affects: [R-8]
 default: No: the guest panel keeps its How it works steps and lists no offers, as today; guests see labelled rows only where they already see offers, the [yayloyalty_ways_to_redeem] shortcode and its block (and the Elementor/Bricks/Divi widgets)
-decision:
+decision: No, as built: the guest launcher panel lists no offers
 created: 2026-11-25
+settled: 2026-12-15
 ---
 # BL-36 Should the guest launcher panel list conditional rewards, labelled For selected customers?
 

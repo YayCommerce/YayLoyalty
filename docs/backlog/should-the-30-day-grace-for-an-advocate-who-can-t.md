@@ -2,12 +2,13 @@
 id: BL-16
 title: Should the 30-day grace for an advocate who can't earn start when they became ineligible, not at hold end?
 kind: decision
-status: open
+status: decided
 from: P-6
 affects: []
 default: Grace counts from hold_until, so a referral held past its hold for another reason (program paused) is rejected at once if the advocate is ineligible when it resumes
-decision:
+decision: No, as built: the 30-day grace counts from the end of the hold
 created: 2026-11-19
+settled: 2026-12-15
 ---
 # BL-16 Should the 30-day grace for an advocate who can't earn start when they became ineligible, not at hold end?
 

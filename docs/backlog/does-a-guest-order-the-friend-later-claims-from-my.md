@@ -2,12 +2,13 @@
 id: BL-9
 title: Does a guest order the friend later claims from My Points count as their first order?
 kind: decision
-status: open
+status: decided
 from: P-3
 affects: []
 default: No: only an order completed while it belongs to the friend's account pays
-decision:
+decision: No, as built: only an order completed while it belongs to the friend's account pays
 created: 2026-11-17
+settled: 2026-12-15
 ---
 # BL-9 Does a guest order the friend later claims from My Points count as their first order?
 
