@@ -9,7 +9,7 @@ picture:
 mockup:
 type: feat
 branch: feat/p-23-export-every-customer-balance-however-many
-pr:
+pr: 318
 editions: [pro, lite]
 created: 2026-12-15
 ---
