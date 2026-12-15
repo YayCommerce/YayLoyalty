@@ -34,6 +34,9 @@ final class OrderListener {
     /** Internal action that awards a completed order as its completion would. Arg: the \WC_Order. */
     public const AWARD_ACTION = 'yayloyalty_award_order';
 
+    /** Internal action that stages an open order's pending points, for one whose first save was too early to. Arg: the \WC_Order. */
+    public const STAGE_ACTION = 'yayloyalty_stage_order';
+
     private EarningService $service;
 
     private PendingPoints $pending;
@@ -62,6 +65,19 @@ final class OrderListener {
         add_action( 'woocommerce_new_order', [ $this, 'on_order_created' ], 10, 2 );
         add_action( 'untrashed_post', [ $this, 'on_order_untrashed' ], 10, 1 );
         add_action( self::AWARD_ACTION, [ $this, 'on_award_requested' ] );
+        add_action( self::STAGE_ACTION, [ $this, 'on_stage_requested' ] );
+    }
+
+    /**
+     * STAGE_ACTION adapter. Reads the order again: one finished since $order was loaded has already released
+     * its points, and would keep whatever is staged now.
+     */
+    public function on_stage_requested( \WC_Order $order ): void {
+        $order = wc_get_order( $order->get_id() );
+
+        if ( $order instanceof \WC_Order && in_array( $order->get_status(), [ 'pending', 'on-hold' ], true ) ) {
+            $this->route( (int) $order->get_id(), $order->get_status(), $order );
+        }
     }
 
     /** AWARD_ACTION adapter: a completed order is routed as a completion; any other status is ignored. */

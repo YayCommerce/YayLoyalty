@@ -2,6 +2,7 @@
 namespace YayTests\Integration\Pro\Renewals;
 
 use WP_UnitTestCase;
+use YayLoyalty\Engine\Earning\PendingPoints;
 use YayLoyalty\Engine\Earning\ProgramGate;
 use YayLoyalty\Enums\CampaignTrigger;
 use YayLoyalty\Enums\LedgerSource;
@@ -259,6 +260,160 @@ final class RenewalEarningTest extends WP_UnitTestCase {
 		$this->assertSame( [], preg_grep( '/renewal/i', $this->notes( $order_id ) ) );
 	}
 
+	/** @group BL-21 */
+	public function test_an_open_renewal_stages_no_order_points_its_campaign_replaces() {
+		$this->campaign( 50, true );
+		$order_id = $this->order( true, 'on-hold' );
+
+		$this->assertSame( 0, $this->pending( $order_id ) );
+
+		wc_get_order( $order_id )->update_status( 'completed' );
+
+		$this->assertSame( 50, $this->row( $order_id, LedgerSource::RENEWAL )->get_points() );
+		$this->assertNull( $this->row( $order_id, LedgerSource::ORDER ) );
+		$this->assertSame( 0, $this->pending( $order_id ) );
+	}
+
+	/**
+	 * @group BL-21
+	 * @dataProvider open_orders_that_keep_order_points
+	 */
+	public function test_an_open_order_whose_order_points_stay_stages_them( bool $is_renewal, int $points, bool $replace_purchase, array $conditions ) {
+		$this->campaign( $points, $replace_purchase, Status::ACTIVE, $conditions );
+
+		$this->assertSame( 60, $this->pending( $this->order( $is_renewal, 'on-hold' ) ) );
+	}
+
+	public static function open_orders_that_keep_order_points(): array {
+		return [
+			'renewal on top of order points' => [ true, 50, false, [] ],
+			'replacing campaign pays 0'      => [ true, 0, true, [] ],
+			'replacing campaign misses'      => [ true, 50, true, [ [ 'type' => 'user_role', 'operator' => 'in', 'value' => [ 'wholesale' ] ] ] ],
+			'not a renewal'                  => [ false, 50, true, [] ],
+		];
+	}
+
+	/**
+	 * Classic checkout saves an early renewal before WooCommerce Subscriptions marks it as a renewal.
+	 *
+	 * @group BL-21
+	 * @dataProvider early_renewals
+	 */
+	public function test_an_early_renewal_from_classic_checkout_stages_once_it_is_marked( bool $replace_purchase, array $conditions, ?string $ends_at, int $milestone, int $expected ) {
+		$this->campaign( 50, $replace_purchase, Status::ACTIVE, $conditions, $ends_at );
+
+		if ( $milestone > 0 ) {
+			$this->milestone( $milestone );
+		}
+
+		$order = $this->check_out_early_renewal();
+		$this->assertSame( $expected, $this->pending( $order->get_id() ) );
+
+		// A card payment never passes through on-hold.
+		$order->update_status( 'processing' );
+		$this->assertSame( $expected, $this->pending( $order->get_id() ) );
+
+		$order->update_status( 'completed' );
+		$earned = array_sum( array_map( static fn( LedgerEntry $row ): int => $row->get_points(), ( new LedgerRepository() )->earn_rows_for_order( $order->get_id() ) ) );
+		$this->assertSame( $expected + ( null !== $ends_at || [] !== $conditions ? 0 : 50 ), $earned );
+	}
+
+	public static function early_renewals(): array {
+		$miss = [ [ 'type' => 'user_role', 'operator' => 'in', 'value' => [ 'wholesale' ] ] ];
+
+		return [
+			'replaced'                             => [ true, [], null, 0, 0 ],
+			'replaced, with a milestone'           => [ true, [], null, 100, 100 ],
+			'replacing one misses'                 => [ true, $miss, null, 0, 60 ],
+			'replacing one misses, with milestone' => [ true, $miss, null, 100, 160 ],
+			'replacing one ended'                  => [ true, [], gmdate( 'Y-m-d H:i:s', time() - DAY_IN_SECONDS ), 0, 60 ],
+			'on top of order points'               => [ false, [], null, 0, 60 ],
+		];
+	}
+
+	/** @group BL-21 */
+	public function test_a_paid_renewal_reopened_after_its_campaign_is_paused_stages_nothing() {
+		$campaign = $this->campaign( 50, true );
+		$order_id = $this->order( true, 'on-hold' );
+		wc_get_order( $order_id )->update_status( 'completed' );
+
+		( new CampaignRepository() )->update( $campaign, [ 'status' => Status::PAUSED ] );
+		wc_get_order( $order_id )->update_status( 'on-hold' );
+
+		$this->assertSame( 0, $this->pending( $order_id ) );
+	}
+
+	/**
+	 * @group BL-21
+	 * @dataProvider finished_statuses
+	 */
+	public function test_an_early_renewal_finished_during_checkout_stages_nothing( string $status ) {
+		add_action(
+			'woocommerce_checkout_order_processed',
+			static function ( $order_id ) use ( $status ) {
+				wc_get_order( $order_id )->update_status( $status );
+			}
+		);
+
+		$this->assertSame( 0, $this->pending( $this->check_out_early_renewal()->get_id() ) );
+	}
+
+	public static function finished_statuses(): array {
+		return [ [ 'completed' ], [ 'cancelled' ] ];
+	}
+
+	/** Runs classic checkout's hooks in order for an early renewal, as WooCommerce and WooCommerce Subscriptions fire them. */
+	private function check_out_early_renewal(): \WC_Order {
+		$order = $this->new_order();
+		$save  = static function () use ( $order ) {
+			$order->save();
+			$order->update_meta_data( '_subscription_renewal', 123 );
+		};
+
+		add_filter( 'yay_tests_cart_contains_early_renewal', '__return_true' );
+		add_action( 'woocommerce_checkout_create_order', $save );
+		do_action( 'woocommerce_checkout_create_order', $order, [] );
+		remove_action( 'woocommerce_checkout_create_order', $save );
+		$order->save();
+		do_action( 'woocommerce_checkout_order_processed', $order->get_id(), [], $order );
+
+		return wc_get_order( $order->get_id() );
+	}
+
+	/** A campaign paying $points for the customer's first order. */
+	private function milestone( int $points ): void {
+		$now = Dates::now();
+
+		( new CampaignRepository() )->insert(
+			new Campaign( null, 'First order', 'first-' . wp_rand(), CampaignTrigger::FIRST_ORDER, Status::ACTIVE, 0, [ 'points' => $points ], [], null, null, false, null, $now, $now )
+		);
+	}
+
+	/** An unsaved $60 order for the customer, with its items, as classic checkout builds one. */
+	private function new_order(): \WC_Order {
+		$product = new \WC_Product_Simple();
+		$product->set_regular_price( '60' );
+		$product->save();
+
+		$order = new \WC_Order();
+		$order->set_customer_id( $this->user_id );
+		$order->set_date_created( time() );
+		$order->add_product( $product, 1 );
+		$order->set_total( '60' );
+
+		return $order;
+	}
+
+	/** The customer's cached pending points, after checking the order holds the same figure. */
+	private function pending( int $order_id ): int {
+		$customer = ( new CustomerRepository() )->find_by_user_id( $this->user_id );
+		$pending  = null === $customer ? 0 : $customer->get_pending_points();
+
+		$this->assertSame( PendingPoints::unreleased( wc_get_order( $order_id ) ), $pending );
+
+		return $pending;
+	}
+
 	/** Sets the daily limit so the customer has $left points left today, after a plain order earned some. */
 	private function leave_today( int $left ): void {
 		$this->order( false );
@@ -299,8 +454,8 @@ final class RenewalEarningTest extends WP_UnitTestCase {
 		);
 	}
 
-	/** A completed $60 order for the customer; a renewal one carries WooCommerce Subscriptions' renewal meta. */
-	private function order( bool $is_renewal ): int {
+	/** A $60 order, completed unless $status says otherwise, for the customer; a renewal one carries WooCommerce Subscriptions' renewal meta. */
+	private function order( bool $is_renewal, string $status = 'completed' ): int {
 		$product = new \WC_Product_Simple();
 		$product->set_regular_price( '60' );
 		$product->save();
@@ -315,7 +470,7 @@ final class RenewalEarningTest extends WP_UnitTestCase {
 		}
 
 		$order->save();
-		$order->update_status( 'completed' );
+		$order->update_status( $status );
 
 		return (int) $order->get_id();
 	}
