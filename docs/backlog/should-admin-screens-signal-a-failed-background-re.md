@@ -2,12 +2,13 @@
 id: BL-43
 title: Should admin screens signal a failed background refresh (isRefetchError) while keeping the old data?
 kind: decision
-status: open
+status: decided
 from: B-7
 affects: []
 default: No signal: the screen keeps its last data and React Query retries on the next focus or mount
-decision:
+decision: No, as built: the screen keeps its last data and retries on the next focus or mount
 created: 2026-12-04
+settled: 2026-12-15
 ---
 # BL-43 Should admin screens signal a failed background refresh (isRefetchError) while keeping the old data?
 

@@ -2,12 +2,13 @@
 id: BL-44
 title: Should the reward editor's tier controls stay usable when a background tiers refetch fails?
 kind: decision
-status: open
+status: decided
 from: B-7
 affects: []
 default: Unchanged: RewardEditorTier still uses isError (controls disabled, inline error, form stays mounted)
-decision:
+decision: No, as built: the tier controls stay disabled with an inline error until tiers load
 created: 2026-12-04
+settled: 2026-12-15
 ---
 # BL-44 Should the reward editor's tier controls stay usable when a background tiers refetch fails?
 
