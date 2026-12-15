@@ -111,8 +111,8 @@ final class FreeProductRewardHandler implements RewardHandler {
     }
 
     /**
-     * The product the line would add, when it can be added now: it exists, can be bought, and is not a variable parent
-     * without a variation nor a variation with an "Any" attribute the line couldn't pick. Stock is quote()'s to judge.
+     * The product the line would add, when it can be added now: it exists, can be bought, and is not a subscription,
+     * which would renew free for good, nor a variable parent without a variation, nor a variation with an "Any" attribute the line couldn't pick. Stock is quote()'s to judge.
      *
      * @param array{product_id: int, variation_id: ?int, qty: int} $item
      */
@@ -124,6 +124,10 @@ final class FreeProductRewardHandler implements RewardHandler {
         }
 
         if ( $product instanceof \WC_Product_Variation && in_array( '', $product->get_variation_attributes(), true ) ) {
+            return null;
+        }
+
+        if ( is_callable( [ 'WC_Subscriptions_Product', 'is_subscription' ] ) && \WC_Subscriptions_Product::is_subscription( $product ) ) {
             return null;
         }
 

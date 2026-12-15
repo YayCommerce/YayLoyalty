@@ -136,6 +136,8 @@ To build them: install Node 22 and pnpm 11, then in the repository root run `pnp
 * Fixed: PHP notices in the log when opening the orders list after a refund and when updating the plugin.
 * Fixed: Small wording and number mistakes in the admin, the launcher, the redeem card and order notes.
 * Fixed: An open subscription renewal no longer shows order points as pending when its campaign gives renewal points instead (Pro).
+* Fixed: Points, rewards and referral discounts work on a cart with a WooCommerce Subscriptions product. They come off the first payment only; renewals charge the full price.
+* Fixed: A subscription renewal no longer lowers the points a customer is waiting for from other orders, and earns at the current exchange rate.
 
 = 1.1.0 =
 * New: VIP tiers (Pro). Customers move up tiers by the points they earn, over their lifetime, a rolling window or each calendar month, quarter or year. Each tier can multiply earned points and pay a one-time entry bonus, and customers see their tier and progress in My Account and the launcher.

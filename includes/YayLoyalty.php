@@ -40,6 +40,7 @@ class YayLoyalty {
         \YayLoyalty\Integrations\YayCurrency\YayCurrencyIntegration::get_instance();
         \YayLoyalty\Integrations\YayPricing\YayPricingIntegration::get_instance();
         \YayLoyalty\Integrations\YayWholesale\YayWholesaleIntegration::get_instance();
+        \YayLoyalty\Integrations\Subscriptions\SubscriptionsIntegration::get_instance();
         \YayLoyalty\Integrations\PageBuilders\PageBuildersIntegration::get_instance();
 
         // The only reference to Pro in the Lite tree. Lite strips includes/Pro/, so add a seam, never a second reference.

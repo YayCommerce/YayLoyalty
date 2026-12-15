@@ -5,6 +5,7 @@ use YayLoyalty\Engine\Points\Context as EarnContext;
 use YayLoyalty\Engine\Rewards\Result;
 use YayLoyalty\Enums\RewardType;
 use YayLoyalty\Helpers\SettingsHelper;
+use YayLoyalty\Integrations\Subscriptions\SubscriptionsIntegration;
 use YayLoyalty\Models\Redemption;
 use YayLoyalty\Models\Reward;
 use YayLoyalty\Repositories\RedemptionRepository;
@@ -245,6 +246,10 @@ final class CouponProvider {
      * recalculation.
      */
     public function sync_cart( \WC_Cart $cart ): void {
+        if ( SubscriptionsIntegration::is_recurring_cart( $cart ) ) {
+            return;
+        }
+
         $applied    = $cart->get_applied_coupons();
         $points     = $this->intent->get();
         $reward_ids = $this->intent->rewards();
@@ -277,7 +282,7 @@ final class CouponProvider {
 
     /** Drops each picked reward this run's totals left worthless, told through the card, which every checkout redraws at once. */
     public function drop_stale_rewards( \WC_Cart $cart ): void {
-        if ( [] === $this->intent->rewards() ) {
+        if ( [] === $this->intent->rewards() || SubscriptionsIntegration::is_recurring_cart( $cart ) ) {
             return;
         }
 
@@ -330,6 +335,10 @@ final class CouponProvider {
      * @param mixed $code
      */
     public function on_removed( $code ): void {
+        if ( SubscriptionsIntegration::is_totalling_recurring_cart() ) {
+            return;
+        }
+
         $reward = is_string( $code ) ? $this->service->reward_for_code( $code ) : null;
 
         if ( RedemptionService::is_flexible_discount( $reward ) ) {
