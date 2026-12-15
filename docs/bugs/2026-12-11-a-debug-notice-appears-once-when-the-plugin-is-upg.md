@@ -12,6 +12,10 @@ created: 2026-12-11
 ---
 # B-18 A debug notice appears once when the plugin is upgraded
 
+<!-- yay:links -->
+[PR #300](https://github.com/YayCommerce/YayLoyalty/pull/300)
+<!-- /yay:links -->
+
 ## Symptoms
 With `WP_DEBUG` on, the first request after an upgrade logs "Function _load_textdomain_just_in_time was called incorrectly. Translation loading for the `yayloyalty` domain was triggered too early." Nothing else goes wrong.
 

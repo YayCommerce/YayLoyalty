@@ -16,7 +16,7 @@ created: 2026-12-07
 # P-16 Feature harmony: tier and renewal awards
 
 <!-- yay:links -->
-[BS-12](../brainstorms/2026-12-07-feature-harmony-tier-and-renewal-awards.md) · [R-25](../roadmap/v1.1.1.md#r-25-feature-harmony-tier-and-renewal-awards) · [R-25 brief](../briefs/R-25-feature-harmony-tier-and-renewal-awards.md)
+[PR #279](https://github.com/YayCommerce/YayLoyalty/pull/279) · [BS-12](../brainstorms/2026-12-07-feature-harmony-tier-and-renewal-awards.md) · [R-25](../roadmap/v1.1.1.md#r-25-feature-harmony-tier-and-renewal-awards) · [R-25 brief](../briefs/R-25-feature-harmony-tier-and-renewal-awards.md)
 <!-- /yay:links -->
 
 ## Goal

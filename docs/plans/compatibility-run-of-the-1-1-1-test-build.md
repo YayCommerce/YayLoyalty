@@ -17,7 +17,7 @@ created: 2026-12-10
 # P-20 Compatibility run of the 1.1.1 test build
 
 <!-- yay:links -->
-[BS-16](../brainstorms/2026-12-10-compatibility-matrix-before-tagging.md) · [R-29](../roadmap/v1.1.1.md#r-29-compatibility-matrix-before-tagging) · [R-29 brief](../briefs/R-29-compatibility-matrix-before-tagging.md)
+[PR #299](https://github.com/YayCommerce/YayLoyalty/pull/299) · [BS-16](../brainstorms/2026-12-10-compatibility-matrix-before-tagging.md) · [R-29](../roadmap/v1.1.1.md#r-29-compatibility-matrix-before-tagging) · [R-29 brief](../briefs/R-29-compatibility-matrix-before-tagging.md)
 <!-- /yay:links -->
 
 ## Goal
