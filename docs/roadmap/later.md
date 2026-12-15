@@ -4,7 +4,7 @@
 | Item | Status | Size | Mission |
 |---|---|---|---|
 | [R-33 Export balances for stores above 50,000 customers](#r-33-export-balances-for-stores-above-50000-customers) | ⬜ todo | M | - |
-| [R-34 Free product reward picker lists only products the reward can give](#r-34-free-product-reward-picker-lists-only-products-the-reward-can-give) | ⬜ todo | S | - |
+| [R-34 Free product reward picker lists only products the reward can give](#r-34-free-product-reward-picker-lists-only-products-the-reward-can-give) | 🚧 in-progress | S | - |
 <!-- yay:roadmap-items:end -->
 
 ### R-33 Export balances for stores above 50,000 customers
@@ -16,9 +16,11 @@
 - acceptance: A store with more than 50,000 customers downloads one CSV holding every customer's balance from Tools; a store with none gets a CSV with only the header
 
 ### R-34 Free product reward picker lists only products the reward can give
-- status: todo
+- status: in-progress
 - size: S
 - editions: pro
 - from: BL-37
 - why: BL-37 (deferred from R-7): the picker offers variable, grouped and external products that Save then refuses
 - acceptance: Choosing a free product reward offers only the product types Save accepts, so Save never refuses a pick; a reward saved before keeps its product
+- started: 2026-12-15
+- built: 2026-12-15

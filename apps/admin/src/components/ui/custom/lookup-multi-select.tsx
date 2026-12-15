@@ -19,6 +19,7 @@ export function LookupMultiSelect({
   placeholder,
   max,
   disabled,
+  giveable,
 }: {
   entity: LookupEntity;
   value: number[];
@@ -27,12 +28,14 @@ export function LookupMultiSelect({
   /** Selections past this are ignored; the footer says so. */
   max?: number;
   disabled?: boolean;
+  /** Products only: offers just the ones a free product reward can give. */
+  giveable?: boolean;
 }) {
   const [term, setTerm] = useState('');
   const { commit } = useDebouncedSearchCommit(setTerm);
   const [labels, setLabels] = useState<Record<string, string>>({});
 
-  const searchQuery = useLookupSearchQuery(entity, term);
+  const searchQuery = useLookupSearchQuery(entity, term, giveable);
   const unlabelled = value.filter((id) => !(String(id) in labels));
   const labelsQuery = useLookupLabelsQuery(entity, unlabelled);
 

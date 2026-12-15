@@ -5,6 +5,8 @@ import { LookupEntity, lookupResponseSchema, ProductSummary, productSummarySchem
 export type LookupParams = {
   search?: string;
   ids?: number[];
+  /** Products only: just the ones a free product reward can give. Ignored with `ids`. */
+  giveable?: boolean;
 };
 
 /** GET /lookups/{entity}: picker rows by search term, or the labels for stored ids. */
@@ -13,6 +15,7 @@ export async function getLookup(entity: LookupEntity, params: LookupParams = {},
 
   if (params.search) searchParams.search = params.search;
   if (params.ids?.length) searchParams.ids = params.ids.join(',');
+  if (params.giveable) searchParams.giveable = 'true';
 
   const payload = await api.get(`lookups/${entity}`, { searchParams, signal }).json();
 

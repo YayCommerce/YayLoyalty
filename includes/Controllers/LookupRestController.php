@@ -2,6 +2,7 @@
 namespace YayLoyalty\Controllers;
 
 use YayLoyalty\Access\Capabilities;
+use YayLoyalty\Models\Reward;
 use YayLoyalty\Utils\Text;
 
 defined( 'ABSPATH' ) || exit;
@@ -20,6 +21,9 @@ final class LookupRestController extends AbstractRestController {
     /** Rows per answer. A picker lists, it does not page. */
     private const LIMIT = 20;
 
+    /** Matches checked per query for a giveable product, so a broad term on a large catalog stays fast. */
+    private const SEARCH_CHUNK = 200;
+
     public function get_rest_base(): string {
         return 'lookups';
     }
@@ -34,16 +38,21 @@ final class LookupRestController extends AbstractRestController {
                     'callback'            => fn( $request ) => $this->exec_read( [ $this, 'lookup' ], $request ),
                     'permission_callback' => $this->requires( Capabilities::VIEW ),
                     'args'                => [
-                        'search' => [
+                        'search'   => [
                             'type'              => 'string',
                             'default'           => '',
                             'sanitize_callback' => 'sanitize_text_field',
                         ],
                         // Comma-separated on the wire, and WordPress splits it. Wins over `search` when present.
-                        'ids'    => [
+                        'ids'      => [
                             'type'    => 'array',
                             'items'   => [ 'type' => 'integer' ],
                             'default' => [],
+                        ],
+                        // Products only: leaves out what a free product reward can't give. Ignored with `ids`.
+                        'giveable' => [
+                            'type'    => 'boolean',
+                            'default' => false,
                         ],
                     ],
                 ],
@@ -109,7 +118,7 @@ final class LookupRestController extends AbstractRestController {
 
         switch ( $entity ) {
             case 'products':
-                $items = $this->products( $ids, $search );
+                $items = $this->products( $ids, $search, (bool) $request['giveable'] );
                 break;
             case 'categories':
                 $items = $this->categories( $ids, $search );
@@ -128,12 +137,14 @@ final class LookupRestController extends AbstractRestController {
      * @param int[] $ids
      * @return array<int, array{id: int, label: string}>
      */
-    private function products( array $ids, string $search ): array {
+    private function products( array $ids, string $search, bool $giveable ): array {
         if ( ! function_exists( 'wc_get_product' ) ) {
             return [];
         }
 
-        if ( [] === $ids ) {
+        if ( [] === $ids && $giveable ) {
+            $ids = $this->giveable_products( $search );
+        } elseif ( [] === $ids ) {
             $ids = '' === $search
                 ? wc_get_products(
                     [
@@ -158,6 +169,57 @@ final class LookupRestController extends AbstractRestController {
         }
 
         return $items;
+    }
+
+    /**
+     * The first LIMIT products a free product reward can give. Its own query: wc_get_products() skips a product with no
+     * type term, which WooCommerce sells as simple, and search_products() can't filter by type.
+     *
+     * @return int[]
+     */
+    private function giveable_products( string $search ): array {
+        $args = [
+            'post_type'      => 'product',
+            'post_status'    => 'publish',
+            'posts_per_page' => self::LIMIT,
+            'orderby'        => 'title',
+            'order'          => 'ASC',
+            'fields'         => 'ids',
+            'no_found_rows'  => true,
+            'tax_query'      => [ // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_tax_query -- The type is only stored as a term.
+                [
+                    'taxonomy' => 'product_type',
+                    'field'    => 'slug',
+                    'terms'    => Reward::ungiveable_product_types(),
+                    'operator' => 'NOT IN',
+                ],
+            ],
+        ];
+
+        if ( '' === $search ) {
+            return ( new \WP_Query( $args ) )->posts;
+        }
+
+        $matches = array_filter( \WC_Data_Store::load( 'product' )->search_products( $search ) );
+
+        // WooCommerce adds the product whose id was typed last, where the limit could cut it.
+        if ( ctype_digit( $search ) ) {
+            array_unshift( $matches, (int) $search );
+        }
+
+        $args['post_status'] = [ 'publish', 'private' ];
+        $args['orderby']     = 'post__in';
+        $found               = [];
+
+        foreach ( array_chunk( array_unique( $matches ), self::SEARCH_CHUNK ) as $chunk ) {
+            $found = array_merge( $found, ( new \WP_Query( [ 'post__in' => $chunk ] + $args ) )->posts );
+
+            if ( count( $found ) >= self::LIMIT ) {
+                break;
+            }
+        }
+
+        return array_slice( $found, 0, self::LIMIT );
     }
 
     /**

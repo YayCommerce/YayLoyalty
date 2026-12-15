@@ -1,7 +1,7 @@
 ---
 area: testing
-updated: 2026-12-10
-updated_ref: 0066ceac
+updated: 2026-12-15
+updated_ref: 286a14be
 covers: [tests/php/, tests/js/, tests/unit/, tests/integration/, tests/bootstrap.php, phpunit.xml.dist, phpunit-integration.xml.dist, tests/e2e/.wp-env.json]
 ---
 
@@ -30,6 +30,7 @@ Run one test with `vendor/bin/phpunit -c tests/php/unit.xml.dist --filter <Name>
   - `given_batch_mode_is_available()`: makes `batch` a runnable expiry mode, as Pro does through `yayloyalty_expiry_modes`.
 - `tests/php/integration/bootstrap.php`: loads WooCommerce and `yayloyalty.php` on `muplugins_loaded`, runs `WC_Install::install()`. The plugin's own `Installer` creates its tables on `plugins_loaded`, before any test transaction. That is a fresh install, which stores the program off, so the bootstrap deletes `yayloyalty_settings` to start every test from the defaults (program on); `tests/e2e/bin/setup-env.sh` turns it on for the e2e site.
 - `tests/php/integration/Engine/Redemption/FreeRewardTestCase.php`: a signed-in customer with 1,000 points and an empty cart; `reward()` stores a live Pro reward, `product()`, `pick()` runs the totals as the redeem endpoints do, `order()` builds the order checkout leaves for a free product and free shipping (optionally with a paid line), `commit_writer()`.
+- `tests/php/integration/Support/SubscriptionProductStub.php`: `turn( $product_id, $type )` makes a saved product a WooCommerce Subscriptions type, which the tests site doesn't have installed.
 - `tests/js/vitest.config.mjs`: aliases `@` to `apps/admin/src`, so tests import SPA modules as the app does. Stub `window.yayLoyaltyMeta` with `vi.stubGlobal` for anything reading localized data.
 
 ## Gates and how tests get past them
@@ -94,7 +95,8 @@ Run one test with `vendor/bin/phpunit -c tests/php/unit.xml.dist --filter <Name>
 | `FreeProductRewardHandler::quote` | integration | important | `tests/php/integration/Pro/Services/FreeProductRewardHandlerTest.php` @P-10 @P-11 (stock counting the shopper's copies, sold individually) | `includes/Pro/Services/FreeProductRewardHandler.php` |
 | Flexible discount base with free rewards picked | integration | critical | `tests/php/integration/Engine/Redemption/FlexibleQuoteWithFreeRewardsTest.php` @B-3 | `includes/Engine/Redemption/RedemptionService.php` |
 | `Reversal::gift_target` (free reward refunds) | integration | critical | `tests/php/integration/Engine/Redemption/FreeRewardRefundTest.php` @P-11 | `includes/Engine/Redemption/Reversal.php` |
-| `Reward::config_conflict` (free product targets) | integration | important | `tests/php/integration/Models/RewardFreeProductValidationTest.php` @P-11 | `includes/Models/Reward.php` |
+| `Reward::config_conflict` (free product targets) | integration | important | `tests/php/integration/Models/RewardFreeProductValidationTest.php` @P-11 @P-22 | `includes/Models/Reward.php` |
+| `lookups/products` with `giveable` (the free product picker) | integration | important | `tests/php/integration/Controllers/LookupRestControllerTest.php` @P-22 | `includes/Controllers/LookupRestController.php` |
 | `CouponProvider::drop_stale_rewards` | integration | important | `tests/php/integration/Engine/Redemption/RewardShippingTest.php` @P-11 | `includes/Engine/Redemption/CouponProvider.php` |
 | `ToolsImportRestController` preview and apply | integration | critical | `tests/php/integration/Controllers/ToolsImportRestControllerTest.php` @P-8 | `includes/Controllers/ToolsImportRestController.php` |
 | `parseImportCsv`, `importIdForRows` | js | important | `tests/js/lib/tools-import.csv.test.ts` @P-8 | `apps/admin/src/pages/tools/tools-import.csv.ts` |

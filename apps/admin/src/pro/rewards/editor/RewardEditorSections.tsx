@@ -275,13 +275,25 @@ function RewardEditorProduct() {
 
   return (
     <>
-      <RewardField label={__('Product', 'yayloyalty')} error={configErrors.product_id}>
+      <RewardField
+        label={__('Product', 'yayloyalty')}
+        error={configErrors.product_id}
+        description={
+          showPicker
+            ? __(
+                'Variable, grouped, external and subscription products are not listed: they can’t be given.',
+                'yayloyalty',
+              )
+            : undefined
+        }
+      >
         {showPicker ? (
           <div className="flex items-center gap-2">
             <div className="min-w-0 flex-1">
               {/* Empty on purpose: the picker only ever adds the one product that replaces the current pick. */}
               <LookupMultiSelect
                 entity="products"
+                giveable
                 value={[]}
                 onChange={choose}
                 placeholder={__('Search products', 'yayloyalty')}
