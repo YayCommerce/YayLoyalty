@@ -5,12 +5,16 @@ status: fixed
 severity: low
 editions: [pro]
 found_in: 1.1.1
-fixed_in:
+fixed_in: 1.1.1
 branch: fix/b-20-assign-referral-code-re-enters-itself-on-a-cu
-pr:
+pr: 306
 created: 2026-12-14
 ---
 # B-20 assign_referral_code re-enters itself on a customer's first touch
+
+<!-- yay:links -->
+[PR #306](https://github.com/YayCommerce/YayLoyalty/pull/306)
+<!-- /yay:links -->
 
 ## Symptoms
 Nothing a merchant or shopper sees. On a customer's first touch through a referral code (My Account → Referrals, the referrals REST route, or `PrivacyEraseTest`'s flow), `CustomerRepository::assign_referral_code()` calls itself a second time before it returns, so the first-touch request runs the code lookup, the row upsert and the code UPDATE twice. The code it returns is right.
