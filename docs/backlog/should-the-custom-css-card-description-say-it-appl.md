@@ -2,12 +2,13 @@
 id: BL-48
 title: Should the Custom CSS card description say it applies to every YayLoyalty element, not only the launcher?
 kind: decision
-status: open
+status: decided
 from: R-24
 affects: []
 default: Reword it to match the help text: applies to the rewards launcher and the other YayLoyalty elements on the storefront
-decision:
+decision: Yes: the description says it applies to the rewards launcher and the other YayLoyalty elements; shipped with R-24
 created: 2026-12-07
+settled: 2026-12-15
 ---
 # BL-48 Should the Custom CSS card description say it applies to every YayLoyalty element, not only the launcher?
 

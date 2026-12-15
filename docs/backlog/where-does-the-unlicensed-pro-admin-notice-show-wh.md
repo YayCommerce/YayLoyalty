@@ -2,12 +2,13 @@
 id: BL-52
 title: Where does the unlicensed-Pro admin notice show, when YayLoyalty's screens redirect to Licenses?
 kind: decision
-status: open
+status: decided
 from: R-26
 affects: [R-26, P-17]
 default: A WordPress admin notice rendered on the YayCommerce screens and Plugins, but only visible on Plugins: the Licenses page clears #wpbody-content and the YayLoyalty SPA's CSS hides .notice
-decision:
+decision: The Plugins screen is enough: the Licenses page already asks for activation, so no banner in the SPA
 created: 2026-12-08
+settled: 2026-12-15
 ---
 # BL-52 Where does the unlicensed-Pro admin notice show, when YayLoyalty's screens redirect to Licenses?
 
