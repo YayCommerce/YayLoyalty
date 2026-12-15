@@ -21,6 +21,10 @@ final class ReferralCodeAssigner {
 
     /** Runs once the row's transaction commits; a failure is logged and the code is made later, on first use. */
     public function on_customer_created( int $user_id ): void {
+        if ( CustomerRepository::is_assigning_referral_code( $user_id ) ) {
+            return;
+        }
+
         ListenerGuard::run(
             'ReferralCodeAssigner',
             'referral code failed for user #' . $user_id,

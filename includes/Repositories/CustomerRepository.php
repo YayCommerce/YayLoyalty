@@ -15,6 +15,9 @@ defined( 'ABSPATH' ) || exit;
 /** yayloyalty_customers. Readers that must not write depend on CustomerReader instead. */
 class CustomerRepository extends AbstractRepository implements CustomerReader {
 
+    /** @var array<int, true> Users assign_referral_code() is running for. */
+    private static array $assigning = [];
+
     /**
      * Sort key → join-qualified ORDER BY expression for the admin list.
      * Separate from sortable_columns(): these need the table aliases. Keep in
@@ -81,6 +84,22 @@ class CustomerRepository extends AbstractRepository implements CustomerReader {
      * @throws QueryException When no code could be stored.
      */
     public function assign_referral_code( int $user_id ): string {
+        self::$assigning[ $user_id ] = true;
+
+        try {
+            return $this->store_referral_code( $user_id );
+        } finally {
+            unset( self::$assigning[ $user_id ] );
+        }
+    }
+
+    /** Whether assign_referral_code() is running for this user, so a listener on the row it creates can skip. */
+    public static function is_assigning_referral_code( int $user_id ): bool {
+        return isset( self::$assigning[ $user_id ] );
+    }
+
+    /** @throws QueryException When no code could be stored. */
+    private function store_referral_code( int $user_id ): string {
         global $wpdb;
 
         $table = esc_sql( $this->table() );
