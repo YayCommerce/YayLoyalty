@@ -1,6 +1,7 @@
 <?php
 namespace YayLoyalty\Repositories;
 
+use YayLoyalty\Database\Schema\RedemptionsTable;
 use YayLoyalty\Models\Redemption;
 use YayLoyalty\Utils\Dates;
 use YayLoyalty\Utils\Sql;
@@ -177,7 +178,7 @@ final class RedemptionRepository extends AbstractRepository {
      * @return array<int, array{claimed: int, redeemed: int, first_claimed_at: string|null}>
      */
     public function summary_by_rewards( array $reward_ids ): array {
-        if ( empty( $reward_ids ) || ! $this->table_exists() ) {
+        if ( empty( $reward_ids ) || ! ( new RedemptionsTable() )->exists() ) {
             return [];
         }
 
@@ -216,14 +217,5 @@ final class RedemptionRepository extends AbstractRepository {
         }
 
         return $summaries;
-    }
-
-    /** Asked on every call, never memoised: the table appears mid-life when the redemption upgrade runs, and multisite switches blogs. */
-    private function table_exists(): bool {
-        global $wpdb;
-
-        $table = $this->table();
-
-        return $table === $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( $table ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
     }
 }
