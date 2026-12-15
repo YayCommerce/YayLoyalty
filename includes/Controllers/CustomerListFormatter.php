@@ -29,16 +29,10 @@ final class CustomerListFormatter {
         CustomerMetaRepository $customer_meta
     ): array {
         $filters = CustomerRowFilters::from_request( $request );
-        $orderby = (string) $request->get_param( 'orderby' );
-        $order   = CustomerRowSort::to_order(
-            $orderby,
-            (string) $request->get_param( 'order' ),
-            'tier' === $orderby ? self::tier_ids_by_rank() : []
-        );
 
         $result = $customers->paginate_list(
             CustomerRowFilters::to_criteria( $filters ),
-            $order,
+            self::order_from_request( $request ),
             (int) $request->get_param( 'page' ),
             (int) $request->get_param( 'per_page' )
         );
@@ -57,6 +51,17 @@ final class CustomerListFormatter {
         }
 
         return $envelope;
+    }
+
+    /** @return array<string, mixed> CustomerRowSort::to_order()'s shape. */
+    public static function order_from_request( \WP_REST_Request $request ): array {
+        $orderby = (string) $request->get_param( 'orderby' );
+
+        return CustomerRowSort::to_order(
+            $orderby,
+            (string) $request->get_param( 'order' ),
+            'tier' === $orderby ? self::tier_ids_by_rank() : []
+        );
     }
 
     /**

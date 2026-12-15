@@ -30,7 +30,7 @@ A store with more than 50,000 customers gets one CSV holding every customer's ba
 - **Not in this plan:** the ledger exports (Pro's Ledger page, the customer drawer), which have the same limit on rows of history.
 
 ## Tasks
-- [ ] T1 Two reads for the export: the matching ids, and the rows for up to 1,000 ids — `includes/Controllers/CustomerExportRestController.php` (new), `includes/Controllers/CustomerListFormatter.php`, `includes/Repositories/CustomerRepository.php`, `includes/Engine/RestAPI.php`, `tests/php/integration/Controllers/CustomerExportRestControllerTest.php` (new) [size: M]
+- [x] T1 Two reads for the export: the matching ids, and the rows for up to 1,000 ids — `includes/Controllers/CustomerExportRestController.php` (new), `includes/Controllers/CustomerListFormatter.php`, `includes/Repositories/CustomerRepository.php`, `includes/Engine/RestAPI.php`, `tests/php/integration/Controllers/CustomerExportRestControllerTest.php` (new) [size: M]
 - [ ] T2 The export buttons use them, and an empty export saves the header — `apps/admin/src/lib/api/customer.api.ts`, `apps/admin/src/lib/schema/customer.schema.ts`, `apps/admin/src/hooks/useCsvExport.ts`, `apps/admin/src/pages/customers/customers-page.export.ts`, `apps/admin/src/pages/customers/customers-page.bulk-actions.ts`, `apps/admin/src/pages/customers/components/CustomersExportButton.tsx`, `tests/js/pages/customers/customers-page.export.test.ts` [size: M]
 
 ## Verify

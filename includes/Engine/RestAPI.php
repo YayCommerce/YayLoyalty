@@ -5,6 +5,7 @@ use YayLoyalty\Controllers\AbstractRestController;
 use YayLoyalty\Controllers\ActivityRestController;
 use YayLoyalty\Controllers\CampaignRestController;
 use YayLoyalty\Controllers\CustomerAdjustPreviewRestController;
+use YayLoyalty\Controllers\CustomerExportRestController;
 use YayLoyalty\Controllers\CustomerRestController;
 use YayLoyalty\Controllers\DashboardRestController;
 use YayLoyalty\Controllers\DesignRestController;
@@ -79,6 +80,7 @@ class RestAPI {
             new CustomerRestController( $customers, $ledger_service, $ledger, $customer_meta, $redemptions ),
             // $customers is read-only here too.
             new CustomerAdjustPreviewRestController( $customers ),
+            new CustomerExportRestController( $customers, $customer_meta ),
             new LedgerRestController( $ledger ),
             // Writes import rows through $ledger_service only; $customers and $ledger are read-only here.
             new ToolsImportRestController( $customers, $ledger_service, $ledger ),
