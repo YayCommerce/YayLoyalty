@@ -2,12 +2,13 @@
 id: BL-60
 title: A shopper's name can put a spreadsheet formula in the CSV exports
 kind: deferred
-status: open
+status: done
 from: P-23
 affects: []
 default: Names are written as they are, as before P-23
-decision:
+decision: PR #319
 created: 2026-12-15
+settled: 2026-12-15
 ---
 # BL-60 A shopper's name can put a spreadsheet formula in the CSV exports
 

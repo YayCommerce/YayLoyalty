@@ -1,8 +1,20 @@
 import { dateI18n } from '@wordpress/date';
 
-/** Quotes a field only when it needs it, doubling any embedded quotes — RFC 4180. */
+const SIGNED_NUMBER = /^[+-]\d+(\.\d+)?$/;
+
+/**
+ * Text a spreadsheet won't run as a formula: a quote goes before a formula character that starts the text, or
+ * follows a separator, since Excel splits on `;` in many locales. A number such as -50 stays one.
+ */
+function escapeFormula(text: string): string {
+  if (SIGNED_NUMBER.test(text)) return text;
+
+  return text.replace(/^(?=[=+\-@\t\r])/, "'").replace(/([;\t\r\n]"*)(?=[=+\-@])/g, "$1'");
+}
+
+/** One cell: formulas escaped, then quoted only when it needs it, doubling any embedded quotes — RFC 4180. */
 export function csvField(value: string | number): string {
-  const text = String(value);
+  const text = escapeFormula(String(value));
   return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
 }
 

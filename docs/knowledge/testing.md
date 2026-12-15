@@ -99,6 +99,7 @@ Run one test with `vendor/bin/phpunit -c tests/php/unit.xml.dist --filter <Name>
 | `lookups/products` with `giveable` (the free product picker) | integration | important | `tests/php/integration/Controllers/LookupRestControllerTest.php` @P-22 | `includes/Controllers/LookupRestController.php` |
 | `customers/export` (ids in list order, then their rows) | integration | important | `tests/php/integration/Controllers/CustomerExportRestControllerTest.php` @P-23 | `includes/Controllers/CustomerExportRestController.php` |
 | `fetchCustomersForExport` (every customer once, past 50,000) | js | important | `tests/js/pages/customers/customers-page.export.test.ts` @P-23 | `apps/admin/src/pages/customers/customers-page.export.ts` |
+| `csvField` (formulas written as text) | js | important | `tests/js/lib/helpers/csv.helper.test.ts` @BL-60 | `apps/admin/src/lib/helpers/csv.helper.ts` |
 | `CouponProvider::drop_stale_rewards` | integration | important | `tests/php/integration/Engine/Redemption/RewardShippingTest.php` @P-11 | `includes/Engine/Redemption/CouponProvider.php` |
 | `ToolsImportRestController` preview and apply | integration | critical | `tests/php/integration/Controllers/ToolsImportRestControllerTest.php` @P-8 | `includes/Controllers/ToolsImportRestController.php` |
 | `parseImportCsv`, `importIdForRows` | js | important | `tests/js/lib/tools-import.csv.test.ts` @P-8 | `apps/admin/src/pages/tools/tools-import.csv.ts` |
