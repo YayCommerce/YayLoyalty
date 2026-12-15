@@ -7,13 +7,13 @@ editions: [lite, pro]
 found_in: 1.1.1
 fixed_in: 1.1.1
 branch: fix/b-21-loyalty-with-subscriptions-carts-and-renewals
-pr:
+pr: 314
 created: 2026-12-15
 ---
 # B-22 A renewal takes its first order's pending points and currency rate
 
 <!-- yay:links -->
-[branch `fix/b-21-loyalty-with-subscriptions-carts-and-renewals`](https://github.com/YayCommerce/YayLoyalty/tree/fix/b-21-loyalty-with-subscriptions-carts-and-renewals)
+[PR #314](https://github.com/YayCommerce/YayLoyalty/pull/314)
 <!-- /yay:links -->
 
 ## Symptoms

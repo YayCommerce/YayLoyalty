@@ -7,13 +7,13 @@ editions: [lite, pro]
 found_in: 1.1.1
 fixed_in: 1.1.1
 branch: fix/b-21-loyalty-with-subscriptions-carts-and-renewals
-pr:
+pr: 314
 created: 2026-12-15
 ---
 # B-21 Points and referral discounts do nothing on a cart with a subscription
 
 <!-- yay:links -->
-[branch `fix/b-21-loyalty-with-subscriptions-carts-and-renewals`](https://github.com/YayCommerce/YayLoyalty/tree/fix/b-21-loyalty-with-subscriptions-carts-and-renewals)
+[PR #314](https://github.com/YayCommerce/YayLoyalty/pull/314)
 <!-- /yay:links -->
 
 ## Symptoms
