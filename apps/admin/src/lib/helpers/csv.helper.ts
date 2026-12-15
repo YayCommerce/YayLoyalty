@@ -1,17 +1,15 @@
 import { dateI18n } from '@wordpress/date';
 
-/** What makes a spreadsheet read a cell as a formula. Mirrors `AccountHistoryCsv::cell()`. */
-const FORMULA_START = /^[=+\-@\t\r]/;
 const SIGNED_NUMBER = /^[+-]\d+(\.\d+)?$/;
 
-/** Text a spreadsheet won't run as a formula: a leading quote marks it as text. A number such as -50 stays one. */
+/**
+ * Text a spreadsheet won't run as a formula: a quote goes before a formula character that starts the text, or
+ * follows a separator, since Excel splits on `;` in many locales. A number such as -50 stays one.
+ */
 function escapeFormula(text: string): string {
-  return FORMULA_START.test(text) && !SIGNED_NUMBER.test(text) ? `'${text}` : text;
-}
+  if (SIGNED_NUMBER.test(text)) return text;
 
-/** Undoes escapeFormula(), for a file this app exported and the merchant imports again. */
-export function unescapeFormula(text: string): string {
-  return text.startsWith("'") && FORMULA_START.test(text.slice(1)) ? text.slice(1) : text;
+  return text.replace(/^(?=[=+\-@\t\r])/, "'").replace(/([;\t\r\n]"*)(?=[=+\-@])/g, "$1'");
 }
 
 /** One cell: formulas escaped, then quoted only when it needs it, doubling any embedded quotes — RFC 4180. */

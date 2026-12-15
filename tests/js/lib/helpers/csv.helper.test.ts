@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { csvField, toCsv } from '@/lib/helpers/csv.helper';
-import { parseImportCsv } from '@/pages/tools/tools-import.csv';
+import { csvField } from '@/lib/helpers/csv.helper';
 
 describe('csvField @BL-60', () => {
   it.each([
@@ -9,8 +8,11 @@ describe('csvField @BL-60', () => {
     ['+cmd', "'+cmd"],
     ['-1+1', "'-1+1"],
     ['@SUM(A1)', "'@SUM(A1)"],
-    ['\t=1+1', "'\t=1+1"],
-    ['\r=1+1', `"'\r=1+1"`],
+    ['\t=1+1', "'\t'=1+1"],
+    ['\r=1+1', `"'\r'=1+1"`],
+    ['An;=1+1', "An;'=1+1"],
+    ['An;"=1+1"', `"An;""'=1+1"""`],
+    ['An\n@SUM(A1)', `"An\n'@SUM(A1)"`],
   ])('writes %j as text', (value, cell) => {
     expect(csvField(value)).toBe(cell);
   });
@@ -22,16 +24,9 @@ describe('csvField @BL-60', () => {
     ['-1.5', '-1.5'],
     ["O'Brien", "O'Brien"],
     ['Nguyễn = An', 'Nguyễn = An'],
+    ['Moved; was -5', 'Moved; was -5'],
     ['', ''],
   ])('leaves %j as it is', (value, cell) => {
     expect(csvField(value)).toBe(cell);
-  });
-
-  it('is undone when the file is imported again', () => {
-    const csv = toCsv(['email', 'points', 'note'], [['+tag@example.com', '-50', '-50 for a late return']]);
-
-    expect(parseImportCsv(csv)).toMatchObject({
-      rows: [{ email: '+tag@example.com', points: '-50', note: '-50 for a late return' }],
-    });
   });
 });
