@@ -124,7 +124,7 @@ final class RenewalEarningTest extends WP_UnitTestCase {
 		$order_id = $this->order( true );
 
 		$this->assertSame( [], ( new LedgerRepository() )->earn_rows_for_order( $order_id ) );
-		$this->assertContains( 'No points earned: an earning limit held back all 50 points.', $this->notes( $order_id ) );
+		$this->assertContains( 'No points earned (campaign: Renewal): an earning limit held back all 50 points.', $this->notes( $order_id ) );
 		$this->assertNotContains( self::NO_CAMPAIGN_NOTE, $this->notes( $order_id ) );
 	}
 
