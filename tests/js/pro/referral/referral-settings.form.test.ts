@@ -13,6 +13,7 @@ const stored = {
   min_order: '50',
   coupon_days: 30,
   advocate_points: 1000,
+  max_rewards: 5,
   hold_days: 14,
   exclude_other_coupons: true,
   cookie_days: 30,

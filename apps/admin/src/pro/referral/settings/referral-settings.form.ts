@@ -19,6 +19,7 @@ export const referralSettingsFormSchema = z
     min_order: z.number().min(0),
     coupon_days: days(1, REFERRAL_LIMITS.COUPON_DAYS_MAX, __('Enter 1 to 365 days.', 'yayloyalty')),
     advocate_points: z.number().int().min(1, __('Enter at least 1 point.', 'yayloyalty')),
+    max_rewards: z.number().int().min(0),
     hold_days: days(0, REFERRAL_LIMITS.HOLD_DAYS_MAX, __('Enter 0 to 90 days.', 'yayloyalty')),
     exclude_other_coupons: z.boolean(),
     cookie_days: days(1, REFERRAL_LIMITS.COOKIE_DAYS_MAX, __('Enter 1 to 365 days.', 'yayloyalty')),

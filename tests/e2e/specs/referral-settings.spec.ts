@@ -13,6 +13,8 @@ test.describe( 'Referral settings', { tag: [ '@P-3', '@flow-referral-settings' ]
 		await page.getByLabel( 'Minimum order' ).fill( '50' );
 		await page.getByLabel( 'Coupon expires' ).fill( '30' );
 		await page.getByLabel( 'What the advocate gets' ).fill( '1000' );
+		await expect( page.getByLabel( 'Most rewarded referrals per advocate' ) ).toHaveValue( '5' );
+		await page.getByLabel( 'Most rewarded referrals per advocate' ).fill( '3' );
 		await page.getByLabel( 'Hold for' ).fill( '14' );
 		await page.getByRole( 'button', { name: 'Save changes' } ).click();
 		await expect( page.getByText( 'Referral settings saved' ) ).toBeVisible();
@@ -26,6 +28,7 @@ test.describe( 'Referral settings', { tag: [ '@P-3', '@flow-referral-settings' ]
 			enabled: true,
 			min_order: '50',
 			advocate_points: 1000,
+			max_rewards: 3,
 			hold_days: 14,
 		} );
 	} );

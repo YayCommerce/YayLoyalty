@@ -44,6 +44,10 @@ final class ReferralSettings {
             'type' => 'int',
             'min'  => 1,
         ],
+        'max_rewards'           => [
+            'type' => 'int',
+            'min'  => 0,
+        ],
         'hold_days'             => [
             'type' => 'int',
             'min'  => 0,
@@ -66,6 +70,7 @@ final class ReferralSettings {
             'min_order'             => '0',
             'coupon_days'           => 30,
             'advocate_points'       => 1000,
+            'max_rewards'           => 5,
             'hold_days'             => 14,
             'exclude_other_coupons' => true,
             'cookie_days'           => 30,
@@ -86,6 +91,13 @@ final class ReferralSettings {
         }
 
         return self::fits_percent( $settings ) ? $settings : array_merge( $settings, [ 'discount_amount' => self::defaults()['discount_amount'] ] );
+    }
+
+    /** Whether an advocate paid for $rewarded referrals gets nothing for another. A `max_rewards` of 0 means no limit. */
+    public static function is_limit_reached( int $rewarded ): bool {
+        $max = (int) self::get()['max_rewards'];
+
+        return $max > 0 && $rewarded >= $max;
     }
 
     /**

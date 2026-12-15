@@ -95,7 +95,7 @@ final class ReferralsRestController extends AbstractRestController {
     /**
      * Pays a held referral now.
      *
-     * @return array{id: int, status: string}|\WP_Error 409 when it is no longer on hold, or the advocate can't be paid now.
+     * @return array{id: int, status: string}|\WP_Error 409 when it is no longer on hold, or the advocate can't be paid now or is at the reward limit.
      */
     public function approve( \WP_REST_Request $request ) {
         $referral = $this->held( (int) $request['id'] );
@@ -105,6 +105,11 @@ final class ReferralsRestController extends AbstractRestController {
         }
 
         $status = $this->payout->pay( $referral );
+
+        // held() locked the referral, so only the limit can have rejected it. The error rolls that back: it stays on hold.
+        if ( ReferralStatus::REJECTED === $status ) {
+            return new \WP_Error( 'yayloyalty_referral_limit', __( 'This advocate was already rewarded for as many referrals as your limit allows. Raise the limit in Referral → Settings to pay this one.', 'yayloyalty' ), [ 'status' => 409 ] );
+        }
 
         if ( ReferralStatus::REWARDED !== $status ) {
             return ReferralStatus::ON_HOLD === $status

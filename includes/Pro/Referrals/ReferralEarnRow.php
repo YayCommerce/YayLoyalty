@@ -3,11 +3,12 @@ namespace YayLoyalty\Pro\Referrals;
 
 use YayLoyalty\Engine\Storefront\LauncherCopy;
 use YayLoyalty\Enums\CampaignTrigger;
+use YayLoyalty\Pro\Repositories\ReferralRepository;
 use YayLoyalty\Pro\Storefront\AccountReferrals;
 
 defined( 'ABSPATH' ) || exit;
 
-/** The "Refer a friend" row in "Ways to earn", while the referral program is live, linking a customer to their Referrals tab. */
+/** The "Refer a friend" row in "Ways to earn", while the referral program is live and the customer is under its reward limit, linking a customer to their Referrals tab. */
 final class ReferralEarnRow {
 
     public function register(): void {
@@ -23,7 +24,7 @@ final class ReferralEarnRow {
     public function add_row( array $rows, array $earn, int $viewer_id ): array { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter -- the filter passes $earn; this row doesn't read it.
         $settings = ReferralSettings::get();
 
-        if ( ! $settings['enabled'] ) {
+        if ( ! $settings['enabled'] || ( $viewer_id > 0 && ReferralSettings::is_limit_reached( ( new ReferralRepository() )->count_rewarded( $viewer_id ) ) ) ) {
             return $rows;
         }
 

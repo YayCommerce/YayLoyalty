@@ -7,6 +7,7 @@
  */
 
 use YayLoyalty\Engine\Storefront\LauncherCopy;
+use YayLoyalty\Pro\Referrals\ReferralSettings;
 use YayLoyalty\Pro\Storefront\AccountReferrals;
 use YayLoyalty\Pro\Storefront\ReferralAccountText;
 use YayLoyalty\Utils\Dates;
@@ -19,6 +20,8 @@ $yayloyalty_page     = $view['page'];
 $yayloyalty_worth    = $view['worth'];
 $yayloyalty_earned   = $view['earned_worth'];
 $yayloyalty_pages    = $yayloyalty_page['pages'];
+$yayloyalty_max      = (int) $yayloyalty_settings['max_rewards'];
+$yayloyalty_is_limit = ReferralSettings::is_limit_reached( (int) $yayloyalty_counts['rewarded'] );
 $yayloyalty_columns  = [
     'friend' => __( 'Friend', 'yayloyalty' ),
     'status' => __( 'Status', 'yayloyalty' ),
@@ -29,13 +32,13 @@ $yayloyalty_columns  = [
 <div class="yayloyalty-account yayloyalty-referrals">
     <section class="yayloyalty-account__section yayloyalty-referrals__offer">
         <div class="yayloyalty-account__section-head">
-            <h3 class="yayloyalty-account__title"><?php echo esc_html( ReferralAccountText::heading( $yayloyalty_settings ) ); ?></h3>
-            <?php if ( null !== $yayloyalty_worth ) : ?>
+            <h3 class="yayloyalty-account__title"><?php echo esc_html( ReferralAccountText::heading( $yayloyalty_settings, $yayloyalty_is_limit ) ); ?></h3>
+            <?php if ( null !== $yayloyalty_worth && ! $yayloyalty_is_limit ) : ?>
                 <?php /* translators: %s: money amount */ ?>
                 <span class="yayloyalty-referrals__worth"><?php echo esc_html( sprintf( __( 'worth %s to you', 'yayloyalty' ), LauncherCopy::money( $yayloyalty_worth ) ) ); ?></span>
             <?php endif; ?>
         </div>
-        <p class="yayloyalty-account__hint"><?php echo esc_html( ReferralAccountText::sentence( $yayloyalty_settings ) ); ?></p>
+        <p class="yayloyalty-account__hint"><?php echo esc_html( ReferralAccountText::sentence( $yayloyalty_settings, $yayloyalty_is_limit ) ); ?></p>
 
         <label class="yayloyalty-referrals__label" for="yayloyalty-referral-link"><?php esc_html_e( 'Your link', 'yayloyalty' ); ?></label>
         <div class="yayloyalty-referrals__link" data-yl-referral-link>
@@ -53,6 +56,12 @@ $yayloyalty_columns  = [
                 <span class="yayloyalty-referrals__count-label"><?php esc_html_e( 'Ordered', 'yayloyalty' ); ?></span>
                 <span class="yayloyalty-referrals__count-value"><?php echo esc_html( number_format_i18n( (int) $yayloyalty_counts['ordered'] ) ); ?></span>
             </div>
+            <?php if ( $yayloyalty_max > 0 ) : ?>
+                <div class="yayloyalty-referrals__count">
+                    <span class="yayloyalty-referrals__count-label"><?php esc_html_e( 'Rewarded', 'yayloyalty' ); ?></span>
+                    <span class="yayloyalty-referrals__count-value"><?php echo esc_html( number_format_i18n( (int) $yayloyalty_counts['rewarded'] ) . ' / ' . number_format_i18n( $yayloyalty_max ) ); ?></span>
+                </div>
+            <?php endif; ?>
             <div class="yayloyalty-referrals__count">
                 <span class="yayloyalty-referrals__count-label"><?php esc_html_e( 'Points earned', 'yayloyalty' ); ?></span>
                 <span class="yayloyalty-referrals__count-value">

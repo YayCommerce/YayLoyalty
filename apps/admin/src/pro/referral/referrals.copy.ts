@@ -52,5 +52,6 @@ export const REJECT_REASON_LABEL: Record<string, () => string> = {
   not_qualifying: () => __("first order didn't qualify", 'yayloyalty'),
   refunded_during_hold: () => __('Order refunded during the hold', 'yayloyalty'),
   advocate_cannot_earn: () => __("advocate can't earn points", 'yayloyalty'),
+  advocate_limit: () => __('advocate reached the reward limit', 'yayloyalty'),
   erased: () => __('customer data erased', 'yayloyalty'),
 };

@@ -70,6 +70,24 @@ final class ReferralRepository extends AbstractRepository {
     }
 
     /**
+     * How many of the advocate's referrals are paid and still stand; one clawed back in full is `reversed`, so it doesn't count.
+     *
+     * @throws QueryException When the read fails.
+     */
+    public function count_rewarded( int $advocate_user_id ): int {
+        global $wpdb;
+
+        // A locking read sees what another payout just committed, which a transaction's snapshot would miss.
+        $count = $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM `' . esc_sql( $this->table() ) . '` WHERE advocate_user_id = %d AND status = %s LOCK IN SHARE MODE', $advocate_user_id, ReferralStatus::REWARDED ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- the plugin's own table; the identifier is escaped.
+
+        if ( null === $count ) {
+            throw new QueryException( 'select', esc_html( $wpdb->last_error ), esc_html( $this->table() ) );
+        }
+
+        return (int) $count;
+    }
+
+    /**
      * For a privacy erase: rejects the user's open referrals as advocate and their pending one as friend, then moves both sides to $to.
      * A held referral whose friend is erased stays held, so the advocate is still paid for the completed first order.
      *

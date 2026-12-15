@@ -19,6 +19,7 @@ export const referralSettingsSchema = z.object({
   min_order: z.string(),
   coupon_days: z.number().int(),
   advocate_points: z.number().int(),
+  max_rewards: z.number().int(),
   hold_days: z.number().int(),
   exclude_other_coupons: z.boolean(),
   cookie_days: z.number().int(),

@@ -46,6 +46,7 @@ final class ReferralSettingsTest extends TestCase {
 		$this->assertSame( '10', $settings['discount_amount'] );
 		$this->assertSame( 1000, $settings['advocate_points'] );
 		$this->assertSame( 14, $settings['hold_days'] );
+		$this->assertSame( 5, $settings['max_rewards'] );
 		$this->assertSame( 30, $settings['cookie_days'] );
 	}
 
@@ -74,6 +75,7 @@ final class ReferralSettingsTest extends TestCase {
 				'discount_amount',
 			],
 			'zero points'           => [ [ 'advocate_points' => 0 ], 'advocate_points' ],
+			'negative limit'        => [ [ 'max_rewards' => -1 ], 'max_rewards' ],
 			'hold over 90 days'     => [ [ 'hold_days' => 91 ], 'hold_days' ],
 			'cookie of 0 days'      => [ [ 'cookie_days' => 0 ], 'cookie_days' ],
 			'coupon over 365 days'  => [ [ 'coupon_days' => 366 ], 'coupon_days' ],

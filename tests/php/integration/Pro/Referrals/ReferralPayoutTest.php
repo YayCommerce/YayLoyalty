@@ -143,6 +143,66 @@ final class ReferralPayoutTest extends ReferralTestCase {
 		$this->assertSame( $first, $this->referral()->get_first_order_id() );
 	}
 
+	/** $count referrals of the advocate already in $status. */
+	private function past_referrals( int $count, string $status = ReferralStatus::REWARDED ): void {
+		global $wpdb;
+
+		for ( $i = 0; $i < $count; $i++ ) {
+			$id = ( new ReferralRepository() )->insert_pending( $this->advocate_id, self::factory()->user->create( [ 'role' => 'customer' ] ), 'TESTREF1', [ 'advocate_points' => 1000 ], Dates::offset( DAY_IN_SECONDS ) );
+			$wpdb->update( Table::name( 'referrals' ), [ 'status' => $status ], [ 'id' => $id ] ); // phpcs:ignore WordPress.DB
+		}
+	}
+
+	/**
+	 * BL-8: five rewarded referrals per advocate by default; one clawed back in full frees its place.
+	 *
+	 * @group P-21
+	 */
+	public function test_the_fifth_referral_is_paid_and_a_sixth_is_rejected() {
+		$this->past_referrals( 4 );
+		$this->past_referrals( 3, ReferralStatus::REVERSED );
+		$this->complete_order( 60.0, 'friend@example.test' );
+		$before = $this->balance( $this->advocate_id );
+
+		$this->assertSame( ReferralStatus::REWARDED, ( new ReferralPayout( new ReferralRepository() ) )->pay( $this->referral() ) );
+		$this->assertSame( $before + 1000, $this->balance( $this->advocate_id ) );
+
+		$this->friend_id   = self::factory()->user->create( [ 'role' => 'customer' ] );
+		$this->referral_id = $this->refer( 14 );
+		$this->complete_order( 60.0, 'sixth@example.test' );
+
+		$this->assertSame( ReferralStatus::REJECTED, $this->referral()->get_status() );
+		$this->assertSame( ReferralRejectReason::ADVOCATE_LIMIT, $this->referral()->to_array()['reject_reason'] );
+		$this->assertSame( $before + 1000, $this->balance( $this->advocate_id ) );
+	}
+
+	/**
+	 * Others may be paid while this one is held, so the limit is asked again at payout.
+	 *
+	 * @group P-21
+	 */
+	public function test_a_held_referral_is_rejected_when_the_limit_filled_during_its_hold() {
+		$this->complete_order( 60.0, 'friend@example.test' );
+		$this->assertSame( ReferralStatus::ON_HOLD, $this->referral()->get_status() );
+		$this->past_referrals( 5 );
+		$before = $this->balance( $this->advocate_id );
+
+		$this->assertSame( ReferralStatus::REJECTED, ( new ReferralPayout( new ReferralRepository() ) )->pay( $this->referral() ) );
+		$this->assertSame( ReferralRejectReason::ADVOCATE_LIMIT, $this->referral()->to_array()['reject_reason'] );
+		$this->assertSame( $before, $this->balance( $this->advocate_id ) );
+	}
+
+	/**
+	 * @group P-21
+	 */
+	public function test_a_limit_of_0_pays_every_referral() {
+		update_option( ReferralSettings::OPTION, [ 'enabled' => true, 'max_rewards' => 0 ] );
+		$this->past_referrals( 9 );
+		$this->complete_order( 60.0, 'friend@example.test' );
+
+		$this->assertSame( ReferralStatus::REWARDED, ( new ReferralPayout( new ReferralRepository() ) )->pay( $this->referral() ) );
+	}
+
 	public function test_a_first_order_no_longer_completed_is_not_paid() {
 		$order_id = $this->complete_order( 60.0, 'friend@example.test' );
 		wc_get_order( $order_id )->update_status( 'processing' );

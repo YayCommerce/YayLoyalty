@@ -225,6 +225,14 @@ function ReferralSettingsForm({ settings }: { settings: ReferralSettings }) {
             min={1}
             hint={COPY.advocateHint()}
           />
+          <NumberField
+            form={form}
+            name="max_rewards"
+            label={COPY.maxRewards()}
+            unit={COPY.maxRewardsUnit()}
+            min={0}
+            hint={COPY.maxRewardsHint()}
+          />
         </EditorSection>
 
         <EditorSection step={3} title={COPY.payoutTitle()}>

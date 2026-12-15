@@ -3,6 +3,7 @@ namespace YayLoyalty\Pro\Storefront;
 
 use YayLoyalty\Engine\Storefront\LauncherCopy;
 use YayLoyalty\Helpers\SettingsHelper;
+use YayLoyalty\Pro\Enums\ReferralRejectReason;
 use YayLoyalty\Pro\Enums\ReferralStatus;
 use YayLoyalty\Pro\Referrals\ReferralSettings;
 use YayLoyalty\Utils\Dates;
@@ -13,21 +14,26 @@ defined( 'ABSPATH' ) || exit;
 final class ReferralAccountText {
 
     /**
-     * "Give $10, get 1,000 Points".
+     * "Give $10, get 1,000 Points", or "Give $10" once the customer is at the reward limit.
      *
      * @param array<string, mixed> $settings ReferralSettings::get().
      */
-    public static function heading( array $settings ): string {
+    public static function heading( array $settings, bool $is_limit_reached = false ): string {
+        if ( $is_limit_reached ) {
+            /* translators: %s: the friend's discount, e.g. "$10" or "10%" */
+            return sprintf( __( 'Give %s', 'yayloyalty' ), self::discount( $settings ) );
+        }
+
         /* translators: 1: the friend's discount, e.g. "$10" or "10%", 2: points with their label */
         return sprintf( __( 'Give %1$s, get %2$s', 'yayloyalty' ), self::discount( $settings ), SettingsHelper::points_text( (int) $settings['advocate_points'] ) );
     }
 
     /**
-     * The offer sentence, without the minimum or the hold when the settings have none.
+     * The offer sentence, without the minimum or the hold when the settings have none. At the reward limit it says the customer earns no more.
      *
      * @param array<string, mixed> $settings ReferralSettings::get().
      */
-    public static function sentence( array $settings ): string {
+    public static function sentence( array $settings, bool $is_limit_reached = false ): string {
         $discount = self::discount( $settings );
         $minimum  = (float) $settings['min_order'];
         $points   = SettingsHelper::points_text( (int) $settings['advocate_points'] );
@@ -38,6 +44,14 @@ final class ReferralAccountText {
             ? sprintf( __( 'Your friend gets %1$s off their first order over %2$s.', 'yayloyalty' ), $discount, LauncherCopy::money( LauncherCopy::from_base( $minimum ) ) )
             /* translators: %s: the friend's discount */
             : sprintf( __( 'Your friend gets %s off their first order.', 'yayloyalty' ), $discount );
+
+        if ( $is_limit_reached ) {
+            /* translators: %s: the most referrals one customer is rewarded for */
+            $you = sprintf( __( 'You have reached the limit of %s rewarded referrals, so new ones earn you no points.', 'yayloyalty' ), number_format_i18n( (int) $settings['max_rewards'] ) );
+
+            /* translators: 1: what the friend gets, 2: what the customer gets */
+            return sprintf( __( '%1$s %2$s', 'yayloyalty' ), $friend, $you );
+        }
 
         $you = $hold > 0
             /* translators: 1: points with their label, 2: days */
@@ -74,6 +88,10 @@ final class ReferralAccountText {
             case ReferralStatus::REWARDED:
                 return __( 'Completed', 'yayloyalty' );
             case ReferralStatus::REJECTED:
+                if ( ReferralRejectReason::ADVOCATE_LIMIT === $row['reject_reason'] ) {
+                    return __( 'Reward limit reached', 'yayloyalty' );
+                }
+
                 return __( "Didn't qualify", 'yayloyalty' );
             case ReferralStatus::EXPIRED:
                 $days = (int) round( ( Dates::to_timestamp( (string) $row['coupon_expires_at'] ) - Dates::to_timestamp( (string) $row['created_at'] ) ) / DAY_IN_SECONDS );

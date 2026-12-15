@@ -157,6 +157,11 @@ final class ReferralLifecycle {
             $advocate ? (string) $advocate->user_email : ''
         );
 
+        // Told now rather than after the hold; ReferralPayout checks again, since other held referrals may be paid meanwhile.
+        if ( null === $reason && ReferralSettings::is_limit_reached( $this->referrals->count_rewarded( $referral->get_advocate_user_id() ) ) ) {
+            $reason = ReferralRejectReason::ADVOCATE_LIMIT;
+        }
+
         if ( null !== $reason ) {
             $this->referrals->reject( (int) $referral->get_id(), $reason );
 

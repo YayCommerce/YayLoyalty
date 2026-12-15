@@ -5,6 +5,7 @@ use WP_REST_Request;
 use WP_UnitTestCase;
 use YayLoyalty\Engine\Emails\EmailQueue;
 use YayLoyalty\Engine\Emails\Emails;
+use YayLoyalty\Pro\Referrals\ReferralSettings;
 use YayLoyalty\Pro\Repositories\ReferralRepository;
 use YayLoyalty\Utils\Dates;
 use YayLoyalty\Utils\Table;
@@ -125,6 +126,26 @@ final class ReferralsRestControllerTest extends WP_UnitTestCase {
 				'ids'
 			)
 		);
+	}
+
+	/**
+	 * BL-8: the error rolls the payout's rejection back, so raising the limit can still pay it.
+	 *
+	 * @group P-21
+	 */
+	public function test_approving_past_the_reward_limit_is_refused_and_leaves_it_on_hold() {
+		global $wpdb;
+		wp_set_current_user( $this->user_with( 'yayloyalty_view', 'yayloyalty_manage_campaigns' ) );
+		$this->give_held_referral_a_completed_order();
+		update_option( ReferralSettings::OPTION, [ 'max_rewards' => 1 ] );
+		$wpdb->update( Table::name( 'referrals' ), [ 'status' => 'rewarded' ], [ 'id' => $this->referrals[0] ] ); // phpcs:ignore WordPress.DB
+
+		$response = $this->post( $this->referrals[1], 'approve' );
+
+		$this->assertSame( 409, $response->get_status() );
+		$this->assertSame( 'yayloyalty_referral_limit', $response->get_data()['code'] );
+		$this->assertSame( 'on_hold', ( new ReferralRepository() )->find( $this->referrals[1] )->get_status() );
+		$this->assertCount( 0, $this->referral_rows() );
 	}
 
 	public function test_approving_a_pending_referral_is_a_conflict() {

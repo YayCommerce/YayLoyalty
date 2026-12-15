@@ -11,9 +11,11 @@ use YayLoyalty\Engine\Points\ContextFactory;
 use YayLoyalty\Enums\CampaignTrigger;
 use YayLoyalty\Enums\LedgerSource;
 use YayLoyalty\Enums\ReferenceType;
+use YayLoyalty\Pro\Enums\ReferralRejectReason;
 use YayLoyalty\Pro\Enums\ReferralStatus;
 use YayLoyalty\Pro\Models\Referral;
 use YayLoyalty\Pro\Repositories\ReferralRepository;
+use YayLoyalty\Repositories\CustomerRepository;
 use YayLoyalty\Utils\Dates;
 use YayLoyalty\Utils\Log;
 
@@ -52,7 +54,7 @@ final class ReferralPayout {
     /**
      * Claims the held referral as rewarded and pays the advocate in one transaction, so a referral another writer
      * already moved is never paid. A gate that blocks the advocate, an advocate who no longer exists, or a first order
-     * that is no longer completed leaves it on hold.
+     * that is no longer completed leaves it on hold. An advocate at the reward limit gets it rejected instead.
      *
      * @return string The referral's status afterwards.
      * @throws \YayLoyalty\Database\QueryException When a write fails (rolled back).
@@ -71,6 +73,15 @@ final class ReferralPayout {
         try {
             return Transaction::run(
                 function () use ( $referral, $id ): string {
+                    // The referral, then its advocate: the order every payout locks in. The advocate's lock stops two
+                    // payouts from both taking the last reward.
+                    $this->referrals->find_for_update( $id );
+                    ( new CustomerRepository() )->ensure_and_lock( $referral->get_advocate_user_id() );
+
+                    if ( ReferralSettings::is_limit_reached( $this->referrals->count_rewarded( $referral->get_advocate_user_id() ) ) && $this->referrals->reject( $id, ReferralRejectReason::ADVOCATE_LIMIT, ReferralStatus::ON_HOLD ) ) {
+                        return ReferralStatus::REJECTED;
+                    }
+
                     if ( ! $this->referrals->mark_rewarded( $id ) ) {
                         $current = $this->referrals->find( $id );
 

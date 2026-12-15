@@ -16,6 +16,13 @@ export const REFERRAL_SETTINGS_COPY = {
   advocateUnit: () => __('points', 'yayloyalty'),
   advocateHint: () =>
     __('Lands in their balance like any other earning, and shows in their points history.', 'yayloyalty'),
+  maxRewards: () => __('Most rewarded referrals per advocate', 'yayloyalty'),
+  maxRewardsUnit: () => __('referrals', 'yayloyalty'),
+  maxRewardsHint: () =>
+    __(
+      '0 means no limit. Counts every referral already paid, and applies to all advocates as soon as you save. Friends still get their discount past the limit.',
+      'yayloyalty',
+    ),
   payoutTitle: () => __('When it pays out', 'yayloyalty'),
   holdFor: () => __('Hold for', 'yayloyalty'),
   holdUnit: () => __("days after the friend's order completes", 'yayloyalty'),

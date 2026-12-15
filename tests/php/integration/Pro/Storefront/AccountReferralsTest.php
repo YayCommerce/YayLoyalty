@@ -85,6 +85,34 @@ final class AccountReferralsTest extends WP_UnitTestCase {
 		$this->assertSame( AccountReferrals::url(), $rows[0]['url'] );
 	}
 
+	/**
+	 * BL-8: the count against the limit, then no promise of points once it is reached.
+	 *
+	 * @group P-21
+	 */
+	public function test_the_tab_counts_toward_the_limit_and_stops_promising_points_at_it() {
+		global $wpdb;
+		$repository = new ReferralRepository();
+
+		for ( $i = 1; $i <= 5; $i++ ) {
+			$id = $repository->insert_pending( $this->advocate_id, $this->friend( "f{$i}@example.test" ), 'X', [ 'advocate_points' => 1000 ], Dates::offset( DAY_IN_SECONDS ) );
+			$wpdb->update( Table::name( 'referrals' ), [ 'status' => 'rewarded' ], [ 'id' => $id ] ); // phpcs:ignore WordPress.DB
+
+			if ( 4 === $i ) {
+				$this->assertStringContainsString( '4 / 5', $this->render() );
+				$this->assertStringContainsString( 'get 1,000', $this->render() );
+			}
+		}
+
+		$html = $this->render();
+
+		$this->assertStringContainsString( '5 / 5', $html );
+		$this->assertStringContainsString( 'reached the limit of 5 rewarded referrals', $html );
+		$this->assertStringNotContainsString( 'get 1,000', $html );
+		$this->assertSame( [], ( new ReferralEarnRow() )->add_row( [], [], $this->advocate_id ) );
+		$this->assertCount( 1, ( new ReferralEarnRow() )->add_row( [], [], 0 ) );
+	}
+
 	public function test_two_customers_never_share_a_code() {
 		$customers = new CustomerRepository();
 		$other     = self::factory()->user->create( [ 'role' => 'customer' ] );
