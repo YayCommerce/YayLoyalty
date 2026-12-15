@@ -343,6 +343,25 @@ final class RenewalEarningTest extends WP_UnitTestCase {
 		$this->assertSame( 0, $this->pending( $order_id ) );
 	}
 
+	/**
+	 * @group BL-21
+	 * @dataProvider finished_statuses
+	 */
+	public function test_an_early_renewal_finished_during_checkout_stages_nothing( string $status ) {
+		add_action(
+			'woocommerce_checkout_order_processed',
+			static function ( $order_id ) use ( $status ) {
+				wc_get_order( $order_id )->update_status( $status );
+			}
+		);
+
+		$this->assertSame( 0, $this->pending( $this->check_out_early_renewal()->get_id() ) );
+	}
+
+	public static function finished_statuses(): array {
+		return [ [ 'completed' ], [ 'cancelled' ] ];
+	}
+
 	/** Runs classic checkout's hooks in order for an early renewal, as WooCommerce and WooCommerce Subscriptions fire them. */
 	private function check_out_early_renewal(): \WC_Order {
 		$order = $this->new_order();

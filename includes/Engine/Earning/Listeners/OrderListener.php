@@ -68,9 +68,16 @@ final class OrderListener {
         add_action( self::STAGE_ACTION, [ $this, 'on_stage_requested' ] );
     }
 
-    /** STAGE_ACTION adapter. */
+    /**
+     * STAGE_ACTION adapter. Reads the order again: one finished since $order was loaded has already released
+     * its points, and would keep whatever is staged now.
+     */
     public function on_stage_requested( \WC_Order $order ): void {
-        ListenerGuard::for_order( 'OrderListener', 'stage', (int) $order->get_id(), fn() => $this->on_stageable( $order ) );
+        $order = wc_get_order( $order->get_id() );
+
+        if ( $order instanceof \WC_Order && in_array( $order->get_status(), [ 'pending', 'on-hold' ], true ) ) {
+            $this->route( (int) $order->get_id(), $order->get_status(), $order );
+        }
     }
 
     /** AWARD_ACTION adapter: a completed order is routed as a completion; any other status is ignored. */
