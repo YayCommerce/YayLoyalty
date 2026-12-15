@@ -29,6 +29,9 @@ class Reward extends AbstractModel {
     public const REDEMPTION_MODE_AUTO_MAX   = 'auto_max';
     public const REDEMPTION_MODE_FREE_INPUT = 'free_input';
 
+    /** A variable product isn't here: one of its variations can be given. */
+    private const NEVER_GIVEABLE_PRODUCT_TYPES = [ 'grouped', 'external', 'subscription', 'variable-subscription' ];
+
     /** A `product` value is first an id: a whole number of at least 1. */
     private const POSITIVE_INT_SPEC = [
         'type' => 'int',
@@ -334,7 +337,16 @@ class Reward extends AbstractModel {
     }
 
     /**
-     * A grouped or external product never goes in a cart, and a variable one only as one of its variations.
+     * The product types a free product reward can give as they are, for a picker to offer.
+     *
+     * @return string[]
+     */
+    public static function giveable_product_types(): array {
+        return array_values( array_diff( array_keys( wc_get_product_types() ), [ 'variable' ], self::NEVER_GIVEABLE_PRODUCT_TYPES ) );
+    }
+
+    /**
+     * A grouped or external product never goes in a cart, a subscription would renew free for good, and a variable one goes only as one of its variations.
      * Skipped under plain PHPUnit, where WooCommerce is not loaded.
      */
     private static function free_product_conflict( array $config ): ?string {
@@ -348,8 +360,8 @@ class Reward extends AbstractModel {
             return null;
         }
 
-        if ( $product->is_type( [ 'grouped', 'external' ] ) || ( $product->is_type( 'variable' ) && empty( $config['variation_id'] ) ) ) {
-            return __( 'Choose a simple product: a grouped, external or variable product can\'t be given as a reward.', 'yayloyalty' );
+        if ( $product->is_type( self::NEVER_GIVEABLE_PRODUCT_TYPES ) || ( $product->is_type( 'variable' ) && empty( $config['variation_id'] ) ) ) {
+            return __( 'Choose a simple product: a grouped, external, variable or subscription product can\'t be given as a reward.', 'yayloyalty' );
         }
 
         if ( empty( $config['variation_id'] ) ) {

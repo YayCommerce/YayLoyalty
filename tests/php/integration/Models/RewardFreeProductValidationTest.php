@@ -4,11 +4,15 @@ namespace YayTests\Integration\Models;
 use WP_UnitTestCase;
 use YayLoyalty\Enums\RewardType;
 use YayLoyalty\Models\Reward;
+use YayTests\Integration\Support\SubscriptionProductStub;
+
+require_once dirname( __DIR__ ) . '/Support/SubscriptionProductStub.php';
 
 /**
  * A free product reward can only name a product that goes in a cart as it is.
  *
  * @group P-11
+ * @group P-22
  */
 final class RewardFreeProductValidationTest extends WP_UnitTestCase {
 
@@ -23,6 +27,20 @@ final class RewardFreeProductValidationTest extends WP_UnitTestCase {
 	public function test_a_grouped_or_external_product_is_refused() {
 		$this->assertNotNull( Reward::config_conflict( RewardType::FREE_PRODUCT, $this->config( new \WC_Product_Grouped() ) ) );
 		$this->assertNotNull( Reward::config_conflict( RewardType::FREE_PRODUCT, $this->config( new \WC_Product_External() ) ) );
+	}
+
+	/**
+	 * @dataProvider subscription_types
+	 */
+	public function test_a_subscription_product_is_refused( string $type ) {
+		$config = $this->config( new \WC_Product_Simple() );
+		SubscriptionProductStub::turn( $config['product_id'], $type );
+
+		$this->assertNotNull( Reward::config_conflict( RewardType::FREE_PRODUCT, $config ) );
+	}
+
+	public function subscription_types(): array {
+		return [ [ 'subscription' ], [ 'variable-subscription' ] ];
 	}
 
 	public function test_a_variable_product_needs_one_of_its_own_variations_with_every_attribute_set() {

@@ -2,6 +2,7 @@
 namespace YayLoyalty\Controllers;
 
 use YayLoyalty\Access\Capabilities;
+use YayLoyalty\Models\Reward;
 use YayLoyalty\Utils\Text;
 
 defined( 'ABSPATH' ) || exit;
@@ -34,16 +35,21 @@ final class LookupRestController extends AbstractRestController {
                     'callback'            => fn( $request ) => $this->exec_read( [ $this, 'lookup' ], $request ),
                     'permission_callback' => $this->requires( Capabilities::VIEW ),
                     'args'                => [
-                        'search' => [
+                        'search'   => [
                             'type'              => 'string',
                             'default'           => '',
                             'sanitize_callback' => 'sanitize_text_field',
                         ],
                         // Comma-separated on the wire, and WordPress splits it. Wins over `search` when present.
-                        'ids'    => [
+                        'ids'      => [
                             'type'    => 'array',
                             'items'   => [ 'type' => 'integer' ],
                             'default' => [],
+                        ],
+                        // Products only: leaves out what a free product reward can't give. Ignored with `ids`.
+                        'giveable' => [
+                            'type'    => 'boolean',
+                            'default' => false,
                         ],
                     ],
                 ],
@@ -109,7 +115,7 @@ final class LookupRestController extends AbstractRestController {
 
         switch ( $entity ) {
             case 'products':
-                $items = $this->products( $ids, $search );
+                $items = $this->products( $ids, $search, (bool) $request['giveable'] );
                 break;
             case 'categories':
                 $items = $this->categories( $ids, $search );
@@ -128,7 +134,7 @@ final class LookupRestController extends AbstractRestController {
      * @param int[] $ids
      * @return array<int, array{id: int, label: string}>
      */
-    private function products( array $ids, string $search ): array {
+    private function products( array $ids, string $search, bool $giveable ): array {
         if ( ! function_exists( 'wc_get_product' ) ) {
             return [];
         }
@@ -142,9 +148,13 @@ final class LookupRestController extends AbstractRestController {
                         'orderby' => 'title',
                         'order'   => 'ASC',
                         'return'  => 'ids',
-                    ]
+                    ] + ( $giveable ? [ 'type' => Reward::giveable_product_types() ] : [] )
                 )
-                : \WC_Data_Store::load( 'product' )->search_products( $search, '', false, false, self::LIMIT );
+                : \WC_Data_Store::load( 'product' )->search_products( $search, '', false, false, $giveable ? null : self::LIMIT );
+
+            if ( $giveable && '' !== $search ) {
+                $ids = $this->only_giveable( $ids );
+            }
         }
 
         $items = [];
@@ -158,6 +168,27 @@ final class LookupRestController extends AbstractRestController {
         }
 
         return $items;
+    }
+
+    /**
+     * The first LIMIT giveable products among $ids, in their order. search_products() can't filter by type.
+     *
+     * @param int[] $ids
+     * @return int[]
+     */
+    private function only_giveable( array $ids ): array {
+        $ids = array_filter( $ids );
+
+        // An empty `include` would mean every product.
+        return [] === $ids ? [] : wc_get_products(
+            [
+                'include' => $ids,
+                'type'    => Reward::giveable_product_types(),
+                'limit'   => self::LIMIT,
+                'orderby' => 'include',
+                'return'  => 'ids',
+            ]
+        );
     }
 
     /**
