@@ -29,11 +29,22 @@ final class RenewalTriggers {
 
     /** Stages no order points for an open renewal order whose campaign will replace them. */
     public function on_pending_points( int $points, \WC_Order $order ): int {
-        if ( $points < 1 || ! self::is_renewal( $order ) ) {
+        if ( $points < 1 ) {
             return $points;
         }
 
-        $paying = self::paying_campaign( new CampaignRepository(), $order );
+        $campaigns = new CampaignRepository();
+
+        // Not marked as a renewal yet, and a staged figure is never corrected: on-hold stages it, once its campaign is known.
+        if ( self::is_creating_early_renewal() ) {
+            return self::has_active_replacing( $campaigns ) ? 0 : $points;
+        }
+
+        if ( ! self::is_renewal( $order ) ) {
+            return $points;
+        }
+
+        $paying = self::paying_campaign( $campaigns, $order );
 
         return null !== $paying && self::replaces_purchase( $paying ) ? 0 : $points;
     }
@@ -73,6 +84,11 @@ final class RenewalTriggers {
 
     private static function is_renewal( \WC_Order $order ): bool {
         return function_exists( 'wcs_order_contains_renewal' ) && wcs_order_contains_renewal( $order );
+    }
+
+    /** Whether classic checkout is building an early renewal: WooCommerce Subscriptions saves that order before it marks it. */
+    private static function is_creating_early_renewal(): bool {
+        return doing_action( 'woocommerce_checkout_create_order' ) && function_exists( 'wcs_cart_contains_early_renewal' ) && wcs_cart_contains_early_renewal();
     }
 
     /** The renewal campaign that would pay this order; null when none does, so one whose conditions don't match keeps order points. */

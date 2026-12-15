@@ -293,6 +293,56 @@ final class RenewalEarningTest extends WP_UnitTestCase {
 		];
 	}
 
+	/**
+	 * Classic checkout saves an early renewal, and so stages it, before WooCommerce Subscriptions marks it as a renewal.
+	 *
+	 * @group BL-21
+	 * @dataProvider early_renewals
+	 */
+	public function test_an_early_renewal_from_classic_checkout_stages_by_its_campaign( bool $replace_purchase, array $conditions, int $at_checkout, int $on_hold ) {
+		$this->campaign( 50, $replace_purchase, Status::ACTIVE, $conditions );
+		add_filter( 'yay_tests_cart_contains_early_renewal', '__return_true' );
+
+		$order = $this->new_order();
+		$save  = static function () use ( $order ) {
+			$order->save();
+		};
+		add_action( 'woocommerce_checkout_create_order', $save );
+		do_action( 'woocommerce_checkout_create_order', $order, [] );
+		remove_action( 'woocommerce_checkout_create_order', $save );
+
+		$this->assertSame( $at_checkout, $this->pending( $order->get_id() ) );
+
+		$order->update_meta_data( '_subscription_renewal', 123 );
+		$order->save();
+		$order->update_status( 'on-hold' );
+
+		$this->assertSame( $on_hold, $this->pending( $order->get_id() ) );
+	}
+
+	public static function early_renewals(): array {
+		return [
+			'replaced'                => [ true, [], 0, 0 ],
+			'replacing one misses'    => [ true, [ [ 'type' => 'user_role', 'operator' => 'in', 'value' => [ 'wholesale' ] ] ], 0, 60 ],
+			'on top of order points'  => [ false, [], 60, 60 ],
+		];
+	}
+
+	/** An unsaved $60 order for the customer, with its items, as classic checkout builds one. */
+	private function new_order(): \WC_Order {
+		$product = new \WC_Product_Simple();
+		$product->set_regular_price( '60' );
+		$product->save();
+
+		$order = new \WC_Order();
+		$order->set_customer_id( $this->user_id );
+		$order->set_date_created( time() );
+		$order->add_product( $product, 1 );
+		$order->set_total( '60' );
+
+		return $order;
+	}
+
 	/** The customer's cached pending points, after checking the order holds the same figure. */
 	private function pending( int $order_id ): int {
 		$customer = ( new CustomerRepository() )->find_by_user_id( $this->user_id );
