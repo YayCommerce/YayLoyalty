@@ -133,3 +133,32 @@ Finished work that `yayh artifact archive` removed from `docs/` after a release 
 | R-26 brief | Brief: Feature harmony: referral discount, unlicensed Pro and queued emails | ready | 2026-12-15 | docs/briefs/R-26-feature-harmony-referral-discount-unlicensed-pro-a.md | 17fc8baee627 |
 | R-28 brief | Brief: Shortcode, block and widget parity with a redeem card block | ready | 2026-12-15 | docs/briefs/R-28-shortcode-block-and-widget-parity-with-a-redeem-ca.md | 17fc8baee627 |
 | R-29 brief | Brief: Compatibility matrix before tagging | ready | 2026-12-15 | docs/briefs/R-29-compatibility-matrix-before-tagging.md | 17fc8baee627 |
+| BS-5 | Tools: CSV import/export and bulk adjustments | decided | 2026-12-15 | docs/brainstorms/2026-11-19-tools-csv-import-export-and-bulk-adjustments.md | 17fc8baee627 |
+| BS-6 | Free shipping and free product rewards that redeem | decided | 2026-12-15 | docs/brainstorms/2026-11-23-free-shipping-and-free-product-rewards-that-redeem.md | 17fc8baee627 |
+| P-23 | Export every customer balance however many | done | 2026-12-15 | docs/plans/export-every-customer-balance-however-many.md | d72228e22cb4 |
+| P-22 | Free product picker offers only giveable products | done | 2026-12-15 | docs/plans/free-product-picker-offers-only-giveable-products.md | 32a022a8b04b |
+| P-11 | Free rewards: admin creation and edge cases | done | 2026-12-15 | docs/plans/free-rewards-admin-creation-and-edge-cases.md | 17fc8baee627 |
+| P-10 | Free shipping and free product rewards that redeem | done | 2026-12-15 | docs/plans/free-shipping-and-free-product-rewards-that-redeem.md | 17fc8baee627 |
+| P-8 | Tools page: CSV balance import | done | 2026-12-15 | docs/plans/tools-page-csv-balance-import.md | 17fc8baee627 |
+| BL-29 | A free product reward accepts a variable parent product, which can never be added to a cart | planned:P-11 | 2026-12-15 | docs/backlog/a-free-product-reward-accepts-a-variable-parent-pr.md | 708e7f7f9e9b |
+| BL-60 | A shopper's name can put a spreadsheet formula in the CSV exports | done | 2026-12-15 | docs/backlog/a-shopper-s-name-can-put-a-spreadsheet-formula-in.md | d2876cc7d193 |
+| BL-33 | Disabled reward rows on the redeem card never say why | planned:P-11 | 2026-12-15 | docs/backlog/disabled-reward-rows-on-the-redeem-card-never-say.md | 708e7f7f9e9b |
+| BL-20 | Export balances on Tools fails above 50,000 customers (fetchAllMatchingCustomers cap) | promoted:R-33 | 2026-12-15 | docs/backlog/export-balances-on-tools-fails-above-50-000-custom.md | d8350a09e73b |
+| BL-37 | Free product reward picker lists variable, grouped and external products that Save then refuses | promoted:R-34 | 2026-12-15 | docs/backlog/free-product-reward-picker-lists-variable-grouped.md | d8350a09e73b |
+| BL-30 | How much should a partial refund give back of a free reward's points? | decided | 2026-12-15 | docs/backlog/how-much-should-a-partial-refund-give-back-of-a-fr.md | 708e7f7f9e9b |
+| BL-32 | May a free product reward add a sold-individually product the cart already holds? | decided | 2026-12-15 | docs/backlog/may-a-free-product-reward-add-a-sold-individually.md | 708e7f7f9e9b |
+| BL-28 | Merchants can't create free shipping or free product rewards in the admin | planned:P-11 | 2026-12-15 | docs/backlog/merchants-can-t-create-free-shipping-or-free-produ.md | 708e7f7f9e9b |
+| BL-38 | New Fixed discount reward seeds USD-sized values (5 off over 25) in every currency | dropped | 2026-12-15 | docs/backlog/new-fixed-discount-reward-seeds-usd-sized-values-5.md | e1d1115e9feb |
+| BL-34 | Should a Failed order give back the points its rewards spent? | decided | 2026-12-15 | docs/backlog/should-a-failed-order-give-back-the-points-its-rew.md | 708e7f7f9e9b |
+| BL-25 | Should an applied free-shipping reward survive a totals run with no rates (address moved to a zone with no shipping)? | decided | 2026-12-15 | docs/backlog/should-an-applied-free-shipping-reward-survive-a-t.md | 17fc8baee627 |
+| BL-19 | Should Import balances warn about customers already imported from an earlier, different file? | decided | 2026-12-15 | docs/backlog/should-import-balances-warn-about-customers-alread.md | 708e7f7f9e9b |
+| BL-26 | Should the order screen and emails label a free product line with its reward, not only the cart? | decided | 2026-12-15 | docs/backlog/should-the-order-screen-and-emails-label-a-free-pr.md | d82d7348679f |
+| BL-35 | The order screen shows the free reward lines' internal meta (_yayloyalty_reward_id, _yayloyalty_original_price, _yayloyalty_original_cost…) | planned:P-11 | 2026-12-15 | docs/backlog/the-order-screen-shows-the-free-reward-lines-inter.md | 708e7f7f9e9b |
+| BL-31 | What should the shopper see when a picked free reward stops applying (stock, a 0 shipping rate, a free-shipping coupon)? | decided | 2026-12-15 | docs/backlog/what-should-the-shopper-see-when-a-picked-free-rew.md | 708e7f7f9e9b |
+| BL-27 | When an admin removes a free reward's 0 coupon from an order with Restore, should the free line or freed shipping be charged? | decided | 2026-12-15 | docs/backlog/when-an-admin-removes-a-free-reward-s-0-coupon-fro.md | d82d7348679f |
+| UX-3 | Tools page: import balances | ready | 2026-12-15 | docs/designs/tools-page-import-balances.md | 708e7f7f9e9b |
+| R-6 | Tools: CSV import/export and bulk point adjustments | shipped:1.1.0 | 2026-12-15 | docs/roadmap/v1.1.0.md | c0aff6ca15d8 |
+| R-7 | Free shipping and free product rewards that redeem | shipped:1.1.0 | 2026-12-15 | docs/roadmap/v1.1.0.md | c0aff6ca15d8 |
+| R-33 | Export balances for stores above 50,000 customers | shipped:1.1.1 | 2026-12-15 | docs/roadmap/v1.1.1.md | 979b7679b79f |
+| R-34 | Free product reward picker lists only products the reward can give | shipped:1.1.1 | 2026-12-15 | docs/roadmap/v1.1.1.md | 979b7679b79f |
+| release-1.1.0 | Release brief 1.1.0 | released | 2026-12-15 | docs/roadmap/release-1.1.0.md | 20a7a941b59b |
