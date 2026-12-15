@@ -1,6 +1,6 @@
 # Compatibility checklist
 
-Run before every release, on the zips `scripts/run.sh` built, installed on [the zip site](../../tests/e2e/zip-site/). Made for [R-29](../roadmap/v1.1.1.md#r-29-compatibility-matrix-before-tagging).
+Run before every release, on the zips `scripts/run.sh` built, installed on [the zip site](../../tests/e2e/zip-site/). Made for [R-29](../archive.md).
 
 ## How to run it
 - **Features are tested together.** One store has everything on, and one order crosses many features. Reset between scenarios, not between steps.

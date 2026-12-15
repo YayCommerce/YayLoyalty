@@ -57,3 +57,79 @@ Finished work that `yayh artifact archive` removed from `docs/` after a release 
 | R-24 brief | Brief: Apply the Pro custom CSS safely on the storefront | ready | 2026-12-15 | docs/briefs/R-24-hide-or-render-the-pro-custom-css-field.md | 17fc8baee627 |
 | R-27 brief | Brief: Storefront display settings | ready | 2026-12-15 | docs/briefs/R-27-storefront-display-settings.md | 17fc8baee627 |
 | R-9 brief | Brief: Privacy export and erase for loyalty data | ready | 2026-12-15 | docs/briefs/R-9-privacy-export-and-erase-for-loyalty-data.md | 17fc8baee627 |
+| BS-2 | Page builder widgets for Elementor, Bricks and Divi | decided | 2026-12-15 | docs/brainstorms/2026-11-16-page-builder-widgets-for-elementor-bricks-and-divi.md | 17fc8baee627 |
+| BS-3 | Referral program | decided | 2026-12-15 | docs/brainstorms/2026-11-17-referral-program.md | 17fc8baee627 |
+| BS-4 | More ways to earn: social and subscription renewals | decided | 2026-12-15 | docs/brainstorms/2026-11-19-more-ways-to-earn-social-and-subscription-renewals.md | 17fc8baee627 |
+| BS-9 | Milestone triggers award points: first order, order count, spend milestone | decided | 2026-12-15 | docs/brainstorms/2026-12-04-milestone-triggers-award-points-first-order-order.md | 17fc8baee627 |
+| BS-12 | Feature harmony: tier and renewal awards | decided | 2026-12-15 | docs/brainstorms/2026-12-07-feature-harmony-tier-and-renewal-awards.md | 005a216bcdc4 |
+| BS-13 | Feature harmony: referral discount, unlicensed Pro and queued emails | decided | 2026-12-15 | docs/brainstorms/2026-12-08-feature-harmony-referral-discount-unlicensed-pro-a.md | 9d60571f14d3 |
+| BS-16 | Compatibility matrix before tagging | decided | 2026-12-15 | docs/brainstorms/2026-12-10-compatibility-matrix-before-tagging.md | d5ef4cc5b399 |
+| BS-15 | Placement options and redeem cards that stay in sync | decided | 2026-12-15 | docs/brainstorms/2026-12-10-placement-options-and-redeem-cards-that-stay-in-sy.md | 992ef530fef1 |
+| P-20 | Compatibility run of the 1.1.1 test build | done | 2026-12-15 | docs/plans/compatibility-run-of-the-1-1-1-test-build.md | 9f6dc683204e |
+| P-16 | Feature harmony: tier and renewal awards | done | 2026-12-15 | docs/plans/feature-harmony-tier-and-renewal-awards.md | 9f6dc683204e |
+| P-13 | Milestone campaigns pay: first order, order count, spend milestone | done | 2026-12-15 | docs/plans/milestone-campaigns-pay-first-order-order-count-sp.md | 17fc8baee627 |
+| P-7 | More ways to earn: social and subscription renewals | done | 2026-12-15 | docs/plans/more-ways-to-earn-social-and-subscription-renewals.md | 17fc8baee627 |
+| P-6 | My Account Referrals tab and Ways to earn row | done | 2026-12-15 | docs/plans/my-account-referrals-tab-and-ways-to-earn-row.md | 17fc8baee627 |
+| P-2 | Page builder widgets for Elementor, Bricks and Divi | done | 2026-12-15 | docs/plans/page-builder-widgets-for-elementor-bricks-and-divi.md | 17fc8baee627 |
+| P-19 | Placement options and redeem cards that stay in sync | done | 2026-12-15 | docs/plans/placement-options-and-redeem-cards-that-stay-in-sy.md | 9f6dc683204e |
+| P-5 | Referral admin: Referrals and Approvals tabs | done | 2026-12-15 | docs/plans/referral-admin-referrals-and-approvals-tabs.md | 17fc8baee627 |
+| P-4 | Referral friend discount, hold and advocate payout | done | 2026-12-15 | docs/plans/referral-friend-discount-hold-and-advocate-payout.md | 17fc8baee627 |
+| P-3 | Referral data, settings and link attribution | done | 2026-12-15 | docs/plans/referral-program.md | 17fc8baee627 |
+| P-21 | Referral reward limit, redeem card on an empty cart, wholesale points estimate | done | 2026-12-15 | docs/plans/referral-reward-limit-redeem-card-on-an-empty-cart.md | e1d1115e9feb |
+| P-9 | Tier points: refunds reverse only the current period, adjustments choose | done | 2026-12-15 | docs/plans/tier-points-refunds-reverse-only-the-current-perio.md | 708e7f7f9e9b |
+| P-17 | Unlicensed Pro pause and queued emails kept across deactivation | done | 2026-12-15 | docs/plans/unlicensed-pro-pause-and-queued-emails-kept-across.md | 9f6dc683204e |
+| B-4 | Referral approve shows an error although the advocate was paid | fixed | 2026-12-15 | docs/bugs/2026-11-30-referral-approve-shows-an-error-although-the-advoc.md | c717f06c937b |
+| B-5 | Adjust points with notify shows failed although the points were written | fixed | 2026-12-15 | docs/bugs/2026-12-01-adjust-points-with-notify-shows-failed-although-th.md | c717f06c937b |
+| B-18 | A debug notice appears once when the plugin is upgraded | fixed | 2026-12-15 | docs/bugs/2026-12-11-a-debug-notice-appears-once-when-the-plugin-is-upg.md | 9f6dc683204e |
+| B-20 | assign_referral_code re-enters itself on a customer's first touch | fixed | 2026-12-15 | docs/bugs/2026-12-14-assign-referral-code-re-enters-itself-on-a-custome.md | d6e6fde944c8 |
+| B-22 | A renewal takes its first order's pending points and currency rate | fixed | 2026-12-15 | docs/bugs/2026-12-15-a-renewal-takes-its-first-order-s-pending-points-a.md | 0ab6c6307e33 |
+| B-21 | Points and referral discounts do nothing on a cart with a subscription | fixed | 2026-12-15 | docs/bugs/2026-12-15-points-and-referral-discounts-do-nothing-on-a-cart.md | 0ab6c6307e33 |
+| BL-21 | A renewal order at pending or on-hold stages its order points as pending even when its renewal campaign replaces them | done | 2026-12-15 | docs/backlog/a-renewal-order-at-pending-or-on-hold-stages-its-o.md | fbc84ed70122 |
+| BL-49 | A renewal skipped by its conditions or dates already earns order points today; is the order note all R-25 adds there? | decided | 2026-12-15 | docs/backlog/a-renewal-skipped-by-its-conditions-or-dates-alrea.md | 8284a08bb147 |
+| BL-58 | A WP_DEBUG notice once at the upgrade: built-in names are translated before init | done | 2026-12-15 | docs/backlog/a-wp-debug-notice-once-at-the-upgrade-built-in-nam.md | 86d1c2ff2037 |
+| BL-18 | assign_referral_code re-enters itself through yayloyalty_customer_created on a customer's first touch | done | 2026-12-15 | docs/backlog/assign-referral-code-re-enters-itself-through-yayl.md | f9589bcce7ab |
+| BL-17 | Block checkout sign-up discount lowers the order total after an express wallet authorised the full amount | decided | 2026-12-15 | docs/backlog/block-checkout-sign-up-discount-lowers-the-order-t.md | e1d1115e9feb |
+| BL-46 | Cap how many spend milestone steps one order can pay? | decided | 2026-12-15 | docs/backlog/cap-how-many-spend-milestone-steps-one-order-can-p.md | 80ac09289756 |
+| BL-41 | Deactivating the plugin drops queued loyalty emails | decided | 2026-12-15 | docs/backlog/deactivating-the-plugin-drops-queued-loyalty-email.md | 17fc8baee627 |
+| BL-9 | Does a guest order the friend later claims from My Points count as their first order? | decided | 2026-12-15 | docs/backlog/does-a-guest-order-the-friend-later-claims-from-my.md | d82d7348679f |
+| BL-3 | Elementor 4 atomic (v4) widgets for the loyalty placements | dropped | 2026-12-15 | docs/backlog/elementor-4-atomic-v4-widgets-for-the-loyalty-plac.md | e1d1115e9feb |
+| BL-4 | Hold referral payouts until the refund window passes (hold_until) | planned:P-3 | 2026-12-15 | docs/backlog/hold-referral-payouts-until-the-refund-window-pass.md | 708e7f7f9e9b |
+| BL-24 | Label adjustments that don't count toward tier points in the drawer ledger and activity | dropped | 2026-12-15 | docs/backlog/label-adjustments-that-don-t-count-toward-tier-poi.md | e1d1115e9feb |
+| BL-10 | Log referral events (joined, rewarded, rejected, reversed) in the customer activity timeline | dropped | 2026-12-15 | docs/backlog/log-referral-events-joined-rewarded-rejected-rever.md | e1d1115e9feb |
+| BL-40 | Order grant endpoint also sends the Points earned email inside the request | done | 2026-12-15 | docs/backlog/order-grant-endpoint-also-sends-the-points-earned.md | e4229a68abd9 |
+| BL-59 | Order notes say No points earned beside points the same order did earn | decided | 2026-12-15 | docs/backlog/order-notes-say-no-points-earned-beside-points-the.md | dc88f32859dc |
+| BL-11 | Point RedemptionRepository::table_exists() at AbstractTableSchema::exists() | done | 2026-12-15 | docs/backlog/point-redemptionrepository-table-exists-at-abstrac.md | e1d1115e9feb |
+| BL-6 | Pro triggers first_order, order_count and spend_milestone are offered but have no handler | planned:P-13 | 2026-12-15 | docs/backlog/pro-triggers-first-order-order-count-and-spend-mil.md | 17fc8baee627 |
+| BL-5 | Record referral link visits for click and conversion stats (referral_visits table) | dropped | 2026-12-15 | docs/backlog/record-referral-link-visits-for-click-and-conversi.md | e1d1115e9feb |
+| BL-56 | Should a placed redeem card appear without a reload when the cart was empty at page load? | done | 2026-12-15 | docs/backlog/should-a-placed-redeem-card-appear-without-a-reloa.md | e1d1115e9feb |
+| BL-7 | Should a referral's qualifying first order need a minimum subtotal? | decided | 2026-12-15 | docs/backlog/should-a-referral-s-qualifying-first-order-need-a.md | 708e7f7f9e9b |
+| BL-13 | Should deleting a refund restore a referral rejected as refunded during the hold? | decided | 2026-12-15 | docs/backlog/should-deleting-a-refund-restore-a-referral-reject.md | 05bcde41c1e9 |
+| BL-47 | Should each milestone step send the generic Points earned email? | decided | 2026-12-15 | docs/backlog/should-each-milestone-step-send-the-generic-points.md | 80ac09289756 |
+| BL-39 | Should every award from one order use the tier the customer had when the order was placed? | decided | 2026-12-15 | docs/backlog/should-every-award-from-one-order-use-the-tier-the.md | 17fc8baee627 |
+| BL-8 | Should one advocate's paid referrals be capped? | decided | 2026-12-15 | docs/backlog/should-one-advocate-s-paid-referrals-be-capped.md | e1d1115e9feb |
+| BL-16 | Should the 30-day grace for an advocate who can't earn start when they became ineligible, not at hold end? | decided | 2026-12-15 | docs/backlog/should-the-30-day-grace-for-an-advocate-who-can-t.md | d82d7348679f |
+| BL-12 | Should the activity log show a referral payout to the advocate? | dropped | 2026-12-15 | docs/backlog/should-the-activity-log-show-a-referral-payout-to.md | e1d1115e9feb |
+| BL-15 | Should unlicensed Pro also stop earning points and sending loyalty emails, not only the storefront? | decided | 2026-12-15 | docs/backlog/should-unlicensed-pro-also-stop-earning-points-and.md | 17fc8baee627 |
+| BL-51 | Subscriptions may copy the parent order's pending/earned points meta onto renewals | dropped | 2026-12-15 | docs/backlog/subscriptions-may-copy-the-parent-order-s-pending.md | 8284a08bb147 |
+| BL-50 | The daily-limit renewal fallback always pays 0 points, since the limit refuses only when nothing is left; build it anyway? | decided | 2026-12-15 | docs/backlog/the-daily-limit-renewal-fallback-always-pays-0-poi.md | 8284a08bb147 |
+| BL-57 | The product page points estimate ignores the YayWholesale price | done | 2026-12-15 | docs/backlog/the-product-page-points-estimate-ignores-the-yaywh.md | e1d1115e9feb |
+| BL-22 | When replace_purchase is on and a gate or the daily limit skips the renewal award, should the order earn its order points instead of nothing? | decided | 2026-12-15 | docs/backlog/when-replace-purchase-is-on-and-a-gate-or-the-dail.md | 17fc8baee627 |
+| BL-14 | When the friend removes the referral discount at checkout, should it come back? | decided | 2026-12-15 | docs/backlog/when-the-friend-removes-the-referral-discount-at-c.md | 17fc8baee627 |
+| BL-52 | Where does the unlicensed-Pro admin notice show, when YayLoyalty's screens redirect to Licenses? | decided | 2026-12-15 | docs/backlog/where-does-the-unlicensed-pro-admin-notice-show-wh.md | f72b8fde7d20 |
+| BL-2 | Who provides a licensed Bricks copy to build and check the Bricks elements against? | decided | 2026-12-15 | docs/backlog/who-provides-a-licensed-bricks-copy-to-build-and-c.md | 708e7f7f9e9b |
+| UX-2 | Referral program screens | ready | 2026-12-15 | docs/designs/referral-program-screens.md | 708e7f7f9e9b |
+| R-2 | VIP tiers | shipped:1.1.0 | 2026-12-15 | docs/roadmap/v1.1.0.md | 41e9b72964ec |
+| R-5 | More ways to earn: social shares and subscription renewals | shipped:1.1.0 | 2026-12-15 | docs/roadmap/v1.1.0.md | 41e9b72964ec |
+| R-3 | Page builder widgets for Elementor, Bricks and Divi | shipped:1.1.0 | 2026-12-15 | docs/roadmap/v1.1.0.md | 41e9b72964ec |
+| R-4 | Referral program | shipped:1.1.0 | 2026-12-15 | docs/roadmap/v1.1.0.md | 41e9b72964ec |
+| R-15 | Milestone triggers award points: first order, order count, spend milestone | shipped:1.1.1 | 2026-12-15 | docs/roadmap/v1.1.1.md | 41e9b72964ec |
+| R-25 | Feature harmony: tier and renewal awards | shipped:1.1.1 | 2026-12-15 | docs/roadmap/v1.1.1.md | 41e9b72964ec |
+| R-26 | Feature harmony: referral discount, unlicensed Pro and queued emails | shipped:1.1.1 | 2026-12-15 | docs/roadmap/v1.1.1.md | 41e9b72964ec |
+| R-28 | Shortcode, block and widget parity with a redeem card block | shipped:1.1.1 | 2026-12-15 | docs/roadmap/v1.1.1.md | 41e9b72964ec |
+| R-29 | Compatibility matrix before tagging | shipped:1.1.1 | 2026-12-15 | docs/roadmap/v1.1.1.md | 41e9b72964ec |
+| release-1.1.1 | Release brief 1.1.1 | released | 2026-12-15 | docs/roadmap/release-1.1.1.md | 1b8dbd27e4f7 |
+| R-15 brief | Brief: Milestone triggers award points: first order, order count, spend milestone | ready | 2026-12-15 | docs/briefs/R-15-milestone-triggers-award-points-first-order-order.md | 17fc8baee627 |
+| R-25 brief | Brief: Feature harmony: tier and renewal awards | ready | 2026-12-15 | docs/briefs/R-25-feature-harmony-tier-and-renewal-awards.md | 17fc8baee627 |
+| R-26 brief | Brief: Feature harmony: referral discount, unlicensed Pro and queued emails | ready | 2026-12-15 | docs/briefs/R-26-feature-harmony-referral-discount-unlicensed-pro-a.md | 17fc8baee627 |
+| R-28 brief | Brief: Shortcode, block and widget parity with a redeem card block | ready | 2026-12-15 | docs/briefs/R-28-shortcode-block-and-widget-parity-with-a-redeem-ca.md | 17fc8baee627 |
+| R-29 brief | Brief: Compatibility matrix before tagging | ready | 2026-12-15 | docs/briefs/R-29-compatibility-matrix-before-tagging.md | 17fc8baee627 |
