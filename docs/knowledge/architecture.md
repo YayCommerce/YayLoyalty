@@ -96,7 +96,7 @@ Namespace `yayloyalty/v1`. Every route's `permission_callback` is `$this->requir
 
 | Cap | Routes |
 |---|---|
-| VIEW | `customers`, `customers/{id}` and its `ledger`, `activity`, `redemptions`; `lookups/*`; `dashboard`, `dashboard/notices/dismiss`; `GET settings`, `design`, `emails`; `mark-reviewed` |
+| VIEW | `customers`, `customers/export` (the matching ids; POST for up to 1,000 rows), `customers/{id}` and its `ledger`, `activity`, `redemptions`; `lookups/*`; `dashboard`, `dashboard/notices/dismiss`; `GET settings`, `design`, `emails`; `mark-reviewed` |
 | MANAGE_POINTS | `customers/{id}/adjust`, `customers/adjust/preview`, `orders/{id}/grant-points` |
 | MANAGE_CAMPAIGNS | `campaigns`, `campaigns/reorder`, `campaigns/{id}` |
 | MANAGE_REWARDS | `rewards`, `rewards/reorder`, `rewards/{id}` |

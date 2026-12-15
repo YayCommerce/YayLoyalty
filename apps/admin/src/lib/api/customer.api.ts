@@ -11,6 +11,9 @@ import {
   Customer,
   CustomerBalanceRange,
   CustomerExpiringSoon,
+  customerExportIdsSchema,
+  customerExportRowsSchema,
+  CustomerListRow,
   customerListRowSchema,
   customerSchema,
   CustomerSortDirection,
@@ -99,10 +102,37 @@ const customerListEnvelopeSchema = paginatedSchema(customerListRowSchema).extend
 
 /** GET /customers: search, filter, sort and paginate server-side. `signal` lets a multi-page walk cancel. */
 export async function getCustomers(params: CustomerListParams = {}, signal?: AbortSignal) {
-  const searchParams: Record<string, string> = {};
+  const searchParams = toListSearchParams(params);
 
   if (params.page) searchParams.page = String(params.page);
   if (params.perPage) searchParams.per_page = String(params.perPage);
+
+  const payload = await api.get('customers', { searchParams, signal }).json();
+
+  return customerListEnvelopeSchema.parse(payload);
+}
+
+/** GET /customers/export: every matching customer's id, in the list's order. */
+export async function getCustomerExportIds(
+  params: Omit<CustomerListParams, 'page' | 'perPage'>,
+  signal?: AbortSignal,
+): Promise<number[]> {
+  const payload = await api.get('customers/export', { searchParams: toListSearchParams(params), signal }).json();
+
+  return customerExportIdsSchema.parse(payload).user_ids;
+}
+
+/** POST /customers/export: the list rows of up to CUSTOMER_EXPORT_MAX_ROWS customers, in the order given. */
+export async function getCustomerExportRows(userIds: number[], signal?: AbortSignal): Promise<CustomerListRow[]> {
+  const payload = await api.post('customers/export', { json: { user_ids: userIds }, signal }).json();
+
+  return customerExportRowsSchema.parse(payload).rows;
+}
+
+/** The list's filters and sort as query params. */
+function toListSearchParams(params: CustomerListParams): Record<string, string> {
+  const searchParams: Record<string, string> = {};
+
   if (params.orderBy) searchParams.orderby = params.orderBy;
   if (params.order) searchParams.order = params.order;
   if (params.search?.trim()) searchParams.search = params.search.trim();
@@ -111,7 +141,5 @@ export async function getCustomers(params: CustomerListParams = {}, signal?: Abo
   if (params.tier) searchParams.tier = params.tier;
   if (params.showErased) searchParams.erased = 'show';
 
-  const payload = await api.get('customers', { searchParams, signal }).json();
-
-  return customerListEnvelopeSchema.parse(payload);
+  return searchParams;
 }

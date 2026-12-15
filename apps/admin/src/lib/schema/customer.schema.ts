@@ -109,6 +109,13 @@ export const customerListRowSchema = z.object({
 
 export type CustomerListRow = z.infer<typeof customerListRowSchema>;
 
+/** Mirrors `CustomerExportRestController::MAX_ROWS`, the source of truth. */
+export const CUSTOMER_EXPORT_MAX_ROWS = 1000;
+
+/** Mirrors CustomerExportRestController's two answers, the source of truth. */
+export const customerExportIdsSchema = z.object({ user_ids: z.array(z.number().int()) });
+export const customerExportRowsSchema = z.object({ rows: z.array(customerListRowSchema) });
+
 /**
  * GET /customers/{id}: the list row plus the drawer-only aggregates and panels.
  * It carries name and email so a deep link or a refresh has an identity to render.

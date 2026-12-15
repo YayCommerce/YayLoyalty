@@ -31,7 +31,7 @@ A store with more than 50,000 customers gets one CSV holding every customer's ba
 
 ## Tasks
 - [x] T1 Two reads for the export: the matching ids, and the rows for up to 1,000 ids — `includes/Controllers/CustomerExportRestController.php` (new), `includes/Controllers/CustomerListFormatter.php`, `includes/Repositories/CustomerRepository.php`, `includes/Engine/RestAPI.php`, `tests/php/integration/Controllers/CustomerExportRestControllerTest.php` (new) [size: M]
-- [ ] T2 The export buttons use them, and an empty export saves the header — `apps/admin/src/lib/api/customer.api.ts`, `apps/admin/src/lib/schema/customer.schema.ts`, `apps/admin/src/hooks/useCsvExport.ts`, `apps/admin/src/pages/customers/customers-page.export.ts`, `apps/admin/src/pages/customers/customers-page.bulk-actions.ts`, `apps/admin/src/pages/customers/components/CustomersExportButton.tsx`, `tests/js/pages/customers/customers-page.export.test.ts` [size: M]
+- [x] T2 The export buttons use them, and an empty export saves the header — `apps/admin/src/lib/api/customer.api.ts`, `apps/admin/src/lib/schema/customer.schema.ts`, `apps/admin/src/hooks/useCsvExport.ts`, `apps/admin/src/pages/customers/customers-page.export.ts`, `apps/admin/src/pages/customers/customers-page.bulk-actions.ts`, `apps/admin/src/pages/customers/components/CustomersExportButton.tsx`, `tests/js/pages/customers/customers-page.export.test.ts` [size: M]
 
 ## Verify
 - The ids follow the list's filters and order, and the rows come back in the order asked, without ids that are gone (integration)
