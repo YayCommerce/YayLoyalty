@@ -36,6 +36,8 @@ class YayCurrencyIntegration {
         add_filter( 'yayloyalty_currency_rate', [ $this, 'rate' ], 10, 3 );
         add_action( 'woocommerce_checkout_create_order', [ OrderRateSnapshot::class, 'stage' ], 20, 1 );
         add_action( 'woocommerce_store_api_checkout_update_order_meta', [ OrderRateSnapshot::class, 'stage' ], 20, 1 );
+        add_filter( 'wc_subscriptions_renewal_order_data', [ $this, 'renew_copied_rate' ], 10, 3 );
+        add_filter( 'wc_subscriptions_resubscribe_order_data', [ $this, 'renew_copied_rate' ], 10, 3 );
         add_filter( 'YayCurrency/ConvertPrice/NotPermitted', [ $this, 'skip_own_rest_requests' ], 10, 1 );
 
         // After YayCurrency's own conversion at 10.
@@ -68,6 +70,29 @@ class YayCurrencyIntegration {
         }
 
         return CurrencyRateMath::resolve( $saved, $live );
+    }
+
+    /**
+     * WooCommerce Subscriptions copies the first order's saved rate to each renewal, which is placed at today's. The
+     * copied one stays when YayCurrency no longer has a rate for the currency.
+     *
+     * @param mixed     $data Meta key to value, as Subscriptions copies it.
+     * @param mixed     $to   The renewal.
+     * @param \WC_Order $from The subscription.
+     * @return mixed
+     */
+    public function renew_copied_rate( $data, $to, $from ) {
+        if ( ! is_array( $data ) || ! isset( $data[ OrderRateSnapshot::META_KEY ] ) ) {
+            return $data;
+        }
+
+        $live = YayCurrencyRates::live_rate( (string) $from->get_currency(), (bool) SettingsHelper::get_settings()['currency_include_fee'] );
+
+        if ( CurrencyRate::is_usable( $live ) ) {
+            $data[ OrderRateSnapshot::META_KEY ] = wc_format_decimal( $live, 10 );
+        }
+
+        return $data;
     }
 
     /**

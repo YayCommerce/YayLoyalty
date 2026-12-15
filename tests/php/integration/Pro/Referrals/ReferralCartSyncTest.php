@@ -9,6 +9,8 @@ use YayLoyalty\Pro\Repositories\ReferralRepository;
 use YayLoyalty\Utils\Dates;
 use YayLoyalty\Utils\Table;
 
+require_once dirname( __DIR__, 2 ) . '/Integrations/Subscriptions/wcs-recurring-cart-stub.php';
+
 /**
  * The friend's discount stays off only when the friend removed it, not when an individual-use coupon displaced it.
  *
@@ -120,6 +122,19 @@ final class ReferralCartSyncTest extends WP_UnitTestCase {
 
 		$this->assertSame( 200, $this->remove_all_coupons()->get_status() );
 		$this->assertContains( $this->code, WC()->cart->get_applied_coupons() );
+	}
+
+	/**
+	 * @group B-21
+	 */
+	public function test_the_discount_stays_on_a_cart_with_a_subscription_and_off_its_renewals() {
+		\WC_Subscriptions_Cart::attach();
+		WC()->cart->calculate_totals();
+		WC()->cart->calculate_totals();
+
+		$this->assertContains( $this->code, WC()->cart->get_applied_coupons() );
+		$this->assertSame( 50.0, (float) WC()->cart->get_total( 'edit' ) );
+		$this->assertSame( 60.0, (float) \WC_Subscriptions_Cart::$recurring_cart->get_total( 'edit' ) );
 	}
 
 	private function remove_all_coupons(): \WP_REST_Response {

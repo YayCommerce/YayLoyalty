@@ -6,6 +6,7 @@ use YayLoyalty\Engine\Points\Context;
 use YayLoyalty\Engine\Redemption\Adapters\StoreApiAdapter;
 use YayLoyalty\Engine\Redemption\RedemptionService;
 use YayLoyalty\Engine\Redemption\RewardCoupons;
+use YayLoyalty\Integrations\Subscriptions\SubscriptionsIntegration;
 use YayLoyalty\Pro\Repositories\ReferralRepository;
 use YayLoyalty\Utils\CurrencyRate;
 
@@ -94,6 +95,10 @@ final class ReferralCartSync {
     }
 
     public function sync_cart( \WC_Cart $cart ): void {
+        if ( SubscriptionsIntegration::is_recurring_cart( $cart ) ) {
+            return;
+        }
+
         ListenerGuard::run(
             'ReferralCartSync',
             'referral coupon sync failed',
@@ -121,6 +126,10 @@ final class ReferralCartSync {
      * @param mixed $code
      */
     public function on_removed( $code ): void {
+        if ( SubscriptionsIntegration::is_totalling_recurring_cart() ) {
+            return;
+        }
+
         $displaced = array_search( $code, $this->displaced, true );
 
         if ( false !== $displaced ) {

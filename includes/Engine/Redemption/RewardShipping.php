@@ -1,6 +1,7 @@
 <?php
 namespace YayLoyalty\Engine\Redemption;
 
+use YayLoyalty\Integrations\Subscriptions\SubscriptionsIntegration;
 use YayLoyalty\Models\Reward;
 
 defined( 'ABSPATH' ) || exit;
@@ -59,7 +60,8 @@ final class RewardShipping {
 
     /**
      * Restores every rate from its stored original, then sets it to 0 while a free-shipping reward is applied, and
-     * records the chosen rates' original total for the reward's quote.
+     * records the chosen rates' original total for the reward's quote. A subscription's later renewals pay shipping in
+     * full, so their packages are only restored.
      *
      * @param mixed $packages
      * @return mixed
@@ -69,7 +71,9 @@ final class RewardShipping {
             return $packages;
         }
 
-        $reward = $this->applied_reward();
+        $is_recurring = SubscriptionsIntegration::is_totalling_recurring_cart();
+
+        $reward = $is_recurring ? null : $this->applied_reward();
         $chosen = function_exists( 'WC' ) && WC()->session ? (array) WC()->session->get( 'chosen_shipping_methods', [] ) : [];
         $before = 0.0;
 
@@ -98,7 +102,7 @@ final class RewardShipping {
             }
         }
 
-        if ( function_exists( 'WC' ) && WC()->session ) {
+        if ( ! $is_recurring && function_exists( 'WC' ) && WC()->session ) {
             WC()->session->set( self::SESSION_KEY, $before );
         }
 
