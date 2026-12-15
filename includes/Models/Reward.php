@@ -337,12 +337,12 @@ class Reward extends AbstractModel {
     }
 
     /**
-     * The product types a free product reward can give as they are, for a picker to offer.
+     * The product types a free product reward can't give as they are, for a picker to leave out.
      *
      * @return string[]
      */
-    public static function giveable_product_types(): array {
-        return array_values( array_diff( array_keys( wc_get_product_types() ), [ 'variable' ], self::NEVER_GIVEABLE_PRODUCT_TYPES ) );
+    public static function ungiveable_product_types(): array {
+        return array_merge( [ 'variable' ], self::NEVER_GIVEABLE_PRODUCT_TYPES );
     }
 
     /**

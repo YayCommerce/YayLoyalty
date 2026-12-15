@@ -57,6 +57,44 @@ final class LookupRestControllerTest extends WP_UnitTestCase {
 		];
 	}
 
+	public function test_giveable_matches_past_the_first_chunk_are_found() {
+		for ( $i = 0; $i < 201; $i++ ) {
+			$id = self::factory()->post->create( [ 'post_type' => 'product', 'post_title' => sprintf( 'P22 gift a%03d', $i ) ] );
+			wp_set_object_terms( $id, 'grouped', 'product_type' );
+		}
+		$simple = $this->product( new \WC_Product_Simple(), 'P22 gift z' );
+
+		$this->assertSame( [ $simple ], $this->lookup( 'P22 gift', true ) );
+	}
+
+	/**
+	 * @dataProvider searches
+	 */
+	public function test_a_product_with_no_type_term_is_offered( string $search ) {
+		$simple = $this->product( new \WC_Product_Simple(), 'P22 gift' );
+		wp_set_object_terms( $simple, [], 'product_type' );
+
+		$this->assertSame( [ $simple ], $this->lookup( $search, true ) );
+	}
+
+	public function test_a_draft_is_not_offered_by_its_id() {
+		$draft = $this->product( new \WC_Product_Simple(), 'P22 gift' );
+		wp_update_post( [ 'ID' => $draft, 'post_status' => 'draft' ] );
+
+		$this->assertSame( [], $this->lookup( (string) $draft, true ) );
+	}
+
+	public function test_a_product_is_offered_by_its_id_before_products_that_mention_it() {
+		$wanted = $this->product( new \WC_Product_Simple(), 'P22 gift' );
+		for ( $i = 0; $i < 21; $i++ ) {
+			$this->product( new \WC_Product_Simple(), $wanted . ' mug ' . $i );
+		}
+
+		$found = $this->lookup( (string) $wanted, true );
+		$this->assertSame( $wanted, $found[0] );
+		$this->assertCount( 20, $found );
+	}
+
 	public function test_a_term_matching_nothing_offers_nothing() {
 		$this->product( new \WC_Product_Simple(), 'P22 gift' );
 

@@ -21,6 +21,9 @@ final class LookupRestController extends AbstractRestController {
     /** Rows per answer. A picker lists, it does not page. */
     private const LIMIT = 20;
 
+    /** Matches checked per query for a giveable product, so a broad term on a large catalog stays fast. */
+    private const SEARCH_CHUNK = 200;
+
     public function get_rest_base(): string {
         return 'lookups';
     }
@@ -139,7 +142,9 @@ final class LookupRestController extends AbstractRestController {
             return [];
         }
 
-        if ( [] === $ids ) {
+        if ( [] === $ids && $giveable ) {
+            $ids = $this->giveable_products( $search );
+        } elseif ( [] === $ids ) {
             $ids = '' === $search
                 ? wc_get_products(
                     [
@@ -148,13 +153,9 @@ final class LookupRestController extends AbstractRestController {
                         'orderby' => 'title',
                         'order'   => 'ASC',
                         'return'  => 'ids',
-                    ] + ( $giveable ? [ 'type' => Reward::giveable_product_types() ] : [] )
+                    ]
                 )
-                : \WC_Data_Store::load( 'product' )->search_products( $search, '', false, false, $giveable ? null : self::LIMIT );
-
-            if ( $giveable && '' !== $search ) {
-                $ids = $this->only_giveable( $ids );
-            }
+                : \WC_Data_Store::load( 'product' )->search_products( $search, '', false, false, self::LIMIT );
         }
 
         $items = [];
@@ -171,24 +172,54 @@ final class LookupRestController extends AbstractRestController {
     }
 
     /**
-     * The first LIMIT giveable products among $ids, in their order. search_products() can't filter by type.
+     * The first LIMIT products a free product reward can give. Its own query: wc_get_products() skips a product with no
+     * type term, which WooCommerce sells as simple, and search_products() can't filter by type.
      *
-     * @param int[] $ids
      * @return int[]
      */
-    private function only_giveable( array $ids ): array {
-        $ids = array_filter( $ids );
+    private function giveable_products( string $search ): array {
+        $args = [
+            'post_type'      => 'product',
+            'post_status'    => 'publish',
+            'posts_per_page' => self::LIMIT,
+            'orderby'        => 'title',
+            'order'          => 'ASC',
+            'fields'         => 'ids',
+            'no_found_rows'  => true,
+            'tax_query'      => [ // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_tax_query -- The type is only stored as a term.
+                [
+                    'taxonomy' => 'product_type',
+                    'field'    => 'slug',
+                    'terms'    => Reward::ungiveable_product_types(),
+                    'operator' => 'NOT IN',
+                ],
+            ],
+        ];
 
-        // An empty `include` would mean every product.
-        return [] === $ids ? [] : wc_get_products(
-            [
-                'include' => $ids,
-                'type'    => Reward::giveable_product_types(),
-                'limit'   => self::LIMIT,
-                'orderby' => 'include',
-                'return'  => 'ids',
-            ]
-        );
+        if ( '' === $search ) {
+            return ( new \WP_Query( $args ) )->posts;
+        }
+
+        $matches = array_filter( \WC_Data_Store::load( 'product' )->search_products( $search ) );
+
+        // WooCommerce adds the product whose id was typed last, where the limit could cut it.
+        if ( ctype_digit( $search ) ) {
+            array_unshift( $matches, (int) $search );
+        }
+
+        $args['post_status'] = [ 'publish', 'private' ];
+        $args['orderby']     = 'post__in';
+        $found               = [];
+
+        foreach ( array_chunk( array_unique( $matches ), self::SEARCH_CHUNK ) as $chunk ) {
+            $found = array_merge( $found, ( new \WP_Query( [ 'post__in' => $chunk ] + $args ) )->posts );
+
+            if ( count( $found ) >= self::LIMIT ) {
+                break;
+            }
+        }
+
+        return array_slice( $found, 0, self::LIMIT );
     }
 
     /**
