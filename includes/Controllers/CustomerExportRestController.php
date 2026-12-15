@@ -68,6 +68,9 @@ final class CustomerExportRestController extends AbstractRestController {
 
     /** @return array{user_ids: int[]} */
     public function ids( \WP_REST_Request $request ): array {
+        // $wpdb holds about 0.5 KB per id: 128 MB runs out near 200,000 customers, WordPress's admin limit of 256 MB past 400,000.
+        wp_raise_memory_limit( 'admin' );
+
         return [
             'user_ids' => $this->customers->list_ids(
                 CustomerRowFilters::to_criteria( CustomerRowFilters::from_request( $request ) ),

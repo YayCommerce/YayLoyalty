@@ -124,7 +124,10 @@ export async function getCustomerExportIds(
 
 /** POST /customers/export: the list rows of up to CUSTOMER_EXPORT_MAX_ROWS customers, in the order given. */
 export async function getCustomerExportRows(userIds: number[], signal?: AbortSignal): Promise<CustomerListRow[]> {
-  const payload = await api.post('customers/export', { json: { user_ids: userIds }, signal }).json();
+  // It only reads, so retry it as ky does a GET: one failed answer would lose the whole export.
+  const payload = await api
+    .post('customers/export', { json: { user_ids: userIds }, signal, retry: { methods: ['post'] } })
+    .json();
 
   return customerExportRowsSchema.parse(payload).rows;
 }
