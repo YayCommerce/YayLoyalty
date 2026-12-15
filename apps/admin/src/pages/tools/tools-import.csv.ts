@@ -1,5 +1,4 @@
 import type { ImportRowInput } from '@/lib/api/tools.api';
-import { unescapeFormula } from '@/lib/helpers/csv.helper';
 
 /** The most rows one import file may hold. */
 export const MAX_IMPORT_ROWS = 50_000;
@@ -73,14 +72,14 @@ export function parseImportCsv(text: string): ImportCsvResult {
   all.slice(1).forEach((fields, index) => {
     if (fields.every((value) => value.trim() === '')) return;
 
-    const email = unescapeFormula((fields[emailAt] ?? '').trim());
+    const email = (fields[emailAt] ?? '').trim();
     const key = email.toLowerCase();
 
     rows.push({
       row: index + 2,
       email,
       points: (fields[pointsAt] ?? '').trim(),
-      note: noteAt < 0 ? '' : unescapeFormula((fields[noteAt] ?? '').trim()),
+      note: noteAt < 0 ? '' : (fields[noteAt] ?? '').trim(),
       duplicate: seen.has(key),
     });
     seen.add(key);
