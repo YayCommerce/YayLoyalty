@@ -2,12 +2,13 @@
 id: BL-59
 title: Order notes say No points earned beside points the same order did earn
 kind: decision
-status: open
+status: decided
 from: P-20
 affects: []
 default: keep one note per campaign
-decision:
+decision: Name the campaign in the held-back note
 created: 2026-12-11
+settled: 2026-12-15
 ---
 # BL-59 Order notes say No points earned beside points the same order did earn
 

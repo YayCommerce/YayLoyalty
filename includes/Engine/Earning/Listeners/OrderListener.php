@@ -263,13 +263,16 @@ final class OrderListener {
                 $campaign   = $outcome->get_evaluation() ? $outcome->get_evaluation()->get_campaign() : null;
                 $held_back += $outcome->held_back();
             } elseif ( Outcome::SKIPPED === $outcome->get_status() && EarningService::REASON_LIMIT_REACHED === $outcome->get_reason() ) {
+                $campaign   = $outcome->get_evaluation() ? $outcome->get_evaluation()->get_campaign() : null;
                 $held_back += $outcome->held_back();
             }
         }
 
+        $name = $campaign ? $campaign->get_name() : '-';
+
         if ( $points > 0 ) {
             /* translators: 1: points, 2: campaign name */
-            $order->add_order_note( sprintf( __( 'Earned %1$d points (campaign: %2$s).', 'yayloyalty' ), $points, $campaign ? $campaign->get_name() : '-' ) );
+            $order->add_order_note( sprintf( __( 'Earned %1$d points (campaign: %2$s).', 'yayloyalty' ), $points, $name ) );
 
             // EarningService::AWARD_POINTS_FILTER lowered the award below what the campaign evaluated.
             if ( $held_back > 0 ) {
@@ -281,8 +284,8 @@ final class OrderListener {
         }
 
         if ( $held_back > 0 ) {
-            /* translators: %d: points */
-            $order->add_order_note( sprintf( __( 'No points earned: an earning limit held back all %d points.', 'yayloyalty' ), $held_back ) );
+            /* translators: 1: campaign name, 2: points */
+            $order->add_order_note( sprintf( __( 'No points earned (campaign: %1$s): an earning limit held back all %2$d points.', 'yayloyalty' ), $name, $held_back ) );
 
             return true;
         }
