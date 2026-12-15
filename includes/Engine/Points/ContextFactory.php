@@ -14,6 +14,8 @@ defined( 'ABSPATH' ) || exit;
  */
 final class ContextFactory {
 
+    public const ESTIMATE_PRICE_FILTER = 'yayloyalty_product_estimate_price';
+
     /**
      * occurred_at is the order's creation date, so the order scores the same at creation and at award,
      * whatever campaigns changed in between. A caller scoring an old order against today's rules passes $occurred_at.
@@ -190,9 +192,21 @@ final class ContextFactory {
 
     /** For the product-page earn preview. */
     public static function from_product( \WC_Product $product, int $qty = 1, ?int $user_id = null ): Context {
-        $qty      = max( 1, $qty );
-        $subtotal = (float) wc_get_price_excluding_tax( $product, [ 'qty' => $qty ] );
-        $tax      = (float) wc_get_price_including_tax( $product, [ 'qty' => $qty ] ) - $subtotal;
+        $qty = max( 1, $qty );
+
+        /**
+         * Filters the unit price the product-page estimate is worked out from, for a plugin that sets its price only in the cart.
+         *
+         * @param float|string $price   '' (the default) reads the product's own price.
+         * @param \WC_Product  $product
+         */
+        $price    = apply_filters( self::ESTIMATE_PRICE_FILTER, '', $product ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.DynamicHooknameFound -- the constant holds the prefixed name; the sniff cannot read it.
+        $args     = [
+            'qty'   => $qty,
+            'price' => $price,
+        ];
+        $subtotal = (float) wc_get_price_excluding_tax( $product, $args );
+        $tax      = (float) wc_get_price_including_tax( $product, $args ) - $subtotal;
         $parent   = $product->get_parent_id() ? (int) $product->get_parent_id() : (int) $product->get_id();
 
         $line = new ContextLineItem(
