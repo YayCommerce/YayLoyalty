@@ -22,8 +22,11 @@ final class BirthdayFields {
 
     public const FIELD_DAY = 'yayloyalty_birthday_day';
 
-    /** input-text gives the selects the theme's text-field look; some themes then drop the dropdown arrow, which this brings back. */
-    private const SELECT_STYLE = 'appearance: menulist-button; width: 100%;';
+    /**
+     * input-text gives the selects the theme's text-field look. Some themes then drop the dropdown arrow, while WooCommerce and
+     * others draw their own as a background image: this shows the browser's arrow alone, so there is always exactly one.
+     */
+    private const SELECT_STYLE = 'appearance: menulist-button; background-image: none; width: 100%;';
 
     public function register(): void {
         add_action( 'woocommerce_register_form', [ $this, 'render_register' ] );
