@@ -20,6 +20,7 @@ When an order's payment fails, its points leave the shopper's pending figure. Pe
 - When payment fails, WooCommerce marks the order Failed. Only Completed, Cancelled, Trash and Refunded release pending points, so a failed order keeps them for good.
 - The shopper usually tries again with a new order, which adds its own pending points: the same purchase counts twice.
 - Shoppers see the wrong figure in the launcher and My Points ("+N pending, added when your orders are completed."). Merchants see it in YayCommerce › YayLoyalty › Customers (Pending column) and the customer's Pending points.
+- How others do it: Smile, LoyaltyLion and Advanced Coupons show pending points only once the order is paid. YayLoyalty keeps showing them for unpaid orders, and adds that a Failed order releases them.
 - How we know: code review of v1.1.1, 2026-12-18.
 
 ## What the user sees
@@ -32,6 +33,7 @@ When an order's payment fails, its points leave the shopper's pending figure. Pe
 
 ## Rules and edge cases
 - Lite and Pro alike.
+- Unpaid and on-hold orders keep showing their points as pending, as today.
 - Failed releases pending points the same way Cancelled does.
 - A failed order that is paid later stages its points again and earns them once on completion.
 - Unpaid orders WooCommerce cancels on its own after the hold stock time already release; that doesn't change.
@@ -41,6 +43,7 @@ When an order's payment fails, its points leave the shopper's pending figure. Pe
 ## Out of scope
 - Changing which status earns points (only Completed).
 - A merchant tool to edit a customer's pending figure by hand.
+- Pending only after payment, as some SaaS apps do (considered, not chosen).
 - Releasing pending for orders stuck in Pending payment that WooCommerce doesn't cancel (for example, no stock hold).
 
 ## Done when

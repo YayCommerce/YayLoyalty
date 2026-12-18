@@ -20,6 +20,7 @@ A partial refund on a referred friend's first order during the hold rejects the 
 - Today any refund, even refunding shipping on a large order, rejects the referral for good, with the reason "Order refunded during the hold".
 - After the hold, the same refund only takes back a share of the advocate's points, so the hold is stricter than the payout.
 - Example from the review: the friend's first order of $200 completes, the merchant refunds $5 shipping during a 14-day hold, and the advocate never gets paid.
+- How others do it: Yotpo reverses only when the purchase drops below the minimum spend. WooCommerce "Affiliate and Referral" keeps the reward pending on a partial refund and rejects on a full one. Smile removes the matching amount.
 - How we know: code review of v1.1.1, 2026-12-18.
 
 ## What the user sees
@@ -32,7 +33,8 @@ A partial refund on a referred friend's first order during the hold rejects the 
 
 ## Rules and edge cases
 - Pro only; Lite has no referrals.
-- Each refund during the hold is checked against what's left of the order, after all its refunds so far.
+- Each refund during the hold re-checks what's left of the order, after all its refunds so far, against the Minimum order.
+- What's left is counted the same way the Minimum order counts the friend's order for the discount (before discounts, without shipping).
 - With Minimum order 0, only a full refund rejects the referral.
 - A referral already paid behaves as today: a refund takes back a share of the advocate's points.
 - Deleting a refund does not bring back a referral it rejected.
@@ -51,7 +53,6 @@ A partial refund on a referred friend's first order during the hold rejects the 
 - [ ] The Hold for hint describes the new rule.
 
 ## Open questions
-- Is "what's left" compared with the same amount the Minimum order uses for the friend's discount (before discounts, without shipping)? Leaning: yes, the same amount.
 - Should 1.1.2 put back on hold, or let the merchant approve, referrals rejected in 1.1.1 by a refund that left them above the minimum? Leaning: no automatic repair; note it in the changelog.
 - Exact new hint text. Leaning: "0 pays as soon as the order completes. A refund that takes the order below the minimum, or a full refund, cancels the reward."
 

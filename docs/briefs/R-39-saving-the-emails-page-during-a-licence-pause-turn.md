@@ -19,6 +19,7 @@ Saving Settings › Emails while the Pro licence is paused keeps each email on o
 - While Pro is paused (no active licence key), every loyalty email is held off, and the Emails page shows all switches off.
 - If a merchant saves that page then, for example to change the Throttle, every switch is stored off.
 - When the licence comes back, Points earned, Points expiring soon, Points expired, Birthday points and Reward claimed stay off until someone notices.
+- How others do it: Yotpo shows a yellow admin banner while paused; Smile shows a status card saying emails won't be sent.
 - How we know: code review of v1.1.1, 2026-12-18.
 
 ## What the user sees
@@ -38,6 +39,7 @@ Saving Settings › Emails while the Pro licence is paused keeps each email on o
 - Repairing emails already switched off.
 - Sending emails held during the pause; that already works.
 - WooCommerce › Settings › Emails.
+- A paused-licence notice on the Emails page.
 
 ## Done when
 - [ ] Saving Emails while the Pro licence is paused keeps each email's own on or off, and the emails send again once the licence is back.
@@ -46,9 +48,8 @@ Saving Settings › Emails while the Pro licence is paused keeps each email on o
 - [ ] With Lite only, the Emails page works as before.
 
 ## Open questions
-- Should the Emails page say, during a pause, that no email is sent until the key is back? Leaning: yes, one line above the table, as the pause notice already says it.
 - Should 1.1.2 tell merchants who saved during a pause to check their switches? Leaning: a changelog line only.
 
 ## For developers
 - Cause: `EmailsHelper::to_row()` sends `'enabled' => $email->is_enabled()` (`includes/Helpers/EmailsHelper.php:123`), which `PauseGate::email_enabled()` forces to false while paused (`includes/Pro/Licence/PauseGate.php:67`). The page posts every switch back (`apps/admin/src/pages/settings/EmailsSettingsPage.tsx:60`) and `set_enabled()` writes `no` (`EmailsHelper.php:87-97`).
-- Fix hint: report the stored `'yes' === $email->enabled`, and show the paused state apart.
+- Fix hint: report the stored `'yes' === $email->enabled`.
