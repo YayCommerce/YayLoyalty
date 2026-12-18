@@ -48,6 +48,8 @@ class SettingsHelper {
             'points_label_plural'   => __( 'points', 'yayloyalty' ),
             // null means no limit. Enforced by Pro's DailyEarningLimit.
             'max_points_per_day'    => null,
+            // Most days since a guest order was placed for it to still earn once it joins an account. null means no limit. Read by Engine\Earning\GuestOrders.
+            'guest_order_days'      => null,
             // Whether YayCurrency's exchange fee is part of a currency's rate. Read by Integrations\YayCurrency\YayCurrencyIntegration.
             'currency_include_fee'  => true,
             // Read by Pro's tier evaluator. Off until the merchant turns tiers on.
@@ -85,6 +87,7 @@ class SettingsHelper {
             'points_label_singular' => 'points_label',
             'points_label_plural'   => 'points_label',
             'max_points_per_day'    => 'limit',
+            'guest_order_days'      => 'optional_days',
             'currency_include_fee'  => 'bool',
             'tiers_enabled'         => 'bool',
             'tiers_mode'            => 'tier_mode',
@@ -269,6 +272,9 @@ class SettingsHelper {
             case 'limit':
                 return null === $value || ConfigSpec::is_limit( $value );
 
+            case 'optional_days':
+                return in_array( $value, [ null, 0, '0' ], true ) || ( ConfigSpec::is_limit( $value ) && (float) $value <= self::EXPIRY_WINDOW_MAX );
+
             case 'expiry_window':
                 return ConfigSpec::is_limit( $value ) && (float) $value <= self::EXPIRY_WINDOW_MAX;
 
@@ -340,9 +346,9 @@ class SettingsHelper {
 
             $value = self::coerce( $data[ $key ], $type );
 
-            // An empty label, or an unreadable value of any type but `limit` (where null is "no limit"), is never kept:
+            // An empty label, or an unreadable value of any type but `limit` and `optional_days` (where null is "no limit"), is never kept:
             // on read the default stands, on write the stored value does.
-            if ( ( 'points_label' === $type && '' === $value ) || ( null === $value && 'limit' !== $type ) ) {
+            if ( ( 'points_label' === $type && '' === $value ) || ( null === $value && ! in_array( $type, [ 'limit', 'optional_days' ], true ) ) ) {
                 continue;
             }
 
@@ -366,6 +372,10 @@ class SettingsHelper {
             // null is no limit. is_valid() refuses anything else that isn't a whole number from 1 on write.
             case 'limit':
                 return ConfigSpec::is_limit( $value ) ? (int) $value : null;
+
+            // As `limit`, with 0 saved as no limit too.
+            case 'optional_days':
+                return self::is_valid_value( $value, $type ) && (int) $value > 0 ? (int) $value : null;
 
             case 'expiry_window':
             case 'reminder_days':

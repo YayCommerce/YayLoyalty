@@ -2,6 +2,7 @@
 namespace YayLoyalty\Tests\Integration\Storefront;
 
 use YayLoyalty\Engine\Earning\EarningService;
+use YayLoyalty\Engine\Earning\GuestOrders;
 use YayLoyalty\Engine\Earning\Listeners\OrderListener;
 use YayLoyalty\Engine\Earning\Listeners\OrderReversalListener;
 use YayLoyalty\Engine\Earning\PendingPoints;
@@ -133,6 +134,6 @@ final class ClaimGuestOrderTest extends IntegrationTestCase {
         $reversal  = Reversal::build();
         $reversals = new OrderReversalListener( $pending, $reversal, RedemptionService::build( new SessionIntent() )->reversal() );
 
-        return new AccountClaimOrder( new OrderListener( EarningService::build(), $pending, $ledger, $reversals ), $reversal, $ledger );
+        return new AccountClaimOrder( new GuestOrders( new OrderListener( EarningService::build(), $pending, $ledger, $reversals ), $reversal, $ledger ), $ledger );
     }
 }

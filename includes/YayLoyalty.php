@@ -2,6 +2,8 @@
 namespace YayLoyalty;
 
 use YayLoyalty\Engine\Earning\EarningService;
+use YayLoyalty\Engine\Earning\GuestOrders;
+use YayLoyalty\Engine\Earning\Listeners\LinkedOrderListener;
 use YayLoyalty\Engine\Earning\Listeners\OrderListener;
 use YayLoyalty\Engine\Earning\Listeners\OrderReversalListener;
 use YayLoyalty\Engine\Earning\Listeners\ReviewListener;
@@ -65,6 +67,7 @@ class YayLoyalty {
         \YayLoyalty\Engine\Storefront\Placements::register();
         \YayLoyalty\Engine\Storefront\ProductEarnMessage::register();
         \YayLoyalty\Engine\Storefront\ThankYouPoints::register();
+        \YayLoyalty\Engine\Storefront\GuestOrderInvite::register();
 
         if ( ! is_admin() ) {
             \YayLoyalty\Engine\Storefront\Launcher::register();
@@ -85,7 +88,7 @@ class YayLoyalty {
     }
 
     /**
-     * Builds the earning composition root and attaches its four listeners and the My Points claim form. Runs once, at boot.
+     * Builds the earning composition root and attaches its five listeners and the My Points claim. Runs once, at boot.
      * The order reversal listener also takes the redemption root's reversal: one order event returns redeemed points and claws back earned ones.
      */
     private function register_earning_listeners( RedemptionReversal $redemption_reversal ): void {
@@ -99,7 +102,11 @@ class YayLoyalty {
         $orders = new OrderListener( $service, $pending, $ledger, $reversals );
         $orders->register();
         $reversals->register();
-        ( new AccountClaimOrder( $orders, $reversal, $ledger ) )->register();
+
+        $guest_orders = new GuestOrders( $orders, $reversal, $ledger );
+        ( new AccountClaimOrder( $guest_orders, $ledger ) )->register();
+        ( new LinkedOrderListener( $guest_orders ) )->register();
+
         ( new ReviewListener( $service, $reversal ) )->register();
         ( new SignupListener( $service ) )->register();
     }

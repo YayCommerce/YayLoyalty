@@ -152,6 +152,35 @@
   pointer-events: none;
 }
 
+/* The line for a guest whose order can earn: one sentence and the claim link. */
+.yayloyalty-thankyou-points.yayloyalty-thankyou-points--guest {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px 24px;
+  padding: 20px 24px;
+}
+
+.yayloyalty-thankyou-points .yayloyalty-thankyou-points__invite {
+  flex: 1 1 280px;
+  font-size: 15px;
+}
+
+.yayloyalty-thankyou-points .yayloyalty-thankyou-points__button {
+  padding: 10px 18px;
+  border-radius: var(--yayloyalty-radius);
+  background: var(--yayloyalty-accent);
+  color: var(--yayloyalty-accent-text);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.yayloyalty-thankyou-points .yayloyalty-thankyou-points__button:is(:hover, :focus) {
+  background: var(--yayloyalty-accent-hover);
+  color: var(--yayloyalty-accent-text);
+}
+
 @container (max-width: 640px) {
   .yayloyalty-thankyou-points .yayloyalty-thankyou-points__art {
     display: none;

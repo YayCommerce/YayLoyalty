@@ -1,0 +1,271 @@
+<?php
+namespace YayTests\Integration\Engine\Earning;
+
+use WP_UnitTestCase;
+use YayLoyalty\Engine\Earning\EarningService;
+use YayLoyalty\Engine\Earning\GuestOrders;
+use YayLoyalty\Engine\Earning\Listeners\OrderListener;
+use YayLoyalty\Engine\Earning\Listeners\OrderReversalListener;
+use YayLoyalty\Engine\Earning\PendingPoints;
+use YayLoyalty\Engine\Earning\Reversal;
+use YayLoyalty\Engine\Redemption\RedemptionService;
+use YayLoyalty\Engine\Redemption\SessionIntent;
+use YayLoyalty\Engine\Storefront\AccountClaimOrder;
+use YayLoyalty\Engine\Storefront\GuestOrderInvite;
+use YayLoyalty\Enums\CampaignTrigger;
+use YayLoyalty\Enums\LedgerSource;
+use YayLoyalty\Helpers\SettingsHelper;
+use YayLoyalty\Models\LedgerEntry;
+use YayLoyalty\Repositories\CustomerRepository;
+use YayLoyalty\Repositories\LedgerRepository;
+
+/**
+ * A guest order earns once it joins an account, whichever way it got there, and the line that invites the guest
+ * promises what the claim then pays.
+ *
+ * @group P-24
+ */
+final class GuestOrderEarningTest extends WP_UnitTestCase {
+
+	private const EMAIL = 'guest-buyer@example.com';
+
+	/** @var int */
+	private $user_id;
+
+	public function set_up() {
+		parent::set_up();
+		SettingsHelper::update_settings( [ 'enabled' => true, 'guest_order_days' => null, 'max_points_per_day' => null ] );
+		update_option( 'woocommerce_enable_myaccount_registration', 'yes' );
+		// As staff, so creating the customer is no self-registration and earns no signup points.
+		wp_set_current_user( 1 );
+		$this->user_id = self::factory()->user->create( [ 'role' => 'customer', 'user_email' => self::EMAIL ] );
+		wp_set_current_user( 0 );
+	}
+
+	public function test_a_completed_order_woocommerce_links_earns_once() {
+		$order    = $this->guest_order( 40, 'completed' );
+		$expected = EarningService::build()->estimate_for_guest( $order );
+
+		wc_update_new_customer_past_orders( $this->user_id );
+		do_action( 'woocommerce_update_new_customer_past_order', $order->get_id(), get_userdata( $this->user_id ) );
+
+		$this->assertGreaterThan( 0, $expected );
+		$this->assertSame( [ $expected ], $this->earned( $order ) );
+		$this->assertSame( [ $order->get_id() ], AccountClaimOrder::claimed( $this->user_id ) );
+	}
+
+	public function test_an_open_linked_order_is_pending_then_earns_on_completion() {
+		$order = $this->guest_order( 40, 'on-hold' );
+
+		wc_update_new_customer_past_orders( $this->user_id );
+
+		$pending = PendingPoints::unreleased( wc_get_order( $order->get_id() ) );
+		$this->assertGreaterThan( 0, $pending );
+		$this->assertSame( [], $this->earned( $order ) );
+
+		wc_get_order( $order->get_id() )->update_status( 'completed' );
+
+		$this->assertSame( [ $pending ], $this->earned( $order ) );
+	}
+
+	public function test_a_refund_made_before_the_link_is_taken_off() {
+		$order = $this->guest_order( 100, 'completed' );
+		$full  = EarningService::build()->estimate_for_guest( $order );
+		$item  = current( $order->get_items() );
+		wc_create_refund( [ 'order_id' => $order->get_id(), 'amount' => 40, 'line_items' => [ $item->get_id() => [ 'qty' => 0, 'refund_total' => 40 ] ] ] );
+
+		wc_update_new_customer_past_orders( $this->user_id );
+
+		$net = ( new LedgerRepository() )->points_by_orders( [ $order->get_id() ] )[ $order->get_id() ]['net'];
+		$this->assertSame( (int) round( $full * 0.6 ), (int) $net );
+	}
+
+	public function test_an_order_past_the_limit_never_earns_whichever_way_it_comes() {
+		SettingsHelper::update_settings( [ 'guest_order_days' => 30 ] );
+		$typed  = $this->guest_order( 40, 'completed', 40 );
+		$linked = $this->guest_order( 40, 'on-hold', 40 );
+		$recent = $this->guest_order( 40, 'completed', 30 );
+
+		$this->assertStringContainsString( 'too old', $this->claims()->claim( $this->user_id, (string) $typed->get_id() )['message'] );
+		$this->assertStringContainsString( 'too old', $this->claims()->claim_by_key( $this->user_id, $typed->get_order_key() )['message'] );
+		$this->assertSame( 0, wc_get_order( $typed->get_id() )->get_customer_id() );
+
+		wc_update_new_customer_past_orders( $this->user_id );
+		$awarded = did_action( 'yayloyalty_order_awarded' );
+		// Raising the limit later does not bring the order back.
+		SettingsHelper::update_settings( [ 'guest_order_days' => null ] );
+		wc_get_order( $linked->get_id() )->update_status( 'completed' );
+
+		$this->assertSame( [], $this->earned( $typed ) );
+		$this->assertSame( [], $this->earned( $linked ) );
+		$this->assertSame( $awarded, did_action( 'yayloyalty_order_awarded' ) );
+		$this->assertFalse( EarningService::is_missing_points( wc_get_order( $linked->get_id() ), new LedgerRepository() ) );
+		$this->assertCount( 1, $this->earned( $recent ) );
+	}
+
+	public function test_an_order_saved_to_the_account_made_on_the_order_page_earns() {
+		$order    = $this->guest_order( 40, 'completed', 0, 'new-buyer@example.com' );
+		$expected = EarningService::build()->estimate_for_guest( $order );
+
+		// As the "Create an account" block does it.
+		$customer_id = wc_create_new_customer( 'new-buyer@example.com', '', 'a-long-password', [ 'source' => 'delayed-account-creation' ] );
+		$order->set_customer_id( $customer_id );
+		$order->save();
+
+		$this->assertSame( [ $expected ], $this->earned( $order ) );
+	}
+
+	public function test_a_link_claims_once_and_the_form_after_it_pays_nothing_more() {
+		$order   = $this->guest_order( 40, 'completed' );
+		$awarded = did_action( 'yayloyalty_order_awarded' );
+
+		$first  = $this->claims()->claim_by_key( $this->user_id, $order->get_order_key() );
+		$second = $this->claims()->claim( $this->user_id, (string) $order->get_id() );
+
+		$this->assertSame( 'success', $first['type'] );
+		$this->assertSame( 'error', $second['type'] );
+		$this->assertCount( 1, $this->earned( $order ) );
+		$this->assertSame( $awarded, did_action( 'yayloyalty_order_awarded' ) );
+	}
+
+	public function test_a_link_is_refused_for_another_email_and_another_customers_order() {
+		$order = $this->guest_order( 40, 'completed', 0, 'someone-else@example.com' );
+		$owned = $this->guest_order( 40, 'on-hold' );
+		$owned->set_customer_id( 1 );
+		$owned->save();
+
+		$refused = $this->claims()->claim_by_key( $this->user_id, $order->get_order_key() );
+
+		$this->assertSame( 'error', $refused['type'] );
+		$this->assertSame( $refused, $this->claims()->claim_by_key( $this->user_id, $owned->get_order_key() ) );
+		$this->assertSame( $refused, $this->claims()->claim_by_key( $this->user_id, 'wc_order_unknown' ) );
+		$this->assertSame( 0, wc_get_order( $order->get_id() )->get_customer_id() );
+		$this->assertSame( 1, wc_get_order( $owned->get_id() )->get_customer_id() );
+	}
+
+	public function test_the_order_page_line_promises_what_the_claim_pays() {
+		$order = $this->guest_order( 40, 'completed' );
+		$html  = $this->order_page( $order );
+
+		$this->claims()->claim_by_key( $this->user_id, $order->get_order_key() );
+
+		$this->assertStringContainsString( 'to earn ' . SettingsHelper::points_text( $this->earned( $order )[0] ) . ' for this order', $html );
+		$this->assertStringContainsString( $order->get_order_key(), $html );
+		$this->assertSame( '', $this->order_page( $order ), 'the order has a customer now' );
+	}
+
+	public function test_the_line_hides_when_the_order_cannot_earn() {
+		$this->assertSame( '', $this->order_page( $this->guest_order( 40, 'cancelled' ) ), 'cancelled' );
+		$this->assertSame( '', $this->order_page( $this->guest_order( 0, 'completed' ) ), 'zero points' );
+
+		SettingsHelper::update_settings( [ 'guest_order_days' => 30 ] );
+		$this->assertSame( '', $this->order_page( $this->guest_order( 40, 'completed', 31 ) ), 'too old' );
+
+		$order = $this->guest_order( 40, 'completed' );
+		$this->assertNotSame( '', $this->order_page( $order ) );
+		SettingsHelper::update_settings( [ 'enabled' => false ] );
+		$this->assertSame( '', $this->order_page( $order ), 'program off' );
+	}
+
+	/**
+	 * @dataProvider customer_emails
+	 */
+	public function test_the_customer_emails_carry_the_line_once( string $class, string $type ) {
+		$this->restore_mailer_hooks();
+		$email             = WC()->mailer()->get_emails()[ $class ];
+		$email->object     = $this->guest_order( 40, 'processing' );
+		$email->email_type = $type;
+		GuestOrderInvite::on_email_sent();
+		$body = 'plain' === $type ? $email->get_content_plain() : $email->get_content_html();
+
+		$this->assertSame( 1, substr_count( $body, 'for this order.' ) );
+		$this->assertSame( 1, substr_count( $body, $email->object->get_order_key() ) );
+	}
+
+	public function customer_emails(): array {
+		return [
+			'processing'       => [ 'WC_Email_Customer_Processing_Order', 'html' ],
+			'processing plain' => [ 'WC_Email_Customer_Processing_Order', 'plain' ],
+			'completed'        => [ 'WC_Email_Customer_Completed_Order', 'html' ],
+		];
+	}
+
+	public function test_the_shop_managers_email_never_carries_the_line() {
+		$this->restore_mailer_hooks();
+		$email         = WC()->mailer()->get_emails()['WC_Email_New_Order'];
+		$email->object = $this->guest_order( 40, 'processing' );
+		GuestOrderInvite::on_email_sent();
+
+		$html = $email->get_content_html();
+
+		$this->assertStringContainsString( (string) $email->object->get_order_number(), $html );
+		$this->assertStringNotContainsString( 'yayloyalty_claim', $html );
+	}
+
+	public function test_a_yaymail_design_carries_the_line_once() {
+		$email = WC()->mailer()->get_emails()['WC_Email_Customer_Processing_Order'];
+		$order = $this->guest_order( 40, 'processing' );
+		$args  = [ 'render_data' => [ 'order' => $order, 'email' => $email ] ];
+		GuestOrderInvite::on_email_sent();
+
+		$layout = GuestOrderInvite::add_to_yaymail( '<table></table>', [], $args );
+		ob_start();
+		do_action( 'woocommerce_email_after_order_table', $order, false, false, $email );
+
+		$this->assertStringStartsWith( '<table></table>', $layout );
+		$this->assertSame( 1, substr_count( $layout, $order->get_order_key() ) );
+		$this->assertStringNotContainsString( 'yayloyalty_claim', ob_get_clean() );
+		$this->assertSame( '<table></table>', GuestOrderInvite::add_to_yaymail( '<table></table>', [], [ 'render_data' => [ 'is_sample' => true ] ] ) );
+	}
+
+	/** The mailer outlives the hooks each test resets, so its order table is printed only in the first test that builds it. */
+	private function restore_mailer_hooks(): void {
+		if ( ! has_action( 'woocommerce_email_order_details', [ WC()->mailer(), 'order_details' ] ) ) {
+			add_action( 'woocommerce_email_order_details', [ WC()->mailer(), 'order_details' ], 10, 4 );
+		}
+	}
+
+	/** A guest's order of one $total line, placed $days_ago store days ago. */
+	private function guest_order( float $total, string $status, int $days_ago = 0, string $email = self::EMAIL ): \WC_Order {
+		$product = new \WC_Product_Simple();
+		$product->set_regular_price( (string) $total );
+		$product->save();
+
+		$order = wc_create_order( [ 'customer_id' => 0 ] );
+		$order->add_product( $product );
+		$order->set_billing_email( $email );
+		$order->set_date_created( time() - $days_ago * DAY_IN_SECONDS );
+		$order->calculate_totals();
+		$order->save();
+
+		if ( 'pending' !== $status ) {
+			$order->update_status( $status );
+		}
+
+		return wc_get_order( $order->get_id() );
+	}
+
+	/** @return int[] The order's own purchase points, one per ledger row. */
+	private function earned( \WC_Order $order ): array {
+		$rows = array_filter( ( new LedgerRepository() )->earn_rows_for_order( $order->get_id() ), static fn( LedgerEntry $row ): bool => LedgerSource::ORDER === $row->get_source() && false !== strpos( (string) $row->get_idempotency_key(), CampaignTrigger::PURCHASE ) );
+
+		return array_values( array_map( static fn( LedgerEntry $row ): int => $row->get_points(), $rows ) );
+	}
+
+	private function order_page( \WC_Order $order ): string {
+		ob_start();
+		GuestOrderInvite::render_on_order_page( $order->get_id() );
+
+		return trim( (string) ob_get_clean() );
+	}
+
+	/** Built as YayLoyalty::register_earning_listeners() builds it. */
+	private function claims(): AccountClaimOrder {
+		$ledger   = new LedgerRepository();
+		$pending  = new PendingPoints( new CustomerRepository() );
+		$reversal = Reversal::build();
+		$orders   = new OrderListener( EarningService::build(), $pending, $ledger, new OrderReversalListener( $pending, $reversal, RedemptionService::build( new SessionIntent() )->reversal() ) );
+
+		return new AccountClaimOrder( new GuestOrders( $orders, $reversal, $ledger ), $ledger );
+	}
+}

@@ -62,6 +62,9 @@ final class SettingsHelperTest extends TestCase {
 		return [
 			'zero daily limit'        => [ [ 'max_points_per_day' => 0 ] ],
 			'fractional daily limit'  => [ [ 'max_points_per_day' => 1.5 ] ],
+			'negative guest limit'    => [ [ 'guest_order_days' => -1 ] ],
+			'fractional guest limit'  => [ [ 'guest_order_days' => 1.5 ] ],
+			'guest limit over the maximum' => [ [ 'guest_order_days' => 36501 ] ],
 			'window over the maximum' => [ [ 'expiry' => [ 'inactivity_days' => 36501 ] ] ],
 			'reminder over a year'    => [ [ 'expiry' => [ 'reminder_days' => 366 ] ] ],
 			'unknown spend order'     => [ [ 'expiry' => [ 'spend_order' => 'random' ] ] ],
@@ -73,6 +76,25 @@ final class SettingsHelperTest extends TestCase {
 		$this->assertTrue( SettingsHelper::is_valid( [ 'max_points_per_day' => null ] ) );
 		$this->assertTrue( SettingsHelper::is_valid( [ 'max_points_per_day' => '5' ] ) );
 		$this->assertTrue( SettingsHelper::is_valid( [ 'expiry' => [ 'enabled' => false, 'inactivity_days' => 30, 'reminder_days' => 30 ] ] ) );
+	}
+
+	/**
+	 * @group P-24
+	 * @dataProvider guest_order_limits
+	 * @param mixed $sent
+	 */
+	public function test_the_guest_order_limit_saves_empty_and_zero_as_no_limit( $sent, ?int $saved ) {
+		$this->assertTrue( SettingsHelper::is_valid( [ 'guest_order_days' => $sent ] ) );
+		$this->assertSame( [ 'guest_order_days' => $saved ], SettingsHelper::validate( [ 'guest_order_days' => $sent ] ) );
+	}
+
+	public function guest_order_limits(): array {
+		return [
+			'empty'       => [ null, null ],
+			'zero'        => [ 0, null ],
+			'days'        => [ 30, 30 ],
+			'days, typed' => [ '30', 30 ],
+		];
 	}
 
 	public function test_batch_expiry_is_one_way_once_stored() {
