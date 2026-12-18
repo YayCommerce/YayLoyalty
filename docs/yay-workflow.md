@@ -51,7 +51,7 @@ Do the same for R-2 and R-3. A small item can go straight to `/yay:implement R-2
 
 ## 3. The developer's part
 
-- **Review and merge each PR** into `dev-1.1.1` on GitHub. Nothing merges on its own.
+- **Review and merge each PR** into `dev-1.1.2` on GitHub. Nothing merges on its own.
 - **Where am I?**
   ```
   yayh status          # everything in flight, most urgent first, with the command that moves each on

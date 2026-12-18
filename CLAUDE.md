@@ -29,7 +29,7 @@ This repo uses the **yay** harness. Work through its skills so every developer a
 - Lost? `yayh status` lists the work in flight in every worktree, most urgent first, each with the command that moves it on. `yayh next [ID]` prints just that command.
 - The repo's commands, editions, branches and generated paths are in `.yay/config.json`. Read them with `yayh config get <key>`; never guess a command.
 - Get IDs and slugs from `yayh id next <R|BS|P|B|BL|UX>` and `yayh slug "<text>"`.
-- Git: branches are `<type>/<slug>`, commits are `type(scope): summary`, and you never commit to `dev-1.1.1` directly. The full rules are in `.claude/rules/yay-git.md`.
+- Git: branches are `<type>/<slug>`, commits are `type(scope): summary`, and you never commit to `dev-1.1.2` directly. The full rules are in `.claude/rules/yay-git.md`.
 - Never hand-edit generated paths: vendor/, vendor-prefixed/, node_modules/, assets/dist/, dist/, release/. A hook blocks it.
 - Product PHP runs on PHP 7.4+. `.claude/rules/yay-wordpress.md` lists what that rules out.
 <!-- yay:managed:end -->
