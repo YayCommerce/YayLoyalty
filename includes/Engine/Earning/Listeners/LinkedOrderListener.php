@@ -2,6 +2,7 @@
 namespace YayLoyalty\Engine\Earning\Listeners;
 
 use YayLoyalty\Engine\Earning\GuestOrders;
+use YayLoyalty\Engine\Emails\Emails;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -26,12 +27,16 @@ final class LinkedOrderListener {
         add_action( 'woocommerce_created_customer', [ $this, 'on_customer_created' ], 10, 2 );
     }
 
-    /** @param int|string $order_id */
+    /**
+     * Sends no Points earned email: one account can bring in years of orders, each with its own.
+     *
+     * @param int|string $order_id
+     */
     public function on_past_order_linked( $order_id ): void {
         $order = wc_get_order( $order_id );
 
         if ( $order instanceof \WC_Order ) {
-            $this->settle( $order );
+            Emails::without_earned_emails( fn() => $this->settle( $order ) );
         }
     }
 

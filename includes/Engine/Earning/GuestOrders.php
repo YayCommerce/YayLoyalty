@@ -79,6 +79,11 @@ final class GuestOrders {
             return;
         }
 
+        // Not remembered: a claimed order counts as the customer's history, and a dead one is none.
+        if ( in_array( $order->get_status(), self::UNCLAIMABLE, true ) ) {
+            return;
+        }
+
         AccountClaimOrder::remember( $user_id, $order_id );
 
         if ( in_array( $order->get_status(), self::STAGEABLE, true ) ) {

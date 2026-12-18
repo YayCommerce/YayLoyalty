@@ -115,7 +115,9 @@ final class AccountClaimOrder {
             return self::error( $not_yours );
         }
 
-        if ( $order->get_customer_id() === $user_id || [] !== $this->ledger->earn_rows_for_order( (int) $order->get_id() ) ) {
+        $is_unpaid = $this->joined_without_points( $order );
+
+        if ( ! $is_unpaid && ( $order->get_customer_id() === $user_id || [] !== $this->ledger->earn_rows_for_order( (int) $order->get_id() ) ) ) {
             return self::error( __( 'This order is already in your account.', 'yayloyalty' ) );
         }
 
@@ -127,9 +129,12 @@ final class AccountClaimOrder {
             return self::error( __( 'This order is too old to earn points.', 'yayloyalty' ) );
         }
 
-        $order->set_customer_id( $user_id );
-        $order->save();
-        $order->add_order_note( __( 'Claimed by the customer from My Account → My Points.', 'yayloyalty' ) );
+        if ( ! $is_unpaid ) {
+            $order->set_customer_id( $user_id );
+            $order->save();
+            $order->add_order_note( __( 'Claimed by the customer from My Account → My Points.', 'yayloyalty' ) );
+        }
+
         $this->guest_orders->settle( $order );
 
         $order_id = (int) $order->get_id();
@@ -158,6 +163,13 @@ final class AccountClaimOrder {
 
         /* translators: 1: order number, 2: points in the store's format, as "1.250 Points" */
         return self::success( sprintf( __( 'Order #%1$s is now in your account. You earned %2$s.', 'yayloyalty' ), $number, SettingsHelper::points_text( $earned ) ) );
+    }
+
+    /** Whether a completed guest order joined its account without earning, as when WooCommerce linked it while earning was paused. */
+    private function joined_without_points( \WC_Order $order ): bool {
+        return OrderStatus::AWARD === $order->get_status()
+            && in_array( (int) $order->get_id(), self::claimed( (int) $order->get_customer_id() ), true )
+            && [] === $this->ledger->earn_rows_for_order( (int) $order->get_id() );
     }
 
     /**

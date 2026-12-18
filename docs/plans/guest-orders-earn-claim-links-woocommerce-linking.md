@@ -33,6 +33,10 @@ A guest's order earns its points without anyone typing an order number, in Lite 
 - **An order attached past the limit never earns**, even when it completes later or the limit is raised: it is marked when attached (the user, 2026-12-18; the mark is the developer's choice).
 - **No separate design**: one line and a button, and one settings field (the user, 2026-12-18).
 - **A linked order is recorded like a claimed one**, in the same user meta (BS-8: "exactly like a successful claim").
+- **A guest order counts toward the daily limit on the day it completed**, claimed or linked, so linking several at once doesn't lose points to one day's limit (developer, after review).
+- **Linking past orders sends no "Points earned" email**: an account can bring in many orders at once. A claim still sends one (developer, after review).
+- **The promised points are a new account's**: role customer, no history, within the daily limit. A campaign that depends on the customer's history is not promised (developer, after review).
+- **An order linked while earning was paused earns when the customer claims it later** (developer, after review).
 - **Linked orders are settled in WooCommerce's own loop**, not queued: WooCommerce already saves each order there (developer).
 
 **Keeps working:** the order-number form, its messages and its order note; stores that set no limit; referrals, where a claimed or linked order never counts as a friend's first order (`yayloyalty_order_awarded` stays unfired).
@@ -65,6 +69,9 @@ A guest's order earns its points without anyone typing an order number, in Lite 
 - A claimed or linked order never fires `yayloyalty_order_awarded` (integration)
 - The thank-you line shows for a guest order that earns, with the points the claim then pays, and not for a cancelled, zero-point, too old or customer's order, nor while the program is off (integration)
 - The processing and completed emails carry the line once, the admin's new order email never does (integration)
+- Linked orders count toward the daily limit on their completion day, send no email each, and a refunded one is not the customer's history (integration)
+- An order linked while the program is off earns when claimed later; the customer's own unpaid order can't be claimed (integration)
+- The promised points stay within the daily limit and read customer conditions as a new account (integration)
 - YayMail's order details carry the line in a processing email built from its default template (manual: send one with YayMail active, then read the email)
 - Signed out, the button leads to the sign-in form, and registering there with the order's email lands on My Points with the confirmation (e2e)
 - Settings › General saves 30 days and shows it after a reload; clearing it saves no limit (e2e)

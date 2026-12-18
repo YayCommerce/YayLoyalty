@@ -284,11 +284,18 @@ final class EarningService {
         return $this->preview( CampaignTrigger::PURCHASE, ContextFactory::from_order( $order, Dates::now() ) );
     }
 
-    /** The points a guest's order would earn once an account claims it. The caller asks first whether a guest may be promised points. */
+    /** The points a guest's order would earn once an account claims it, gates and today's limit included; 0 when it would earn none. */
     public function estimate_for_guest( \WC_Order $order ): int {
-        $result = $this->engine->evaluate( CampaignTrigger::PURCHASE, ContextFactory::from_order( $order ) );
+        $result = $this->preview( CampaignTrigger::PURCHASE, ContextFactory::from_order( $order, null, true ) );
 
-        return $result->is_awarded() ? $result->get_points() : 0;
+        if ( ! $result->is_awarded() ) {
+            return 0;
+        }
+
+        // 0 is no customer, who has earned nothing: the whole limit is left.
+        $left = self::points_left_today( 0 );
+
+        return null === $left ? $result->get_points() : min( $result->get_points(), $left );
     }
 
     /**

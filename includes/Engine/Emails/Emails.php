@@ -32,6 +32,9 @@ class Emails {
     /** Fired after the transport accepted an expiry reminder, for the activity log. Args: user id, points, expires_at, window days. */
     public const POINTS_EXPIRING_SOON_SENT_ACTION = 'yayloyalty_points_expiring_soon_email_sent';
 
+    /** Whether without_earned_emails() is running. */
+    private static bool $earned_muted = false;
+
     protected function __construct() {
         add_filter( 'woocommerce_email_classes', [ $this, 'add_classes' ] );
         add_filter( 'woocommerce_email_groups', [ $this, 'add_groups' ] );
@@ -65,7 +68,7 @@ class Emails {
         $entry_id = self::entry_id( $awarded );
 
         // An order's milestone steps get one email, relayed by relay_milestones() once they are all written.
-        if ( null === $entry_id || LedgerSource::MILESTONE === $awarded->get_entry()->get_source() ) {
+        if ( self::$earned_muted || null === $entry_id || LedgerSource::MILESTONE === $awarded->get_entry()->get_source() ) {
             return;
         }
 
@@ -80,8 +83,23 @@ class Emails {
 
     /** Passes the last milestone row an order wrote to the Points earned email, which reports the order's milestone points. */
     public static function relay_milestones( LedgerEntry $last ): void {
+        if ( self::$earned_muted ) {
+            return;
+        }
+
         /** This action is documented in relay_award(). */
         do_action( self::POINTS_EARNED_ACTION, (int) $last->get_id() ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.DynamicHooknameFound -- the constant holds the prefixed name; the sniff cannot read it.
+    }
+
+    /** Runs $work, which may award many orders at once, without a Points earned email for each. */
+    public static function without_earned_emails( callable $work ): void {
+        self::$earned_muted = true;
+
+        try {
+            $work();
+        } finally {
+            self::$earned_muted = false;
+        }
     }
 
     /** The id of an outcome's ledger row, which an email action passes on, or null when it has none. */

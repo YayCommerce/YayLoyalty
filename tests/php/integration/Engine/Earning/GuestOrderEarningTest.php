@@ -11,13 +11,18 @@ use YayLoyalty\Engine\Earning\Reversal;
 use YayLoyalty\Engine\Redemption\RedemptionService;
 use YayLoyalty\Engine\Redemption\SessionIntent;
 use YayLoyalty\Engine\Storefront\AccountClaimOrder;
+use YayLoyalty\Engine\Emails\Emails;
 use YayLoyalty\Engine\Storefront\GuestOrderInvite;
 use YayLoyalty\Enums\CampaignTrigger;
 use YayLoyalty\Enums\LedgerSource;
+use YayLoyalty\Enums\Status;
 use YayLoyalty\Helpers\SettingsHelper;
+use YayLoyalty\Models\Campaign;
 use YayLoyalty\Models\LedgerEntry;
+use YayLoyalty\Repositories\CampaignRepository;
 use YayLoyalty\Repositories\CustomerRepository;
 use YayLoyalty\Repositories\LedgerRepository;
+use YayLoyalty\Utils\Dates;
 
 /**
  * A guest order earns once it joins an account, whichever way it got there, and the line that invites the guest
@@ -218,6 +223,104 @@ final class GuestOrderEarningTest extends WP_UnitTestCase {
 		$this->assertSame( '<table></table>', GuestOrderInvite::add_to_yaymail( '<table></table>', [], [ 'render_data' => [ 'is_sample' => true ] ] ) );
 	}
 
+	public function test_a_refunded_linked_order_is_not_the_customers_history() {
+		$order = $this->guest_order( 40, 'completed' );
+		wc_create_refund( [ 'order_id' => $order->get_id(), 'amount' => 40 ] );
+		$this->assertSame( 'refunded', wc_get_order( $order->get_id() )->get_status() );
+
+		wc_update_new_customer_past_orders( $this->user_id );
+
+		$this->assertSame( $this->user_id, wc_get_order( $order->get_id() )->get_customer_id() );
+		$this->assertSame( [], AccountClaimOrder::claimed( $this->user_id ) );
+	}
+
+	public function test_linked_orders_count_toward_the_daily_limit_on_the_day_they_completed() {
+		$orders = [ $this->guest_order( 40, 'completed', 3 ), $this->guest_order( 40, 'completed', 3 ), $this->guest_order( 40, 'completed', 2 ) ];
+		$full   = EarningService::build()->estimate_for_guest( $orders[0] );
+		SettingsHelper::update_settings( [ 'max_points_per_day' => $full ] );
+		$today = EarningService::points_left_today( $this->user_id );
+
+		wc_update_new_customer_past_orders( $this->user_id );
+
+		$earned = array_map( fn( \WC_Order $order ): array => $this->earned( $order ), $orders );
+		sort( $earned );
+		// Two completed on one day share its limit; the third has its own, and today keeps all of it.
+		$this->assertSame( [ [], [ $full ], [ $full ] ], $earned );
+		$this->assertSame( [ $full ], $this->earned( $orders[2] ) );
+		$this->assertSame( $today, EarningService::points_left_today( $this->user_id ) );
+	}
+
+	public function test_linking_past_orders_sends_no_email_per_order_and_a_claim_sends_one() {
+		$this->guest_order( 40, 'completed' );
+		$this->guest_order( 40, 'completed' );
+		$before = did_action( Emails::POINTS_EARNED_ACTION );
+
+		wc_update_new_customer_past_orders( $this->user_id );
+		$this->assertCount( 2, AccountClaimOrder::claimed( $this->user_id ) );
+		$this->assertSame( $before, did_action( Emails::POINTS_EARNED_ACTION ) );
+
+		$this->claims()->claim( $this->user_id, (string) $this->guest_order( 40, 'completed' )->get_id() );
+		$this->assertGreaterThan( $before, did_action( Emails::POINTS_EARNED_ACTION ) );
+	}
+
+	public function test_an_order_linked_while_the_program_is_off_earns_when_claimed_later() {
+		$order    = $this->guest_order( 40, 'completed' );
+		$expected = EarningService::build()->estimate_for_guest( $order );
+		SettingsHelper::update_settings( [ 'enabled' => false ] );
+		wc_update_new_customer_past_orders( $this->user_id );
+		$this->assertSame( [], $this->earned( $order ) );
+		SettingsHelper::update_settings( [ 'enabled' => true ] );
+
+		$first  = $this->claims()->claim_by_key( $this->user_id, $order->get_order_key() );
+		$second = $this->claims()->claim_by_key( $this->user_id, $order->get_order_key() );
+
+		$this->assertSame( 'success', $first['type'] );
+		$this->assertSame( 'error', $second['type'] );
+		$this->assertSame( [ $expected ], $this->earned( $order ) );
+	}
+
+	public function test_the_customers_own_order_that_earned_nothing_cannot_be_claimed() {
+		SettingsHelper::update_settings( [ 'enabled' => false ] );
+		$order = $this->guest_order( 40, 'pending' );
+		$order->set_customer_id( $this->user_id );
+		$order->save();
+		$order->update_status( 'completed' );
+		SettingsHelper::update_settings( [ 'enabled' => true ] );
+
+		$this->assertSame( 'error', $this->claims()->claim_by_key( $this->user_id, $order->get_order_key() )['type'] );
+		$this->assertSame( [], $this->earned( $order ) );
+	}
+
+	public function test_the_promise_stays_within_the_daily_limit() {
+		$order = $this->guest_order( 100, 'processing' );
+		$full  = EarningService::build()->estimate_for_guest( $order );
+		SettingsHelper::update_settings( [ 'max_points_per_day' => $full - 1 ] );
+
+		$this->assertSame( $full - 1, EarningService::build()->estimate_for_guest( $order ) );
+	}
+
+	/** @dataProvider customer_conditions */
+	public function test_the_promise_reads_campaign_conditions_as_a_new_account( array $condition, int $expected ) {
+		global $wpdb;
+		$campaigns = new CampaignRepository();
+		$config    = $campaigns->find_by_slug( CampaignRepository::DEFAULT_PURCHASE_SLUG )->get_config();
+		$wpdb->query( 'DELETE FROM ' . $wpdb->prefix . 'yayloyalty_campaigns' );
+		$now = Dates::now();
+		$campaigns->insert( new Campaign( null, 'Purchase', 'purchase-' . wp_rand(), CampaignTrigger::PURCHASE, Status::ACTIVE, 0, $config, [ $condition ], null, null, false, null, $now, $now ) );
+
+		$this->assertSame( $expected > 0, EarningService::build()->estimate_for_guest( $this->guest_order( 40, 'processing' ) ) > 0 );
+	}
+
+	public static function customer_conditions(): array {
+		return [
+			'for customers'           => [ [ 'type' => 'user_role', 'operator' => 'in', 'value' => [ 'customer' ] ], 1 ],
+			'for all but wholesale'   => [ [ 'type' => 'user_role', 'operator' => 'not_in', 'value' => [ 'wholesale' ] ], 1 ],
+			'for wholesale'           => [ [ 'type' => 'user_role', 'operator' => 'in', 'value' => [ 'wholesale' ] ], 0 ],
+			// A returning customer may not be new, so their history is never promised on.
+			'for a first order'       => [ [ 'type' => 'order_count', 'operator' => 'eq', 'value' => 0 ], 0 ],
+		];
+	}
+
 	/** The mailer outlives the hooks each test resets, so its order table is printed only in the first test that builds it. */
 	private function restore_mailer_hooks(): void {
 		if ( ! has_action( 'woocommerce_email_order_details', [ WC()->mailer(), 'order_details' ] ) ) {
@@ -242,7 +345,14 @@ final class GuestOrderEarningTest extends WP_UnitTestCase {
 			$order->update_status( $status );
 		}
 
-		return wc_get_order( $order->get_id() );
+		$order = wc_get_order( $order->get_id() );
+
+		if ( $days_ago > 0 && 'completed' === $status ) {
+			$order->set_date_completed( time() - $days_ago * DAY_IN_SECONDS );
+			$order->save();
+		}
+
+		return $order;
 	}
 
 	/** @return int[] The order's own purchase points, one per ledger row. */
