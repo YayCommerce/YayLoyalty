@@ -1,7 +1,9 @@
 <?php
 namespace YayLoyalty\Engine\Storefront;
 
+use YayLoyalty\Database\Transaction;
 use YayLoyalty\Engine\Earning\PendingPoints;
+use YayLoyalty\Repositories\CustomerRepository;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -42,26 +44,32 @@ final class GuestOrderClaimRequest {
 
     /** Records a request, at most one per order an hour and MAX_PER_DAY per account a day. False when over a limit. */
     public static function open( \WC_Order $order, int $user_id ): bool {
-        $request = self::get( $order );
-        $sends   = self::recent_sends( $user_id );
-
-        if ( ( null !== $request && time() - $request['requested'] < HOUR_IN_SECONDS ) || count( $sends ) >= self::MAX_PER_DAY ) {
-            return false;
-        }
-
-        $now = time();
-        self::save(
+        return self::with_lock(
             $order,
-            [
-                'user'      => $user_id,
-                'requested' => $now,
-                'sent'      => 0,
-                'hash'      => '',
-            ]
-        );
-        update_user_meta( $user_id, self::SENDS_META, array_merge( $sends, [ $now ] ) );
+            $user_id,
+            static function () use ( $order, $user_id ): bool {
+                $request = self::get( $order );
+                $sends   = self::recent_sends( $user_id );
 
-        return true;
+                if ( ( null !== $request && time() - $request['requested'] < HOUR_IN_SECONDS ) || count( $sends ) >= self::MAX_PER_DAY ) {
+                    return false;
+                }
+
+                $now = time();
+                self::save(
+                    $order,
+                    [
+                        'user'      => $user_id,
+                        'requested' => $now,
+                        'sent'      => 0,
+                        'hash'      => '',
+                    ]
+                );
+                update_user_meta( $user_id, self::SENDS_META, array_merge( $sends, [ $now ] ) );
+
+                return true;
+            }
+        );
     }
 
     /** The account whose request still waits for its email, or null when there is none or the emails no longer match. */
@@ -112,15 +120,36 @@ final class GuestOrderClaimRequest {
             return;
         }
 
-        $sends = self::recent_sends( $request['user'] );
-        $index = array_search( $request['requested'], $sends, true );
+        self::with_lock(
+            $order,
+            $request['user'],
+            static function () use ( $order, $request ): bool {
+                $sends = self::recent_sends( $request['user'] );
+                $index = array_search( $request['requested'], $sends, true );
 
-        if ( false !== $index ) {
-            unset( $sends[ $index ] );
-            update_user_meta( $request['user'], self::SENDS_META, array_values( $sends ) );
-        }
+                if ( false !== $index ) {
+                    unset( $sends[ $index ] );
+                    update_user_meta( $request['user'], self::SENDS_META, array_values( $sends ) );
+                }
 
-        self::close( $order );
+                self::close( $order );
+
+                return true;
+            }
+        );
+    }
+
+    /** Runs $work under the customer's row lock, with both metas read again after it, so requests sent at the same moment can't all pass the limits. */
+    private static function with_lock( \WC_Order $order, int $user_id, callable $work ): bool {
+        return Transaction::run(
+            static function () use ( $order, $user_id, $work ): bool {
+                ( new CustomerRepository() )->ensure_and_lock( $user_id );
+                wp_cache_delete( $user_id, 'user_meta' );
+                $order->read_meta_data( true );
+
+                return $work();
+            }
+        );
     }
 
     /** @return array{user: int, requested: int, sent: int, hash: string}|null */
