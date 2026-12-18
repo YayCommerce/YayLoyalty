@@ -1,7 +1,10 @@
 /* The restore-points dialog on the order edit screen. Markup: assets/admin/order-coupon-removal.js. */
 .yayloyalty-coupon-removal {
   box-sizing: border-box;
-  width: min(460px, calc(100vw - 32px));
+  /* Grows with the buttons, so a long label or number of points keeps them on one row. */
+  width: max-content;
+  min-width: min(460px, calc(100vw - 32px));
+  max-width: min(640px, calc(100vw - 32px));
   padding: 0;
   border: 0;
   border-radius: 8px;
@@ -12,6 +15,14 @@
 
 .yayloyalty-coupon-removal::backdrop {
   background: rgba(0, 0, 0, 0.35);
+}
+
+/* Only the buttons set the dialog's width: the text wraps to it. */
+.yayloyalty-coupon-removal__header,
+.yayloyalty-coupon-removal__body {
+  box-sizing: border-box;
+  width: 0;
+  min-width: 100%;
 }
 
 .yayloyalty-coupon-removal__header {
@@ -57,4 +68,23 @@
   flex-wrap: wrap;
   gap: 8px;
   margin-left: auto;
+}
+
+/* Phones: full-width buttons, Restore first and Cancel last. */
+@media (max-width: 600px) {
+  .yayloyalty-coupon-removal__footer,
+  .yayloyalty-coupon-removal__choices {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+
+  .yayloyalty-coupon-removal__choices {
+    margin-left: 0;
+  }
+
+  .yayloyalty-coupon-removal .button {
+    width: 100%;
+    margin: 0;
+    text-align: center;
+  }
 }
