@@ -101,9 +101,9 @@ final class AccountMyPoints {
         return array_slice( $items, 0, $position, true ) + $item + array_slice( $items, $position, null, true );
     }
 
-    /** While Design › Visibility hides the tab, its address and everything posted to it land on the dashboard. A claim link from an earlier email still works: its claim, then its notice, lands there too. */
+    /** While Design › Visibility hides the tab, its address and everything posted to it land on the dashboard. A claim or confirmation link from an email still works: its claim, then its notice, lands there too. */
     public static function maybe_redirect(): void {
-        if ( ! is_wc_endpoint_url( self::ENDPOINT ) || '' !== AccountClaimOrder::requested_key() || ! empty( DesignHelper::get_design()['visibility']['show_my_points'] ) ) {
+        if ( ! is_wc_endpoint_url( self::ENDPOINT ) || AccountClaimOrder::is_link_request() || ! empty( DesignHelper::get_design()['visibility']['show_my_points'] ) ) {
             return;
         }
 

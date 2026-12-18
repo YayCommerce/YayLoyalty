@@ -92,6 +92,7 @@ final class GuestOrderEarningTest extends WP_UnitTestCase {
 		$linked = $this->guest_order( 40, 'on-hold', 40 );
 		$recent = $this->guest_order( 40, 'completed', 30 );
 
+		update_user_meta( $this->user_id, '_wc_email_verified_' . rtrim( $GLOBALS['wpdb']->get_blog_prefix(), '_' ), self::EMAIL );
 		$this->assertStringContainsString( 'too old', $this->claims()->claim( $this->user_id, (string) $typed->get_id() )['message'] );
 		$this->assertStringContainsString( 'too old', $this->claims()->claim_by_key( $this->user_id, $typed->get_order_key() )['message'] );
 		$this->assertSame( 0, wc_get_order( $typed->get_id() )->get_customer_id() );
@@ -260,7 +261,7 @@ final class GuestOrderEarningTest extends WP_UnitTestCase {
 		$this->assertCount( 2, AccountClaimOrder::claimed( $this->user_id ) );
 		$this->assertSame( $before, did_action( Emails::POINTS_EARNED_ACTION ) );
 
-		$this->claims()->claim( $this->user_id, (string) $this->guest_order( 40, 'completed' )->get_id() );
+		$this->claims()->claim_by_key( $this->user_id, $this->guest_order( 40, 'completed' )->get_order_key() );
 		$this->assertGreaterThan( $before, did_action( Emails::POINTS_EARNED_ACTION ) );
 	}
 
