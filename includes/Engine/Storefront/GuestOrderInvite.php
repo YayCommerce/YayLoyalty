@@ -167,7 +167,7 @@ final class GuestOrderInvite {
             }
 
             // The link lands on My Points, so a store that hides the tab has nowhere to claim.
-            if ( ! ProgramGate::storefront_enabled() || ! Launcher::viewer_can_earn( 0 ) || ! DesignHelper::surface_enabled( DesignHelper::get_design(), 'show_my_points' ) ) {
+            if ( ! ProgramGate::storefront_enabled() || ! DesignHelper::surface_enabled( DesignHelper::get_design(), 'show_my_points' ) ) {
                 return 0;
             }
 
