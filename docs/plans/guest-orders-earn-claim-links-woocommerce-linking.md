@@ -1,7 +1,7 @@
 ---
 id: P-24
 title: Guest orders earn: claim links, WooCommerce linking and a cut-off
-status: in-progress
+status: done
 from: BS-8
 roadmap: R-23
 design:
