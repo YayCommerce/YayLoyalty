@@ -46,10 +46,15 @@ final class AccountClaimOrder {
         return add_query_arg( self::LINK_ARG, rawurlencode( $order->get_order_key() ), AccountMyPoints::url() );
     }
 
+    /** The order key of the claim link being opened, or '' when the request is none. */
+    public static function requested_key(): string {
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- the order key in the link is the proof; an email can carry no nonce.
+        return sanitize_text_field( wp_unslash( $_GET[ self::LINK_ARG ] ?? '' ) );
+    }
+
     /** On `template_redirect`: handles a posted claim or a claim link, then redirects back to the tab with a notice. */
     public function maybe_claim(): void {
-        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- the order key in the link is the proof; an email can carry no nonce.
-        $key = sanitize_text_field( wp_unslash( $_GET[ self::LINK_ARG ] ?? '' ) );
+        $key = self::requested_key();
 
         if ( '' !== $key && is_user_logged_in() && is_wc_endpoint_url( AccountMyPoints::ENDPOINT ) ) {
             self::redirect( $this->claim_by_key( get_current_user_id(), $key ) );

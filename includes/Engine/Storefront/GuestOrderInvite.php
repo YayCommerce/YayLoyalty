@@ -166,8 +166,8 @@ final class GuestOrderInvite {
                 return 0;
             }
 
-            // The link lands on My Points, so a store that hides the tab has nowhere to claim.
-            if ( ! ProgramGate::storefront_enabled() || ! DesignHelper::surface_enabled( DesignHelper::get_design(), 'show_my_points' ) ) {
+            // The link lands on My Points, so a store that hides the tab or has no My account page has nowhere to claim.
+            if ( ! ProgramGate::storefront_enabled() || 'publish' !== get_post_status( wc_get_page_id( 'myaccount' ) ) || ! DesignHelper::surface_enabled( DesignHelper::get_design(), 'show_my_points' ) ) {
                 return 0;
             }
 

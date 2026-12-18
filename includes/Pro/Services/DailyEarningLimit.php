@@ -3,6 +3,7 @@ namespace YayLoyalty\Pro\Services;
 
 use YayLoyalty\Engine\Points\Context;
 use YayLoyalty\Engine\Storefront\AccountClaimOrder;
+use YayLoyalty\Enums\LedgerSource;
 use YayLoyalty\Helpers\SettingsHelper;
 use YayLoyalty\Models\LedgerEntry;
 use YayLoyalty\Pro\Licence\PauseLog;
@@ -21,7 +22,8 @@ defined( 'ABSPATH' ) || exit;
  * Today's total is gross automatic EARN (LedgerRepository::points_earned_on_site_day with no
  * source): manual adjustments and admin grants for a missed order are neither capped nor counted, and a refund
  * does not free up room. An order that completed during a licence pause and earned later (the pause's
- * catch-up), or as a guest's before it joined the account, counts on the day it completed instead. preview() is not capped, so pending points stay
+ * catch-up), or as a guest's before it joined the account, counts on the day it completed instead. Signup points
+ * leave such a guest order's room alone: the guest was promised its points for creating the account. preview() is not capped, so pending points stay
  * the uncapped best case; the storefront reads left_today() instead.
  *
  * The filter runs inside LedgerService::earn(), under the customer's row
@@ -49,7 +51,7 @@ final class DailyEarningLimit {
     public function clamp( $points, string $trigger, Context $ctx ): int {
         $points  = is_numeric( $points ) ? (int) $points : 0;
         $user_id = $ctx->get_user_id();
-        $left    = null === $user_id || $points <= 0 ? null : $this->left_on( $user_id, $this->earning_day( $ctx ) );
+        $left    = null === $user_id || $points <= 0 ? null : $this->left_on( $user_id, $this->earning_day( $ctx ), self::is_claimed( $user_id, $ctx->get_order_id() ) );
 
         if ( null === $left ) {
             return $points;
@@ -76,8 +78,17 @@ final class DailyEarningLimit {
         return $this->left_on( $user_id, self::day_start( Dates::now() ) );
     }
 
-    /** The cap minus what $user_id earned on the site day starting at $day, never below 0, or null with no cap. */
-    private function left_on( int $user_id, string $day ): ?int {
+    /** Whether the order was a guest's before it joined the customer's account. */
+    private static function is_claimed( int $user_id, ?int $order_id ): bool {
+        return null !== $order_id && in_array( $order_id, AccountClaimOrder::claimed( $user_id ), true );
+    }
+
+    /**
+     * The cap minus what $user_id earned on the site day starting at $day, never below 0, or null with no cap.
+     *
+     * @param bool $skip_signup Whether points for signing up that day don't count.
+     */
+    private function left_on( int $user_id, string $day, bool $skip_signup = false ): ?int {
         $cap = SettingsHelper::get_settings()['max_points_per_day'];
 
         if ( null === $cap ) {
@@ -85,6 +96,10 @@ final class DailyEarningLimit {
         }
 
         $earned = $this->ledger->points_earned_on_site_day( $user_id, $day, null );
+
+        if ( $skip_signup ) {
+            $earned -= $this->ledger->points_earned_on_site_day( $user_id, $day, LedgerSource::SIGNUP );
+        }
 
         if ( ! PauseLog::has_paused() && [] === AccountClaimOrder::claimed( $user_id ) ) {
             return max( 0, $cap - $earned );
@@ -131,7 +146,7 @@ final class DailyEarningLimit {
             $completed = $order instanceof \WC_Order ? $order->get_date_completed() : null;
             $utc       = null === $completed ? null : gmdate( Dates::MYSQL_FORMAT, $completed->getTimestamp() );
 
-            $is_late = null !== $utc && ( PauseLog::covers( $utc ) || in_array( $order_id, AccountClaimOrder::claimed( (int) $order->get_customer_id() ), true ) );
+            $is_late = null !== $utc && ( PauseLog::covers( $utc ) || self::is_claimed( (int) $order->get_customer_id(), $order_id ) );
 
             self::$completion_days[ $order_id ] = $is_late ? self::day_start( $utc ) : null;
         }

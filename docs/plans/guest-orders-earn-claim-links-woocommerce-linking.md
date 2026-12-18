@@ -37,6 +37,9 @@ A guest's order earns its points without anyone typing an order number, in Lite 
 - **Linking past orders sends no "Points earned" email**: an account can bring in many orders at once. A claim still sends one (developer, after review).
 - **The promised points are a new account's**: role customer, no history, within the daily limit. A campaign that depends on the customer's history is not promised (developer, after review).
 - **An order linked while earning was paused earns when the customer claims it later** (developer, after review).
+- **Signup points don't use up a claimed order's daily limit**, so a guest who registers for the promised points gets them (the user, 2026-12-18, after browser testing).
+- **A guest order staff give a customer by hand earns at once**, under the same age limit (the user, 2026-12-18).
+- **A claim link sent before My Points was hidden still works**, with its notice on the dashboard; without a My account page no line is shown (the user, 2026-12-18).
 - **Linked orders are settled in WooCommerce's own loop**, not queued: WooCommerce already saves each order there (developer).
 
 **Keeps working:** the order-number form, its messages and its order note; stores that set no limit; referrals, where a claimed or linked order never counts as a friend's first order (`yayloyalty_order_awarded` stays unfired).
@@ -72,6 +75,9 @@ A guest's order earns its points without anyone typing an order number, in Lite 
 - ✅ Linked orders count toward the daily limit on their completion day, send no email each, and a refunded one is not the customer's history (integration) — proof: `yayh test run integration` → OK, 435 tests
 - ✅ An order linked while the program is off earns when claimed later; the customer's own unpaid order can't be claimed (integration) — proof: `yayh test run integration` → OK, 435 tests
 - ✅ The promised points stay within the daily limit and read customer conditions as a new account (integration) — proof: `yayh test run integration` → OK, 435 tests
+- ✅ A new account whose signup points reach the daily limit still gets the promised points; its own later order does not (integration) — proof: `yayh test run integration` → OK, 439 tests
+- ✅ A completed guest order staff give a customer earns once, and never past the limit; a new order staff create is no guest order (integration) — proof: `yayh test run integration` → OK, 439 tests
+- ✅ With My Points hidden, an older claim link claims and its notice shows on the dashboard, signed in or out; no line without a My account page (manual) — proof: guest, customer and staff flows clicked through in Chromium on the e2e site → "Order #65 is now in your account. You earned 10 points." on the dashboard, and no line
 - ✅ YayMail's order details carry the line in a processing email built from its default template (manual: send one with YayMail active, then read the email) — proof: processing email rendered on the e2e site with YayMail 4.4.9 and its default template (email type registered by hand, as YayMail does not start without a licence) → the line and link once, after the order table
 - ✅ Signed out, the button leads to the sign-in form, and registering there with the order's email lands on My Points with the confirmation (e2e) — proof: `yayh e2e run --grep "@P-24|@smoke"` → 8 passed
 - ✅ Settings › General saves 30 days and shows it after a reload; clearing it saves no limit (e2e) — proof: `yayh e2e run --grep "@P-24|@smoke"` → 8 passed

@@ -41,6 +41,7 @@ final class GuestOrderEarningTest extends WP_UnitTestCase {
 		parent::set_up();
 		SettingsHelper::update_settings( [ 'enabled' => true, 'guest_order_days' => null, 'max_points_per_day' => null ] );
 		update_option( 'woocommerce_enable_myaccount_registration', 'yes' );
+		update_option( 'woocommerce_myaccount_page_id', self::factory()->post->create( [ 'post_type' => 'page' ] ) );
 		// As staff, so creating the customer is no self-registration and earns no signup points.
 		wp_set_current_user( 1 );
 		$this->user_id = self::factory()->user->create( [ 'role' => 'customer', 'user_email' => self::EMAIL ] );
@@ -319,6 +320,80 @@ final class GuestOrderEarningTest extends WP_UnitTestCase {
 			// A returning customer may not be new, so their history is never promised on.
 			'for a first order'       => [ [ 'type' => 'order_count', 'operator' => 'eq', 'value' => 0 ], 0 ],
 		];
+	}
+
+	public function test_signup_points_leave_a_new_accounts_order_its_daily_limit() {
+		SettingsHelper::update_settings( [ 'max_points_per_day' => 100 ] );
+		$order    = $this->guest_order( 40, 'completed', 0, 'fresh-buyer@example.com' );
+		$expected = EarningService::build()->estimate_for_guest( $order );
+
+		// No current user: a self-registration, which pays the seeded 100 signup points.
+		$user_id = wc_create_new_customer( 'fresh-buyer@example.com', '', 'a-long-Password-1' );
+		$this->assertSame( 0, EarningService::points_left_today( $user_id ) );
+		$this->claims()->claim_by_key( $user_id, $order->get_order_key() );
+		$own = wc_create_order( [ 'customer_id' => $user_id ] );
+		$own->add_product( current( $order->get_items() )->get_product() );
+		$own->calculate_totals();
+		$own->update_status( 'completed' );
+
+		$this->assertSame( [ $expected ], $this->earned( $order ) );
+		$this->assertSame( [], $this->earned( $own ) );
+	}
+
+	public function test_an_order_staff_give_a_customer_earns_unless_too_old() {
+		SettingsHelper::update_settings( [ 'guest_order_days' => 30 ] );
+		$recent = $this->guest_order( 40, 'completed' );
+		$old    = $this->guest_order( 40, 'completed', 40 );
+		$left   = $this->guest_order( 40, 'completed' );
+
+		$this->staff_save( $recent, $this->user_id );
+		$this->staff_save( $recent, $this->user_id );
+		$this->staff_save( $old, $this->user_id );
+		$this->staff_save( $left, 0 );
+
+		$this->assertCount( 1, $this->earned( $recent ) );
+		$this->assertSame( [ $recent->get_id() ], AccountClaimOrder::claimed( $this->user_id ) );
+		$this->assertSame( [], $this->earned( $old ) );
+		$this->assertTrue( GuestOrders::never_earns( wc_get_order( $old->get_id() ) ) );
+		$this->assertSame( [], $this->earned( $left ) );
+	}
+
+	public function test_a_new_order_staff_create_for_a_customer_is_no_guest_order() {
+		$order = $this->guest_order( 40, 'pending' );
+		$order->set_status( 'auto-draft' );
+		$order->save();
+
+		$this->staff_save( $order, $this->user_id, 'on-hold' );
+
+		$this->assertSame( [], AccountClaimOrder::claimed( $this->user_id ) );
+	}
+
+	public function test_no_line_without_a_my_account_page() {
+		$order = $this->guest_order( 40, 'completed' );
+		$this->assertNotSame( '', $this->order_page( $order ) );
+
+		wp_trash_post( (int) get_option( 'woocommerce_myaccount_page_id' ) );
+		$this->assertSame( '', $this->order_page( $order ) );
+
+		update_option( 'woocommerce_myaccount_page_id', 0 );
+		$this->assertSame( '', $this->order_page( $order ) );
+	}
+
+	/** As the order's edit screen saves it, WooCommerce's own step being at priority 40. */
+	private function staff_save( \WC_Order $order, int $customer_id, string $status = '' ): void {
+		$save = static function ( $order_id ) use ( $customer_id, $status ): void {
+			$saved = wc_get_order( $order_id );
+			$saved->set_customer_id( $customer_id );
+			if ( '' !== $status ) {
+				$saved->set_status( $status );
+			}
+			$saved->save();
+		};
+
+		remove_all_actions( 'woocommerce_process_shop_order_meta', 40 );
+		add_action( 'woocommerce_process_shop_order_meta', $save, 40 );
+		do_action( 'woocommerce_process_shop_order_meta', $order->get_id(), $order );
+		remove_action( 'woocommerce_process_shop_order_meta', $save, 40 );
 	}
 
 	/** The mailer outlives the hooks each test resets, so its order table is printed only in the first test that builds it. */

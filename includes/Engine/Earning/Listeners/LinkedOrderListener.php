@@ -6,7 +6,7 @@ use YayLoyalty\Engine\Emails\Emails;
 
 defined( 'ABSPATH' ) || exit;
 
-/** Settles the guest orders WooCommerce itself adds to an account, which changes their customer and no status. */
+/** Settles the guest orders WooCommerce or the store's staff add to an account, which changes their customer and no status. */
 final class LinkedOrderListener {
 
     /** The `source` WooCommerce gives an account made in the order confirmation page's "Create an account" block. */
@@ -17,6 +17,9 @@ final class LinkedOrderListener {
     /** The customer that block made in this request, until its order is saved to them. */
     private int $new_customer = 0;
 
+    /** The guest order staff are saving on its edit screen, until its new customer is saved. */
+    private int $edited_guest_order = 0;
+
     public function __construct( GuestOrders $guest_orders ) {
         $this->guest_orders = $guest_orders;
     }
@@ -25,6 +28,9 @@ final class LinkedOrderListener {
         // Once per order: the customer verified their email, or staff ran "Link previous orders".
         add_action( 'woocommerce_update_new_customer_past_order', [ $this, 'on_past_order_linked' ] );
         add_action( 'woocommerce_created_customer', [ $this, 'on_customer_created' ], 10, 2 );
+        // Around WooCommerce's own save of the order's fields, at 40.
+        add_action( 'woocommerce_process_shop_order_meta', [ $this, 'before_staff_save' ], 1 );
+        add_action( 'woocommerce_process_shop_order_meta', [ $this, 'after_staff_save' ], 45 );
     }
 
     /**
@@ -63,6 +69,27 @@ final class LinkedOrderListener {
 
         remove_action( 'woocommerce_after_order_object_save', [ $this, 'on_order_saved' ] );
         $this->settle( $order );
+    }
+
+    /** @param int|string $order_id */
+    public function before_staff_save( $order_id ): void {
+        $order = wc_get_order( $order_id );
+
+        // An order staff are creating is no guest's: it gets its customer in its first save.
+        $is_guest_order           = $order instanceof \WC_Order && $order->get_customer_id() < 1 && 'auto-draft' !== $order->get_status();
+        $this->edited_guest_order = $is_guest_order ? (int) $order->get_id() : 0;
+    }
+
+    /** @param int|string $order_id */
+    public function after_staff_save( $order_id ): void {
+        $order = (int) $order_id === $this->edited_guest_order ? wc_get_order( $order_id ) : null;
+
+        $this->edited_guest_order = 0;
+
+        // settle() ignores an order that is still a guest's.
+        if ( $order instanceof \WC_Order ) {
+            $this->settle( $order );
+        }
     }
 
     private function settle( \WC_Order $order ): void {
