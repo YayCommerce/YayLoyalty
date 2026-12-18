@@ -1,7 +1,7 @@
 ---
 item: R-56
 title: Adjust points accepts numbers too large to store
-status: draft
+status: ready
 lang: en
 author: Trace Bui
 created: 2026-12-18
@@ -33,7 +33,6 @@ Adjust points and Grant points refuse amounts over 9 digits with a clear message
 - The limit applies in the dialog and again when saving, so a request sent outside the admin is refused too.
 - Grant points still needs at least 1.
 - Same in Lite and Pro.
-- A balance already wrapped by a huge number in 1.1.1 is not repaired by 1.1.2; see Open questions.
 
 ## Out of scope
 - A cap on a customer's total balance.
@@ -46,7 +45,7 @@ Adjust points and Grant points refuse amounts over 9 digits with a clear message
 - [ ] No adjustment or grant leaves a customer's balance as a large negative number it wasn't given.
 
 ## Open questions
-- Should 1.1.2 find balances already broken by a huge adjustment and flag them? Leaning: no, it is unlikely anyone has one, and Adjust points can correct it.
+None
 
 ## For developers
 - Cause: `includes/Controllers/Schemas/CustomerRouteArgs.php:37-41` gives `points` no `minimum`/`maximum`; a value such as 15000000000000000000 passes the integer check and the `(int)` cast wraps it to a large negative number. `OrderPointsRouteArgs.php` (`/orders/{id}/grant-points`) has the same gap, but `grant_for_order` throws below 1, so it ends as a 500.

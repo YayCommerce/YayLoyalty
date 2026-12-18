@@ -1,7 +1,7 @@
 ---
 item: R-47
 title: An order moved to another customer earns points a second time
-status: draft
+status: ready
 lang: en
 author: Trace Bui
 created: 2026-12-18
@@ -32,9 +32,9 @@ When staff move an order to another customer, the order still earns points only 
 - An order earns once, whoever its customer is now.
 - An open order earns for the customer on it when it completes. Its pending points leave the customer they were first staged for.
 - Moving an open order to a guest (no customer) releases the first customer's pending points and earns nothing.
-- A refund on an order that already earned takes points back from the customer who earned them.
+- A completed order's points stay with the first customer when the order moves. A later refund takes them back from that first customer.
+- Staff who want the points on the new customer move them by hand with Adjust points.
 - Same in Lite and Pro.
-- 1.1.2 does not reverse double earns made before the update. Pending points already stuck: see Open questions.
 
 ## Out of scope
 - Moving already-earned points from the first customer to the new one. The merchant can use Adjust points.
@@ -44,11 +44,10 @@ When staff move an order to another customer, the order still earns points only 
 - [ ] Changing a completed order's customer and completing it again awards nothing new to anyone.
 - [ ] Changing an open order's customer and completing it earns once, for the new customer, and the first customer's pending points are released.
 - [ ] Moving an open order to a guest clears the first customer's pending points.
-- [ ] A refund on a moved order takes points back from the customer who earned them.
+- [ ] After a completed order moves, its points stay with the first customer, and a refund takes them back from that first customer.
 
 ## Open questions
-- Should 1.1.2 clear pending points already stuck on customers whose orders were moved before the update? Leaning: yes, in the same clean-up 1.1.2 does for pending points left by failed and abandoned orders.
-- When a completed order moves, should its points move to the new customer? Leaning: no, they stay with the first customer and staff adjust by hand.
+None
 
 ## For developers
 - Cause: `EarningService.php:473` keys the earn by user (`IdempotencyKey::for_earn($user_id, …)`), so `earn:B:order:ID:purchase` is new after the move. See `OrderListener.php:220-223`.

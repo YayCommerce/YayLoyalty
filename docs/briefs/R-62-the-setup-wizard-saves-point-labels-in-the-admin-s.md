@@ -1,7 +1,7 @@
 ---
 item: R-62
 title: The setup wizard saves point labels in the admin's language, not the site's
-status: draft
+status: ready
 lang: en
 author: Trace Bui
 created: 2026-12-18
@@ -48,7 +48,7 @@ After the setup wizard, the points name on the storefront and in emails follows 
 - [ ] After the wizard, Settings › General › Points naming shows the same names the storefront uses.
 
 ## Open questions
-- Stores that already ran the wizard keep the admin-language names, and clearing the field in Settings doesn't bring back the default. Should 1.1.2 remove saved names that match the plugin's suggested "point" / "points" in any language installed on the site? Leaning: yes, once on update; a merchant who typed their own word keeps it.
+- None.
 
 ## For developers
 - Cause: `apps/admin/src/components/setup-wizard/setup-wizard.form.ts:54-55, 72-73` always send `__('point')` / `__('points')`; `includes/Services/SetupService.php:120` stores them.

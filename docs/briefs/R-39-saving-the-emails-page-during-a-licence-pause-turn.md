@@ -1,7 +1,7 @@
 ---
 item: R-39
 title: Saving the Emails page during a licence pause turns every loyalty email off for good
-status: draft
+status: ready
 lang: en
 author: Trace Bui
 created: 2026-12-18
@@ -33,10 +33,8 @@ Saving Settings › Emails while the Pro licence is paused keeps each email on o
 - Turning one email off during a pause turns off only that one.
 - Points adjusted stays "Always on", as today.
 - Lite has no licence pause and is not changed.
-- Emails already switched off by a save during a pause in 1.1.1 stay off after the update; 1.1.2 can't tell them from ones the merchant turned off.
 
 ## Out of scope
-- Repairing emails already switched off.
 - Sending emails held during the pause; that already works.
 - WooCommerce › Settings › Emails.
 - A paused-licence notice on the Emails page.
@@ -48,7 +46,7 @@ Saving Settings › Emails while the Pro licence is paused keeps each email on o
 - [ ] With Lite only, the Emails page works as before.
 
 ## Open questions
-- Should 1.1.2 tell merchants who saved during a pause to check their switches? Leaning: a changelog line only.
+- None.
 
 ## For developers
 - Cause: `EmailsHelper::to_row()` sends `'enabled' => $email->is_enabled()` (`includes/Helpers/EmailsHelper.php:123`), which `PauseGate::email_enabled()` forces to false while paused (`includes/Pro/Licence/PauseGate.php:67`). The page posts every switch back (`apps/admin/src/pages/settings/EmailsSettingsPage.tsx:60`) and `set_enabled()` writes `no` (`EmailsHelper.php:87-97`).

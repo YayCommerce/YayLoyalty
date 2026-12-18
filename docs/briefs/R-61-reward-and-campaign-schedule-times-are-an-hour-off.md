@@ -1,7 +1,7 @@
 ---
 item: R-61
 title: Reward and campaign schedule times are an hour off across daylight saving
-status: draft
+status: ready
 lang: en
 author: Trace Bui
 created: 2026-12-18
@@ -32,7 +32,6 @@ Rewards and campaigns scheduled across a daylight saving change start and end at
 - Each date uses the timezone offset in force on that date, not today's.
 - Sites set to a fixed offset (such as UTC+7) or UTC have no daylight saving and see no change.
 - Pro only: the schedule fields are in Pro's reward and campaign editors.
-- Schedules saved before 1.1.2 are not changed. After the update, the editor shows their real local start time, which may read an hour off from what the merchant typed; they re-save it if needed.
 
 ## Out of scope
 - Daylight saving on the dashboard and campaign performance charts (accepted as is).
@@ -45,9 +44,9 @@ Rewards and campaigns scheduled across a daylight saving change start and end at
 - [ ] On a site set to a fixed UTC offset, schedules behave exactly as in 1.1.1.
 
 ## Open questions
-- Should 1.1.2 tell merchants that existing schedules may read an hour off (a notice or the changelog only)? Leaning: changelog only; we can't tell which saved schedules were affected, and most stores schedule within the same season.
-- A time that doesn't exist on the spring-forward night (such as 02:30), or happens twice on the fall-back night: what do we save? Leaning: the first valid time after a missing one, and the first of a doubled one.
+- None.
 
 ## For developers
 - Cause: `apps/admin/src/components/ui/custom/schedule-fields.tsx`, `getSiteOffsetMinutes()` (~line 120) reads `getSettings().timezone.offset`, the current offset, and `siteLocalPartsToUtcString` / `utcStringToSiteLocalParts` use it for any date.
 - Fix hint: convert with the site's timezone name (`timezone.string`) for that date. Stored dates stay UTC.
+- Decided in the plan: a time that doesn't exist on the spring-forward night (such as 02:30) saves as the first valid time after it; a time that happens twice on the fall-back night saves as the first of the two.

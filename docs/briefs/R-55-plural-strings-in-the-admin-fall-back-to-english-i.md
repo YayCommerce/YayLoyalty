@@ -1,7 +1,7 @@
 ---
 item: R-55
 title: Plural strings in the admin fall back to English in Vietnamese and other languages
-status: draft
+status: ready
 lang: en
 author: Trace Bui
 created: 2026-12-18
@@ -34,7 +34,6 @@ With the site in Vietnamese, Russian or another language whose plurals differ fr
 - A string with no translation still shows in English, as today.
 - Same in Lite and Pro; Pro screens such as Referral › Approvals are covered.
 - The storefront and emails are not affected; they were already right.
-- Nothing to repair from 1.1.1: translations are read fresh on each page load.
 
 ## Out of scope
 - Writing or reviewing the Vietnamese or Russian translations themselves.
@@ -47,9 +46,10 @@ With the site in Vietnamese, Russian or another language whose plurals differ fr
 - [ ] In English, the same messages read exactly as in 1.1.1.
 
 ## Open questions
-- A test translation is needed to check this: is there a Vietnamese and a Russian file to test with, or do testers make a small one? Leaning: testers make a small one with a few counted strings.
+None
 
 ## For developers
 - Cause: `includes/Engine/Register/RegisterFacade.php:56-73` (`use_mo_file_for_script_translations`) builds the script JSON without `plural_forms` in the header, so `@wordpress/i18n` falls back to `n != 1`; entries are keyed by `$entry->singular` without the context, so the one `_x()` string (`CampaignArchiveDialog.tsx:385`) never matches.
 - Fix hint: add `plural_forms` from the MO header and key context entries as `context\u0004singular`, as WordPress's own JSON does.
 - 73 `_n()` calls in the admin depend on this.
+- Decided in the plan: the test translation (Vietnamese and Russian); leaning: testers make a small one with a few counted strings and the one context string.

@@ -1,7 +1,7 @@
 ---
 item: R-63
 title: Pro code ships in the Lite build
-status: draft
+status: ready
 lang: en
 author: Trace Bui
 created: 2026-12-18
@@ -47,8 +47,9 @@ The free YayLoyalty zip for WordPress.org carries no Pro admin code or text, and
 - [ ] The Pro zip still passes its check and every Pro screen works.
 
 ## Open questions
-- How does the check tell Pro text from shared text? Leaning: anything whose text appears only in the Pro folder of the admin app counts as Pro.
+- None.
 
 ## For developers
 - Cause: top-level `__()` and zod schemas in `apps/admin/src/pro/` survive tree-shaking, e.g. `src/pro/referral/settings/referral-settings.form.ts`, `src/pro/rewards/editor/RewardEditorTier.tsx:24`; found in Lite `assets/dist/admin/js/main.js`. `scripts/validate-build.php` checks only `PRO_BUNDLE_SENTINEL`.
 - Keep `lib/schema/reward.schema.ts` `ALL_KNOWN_REWARD_TYPES` (hard rule 6).
+- Decided in the plan: how the check tells Pro text from shared text; leaning: a string that appears only under `apps/admin/src/pro/` counts as Pro.

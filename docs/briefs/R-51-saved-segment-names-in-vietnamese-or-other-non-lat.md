@@ -1,7 +1,7 @@
 ---
 item: R-51
 title: Saved segment names in Vietnamese or other non-Latin letters are cut wrong or vanish
-status: draft
+status: ready
 lang: en
 author: Trace Bui
 created: 2026-12-18
@@ -34,7 +34,6 @@ A customer segment saved with a long Vietnamese, Chinese or other name keeps its
 - "A segment with that name already exists." shows only when the saved names really match, ignoring case.
 - Pasting a longer name keeps the first 60 letters in the field, so what the merchant sees is what is saved.
 - Pro only. Lite has no saved segments.
-- Segments that vanished in 1.1.1: see Open questions.
 
 ## Out of scope
 - Renaming a saved segment.
@@ -47,9 +46,9 @@ A customer segment saved with a long Vietnamese, Chinese or other name keeps its
 - [ ] Two names that share their first 40 letters but differ after that both save.
 
 ## Open questions
-- Should 1.1.2 bring back segments saved in 1.1.1 that vanished because of a broken name, by dropping the broken last letter? Leaning: yes, so merchants get their segments back without saving them again.
+None
 
 ## For developers
 - Cause: `includes/Pro/Helpers/CustomerSegmentsHelper.php:75`, `substr( sanitize_text_field( $name ), 0, 60 )` cuts by bytes. On read, `sanitize_text_field()` blanks the invalid string and the segment is dropped; the request still returns 200.
 - Save dialog `apps/admin/src/pro/customers/CustomersSaveSegmentDialog.tsx:68` has no limit.
-- Fix hint: `mb_substr` on save, a matching `maxLength` in the dialog, and on read, repair a name that ends mid-letter instead of dropping the segment.
+- Fix hint: `mb_substr` on save, a matching `maxLength` in the dialog, and a duplicate-name check on the full stored name.

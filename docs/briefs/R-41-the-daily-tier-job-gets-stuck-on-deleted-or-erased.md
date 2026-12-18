@@ -1,7 +1,7 @@
 ---
 item: R-41
 title: The daily tier job gets stuck on deleted or erased customers
-status: draft
+status: ready
 lang: en
 author: Trace Bui
 created: 2026-12-18
@@ -34,24 +34,22 @@ The Pro daily tier review stops getting stuck on customers whose WordPress accou
 - The same rule covers a manual tier floor whose end date passed on a deleted or erased customer.
 - A deleted or erased record never blocks the review of other customers, however many there are.
 - An erased record stays anonymous; clearing its tier writes no customer name anywhere.
-- Stores already stuck in 1.1.1 recover on their own: the first run after the update clears the dead records and then reviews the real customers.
-- Real customers who kept a tier too long move to the right tier on that run, as if their hold just ended.
+- A deleted or erased customer stays in the Customers list; only their tier and hold are cleared.
 
 ## Out of scope
-- Deleting loyalty records of deleted WordPress users.
+- Deleting loyalty records of deleted WordPress users, or removing them from the Customers list.
 - Changing how holds, windows or calendar periods are counted.
 - A button to run the tier review by hand.
 
 ## Done when
 - [ ] With 100 or more deleted or erased tiered customers whose hold ended, the daily tier run still reviews real customers and stops requeueing itself.
-- [ ] After a run, a deleted or erased customer shows no tier and no hold.
+- [ ] After a run, a deleted or erased customer still appears in Customers, with no tier and no hold.
 - [ ] A real customer whose hold ended behind those records moves to the tier their points qualify for, and their Activity log shows "Tier hold ended".
 - [ ] The same holds for a manual tier floor that ended on a deleted customer.
 - [ ] Lifetime mode stores behave as in 1.1.1.
 
 ## Open questions
-- Does a customer who drops a tier in that first catch-up run get any tier email? Leaning: whatever an ordinary hold end sends today, nothing extra.
-- Should the cleared records also leave the Customers list? Leaning: no, only the tier and hold are cleared in 1.1.2.
+None.
 
 ## For developers
 - Cause: `includes/Pro/Services/TierRunner.php:66-80, :106-108` requeues while a full batch comes back; `TierEvaluator.php:317` `apply()` returns early when `get_userdata()` is false; `CustomerRepository.php:462-476` `hold_ended_user_ids()` orders by `tier_held_until` (and `:441-455` `floor_ended_user_ids()`); `CustomerRepository.php:328-336` erase reassign keeps the tier columns.

@@ -1,7 +1,7 @@
 ---
 item: R-40
 title: Settings and Design show old values after a save, and the next save undoes it
-status: draft
+status: ready
 lang: en
 author: Trace Bui
 created: 2026-12-18
@@ -34,7 +34,6 @@ After a merchant saves Settings or Design, coming back to those pages later alwa
 - Reset on Design ("Design reset to defaults.") counts as a save.
 - A full browser reload already showed saved values and still does.
 - Same in Lite and Pro.
-- Values already undone by a second save in 1.1.1 are not restored; the merchant saves them again.
 
 ## Out of scope
 - Two admins editing the same page at once.
@@ -47,7 +46,7 @@ After a merchant saves Settings or Design, coming back to those pages later alwa
 - [ ] After Reset on Design and 10 minutes elsewhere, Design shows the defaults.
 
 ## Open questions
-None
+- None.
 
 ## For developers
 - Cause: `settings.queries.ts:14` and `design.queries.ts:23` seed from `window.yayLoyaltyAdmin.*` with `staleTime: Infinity`; only `queryFn` updates that copy, and save and reset (`settings.queries.ts:29`, `design.queries.ts:78`, `:89`) only `setQueryData`. Once the entry is collected (5 minutes unused), the next visit starts from the page-load copy with no request.

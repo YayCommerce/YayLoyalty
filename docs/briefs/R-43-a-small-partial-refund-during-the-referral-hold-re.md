@@ -1,7 +1,7 @@
 ---
 item: R-43
 title: A small partial refund during the referral hold rejects the whole referral
-status: draft
+status: ready
 lang: en
 author: Trace Bui
 created: 2026-12-18
@@ -29,7 +29,7 @@ A partial refund on a referred friend's first order during the hold rejects the 
 3. The referral stays On hold and keeps the same release date.
 4. When the hold ends, the advocate gets their points in full, shown in their Ledger.
 5. If a refund takes the order below the Minimum order, or refunds it fully, the referral shows Rejected with "Order refunded during the hold", as today.
-6. The Hold for hint now reads that a refund cancels the reward only when it takes the order below the minimum, or refunds it fully.
+6. The Hold for hint now reads: "0 pays as soon as the order completes. A full refund during the hold, or one that takes the order below the minimum, cancels the reward."
 
 ## Rules and edge cases
 - Pro only; Lite has no referrals.
@@ -38,7 +38,6 @@ A partial refund on a referred friend's first order during the hold rejects the 
 - With Minimum order 0, only a full refund rejects the referral.
 - A referral already paid behaves as today: a refund takes back a share of the advocate's points.
 - Deleting a refund does not bring back a referral it rejected.
-- Old data: referrals rejected in 1.1.1 by a small refund stay rejected; see Open questions.
 
 ## Out of scope
 - Paying the advocate less because of a partial refund during the hold.
@@ -50,11 +49,10 @@ A partial refund on a referred friend's first order during the hold rejects the 
 - [ ] A refund that takes the order below the Minimum order rejects the referral with "Order refunded during the hold".
 - [ ] With Minimum order 0, a partial refund keeps the referral on hold and a full refund rejects it.
 - [ ] Two small refunds that together take the order below the minimum reject the referral on the second one.
-- [ ] The Hold for hint describes the new rule.
+- [ ] The Hold for hint reads "0 pays as soon as the order completes. A full refund during the hold, or one that takes the order below the minimum, cancels the reward."
 
 ## Open questions
-- Should 1.1.2 put back on hold, or let the merchant approve, referrals rejected in 1.1.1 by a refund that left them above the minimum? Leaning: no automatic repair; note it in the changelog.
-- Exact new hint text. Leaning: "0 pays as soon as the order completes. A refund that takes the order below the minimum, or a full refund, cancels the reward."
+None.
 
 ## For developers
 - Cause: `includes/Pro/Referrals/ReferralLifecycle.php:54-66` rejects any on-hold referral on `yayloyalty_order_reversed`; `Engine/Earning/Listeners/OrderReversalListener.php:48-69, :176-191` fires it for every refund, partial or not.

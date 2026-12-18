@@ -1,7 +1,7 @@
 ---
 item: R-36
 title: Refunds made before an order completes still earn points
-status: draft
+status: ready
 lang: en
 author: Trace Bui
 created: 2026-12-18
@@ -35,10 +35,8 @@ When a merchant refunds part of an order before marking it Completed, the shoppe
 - Refunds made after the award keep working as today: they take back points.
 - An order completed during a licence pause and awarded after it follows the same rule (Pro).
 - Same in Lite and Pro.
-- Orders already over-awarded before 1.1.2 are not corrected by the update.
 
 ## Out of scope
-- Finding and correcting orders already over-awarded.
 - How refunds after completion take back points.
 
 ## Done when
@@ -48,7 +46,7 @@ When a merchant refunds part of an order before marking it Completed, the shoppe
 - [ ] A refund made after completion still takes back points as before.
 
 ## Open questions
-- Should 1.1.2 give merchants a way to find orders over-awarded this way? Leaning: no; mention it in the changelog and let merchants use Adjust points on the Customers page.
+- None.
 
 ## For developers
 - Cause: `OrderListener::on_awardable()` scores the original line items and never calls `Reversal::settle_earlier_refunds()` (`includes/Engine/Earning/Listeners/OrderListener.php:207-231`; scoring `Points/ContextFactory.php:40-52`). Same in `Pro/Licence/ResumeJob.php:80`.

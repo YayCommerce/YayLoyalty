@@ -1,7 +1,7 @@
 ---
 item: R-44
 title: Bulk Adjust points can adjust a customer twice and skip another
-status: draft
+status: ready
 lang: en
 author: Trace Bui
 created: 2026-12-18
@@ -25,9 +25,10 @@ Adjust points on "Select all N matching these filters" adjusts every matching cu
 1. The merchant filters Customers and clicks "Select all N matching these filters".
 2. They choose Adjust points; the dialog says "Adjust points for N customers".
 3. They enter the points and reason and confirm.
-4. The plugin fixes the list of N customers at that moment, then adjusts each of them once.
-5. Each adjusted customer's Ledger shows one adjustment row for this run, and the total adjusted equals N times the points.
-6. Customers ticked one by one across several pages are adjusted once each in the same way.
+4. If the number of matching customers changed since they selected, a message says "N customers match now (M before). Continue?" and they confirm again.
+5. The plugin fixes the list of customers at that moment, then adjusts each of them once.
+6. Each adjusted customer's Ledger shows one adjustment row for this run, and the total adjusted equals N times the points.
+7. Customers ticked one by one across several pages are adjusted once each in the same way.
 
 ## Rules and edge cases
 - Lite and Pro alike.
@@ -35,7 +36,7 @@ Adjust points on "Select all N matching these filters" adjusts every matching cu
 - A customer never gets two adjustments from one run, whatever the sort order.
 - If some adjustments fail, the merchant is told how many, and running it again doesn't re-adjust those that succeeded.
 - Selecting a saved segment (Pro) follows the same rule.
-- Old data: customers already doubled or skipped by a 1.1.1 run are not repaired; merchants can find them in each Ledger.
+- No largest number of customers per run; large runs go in chunks as today.
 
 ## Out of scope
 - Undoing a bulk adjustment.
@@ -48,10 +49,10 @@ Adjust points on "Select all N matching these filters" adjusts every matching cu
 - [ ] Customers ticked across several pages are each adjusted once.
 - [ ] A customer whose balance leaves the filter mid-run is still adjusted once.
 - [ ] The number of customers adjusted matches the N in "Adjust points for N customers".
+- [ ] If the number matching changed between selecting and confirming, the merchant sees "N customers match now (M before). Continue?" and nothing runs until they confirm again.
 
 ## Open questions
-- Should the merchant see a warning when the number matching changed between selecting and confirming? Leaning: no; adjust the list as fixed at confirm and say how many were done.
-- Is there a largest number of customers one run may adjust? Leaning: no new limit in 1.1.2; keep the current chunking.
+None.
 
 ## For developers
 - Cause: `apps/admin/src/pages/customers/customers-page.matching-customers.ts:14` `fetchAllMatchingCustomers` walks pages in the current sort with no dedupe; used by `customers-page.bulk-actions.ts:43`; the count check at `:90` passes; `settleInChunks` posts `/adjust` twice.

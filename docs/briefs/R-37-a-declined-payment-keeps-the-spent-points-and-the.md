@@ -37,12 +37,10 @@ When a card is declined after a shopper spends points at checkout, they get the 
 - Paying a Failed order from My Account › Orders › Pay takes the points again after the same check. If the balance is short, Pay is blocked with the message and the discount is removed.
 - The Pro "Reward claimed" email is sent only when the order is Processing or Completed, never for an unpaid or failed order.
 - Same in Lite and Pro, classic and block checkout.
-- Points already lost on failed orders before 1.1.2 are not given back by the update.
 
 ## Out of scope
 - Cancelling unpaid orders on a timer.
 - Pending points staged by a failed order, a separate 1.1.2 item.
-- Points lost on failed orders before 1.1.2.
 
 ## Done when
 - [ ] After a declined or failed payment the shopper gets the points back at once, and the retry gets the discount again only by spending the points again; never full price with the points gone

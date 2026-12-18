@@ -1,7 +1,7 @@
 ---
 item: R-52
 title: Deleting a tier makes segments that filter on it match everyone
-status: draft
+status: ready
 lang: en
 author: Trace Bui
 created: 2026-12-18
@@ -26,10 +26,10 @@ A saved customer segment that filters on a tier the merchant later deleted match
 ## What the user sees
 1. In YayCommerce › YayLoyalty › Tiers, the merchant deletes Gold. The Delete tier dialog lists the segments that filter on it, such as "Gold members", and still allows the delete.
 2. In Customers, they pick "Gold members" under Saved segment.
-3. The list is empty. The Tier filter reads "Deleted tier" where Gold was.
-4. A short note above the empty list says the segment filters on a tier that was deleted, so no customer matches.
+3. The list is empty. The Tier filter reads "Tier no longer exists" where Gold was.
+4. A short note above the empty list reads: "No customers match until you pick another tier."
 5. Adjust points for the segment has nobody to adjust.
-6. A segment that filters on Gold and Silver lists only Silver members, and the filter shows "Silver, Deleted tier".
+6. A segment that filters on Gold and Silver lists only Silver members, and the filter shows "Silver, Tier no longer exists".
 
 ## Rules and edge cases
 - A deleted tier in a segment matches no customer. It is never dropped from the filter.
@@ -37,7 +37,6 @@ A saved customer segment that filters on a tier the merchant later deleted match
 - The merchant can remove the deleted tier from the filter and save the result as a new segment, or remove the segment.
 - The Delete tier dialog warns but never blocks.
 - Pro only. Lite has no tiers or saved segments.
-- Segments saved before 1.1.2 get this behavior when the deleted tier is still stored with them. See Open questions for the rest.
 
 ## Out of scope
 - Blocking tier deletion while a segment uses it, as rewards do today.
@@ -46,15 +45,14 @@ A saved customer segment that filters on a tier the merchant later deleted match
 
 ## Done when
 - [ ] A segment that filters on a deleted tier matches no customer, and the merchant can see why.
-- [ ] The segment's Tier filter shows "Deleted tier" and the note explains it.
+- [ ] The segment's Tier filter shows "Tier no longer exists" and the note reads "No customers match until you pick another tier."
 - [ ] A segment on a deleted tier plus a live tier lists only the live tier's members.
 - [ ] Adjust points on a segment with only a deleted tier adjusts nobody.
 - [ ] The Delete tier dialog lists the segments that filter on the tier, and the delete still works.
 - [ ] Segments with no deleted tier list the same customers as in 1.1.1.
 
 ## Open questions
-- Saving or removing another segment may have already erased the deleted tier from older segments, which then can't be told apart from "all customers". Leaning: check in the plan; if so, accept it and mention it in the changelog.
-- Exact words for "Deleted tier" and the note. Leaning: "Deleted tier" and "This segment filters on a tier that was deleted, so no customer matches."
+None
 
 ## For developers
 - Cause: `includes/Pro/Helpers/CustomerSegmentsHelper.php:199-216`, `sanitize_filters()` keeps only `tier_tokens()` (live tier ids) when reading a segment.

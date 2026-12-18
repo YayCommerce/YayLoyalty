@@ -1,7 +1,7 @@
 ---
 item: R-58
 title: Editing a birthday across the new year pays birthday points twice in a few days
-status: draft
+status: ready
 lang: en
 author: Trace Bui
 created: 2026-12-18
@@ -25,7 +25,7 @@ A Pro shopper who changes their birthday after being paid gets no second Birthda
 ## What the user sees
 1. A shopper is paid their Birthday bonus and sees it in My Points.
 2. They change their birthday in My Account › Account details. The new date saves as today.
-3. If their last Birthday bonus was less than 12 months before the new birthday, no bonus is paid for it.
+3. If their last Birthday bonus was less than 12 months before the new birthday, no bonus is paid for it. One line shows on save: "Birthday points come once every 12 months. Your next ones arrive on [date]."
 4. The next birthday at least 12 months after the last bonus pays as usual, early if Award early is set.
 5. The merchant sees one Birthday bonus row in the customer's Points ledger for that period.
 
@@ -35,8 +35,8 @@ A Pro shopper who changes their birthday after being paid gets no second Birthda
 - A merchant who raises Award early between two years doesn't cost the shopper a year.
 - A shopper who never received a bonus is paid as today.
 - Shoppers can still edit their birthday at any time. No new setting.
+- The line on save shows only when the 12-month gap pushes the next bonus later. Its date is the day the next bonus will be paid, Award early included.
 - Pro only: Lite has no Birthday campaign.
-- Double payments already made in 1.1.1 are not taken back.
 
 ## Out of scope
 - Limiting how often a shopper may edit their birthday.
@@ -48,9 +48,10 @@ A Pro shopper who changes their birthday after being paid gets no second Birthda
 - [ ] Paid on 31 December, a change to 1 January pays nothing on 1 January and pays the following year.
 - [ ] With Award early at 7 days, a shopper paid on last year's birthday is paid 7 days early this year.
 - [ ] A shopper who adds their birthday for the first time is paid at their first birthday.
+- [ ] A birthday change that falls within 12 months of the last bonus shows "Birthday points come once every 12 months. Your next ones arrive on [date]." with the right date; other changes show no such line.
 
 ## Open questions
-- Should a change in the 12 months after a bonus show the shopper a note that the next bonus comes later? Leaning: no, not in a bug fix.
+None
 
 ## For developers
 - Cause: the payout key is the year of the next birthday, not of the payment (`includes/Pro/Birthday/BirthdayRunner.php:90-96`, `BirthdayHandler.php:15-17` and `:55-59`), so a new date in another year makes a new key. The docblock promises once a year however often the birthday is edited.

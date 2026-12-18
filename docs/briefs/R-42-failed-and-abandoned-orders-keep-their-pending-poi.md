@@ -1,7 +1,7 @@
 ---
 item: R-42
 title: Failed and abandoned orders keep their pending points forever
-status: draft
+status: ready
 lang: en
 author: Trace Bui
 created: 2026-12-18
@@ -38,7 +38,6 @@ When an order's payment fails, its points leave the shopper's pending figure. Pe
 - A failed order that is paid later stages its points again and earns them once on completion.
 - Unpaid orders WooCommerce cancels on its own after the hold stock time already release; that doesn't change.
 - Orders left in Processing or On hold forever still count as pending; that's intended (only Completed earns).
-- Old data: orders that failed before 1.1.2 still hold pending points. Whether the update releases them is an open question.
 
 ## Out of scope
 - Changing which status earns points (only Completed).
@@ -53,8 +52,7 @@ When an order's payment fails, its points leave the shopper's pending figure. Pe
 - [ ] Cancelled, refunded and trashed orders release pending as in 1.1.1.
 
 ## Open questions
-- Should 1.1.2 release pending points still held by orders that failed before the update? Leaning: yes, a one-time cleanup on update for orders already Failed.
-- Should a Pending payment order that WooCommerce never cancels release after some days? Leaning: no in 1.1.2; it's out of scope above.
+None.
 
 ## For developers
 - Cause: `includes/Engine/Earning/Listeners/OrderListener.php:151-167` (the failed case does nothing); `includes/Engine/Earning/PendingPoints.php:38-54`. Shown through `LauncherPayload.php:84`.

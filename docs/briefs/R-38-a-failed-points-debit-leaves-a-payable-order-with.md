@@ -1,7 +1,7 @@
 ---
 item: R-38
 title: A failed points debit leaves a payable order with the free product or shipping still at 0
-status: draft
+status: ready
 lang: en
 author: Trace Bui
 created: 2026-12-18
@@ -28,15 +28,16 @@ When a shopper's points can't be taken at checkout, no order is left that can be
 1. A shopper with 1,000 points picks a 1,000-point Free product reward.
 2. In another tab they spend those points, then click Place order in the first.
 3. Checkout stops and says the points no longer cover the reward, so it was taken off the cart.
-4. The cart now shows no free product and normal shipping; the shopper reviews it and places the order again.
-5. In My Account › Orders there is no order they can pay with the product or shipping at 0.
+4. The Pending order WooCommerce already saved has the reward taken off it, so it matches the cart and nothing free is left to pay.
+5. The cart now shows no free product and normal shipping; the shopper reviews it and places the order again.
+6. In My Account › Orders there is no order they can pay with the product or shipping at 0.
 
 ## Rules and edge cases
 - The order is blocked; it is not placed at full price.
 - The reward line (free product or free shipping) is taken off the cart before the shopper sees the notice.
+- The Pending order WooCommerce already saved has the reward taken off it too: the free product line and the free shipping go back to their normal price, so the order matches the cart.
 - No saved order keeps a reward product or shipping at 0 without the points taken.
 - Applies to classic and block Checkout.
-- Orders already left this way before 1.1.2 are not repaired.
 
 ## Out of scope
 - Stopping WooCommerce from saving the Pending order at all.
@@ -46,11 +47,11 @@ When a shopper's points can't be taken at checkout, no order is left that can be
 - [ ] When the points can't be taken at checkout, no order is placed with the reward product or shipping at 0: the reward is taken off the cart and the shopper is told why
 - [ ] Checkout shows a notice saying why and takes no payment.
 - [ ] After the notice, the cart has no reward line and placing the order again charges normal prices.
-- [ ] My Account › Orders shows no order that can be paid with the reward at 0.
+- [ ] The Pending order already saved has no reward product or shipping at 0, and My Account › Orders shows no order that can be paid with the reward at 0.
 - [ ] The same holds on the block Checkout.
 
 ## Open questions
-- What happens to the Pending order WooCommerce already saved: take the reward off it, or cancel it? Leaning: take the reward off it, so nothing free can be paid and the order matches the cart.
+- None.
 
 ## For developers
 - Cause: on a skipped commit `RedemptionService::commit()` only calls `$order->remove_coupon()` on loyalty codes (`includes/Engine/Redemption/RedemptionService.php:663-669`); `ClassicCheckoutAdapter.php:105-111` then throws after the order is saved Pending. The reward line keeps total 0 and the freed shipping keeps cost 0.

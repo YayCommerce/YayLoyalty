@@ -1,7 +1,7 @@
 ---
 item: R-50
 title: Text longer than its database column gives a generic error
-status: draft
+status: ready
 lang: en
 author: Trace Bui
 created: 2026-12-18
@@ -35,7 +35,6 @@ A reason or a name that is too long is stopped in the form with "Use … charact
 - If a too-long value gets past the form, the save is refused with a message naming the field and its limit, never the generic error.
 - Leading and trailing spaces don't count.
 - Same in Lite and Pro, for every place these fields appear.
-- No old data to repair: too-long values were never saved.
 
 ## Out of scope
 - Raising the stored limits.
@@ -48,9 +47,10 @@ A reason or a name that is too long is stopped in the form with "Use … charact
 - [ ] A too-long reason or name sent without the form, for example by a script, is refused with a message naming the field and its limit.
 
 ## Open questions
-- Are other admin text fields over their stored size too? Leaning: list them in the plan and give each the same limit and message.
+None
 
 ## For developers
 - Cause: `Controllers/Schemas/CustomerRouteArgs.php:44-49`, the adjust `note` has no `maxLength`, while `ledger.note` is `varchar(500)`. `CampaignRestController.php:164` and `RewardRestController.php:162` take names with no limit into `varchar(191)` columns.
 - SPA: `AdjustPointsReasonField.tsx:35` and the name inputs have no limit. Reuse the tier form's pattern (`tier-catalog.form.ts`, `TIER_LIMITS.nameMax`).
 - The DB refusal ends as a `QueryException` and a 500 from `exec_write`. A custom `sanitize_callback` drops the default `maxLength` check, so validate explicitly, as `customer_note` does.
+- Decided in the plan: list any other admin text fields over their stored size and give each the same limit and message.

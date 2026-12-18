@@ -1,7 +1,7 @@
 ---
 item: R-49
 title: A guest order can be claimed by changing the account email to the buyer's
-status: draft
+status: ready
 lang: en
 author: Trace Bui
 created: 2026-12-18
@@ -25,7 +25,7 @@ Guest orders join an account, with their points, only after the shopper proves t
 ## What the user sees
 1. On WooCommerce 11.0 or newer: when WooCommerce confirms the shopper's email, their past guest orders join the account and their points are added, shown in My Points.
 2. On WooCommerce 10: a signed-in shopper types an order number under "Missing points from a guest order?" and clicks Claim points.
-3. The order is not added yet. The notice says an email was sent to the address on the order, with a link to add it.
+3. The order is not added yet. The notice reads: "Check your email. If the order matches your account, the link we sent will add it and its points."
 4. The notice is the same whether or not the order exists or matches, so the form reveals nothing about anyone's orders.
 5. Signed in to the account that asked, the link adds the order and shows today's confirmation, with the points earned or pending.
 6. Someone who only changed their account email to the buyer's never confirms it, so the order stays a guest order.
@@ -34,15 +34,13 @@ Guest orders join an account, with their points, only after the shopper proves t
 - A matching account email alone never adds an order or its points.
 - WooCommerce 11.0+: points follow WooCommerce's own email confirmation.
 - WooCommerce 10.x: YayLoyalty sends its own confirmation link. It is sent only for a guest order whose billing email matches the account email, and that can still earn.
-- The link works once, only for the account that asked, and only while that account's email still matches the order.
-- Repeated requests for the same order don't send a flood of emails.
-- Built together with the guest-orders item in this version.
+- The link works once, only for the account that asked, only while that account's email still matches the order, and expires after 24 hours, like WooCommerce's.
+- At most one confirmation email per order per hour, and a daily cap per account. Requests over the limit show the same notice and send nothing.
+- The email's wording is written together with the guest-orders item in this version, so both read the same.
 - Same in Lite and Pro.
-- Orders already taken before 1.1.2 are not moved back. Each claim left the order note "Claimed by the customer from My Account → My Points." for the merchant to check.
 
 ## Out of scope
 - Making WooCommerce confirm a changed account email.
-- Finding and reversing past wrongful claims automatically.
 
 ## Done when
 - [ ] A shopper who changes their account email to a guest buyer's address cannot claim that buyer's orders or see their details.
@@ -50,11 +48,11 @@ Guest orders join an account, with their points, only after the shopper proves t
 - [ ] On WooCommerce 10, Claim points on a matching guest order sends an email to the order's billing address and adds nothing yet.
 - [ ] Opening that link while signed in to the same account adds the order and shows the usual confirmation.
 - [ ] A wrong, missing or someone else's order number shows the same notice as a correct one.
-- [ ] The link opened from another account, or a second time, adds nothing.
+- [ ] The link opened from another account, a second time, or after 24 hours, adds nothing.
+- [ ] A second Claim points on the same order within an hour sends no new email, and the notice stays the same.
 
 ## Open questions
-- How many claim emails per order and per account? Leaning: one per order per hour, and a daily cap per account.
-- Exact notice and email wording. Leaning: write it with the guest-orders item so both read the same.
+None
 
 ## For developers
 - Cause: `Engine/Storefront/AccountClaimOrder.php:76-95`: the only proof is billing email equal to account email.

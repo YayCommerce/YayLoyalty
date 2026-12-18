@@ -1,7 +1,7 @@
 ---
 item: R-60
 title: Pending points can be counted twice when two requests overlap
-status: draft
+status: ready
 lang: en
 author: Trace Bui
 created: 2026-12-18
@@ -31,7 +31,6 @@ When the payment gateway and the thank-you page report one order at the same mom
 - An order takes its points off pending once, as today.
 - A guest order has no pending figure on a customer; nothing changes there.
 - The same in Lite and Pro.
-- Shoppers already left with stuck pending points before 1.1.2: see Open questions.
 
 ## Out of scope
 - Changing which order statuses show points as pending (pending payment and on hold) or award them (completed only).
@@ -44,8 +43,8 @@ When the payment gateway and the thank-you page report one order at the same mom
 - [ ] A shopper with two open orders sees pending equal to the sum of both orders' points.
 
 ## Open questions
-- Should 1.1.2 repair shoppers whose pending figure is already too high, by recounting it from their open orders once on update? Leaning: yes; the orders hold the true figures, so a recount is safe and clears stuck "pending" lines.
+- None.
 
 ## For developers
 - Cause: `includes/Engine/Earning/PendingPoints.php:41-51` `stage()` and `:68-83` `release()` read the order meta, then write, with no lock; both racing requests see no staged figure and both add +N to `customers.pending_points`.
-- Order meta `_yayloyalty_points_pending` is the truth and the column its cached sum, so a recount from unreleased order meta is the repair.
+- Order meta `_yayloyalty_points_pending` is the truth and the column its cached sum; make stage/release atomic (lock or conditional update) so each order moves the column once.

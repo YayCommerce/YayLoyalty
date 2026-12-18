@@ -1,7 +1,7 @@
 ---
 item: R-57
 title: Network deactivation leaves scheduled jobs on every other site
-status: draft
+status: ready
 lang: en
 author: Trace Bui
 created: 2026-12-18
@@ -32,11 +32,9 @@ Deactivating YayLoyalty for a whole multisite network stops its daily jobs on ev
 - Deactivating on one site of a network, where the plugin was activated per site, changes only that site.
 - Same in Lite and Pro; Pro's extra jobs are included.
 - Loyalty data on each site is kept, as today.
-- Sites deactivated in 1.1.1 keep their leftover jobs: a deactivated plugin can't clean them. See Open questions.
 
 ## Out of scope
 - Removing data on uninstall.
-- Cleaning the failed-action history already in Scheduled Actions.
 
 ## Done when
 - [ ] After a network-wide deactivation no YayLoyalty scheduled job is left on any site of the network.
@@ -45,7 +43,7 @@ Deactivating YayLoyalty for a whole multisite network stops its daily jobs on ev
 - [ ] After network activation again, each site's daily jobs return.
 
 ## Open questions
-- Networks that deactivated in 1.1.1 still have the old jobs. Should the readme tell admins to cancel them in Scheduled Actions? Leaning: yes, one line in the 1.1.2 changelog.
+None
 
 ## For developers
 - Cause: `includes/Engine/ActDeact.php:133-141` (v1.1.1) `deactivate()` ignores `$network_wide` and calls `ExpiryRunner::unschedule_group()` once, on the current blog; activation loops every blog (`activate_network()`).

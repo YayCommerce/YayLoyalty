@@ -1,7 +1,7 @@
 ---
 item: R-53
 title: CSV import accepts only commas, and the errors file can't be imported again
-status: draft
+status: ready
 lang: en
 author: Trace Bui
 created: 2026-12-18
@@ -32,9 +32,8 @@ Import balances reads CSV files that spreadsheets save with semicolons, and the 
 - The separator is read from the first row: comma or semicolon. A merchant never picks it.
 - A comma or semicolon inside a quoted field stays part of the field, as today for commas.
 - Column names stay matched in any order and case; extra columns such as row and reason are ignored.
-- The errors file always uses the English column names, because the import only reads those.
+- The errors file always uses the English column names email, points and note, as in the sample CSV, so it imports again in any admin language.
 - Same in Lite and Pro.
-- Nothing to repair from 1.1.1: a refused file imported nothing.
 
 ## Out of scope
 - Tab-separated files and Excel (.xlsx) files.
@@ -49,8 +48,7 @@ Import balances reads CSV files that spreadsheets save with semicolons, and the 
 - [ ] A comma file that imported in 1.1.1 still imports the same way.
 
 ## Open questions
-- Should tab-separated files be read too? Some tools export them as .csv. Leaning: no, not until a merchant asks.
-- Should the errors file keep translated column names and the import accept them too? Leaning: no, English names are simpler and match the sample CSV.
+None
 
 ## For developers
 - Cause: `apps/admin/src/pages/tools/tools-import.csv.ts:36` splits on `,` only; `ToolsImportPreview.tsx:56` writes the errors CSV headers through `__()`, which never match the literal `email`/`points` the parser looks for (`tools-import.csv.ts:63-65`); the note column is dropped.

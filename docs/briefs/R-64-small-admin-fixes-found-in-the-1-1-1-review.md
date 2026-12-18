@@ -1,7 +1,7 @@
 ---
 item: R-64
 title: Small admin fixes found in the 1.1.1 review
-status: draft
+status: ready
 lang: en
 author: Trace Bui
 created: 2026-12-18
@@ -35,6 +35,7 @@ Seven small fixes from the 1.1.1 review. They cover a quietly smaller points dis
 
 ## Rules and edge cases
 - Fix 1 covers the points discount, in classic and block checkout. The order is stopped, never placed with a quietly smaller discount. A picked reward that can't be paid already stops checkout.
+- Fix 2 loads every reward and campaign at once; paging through the table stays in the browser, with no 100-row limit.
 - Fixes 2, 3 and 4 are Pro; 1, 5, 6 and 7 are in both.
 - No stored data changes.
 
@@ -52,11 +53,11 @@ Seven small fixes from the 1.1.1 review. They cover a quietly smaller points dis
 - [ ] Each small issue listed in the brief is fixed, and pnpm lint passes.
 
 ## Open questions
-- Fix 2: load every row at once, or fetch one page at a time as the merchant pages? Leaning: one page at a time, so long lists stay fast.
+- None.
 
 ## For developers
 1. `includes/Engine/Redemption/RedemptionService.php:483-485`: `checkout_error()` returns null when any points apply.
-2. `src/pro/rewards/RewardTable.tsx:34`, `src/pro/campaigns/CampaignTable.tsx:106`: `perPage: 100`, client paging.
+2. `src/pro/rewards/RewardTable.tsx:34`, `src/pro/campaigns/CampaignTable.tsx:106`: `perPage: 100`, client paging. Fix: fetch all rows (drop the cap), keep client paging.
 3. `CampaignEditorEarnMilestone.tsx:87` vs `includes/Pro/YayLoyaltyPro.php:320` (`min 0.01`).
 4. `includes/Pro/Services/ConditionCompare.php:14-22` compares case-sensitively; slugs are lowercased on save.
 5. `__` for counts: `CustomersPage.tsx:122`, `CampaignTable.tsx:287/300`, `campaign-labels.ts:62`, `tools-page.copy.ts:111`.

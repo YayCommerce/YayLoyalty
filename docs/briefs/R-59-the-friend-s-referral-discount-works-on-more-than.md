@@ -34,12 +34,10 @@ A referred friend gets the first-order referral discount on one order only. Whil
 - Paying the same order again (a retry on the Pay page) always keeps its discount.
 - The referral is still decided by the friend's first completed order, as today.
 - Pro only. Lite has no referral program.
-- Orders that already got two discounts before 1.1.2 are not changed and no discount is taken back.
 
 ## Out of scope
 - Limiting the discount per address or device for second accounts.
 - Changing how long an unpaid order waits before WooCommerce cancels it.
-- Re-checking unpaid orders placed before 1.1.2 on the Pay page.
 
 ## Done when
 - [ ] A referred friend gets the first-order discount on one order only: while an earlier discounted order is unpaid, a second checkout with the discount is refused; once that order fails or is cancelled the discount can be used again
