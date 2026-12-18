@@ -1,0 +1,55 @@
+---
+item: R-58
+title: Editing a birthday across the new year pays birthday points twice in a few days
+status: draft
+lang: en
+author: Trace Bui
+created: 2026-12-18
+---
+# R-58 Editing a birthday across the new year pays birthday points twice in a few days
+
+<!-- yay:links -->
+[R-58](../roadmap/v1.1.2.md#r-58-editing-a-birthday-across-the-new-year-pays-birthday-points-twice-in-a-few-days)
+<!-- /yay:links -->
+
+## In one line
+A Pro shopper who changes their birthday after being paid gets no second Birthday bonus until about a year later, however close the new date is.
+
+## Problem
+- Pro merchants run a Birthday campaign; shoppers add their birthday in My Account › Account details and earn a Birthday bonus once a year.
+- A shopper paid on 31 December who changes their birthday to 1 January is paid again the next day. With Award early set to 7 days, a shopper paid in June who changes their birthday to 2 January on 26 December is paid again that day.
+- The campaign promises "Once a year", and nothing limits how often a birthday can be edited.
+- How we know: code review of v1.1.1, 2026-12-18. It needs a product decision on what "once a year" means.
+
+## What the user sees
+1. A shopper is paid their Birthday bonus and sees it in My Points.
+2. They change their birthday in My Account › Account details. The new date saves as today.
+3. If their last Birthday bonus was less than 12 months before the new birthday, no bonus is paid for it.
+4. The next birthday at least 12 months after the last bonus pays as usual, early if Award early is set.
+5. The merchant sees one Birthday bonus row in the customer's Points ledger for that period.
+
+## Rules and edge cases
+- A birthday pays only when the last Birthday bonus came at least 12 months before that birthday's date.
+- Award early doesn't change this: a shopper paid on their birthday last year is paid early this year.
+- A merchant who raises Award early between two years doesn't cost the shopper a year.
+- A shopper who never received a bonus is paid as today.
+- Pro only: Lite has no Birthday campaign.
+- Double payments already made in 1.1.1 are not taken back.
+
+## Out of scope
+- Limiting how often a shopper may edit their birthday.
+- Letting the merchant edit a shopper's birthday in the admin.
+
+## Done when
+- [ ] A shopper who changes their birthday after being paid gets no second birthday payment within the same 12 months.
+- [ ] Paid on 31 December, a change to 1 January pays nothing on 1 January and pays the following year.
+- [ ] With Award early at 7 days, a shopper paid on last year's birthday is paid 7 days early this year.
+- [ ] A shopper who adds their birthday for the first time is paid at their first birthday.
+
+## Open questions
+- Is "at least 12 months before the birthday" the right meaning of once a year? Leaning: yes; it stops both double payments in the review and keeps yearly early payments.
+- Should a change in the 12 months after a bonus show the shopper a note that the next bonus comes later? Leaning: no, not in a bug fix.
+
+## For developers
+- Cause: the payout key is the year of the next birthday, not of the payment (`includes/Pro/Birthday/BirthdayRunner.php:90-96`, `BirthdayHandler.php:15-17` and `:55-59`), so a new date in another year makes a new key. The docblock promises once a year however often the birthday is edited.
+- Fix hint: before paying, look up the customer's latest birthday ledger row and skip when it is less than 12 months before the birthday due.

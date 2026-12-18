@@ -1,6 +1,6 @@
 ---
 horizon: 
-updated: 2026-12-15
+updated: 2026-12-18
 ---
 # Roadmap: YayLoyalty — Points,  Rewards,  Referral & VIP for WooCommerce
 
@@ -14,5 +14,5 @@ One file per version (`v<x.y.z>.md`) with its missions and items, and `later.md`
 
 | Version | Missions | Items | Dev-days left |
 |---|---|---|---|
-| [1.1.2](v1.1.2.md) | Guests earn, Show it anywhere, Ready-made emails | 4 items: 4 open, 0 in progress, 0 shipped, 0 dropped | 8 |
+| [1.1.2](v1.1.2.md) | Guests earn, Show it anywhere, Ready-made emails, Safe store, Points stay right, Saves stick | 34 items: 34 open, 0 in progress, 0 shipped, 0 dropped | 40.5 |
 <!-- yay:roadmap-index:end -->
