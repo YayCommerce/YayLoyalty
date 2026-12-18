@@ -4,6 +4,7 @@ namespace YayLoyalty\Engine\Earning\Listeners;
 use Automattic\WooCommerce\Utilities\OrderUtil;
 use YayLoyalty\Engine\Admin\OrderMissingPoints;
 use YayLoyalty\Engine\Earning\EarningService;
+use YayLoyalty\Engine\Earning\GuestOrders;
 use YayLoyalty\Engine\Earning\Outcome;
 use YayLoyalty\Engine\Earning\PendingPoints;
 use YayLoyalty\Engine\Earning\ProgramGate;
@@ -133,7 +134,7 @@ final class OrderListener {
      */
     private function route( int $order_id, string $to, \WC_Order $order ): void {
         if ( OrderStatus::AWARD === $to ) {
-            if ( ErasedAccount::predates_erase( $order ) ) {
+            if ( ErasedAccount::predates_erase( $order ) || GuestOrders::never_earns( $order ) ) {
                 return;
             }
 
@@ -175,7 +176,7 @@ final class OrderListener {
      * @throws \InvalidArgumentException When the order has no creation date (ListenerGuard::run() catches it).
      */
     public function on_stageable( \WC_Order $order ): void {
-        if ( ErasedAccount::predates_erase( $order ) ) {
+        if ( ErasedAccount::predates_erase( $order ) || GuestOrders::never_earns( $order ) ) {
             return;
         }
 
@@ -205,7 +206,7 @@ final class OrderListener {
      * @throws \InvalidArgumentException When the order has no creation date (ListenerGuard::run() catches it).
      */
     public function on_awardable( \WC_Order $order ): void {
-        if ( ErasedAccount::predates_erase( $order ) ) {
+        if ( ErasedAccount::predates_erase( $order ) || GuestOrders::never_earns( $order ) ) {
             return;
         }
 

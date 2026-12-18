@@ -28,6 +28,7 @@ import {
   generalSettingsFormSchema,
   GeneralSettingsFormValues,
 } from './general-settings.form';
+import { GuestOrdersCard } from './GuestOrdersCard';
 import { PointsNamingCard } from './PointsNamingCard';
 import { ProgramStatusCard } from './ProgramStatusCard';
 
@@ -117,6 +118,7 @@ export default function GeneralSettingsPage() {
       <form onSubmit={handleSave} className="flex flex-col gap-4">
         <ProgramStatusCard />
         <PointsNamingCard />
+        <GuestOrdersCard />
         {IS_PRO_BUILD ? <FraudLimitsSection /> : <FraudLimitsUpsellCard />}
         {window.yayLoyaltyMeta.wcMeta.yaycurrency_active && <YayCurrencyCard />}
 

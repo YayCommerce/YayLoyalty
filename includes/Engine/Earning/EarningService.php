@@ -271,7 +271,7 @@ final class EarningService {
     public static function is_missing_points( \WC_Order $order, LedgerRepository $ledger ): bool {
         $own_rows = array_filter( $ledger->earn_rows_for_order( (int) $order->get_id() ), static fn( LedgerEntry $row ): bool => null !== $row->get_own_order_id() );
 
-        return self::is_awardable_order( $order ) && [] === $own_rows && ! ErasedAccount::predates_erase( $order );
+        return self::is_awardable_order( $order ) && [] === $own_rows && ! ErasedAccount::predates_erase( $order ) && ! GuestOrders::never_earns( $order );
     }
 
     /** The gate reason that stops the order's customer earning today (paused, opted out, excluded role), or null. */
@@ -282,6 +282,20 @@ final class EarningService {
     /** What the order would earn under today's campaigns and settings, for an admin granting missed points. */
     public function suggest_for_order( \WC_Order $order ): Result {
         return $this->preview( CampaignTrigger::PURCHASE, ContextFactory::from_order( $order, Dates::now() ) );
+    }
+
+    /** The points a guest's order would earn once an account claims it, gates and today's limit included; 0 when it would earn none. */
+    public function estimate_for_guest( \WC_Order $order ): int {
+        $result = $this->preview( CampaignTrigger::PURCHASE, ContextFactory::from_order( $order, null, true ) );
+
+        if ( ! $result->is_awarded() ) {
+            return 0;
+        }
+
+        // 0 is no customer, who has earned nothing: the whole limit is left.
+        $left = self::points_left_today( 0 );
+
+        return null === $left ? $result->get_points() : min( $result->get_points(), $left );
     }
 
     /**

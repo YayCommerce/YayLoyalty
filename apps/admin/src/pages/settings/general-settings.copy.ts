@@ -1,7 +1,7 @@
 import { __ } from '@wordpress/i18n';
 
 /**
- * General tab strings: the program switch, the points naming card, the YayCurrency card, and those shared by Pro's fraud section (`@/pro` FraudLimitsSection) and its Lite upsell card.
+ * General tab strings: the program switch, the points naming card, the guest orders card, the YayCurrency card, and those shared by Pro's fraud section (`@/pro` FraudLimitsSection) and its Lite upsell card.
  * Functions, not constants: `__()` must run after the locale loads.
  */
 
@@ -23,6 +23,13 @@ export const POINTS_NAMING_PLURAL = () => __('Plural', 'yayloyalty');
 export const POINTS_NAMING_ERROR = () => __('Enter a name of 1 to 30 characters.', 'yayloyalty');
 export const POINTS_NAMING_PREVIEW_TITLE = () => __('Example:', 'yayloyalty');
 export const POINTS_NAMING_DESCRIPTION = () => __('What customers see on the storefront and in emails.', 'yayloyalty');
+
+export const GUEST_ORDERS_TITLE = () => __('Guest orders', 'yayloyalty');
+export const GUEST_ORDERS_DESCRIPTION = () =>
+  __('Guests get the points of an order once it is in their account. Older orders earn nothing.', 'yayloyalty');
+export const GUEST_ORDERS_LABEL = () => __('Guest orders can be added for', 'yayloyalty');
+export const GUEST_ORDERS_HINT = () =>
+  __('Counted from the day the order was placed. Leave empty for no limit.', 'yayloyalty');
 
 export const YAYCURRENCY_TITLE = () => __('YayCurrency', 'yayloyalty');
 export const YAYCURRENCY_DESCRIPTION = () =>

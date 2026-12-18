@@ -1,7 +1,7 @@
 ---
 area: e2e
-updated: 2026-12-15
-updated_ref: 286a14be
+updated: 2026-12-18
+updated_ref: 23bcfdb4
 covers: [tests/e2e/]
 ---
 
@@ -98,6 +98,7 @@ A second wp-env site, http://localhost:9290, for testing a built zip as a store 
 | Referred friend's discount in classic and block totals, not under the minimum | customer (a fresh friend per test, logged in by form) | critical | `specs/referral-checkout.spec.ts` @flow-referral-checkout | `includes/Pro/Referrals/ReferralCartSync.php` |
 | Social campaign create: network, action, share link and points save and reload | admin | important | `specs/campaign-social.spec.ts` @flow-campaign-social | `apps/admin/src/pro/campaigns/editor/CampaignEditorEarnSocial.tsx` |
 | Social claim from My Points: pays once, redirects to the network, Earned after, guest and excluded customers get no claim | customer (a fresh one per test, logged in by form), guest | important | `specs/social-claim.spec.ts` @flow-social-claim | `includes/Pro/Social/SocialClaim.php` |
+| Guest order claim link: register from the order page, land on My Points with the points; another email is refused | guest, customer | critical | `specs/guest-order-claim.spec.ts` @flow-guest-order-claim | `includes/Engine/Storefront/GuestOrderInvite.php`, `includes/Engine/Storefront/AccountClaimOrder.php` |
 | Renewal campaign: card with WooCommerce Subscriptions, earns per renewal order, replaces order points, refunds claw back | admin | important | `specs/renewal-campaign.spec.ts` @flow-renewal-campaign (installs its own mu-plugin stand-in for WooCommerce Subscriptions; the last test skips while another one is active) | `includes/Pro/Renewals/RenewalTriggers.php` |
 | Tier at placement: a Gold customer's block-checkout order, completed on the order screen, pays order and milestone points at Gold with the tier note | admin, customer (a fresh one, logged in by form) | critical | `specs/order-tier-awards.spec.ts` @flow-order-tier-awards (turns tiers on with the seeded Gold, off after) | `includes/Pro/Services/OrderTierSnapshot.php` |
 | Early renewal from My Account ("Renew now" → block checkout's "Renew subscription"): the renewal keeps the tier held when placed, and a replacing campaign that misses earns order points once with the note | admin, customer (a fresh one, logged in by form) | important | `specs/order-tier-awards.spec.ts` @flow-order-tier-early-renewal (skips unless the real WooCommerce Subscriptions is active; it isn't in the repo or CI) | `includes/Pro/Services/OrderTierSnapshot.php`, `includes/Pro/Renewals/RenewalTriggers.php` |
