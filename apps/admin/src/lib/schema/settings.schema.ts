@@ -5,6 +5,9 @@ import { tierModeSchema, tiersRollingMonthsSchema } from './tier.schema';
 /** Most days ahead an expiry reminder may go out. Mirrors SettingsHelper::REMINDER_DAYS_MAX. */
 export const REMINDER_DAYS_MAX = 365;
 
+/** Longest guest-order limit, in days. Mirrors SettingsHelper::EXPIRY_WINDOW_MAX. */
+export const GUEST_ORDER_DAYS_MAX = 36500;
+
 /** Mirrors SettingsHelper, the source of truth. */
 export const settingsSchema = z.object({
   enabled: z.boolean(),
@@ -14,6 +17,8 @@ export const settingsSchema = z.object({
   points_label_plural: z.string(),
   /** Most points one customer earns automatically per site day; null = no limit. Enforced in Pro. */
   max_points_per_day: z.number().int().min(1).nullable(),
+  /** Most days since a guest order was placed for it to earn once it joins an account; null = no limit. */
+  guest_order_days: z.number().int().min(1).max(GUEST_ORDER_DAYS_MAX).nullable(),
   /** Whether YayCurrency's exchange fee is part of a currency's rate. Read by YayCurrencyIntegration. */
   currency_include_fee: z.boolean(),
   /** Read-only here: only the Tiers route writes the three tier keys, and POST /settings drops them. */
