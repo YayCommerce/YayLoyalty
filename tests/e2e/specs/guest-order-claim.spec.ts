@@ -1,3 +1,5 @@
+import type { Page } from '@playwright/test';
+
 import { balanceOf, userId } from '../fixtures/loyalty';
 import { expect, test, wp } from '../fixtures/test';
 
@@ -53,5 +55,56 @@ test.describe( 'Guest order claim link', { tag: [ '@P-24', '@flow-guest-order-cl
 
 		await expect( customerPage.getByText( 'This link is for an order placed with another email address.' ) ).toBeVisible();
 		expect( balanceOf( userId( 'customer' ) ) ).toBe( before );
+	} );
+} );
+
+/** Sends the order's waiting confirmation email, as the queue does, and returns the link in it. */
+function confirmationLink( order: string ): string {
+	const body = wp(
+		'eval',
+		`add_filter( "pre_wp_mail", function ( $sent, $mail ) { echo $mail["message"]; return true; }, 10, 2 ); do_action( "yayloyalty_guest_order_confirm_email", ${ order } );`
+	);
+	const link = body.match( /href="([^"]*yayloyalty_confirm=[^"]*)"/ );
+
+	return ( link?.[ 1 ] ?? '' ).replace( /&#038;|&amp;/g, '&' );
+}
+
+test.describe( 'Guest order claim form', { tag: [ '@P-25', '@flow-guest-order-claim-form' ] }, () => {
+	test( 'the form adds nothing until the emailed link is opened, even signed out', async ( { browser, baseURL } ) => {
+		const email = `e2e-claim-${ Date.now() }@example.test`;
+		const notice = 'Check your email. If the order matches your account, the link we sent will add it and its points.';
+		const id = Number( wp( 'user', 'create', email, email, '--role=customer', `--user_pass=${ PASSWORD }`, '--porcelain' ) );
+		const order = guestOrder( email );
+		const myPoints = wp( 'eval', 'echo wc_get_endpoint_url( "my-points", "", wc_get_page_permalink( "myaccount" ) );' );
+		const before = balanceOf( id );
+		const newPage = async () => ( await browser.newContext( { baseURL, storageState: { cookies: [], origins: [] } } ) ).newPage();
+		const signIn = async ( page: Page ) => {
+			await page.locator( '#username' ).fill( email );
+			await page.locator( '#password' ).fill( PASSWORD );
+			await page.locator( 'button[name="login"]' ).click();
+		};
+
+		const page = await newPage();
+		await page.goto( myPoints );
+		await signIn( page );
+
+		for ( const number of [ '99999999', order.number ] ) {
+			await page.getByPlaceholder( 'Order number' ).fill( number );
+			await page.getByRole( 'button', { name: 'Claim points' } ).click();
+			await expect( page.getByText( notice ) ).toBeVisible();
+			await page.goto( myPoints );
+		}
+		expect( balanceOf( id ) ).toBe( before );
+
+		const fresh = await newPage();
+		await fresh.goto( confirmationLink( order.number ) );
+		expect( balanceOf( id ) ).toBe( before );
+		await signIn( fresh );
+		await expect( fresh.getByText( `Order #${ order.number } is now in your account. You earned 10 points.` ) ).toBeVisible();
+		await expect( fresh ).toHaveURL( /my-points\/?$/ );
+		expect( balanceOf( id ) ).toBe( before + 10 );
+
+		await page.context().close();
+		await fresh.context().close();
 	} );
 } );
