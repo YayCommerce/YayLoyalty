@@ -9,7 +9,7 @@ picture: confirmed 2026-12-18
 mockup:
 type: feat
 branch: feat/p-24-guest-orders-earn-claim-links-woocommerce-lin
-pr:
+pr: 326
 editions: [pro, lite]
 created: 2026-12-18
 ---
