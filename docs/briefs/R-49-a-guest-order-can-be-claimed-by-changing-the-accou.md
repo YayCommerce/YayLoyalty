@@ -36,7 +36,7 @@ Guest orders join an account, with their points, only after the shopper proves t
 - WooCommerce 10.x: YayLoyalty sends its own confirmation link. It is sent only for a guest order whose billing email matches the account email, and that can still earn.
 - The link works once, only for the account that asked, only while that account's email still matches the order, and expires after 24 hours, like WooCommerce's.
 - At most one confirmation email per order per hour, and a daily cap per account. Requests over the limit show the same notice and send nothing.
-- The email's wording is written together with the guest-orders item in this version, so both read the same.
+- The email reads: subject "Add your order #[order] to your rewards"; text "Someone signed in to [site] asked to add this order to their rewards account. If that was you, click below within 24 hours. If not, ignore this email."; button "Add my order". The guest-orders item in this version uses the same email.
 - Same in Lite and Pro.
 
 ## Out of scope
