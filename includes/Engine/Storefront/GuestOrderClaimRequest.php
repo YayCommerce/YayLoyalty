@@ -13,7 +13,7 @@ defined( 'ABSPATH' ) || exit;
  */
 final class GuestOrderClaimRequest {
 
-    /** Order meta: `{user, requested, sent, hash}`, times as Unix timestamps. Only the key's hash is stored. */
+    /** Order meta: `{user, requested, waiting, sent, hash}`, times as Unix timestamps. `sent` and `hash` are the last link's; only the key's hash is stored. */
     public const META = '_yayloyalty_claim_request';
 
     /** User meta: the times of the account's requests in the last day. */
@@ -55,14 +55,16 @@ final class GuestOrderClaimRequest {
                     return false;
                 }
 
-                $now = time();
+                $now     = time();
+                $is_same = null !== $request && $request['user'] === $user_id;
                 self::save(
                     $order,
                     [
                         'user'      => $user_id,
                         'requested' => $now,
-                        'sent'      => 0,
-                        'hash'      => '',
+                        'waiting'   => true,
+                        'sent'      => $is_same ? $request['sent'] : 0,
+                        'hash'      => $is_same ? $request['hash'] : '',
                     ]
                 );
                 update_user_meta( $user_id, self::SENDS_META, array_merge( $sends, [ $now ] ) );
@@ -75,23 +77,23 @@ final class GuestOrderClaimRequest {
     /** The account whose request still waits for its email, or null when there is none or the emails no longer match. */
     public static function waiting_user( \WC_Order $order ): ?\WP_User {
         $request = self::get( $order );
-        $user    = null !== $request && 0 === $request['sent'] ? get_userdata( $request['user'] ) : false;
+        $user    = null !== $request && $request['waiting'] ? get_userdata( $request['user'] ) : false;
 
         return $user && self::matches( $order, $user ) ? $user : null;
     }
 
-    /** Makes the key for the waiting request and returns its link, valid for a day. */
-    public static function issue_link( \WC_Order $order ): string {
-        $key     = wp_generate_password( 20, false );
+    /** Makes $key the order's link for a day, in place of any earlier one. Called once its email is out, so a failed send leaves the earlier link working. */
+    public static function activate( \WC_Order $order, string $key ): void {
         $request = self::get( $order );
 
-        if ( null !== $request ) {
-            $request['sent'] = time();
-            $request['hash'] = wp_hash( $key );
-            self::save( $order, $request );
+        if ( null === $request ) {
+            return;
         }
 
-        return AccountClaimOrder::confirm_link( $order, $key );
+        $request['waiting'] = false;
+        $request['sent']    = time();
+        $request['hash']    = wp_hash( $key );
+        self::save( $order, $request );
     }
 
     /** Whether $key is the order's unexpired link and $user is the account that asked for it. */
@@ -112,7 +114,7 @@ final class GuestOrderClaimRequest {
         PendingPoints::save_meta( $order );
     }
 
-    /** Takes back a request whose email was not sent, so the shopper can ask again at once. */
+    /** Takes back a request whose email was not sent, so the shopper can ask again at once. An earlier link keeps working. */
     public static function cancel( \WC_Order $order ): void {
         $request = self::get( $order );
 
@@ -132,7 +134,9 @@ final class GuestOrderClaimRequest {
                     update_user_meta( $request['user'], self::SENDS_META, array_values( $sends ) );
                 }
 
-                self::close( $order );
+                $request['requested'] = 0;
+                $request['waiting']   = false;
+                self::save( $order, $request );
 
                 return true;
             }
@@ -152,7 +156,7 @@ final class GuestOrderClaimRequest {
         );
     }
 
-    /** @return array{user: int, requested: int, sent: int, hash: string}|null */
+    /** @return array{user: int, requested: int, waiting: bool, sent: int, hash: string}|null */
     private static function get( \WC_Order $order ): ?array {
         $request = $order->get_meta( self::META );
 
@@ -163,12 +167,13 @@ final class GuestOrderClaimRequest {
         return [
             'user'      => (int) ( $request['user'] ?? 0 ),
             'requested' => (int) ( $request['requested'] ?? 0 ),
+            'waiting'   => ! empty( $request['waiting'] ),
             'sent'      => (int) ( $request['sent'] ?? 0 ),
             'hash'      => (string) ( $request['hash'] ?? '' ),
         ];
     }
 
-    /** @param array{user: int, requested: int, sent: int, hash: string} $request */
+    /** @param array{user: int, requested: int, waiting: bool, sent: int, hash: string} $request */
     private static function save( \WC_Order $order, array $request ): void {
         $order->update_meta_data( self::META, $request );
         PendingPoints::save_meta( $order );

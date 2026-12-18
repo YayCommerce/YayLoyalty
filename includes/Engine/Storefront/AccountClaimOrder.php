@@ -8,6 +8,7 @@ use YayLoyalty\Engine\Emails\Emails;
 use YayLoyalty\Enums\OrderStatus;
 use YayLoyalty\Helpers\SettingsHelper;
 use YayLoyalty\Repositories\LedgerRepository;
+use YayLoyalty\Utils\Log;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -124,14 +125,25 @@ final class AccountClaimOrder {
             return $this->claim_order( $user_id, $order, __( 'We could not find a guest order with that number for your email address.', 'yayloyalty' ) );
         }
 
-        if ( null !== $order && GuestOrderClaimRequest::matches( $order, $user ) && '' === $this->refusal( $order, $user_id ) && GuestOrderClaimRequest::open( $order, $user_id ) ) {
-            Emails::relay_claim_request( $order );
+        if ( null !== $order && GuestOrderClaimRequest::matches( $order, $user ) && '' === $this->refusal( $order, $user_id ) ) {
+            self::request_confirmation( $order, $user_id );
         }
 
         return [
             'type'    => 'notice',
             'message' => __( 'Check your email. If the order matches your account, the link we sent will add it and its points.', 'yayloyalty' ),
         ];
+    }
+
+    /** Emails the order's buyer a confirmation link, within the limits. A failure is logged, not shown: an error page would say the number is right. */
+    private static function request_confirmation( \WC_Order $order, int $user_id ): void {
+        try {
+            if ( GuestOrderClaimRequest::open( $order, $user_id ) ) {
+                Emails::relay_claim_request( $order );
+            }
+        } catch ( \Throwable $e ) {
+            Log::error( 'AccountClaimOrder', sprintf( 'claim request for order %d failed: %s', $order->get_id(), $e->getMessage() ) );
+        }
     }
 
     /**
@@ -151,8 +163,7 @@ final class AccountClaimOrder {
         $result = $this->claim_order( $user_id, $order, $invalid );
 
         if ( 'success' === $result['type'] ) {
-            $claimed = wc_get_order( $order_id );
-            GuestOrderClaimRequest::close( $claimed instanceof \WC_Order ? $claimed : $order );
+            GuestOrderClaimRequest::close( $order );
         }
 
         return $result;

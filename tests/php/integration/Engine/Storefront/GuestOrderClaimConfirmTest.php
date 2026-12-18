@@ -167,6 +167,68 @@ final class GuestOrderClaimConfirmTest extends WP_UnitTestCase {
 		$this->assertSame( [ $order->get_id() ], $this->queued() );
 	}
 
+	public function test_a_crashing_mailer_costs_no_request_and_keeps_the_earlier_link() {
+		$order = $this->guest_order();
+		$this->claims()->claim( $this->user_id, (string) $order->get_id() );
+		$key = $this->send( $order );
+		$this->age( $order, 'requested', HOUR_IN_SECONDS );
+		$this->claims()->claim( $this->user_id, (string) $order->get_id() );
+
+		$crash = static function () {
+			throw new \RuntimeException( 'SMTP down' );
+		};
+		add_filter( 'pre_wp_mail', $crash );
+		try {
+			$this->email()->trigger( $order->get_id() );
+			$this->fail( 'The failure must reach the queue.' );
+		} catch ( \RuntimeException $e ) {
+			$this->assertSame( 'SMTP down', $e->getMessage() );
+		}
+		remove_filter( 'pre_wp_mail', $crash );
+
+		$this->assertCount( 1, get_user_meta( $this->user_id, GuestOrderClaimRequest::SENDS_META, true ) );
+		ExpiryRunner::unschedule_group();
+		$this->claims()->claim( $this->user_id, (string) $order->get_id() );
+		$this->assertSame( [ $order->get_id() ], $this->queued() );
+		$this->assertSame( 'success', $this->claims()->confirm( $this->user_id, $order->get_id(), $key )['type'] );
+	}
+
+	public function test_a_second_email_replaces_the_first_link() {
+		$order = $this->guest_order();
+		$this->claims()->claim( $this->user_id, (string) $order->get_id() );
+		$first = $this->send( $order );
+		$this->age( $order, 'requested', HOUR_IN_SECONDS );
+		$this->claims()->claim( $this->user_id, (string) $order->get_id() );
+		$second = $this->send( $order );
+
+		$this->assertSame( self::INVALID, $this->claims()->confirm( $this->user_id, $order->get_id(), $first )['message'] );
+		$this->assertSame( 'success', $this->claims()->confirm( $this->user_id, $order->get_id(), $second )['type'] );
+	}
+
+	public function test_a_database_failure_answers_as_any_number() {
+		$order = $this->guest_order();
+		$fail  = static function ( $query ) {
+			return false !== strpos( $query, 'FOR UPDATE' ) ? 'SELECT * FROM no_such_table' : $query;
+		};
+		add_filter( 'query', $fail );
+		$GLOBALS['wpdb']->suppress_errors( true );
+		$result = $this->claims()->claim( $this->user_id, (string) $order->get_id() );
+		$GLOBALS['wpdb']->suppress_errors( false );
+		remove_filter( 'query', $fail );
+
+		$this->assertSame( $this->claims()->claim( $this->user_id, '99999999' ), $result );
+		$this->assertSame( [], $this->queued() );
+	}
+
+	/** YayMail fills a subject's codes from the email's own object, and takes an order there for its sample. */
+	public function test_the_email_is_about_the_customer_not_the_order() {
+		$order = $this->guest_order();
+		$this->claims()->claim( $this->user_id, (string) $order->get_id() );
+		$this->send( $order );
+
+		$this->assertInstanceOf( \WP_User::class, $this->email()->object );
+	}
+
 	public function test_an_email_woocommerce_confirmed_claims_at_once_until_it_changes() {
 		$this->confirm_in_woocommerce( self::EMAIL );
 

@@ -1,6 +1,7 @@
 <?php
 namespace YayLoyalty\Engine\Emails;
 
+use YayLoyalty\Engine\Storefront\AccountClaimOrder;
 use YayLoyalty\Engine\Storefront\AccountMyPoints;
 use YayLoyalty\Engine\Storefront\GuestOrderClaimRequest;
 
@@ -63,16 +64,25 @@ class GuestOrderConfirmEmail extends LoyaltyEmail {
             return;
         }
 
-        $sent = $this->send_prepared(
-            $user->ID,
-            $order,
-            function () use ( $order ): void {
-                $this->prepare( (string) $order->get_order_number(), GuestOrderClaimRequest::issue_link( $order ) );
-            }
-        );
+        $key  = wp_generate_password( 20, false );
+        $sent = false;
 
-        if ( ! $sent ) {
-            GuestOrderClaimRequest::cancel( $order );
+        try {
+            // About the customer, not the order: YayMail takes an order it is handed for its own sample.
+            $sent = $this->send_prepared(
+                $user->ID,
+                $user,
+                function () use ( $order, $key ): void {
+                    $this->prepare( (string) $order->get_order_number(), AccountClaimOrder::confirm_link( $order, $key ) );
+                }
+            );
+        } finally {
+            // Also when the mailer throws: a failed send must not cost the shopper their request.
+            if ( $sent ) {
+                GuestOrderClaimRequest::activate( $order, $key );
+            } else {
+                GuestOrderClaimRequest::cancel( $order );
+            }
         }
     }
 
