@@ -60,21 +60,21 @@ A guest's order earns its points without anyone typing an order number, in Lite 
 - [x] T8 Update the knowledge docs — `docs/knowledge/architecture.md`, `docs/knowledge/helpers.md`, `docs/knowledge/integrations.md` [size: S]
 
 ## Verify
-- The limit saves as null when empty or 0, and refuses a fraction or a negative number (unit)
-- With the limit at 30, an order created 30 store days ago qualifies and one created 31 days ago does not (unit)
-- A completed order attached by `wc_update_new_customer_past_orders()` earns once; an open one is staged and earns on completion; an earlier partial refund is taken off (integration)
-- With the limit at 30, a 40-day-old order is refused by the form and the link, and earns nothing when attached, even when it completes later (integration)
-- An order given to a new account by WooCommerce's "Create an account" block earns (integration)
-- The link claims for the matching email, is refused for another email or another customer's order, and link then form earns once (integration)
-- A claimed or linked order never fires `yayloyalty_order_awarded` (integration)
-- The thank-you line shows for a guest order that earns, with the points the claim then pays, and not for a cancelled, zero-point, too old or customer's order, nor while the program is off (integration)
-- The processing and completed emails carry the line once, the admin's new order email never does (integration)
-- Linked orders count toward the daily limit on their completion day, send no email each, and a refunded one is not the customer's history (integration)
-- An order linked while the program is off earns when claimed later; the customer's own unpaid order can't be claimed (integration)
-- The promised points stay within the daily limit and read customer conditions as a new account (integration)
-- YayMail's order details carry the line in a processing email built from its default template (manual: send one with YayMail active, then read the email)
-- Signed out, the button leads to the sign-in form, and registering there with the order's email lands on My Points with the confirmation (e2e)
-- Settings › General saves 30 days and shows it after a reload; clearing it saves no limit (e2e)
+- ✅ The limit saves as null when empty or 0, and refuses a fraction or a negative number (unit) — proof: `yayh test run unit` → OK, 259 tests
+- ✅ With the limit at 30, an order created 30 store days ago qualifies and one created 31 days ago does not (unit) — proof: `yayh test run unit` → OK, 259 tests
+- ✅ A completed order attached by `wc_update_new_customer_past_orders()` earns once; an open one is staged and earns on completion; an earlier partial refund is taken off (integration) — proof: `yayh test run integration` → OK, 435 tests
+- ✅ With the limit at 30, a 40-day-old order is refused by the form and the link, and earns nothing when attached, even when it completes later (integration) — proof: `yayh test run integration` → OK, 435 tests
+- ✅ An order given to a new account by WooCommerce's "Create an account" block earns (integration) — proof: `yayh test run integration` → OK, 435 tests
+- ✅ The link claims for the matching email, is refused for another email or another customer's order, and link then form earns once (integration) — proof: `yayh test run integration` → OK, 435 tests
+- ✅ A claimed or linked order never fires `yayloyalty_order_awarded` (integration) — proof: `yayh test run integration` → OK, 435 tests
+- ✅ The thank-you line shows for a guest order that earns, with the points the claim then pays, and not for a cancelled, zero-point, too old or customer's order, nor while the program is off (integration) — proof: `yayh test run integration` → OK, 435 tests
+- ✅ The processing and completed emails carry the line once, the admin's new order email never does (integration) — proof: `yayh test run integration` → OK, 435 tests
+- ✅ Linked orders count toward the daily limit on their completion day, send no email each, and a refunded one is not the customer's history (integration) — proof: `yayh test run integration` → OK, 435 tests
+- ✅ An order linked while the program is off earns when claimed later; the customer's own unpaid order can't be claimed (integration) — proof: `yayh test run integration` → OK, 435 tests
+- ✅ The promised points stay within the daily limit and read customer conditions as a new account (integration) — proof: `yayh test run integration` → OK, 435 tests
+- ✅ YayMail's order details carry the line in a processing email built from its default template (manual: send one with YayMail active, then read the email) — proof: processing email rendered on the e2e site with YayMail 4.4.9 and its default template (email type registered by hand, as YayMail does not start without a licence) → the line and link once, after the order table
+- ✅ Signed out, the button leads to the sign-in form, and registering there with the order's email lands on My Points with the confirmation (e2e) — proof: `yayh e2e run --grep "@P-24|@smoke"` → 8 passed
+- ✅ Settings › General saves 30 days and shows it after a reload; clearing it saves no limit (e2e) — proof: `yayh e2e run --grep "@P-24|@smoke"` → 8 passed
 
 ## Risks
 - **Money:** linking now pays orders that never earned before. A store with no limit pays every guest order WooCommerce attaches, however old. The release note must say so and name the setting.

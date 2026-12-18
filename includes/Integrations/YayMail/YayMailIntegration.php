@@ -22,7 +22,7 @@ class YayMailIntegration {
     private const MIN_YAYMAIL_VERSION = '4.4.7';
 
     protected function __construct() {
-        // Before the licence check: an unlicensed YayMail still sends WooCommerce's order emails in its own design.
+        // Before the check below, which is for our own templates: this filter fires only when YayMail renders an order table.
         add_filter( 'yaymail_order_details_layout', [ GuestOrderInvite::class, 'add_to_yaymail' ], 10, 3 );
 
         if ( ! self::is_yaymail_active() ) {
