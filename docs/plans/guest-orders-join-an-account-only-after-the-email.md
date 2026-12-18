@@ -1,7 +1,7 @@
 ---
 id: P-25
 title: Guest orders join an account only after the email is confirmed
-status: in-progress
+status: done
 from: R-49
 roadmap: R-49
 design:
@@ -36,6 +36,8 @@ A guest order joins an account, with its points, only after the shopper proves t
 - **The email greets nobody by name**: the name would come from the account that asked, which may be a stranger's (developer).
 - **The merchant can edit the email but not turn it off**, as without it the form can't work (the user, 2026-12-18).
 - **The key is created when the email is sent**, and only its hash is stored, so the queue never holds a working link (developer).
+- **A new link replaces the old one only once its email is out** (developer, after review).
+- **The limits are checked under the customer's row lock**, as claims sent at the same moment passed them all (developer, after browser testing).
 - **WooCommerce's confirmed status is read from its user meta** `_wc_email_verified_<site prefix>`, which must equal the account's current email. WooCommerce has no public function for it. If it changes, the shopper gets our link instead, so it fails safe (developer).
 - **No separate design**: one email in the existing loyalty layout (the user, 2026-12-18).
 
@@ -57,23 +59,26 @@ A guest order joins an account, with its points, only after the shopper proves t
 - [x] T2 Add the "Confirm a guest order" email, HTML and plain, with a coloured button and sample data for WooCommerce's preview. Its action takes the order id; it creates the key as it sends, skips the weekly cap and its count, and drops the request when the send fails. Let `EmailQueue` hold and release its action — `includes/Engine/Emails/GuestOrderConfirmEmail.php` (new), `includes/Engine/Emails/templates/emails/yayloyalty-guest-order-confirm.php` (new), `includes/Engine/Emails/templates/emails/plain/yayloyalty-guest-order-confirm.php` (new), `includes/Engine/Emails/Emails.php`, `includes/Engine/Emails/EmailQueue.php`, `includes/Engine/Emails/LoyaltyEmail.php`, `apps/admin/src/pages/settings/EmailsTable.tsx` (its always-on tooltip named the adjust-points tick) [size: M]
 - [x] T3 Make the form ask for the email: `claim()` claims at once only for an order already in the account or an email WooCommerce confirmed; otherwise it queues the email when the order matches and can still earn, and always answers with the one notice. Open the confirmation link, signed in or after signing in, and also while My Points is hidden, through `claim_order()`. Update the older claim suite to the new flow — `includes/Engine/Storefront/AccountClaimOrder.php`, `includes/Engine/Storefront/AccountMyPoints.php`, `tests/php/integration/Engine/Storefront/GuestOrderClaimConfirmTest.php` (new), `tests/php/integration/Engine/Earning/GuestOrderEarningTest.php`, `tests/integration/Storefront/ClaimGuestOrderTest.php` [size: M]
 - [x] T4 Register the email and its shortcodes (message, order number, button) with YayMail — `includes/Integrations/YayMail/GuestOrderConfirmYayMailEmail.php` (new), `includes/Integrations/YayMail/GuestOrderConfirmShortcodes.php` (new), `includes/Integrations/YayMail/YayMailIntegration.php` [size: S] [after: T2]
-- [ ] T5 Update the knowledge docs: the claim's proof, the two meta keys, the email and its place outside the cap, the flow row, and that the free YayMail 4.4.9 starts without a licence — `docs/knowledge/architecture.md`, `docs/knowledge/helpers.md`, `docs/knowledge/integrations.md`, `docs/knowledge/e2e.md`, `docs/knowledge/testing.md` [size: S] [after: T3]
+- [x] T5 Update the knowledge docs: the claim's proof, the two meta keys, the email and its place outside the cap, the flow row, and that the free YayMail 4.4.9 starts without a licence — `docs/knowledge/architecture.md`, `docs/knowledge/helpers.md`, `docs/knowledge/integrations.md`, `docs/knowledge/e2e.md`, `docs/knowledge/testing.md` [size: S] [after: T3]
 
 ## Verify
-- An account whose email was changed to a guest buyer's gets the notice, the order keeps no customer, and the email goes to the buyer (integration)
-- The confirmation link adds the order once and pays its points; a second opening, another account, a changed account email and a link 24 hours old add nothing (integration)
-- A missing, cancelled, too old (31 days with a limit of 30), already earned and another email's order all return the matching order's notice and send nothing; an order exactly 30 days old sends (integration)
-- A second request for one order within the hour, and an account's sixth in 24 hours, send nothing and return the same notice; after a failed send the next request sends (integration)
-- An email WooCommerce confirmed claims at once; after the account email changes it needs the link again (integration)
-- With a weekly cap of 3, three confirmation emails leave the next "Points earned" email unaffected, and a reached cap doesn't stop a confirmation email (integration)
-- The stored request and the queued action never contain the key itself (integration)
-- The order email's claim link, and an own order linked while earning was paused, are still paid at once (integration)
-- A shopper submits the form, sees the notice, opens the emailed link signed out, signs in, and sees the order's points on My Points (e2e)
-- On WooCommerce 10.0.7 and 10.9.5, the form, the email and the link behave the same: run the flow once on each on the test site (manual)
-- The HTML email shows a coloured button, fits a 375 px screen, and the plain email's link works; the settings screen has no on/off box and its preview shows order #1234 (manual)
-- With the free YayMail 4.4.9, the email uses its YayMail design while that template is on and WooCommerce's while it is off, with no raw shortcodes (manual)
-- `yayh test run all` → exit 0
-- `./scripts/run.sh build lite` → exit 0
+- ✅ An account whose email was changed to a guest buyer's gets the notice, the order keeps no customer, and the email goes to the buyer (integration) — proof: `yayh test run integration` → OK, 455 tests
+- ✅ The confirmation link adds the order once and pays its points; a second opening, another account, a changed account email and a link 24 hours old add nothing (integration) — proof: `yayh test run integration` → OK, 455 tests
+- ✅ A missing, cancelled, too old (31 days with a limit of 30), already earned and another email's order all return the matching order's notice and send nothing; an order exactly 30 days old sends (integration) — proof: `yayh test run integration` → OK, 455 tests
+- ✅ A second request for one order within the hour, and an account's sixth in 24 hours, send nothing and return the same notice; after a failed send the next request sends (integration) — proof: `yayh test run integration` → OK, 455 tests
+- ✅ An email WooCommerce confirmed claims at once; after the account email changes it needs the link again (integration) — proof: `yayh test run integration` → OK, 455 tests
+- ✅ With a weekly cap of 3, three confirmation emails leave the next "Points earned" email unaffected, and a reached cap doesn't stop a confirmation email (integration) — proof: `yayh test run integration` → OK, 455 tests
+- ✅ The stored request and the queued action never contain the key itself (integration) — proof: `yayh test run integration` → OK, 455 tests
+- ✅ The order email's claim link, and an own order linked while earning was paused, are still paid at once (integration) — proof: `yayh test run integration` → OK, 455 tests
+- ✅ A shopper submits the form, sees the notice, opens the emailed link signed out, signs in, and sees the order's points on My Points (e2e) — proof: `yayh e2e run --grep "@P-25|@P-24|@smoke"` → 9 passed
+- ✅ On WooCommerce 10.0.7 and 10.9.5, the form, the email and the link behave the same: run the flow once on each on the test site (manual) — proof: browser suite on a local mail catcher → every form, email and link case passed on 10.0.7 and 10.9.5; only deferred email on 10.0.7 could not be proven, as WooCommerce's own deferred emails do not arrive there either
+- ✅ The HTML email shows a coloured button, fits a 375 px screen, and the plain email's link works; the settings screen has no on/off box and its preview shows order #1234 (manual) — proof: screenshots on the test site → dark button with white text, 375 px wide at 375, the plain link added the order, no on/off box, preview shows #1234
+- ✅ With the free YayMail 4.4.9, the email uses its YayMail design while that template is on and WooCommerce's while it is off, with no raw shortcodes (manual) — proof: browser suite with YayMail 4.4.9 active → both designs arrived, no raw codes, and a subject code names the real order
+- ✅ `yayh test run all` → exit 0 — proof: `yayh check --plan=P-25` → tests passed (unit 259, integration 455, js 97)
+- ✅ `./scripts/run.sh build lite` → exit 0 — proof: `./scripts/run.sh build lite` → exit 0
+- ✅ Eight claims sent at the same moment send at most five emails (manual) — proof: 8 browser tabs at once, 3 rounds → 5 each time (8 before the lock)
+- ✅ Asked again after an hour, the first link works until the new email is out, and still does when that send fails (integration) — proof: `yayh test run integration` → OK, 455 tests
+- ✅ A crashing mailer or a locked customer row shows the usual notice and costs no request (integration) — proof: `yayh test run integration` → OK, 455 tests
 
 ## Risks
 - **Shoppers wait for an email** where the form used to pay at once. On a store with few visits the queue runs late, as every WordPress scheduled task does. A store whose email doesn't work can't use the form; the links in order emails depend on email too, but the order page's link doesn't.
