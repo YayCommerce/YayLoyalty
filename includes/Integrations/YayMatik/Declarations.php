@@ -31,6 +31,25 @@ final class Declarations {
         }
 
         ( new TriggerListeners() )->register();
+        $handover = new Handover();
+        $handover->register();
+
+        if ( method_exists( $module, 'feature' ) ) {
+            $module->feature(
+                Handover::FEATURE,
+                [
+                    'label'        => __( 'Points expiring soon email', 'yayloyalty' ),
+                    'triggers'     => [ 'yayloyalty_points_expiring' ],
+                    'settings_url' => admin_url( 'admin.php?page=yayloyalty#/settings/emails' ),
+                    'draft'        => [ $handover, 'points_expiring_draft' ],
+                    'ideas'        => [
+                        __( 'Add a coupon when many points are about to expire', 'yayloyalty' ),
+                        __( 'Send a second reminder 2 days before they expire', 'yayloyalty' ),
+                        __( 'Give your top tier a different message', 'yayloyalty' ),
+                    ],
+                ]
+            );
+        }
 
         $module->data_fields(
             'customer',
