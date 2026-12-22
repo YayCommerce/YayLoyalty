@@ -7,6 +7,8 @@ use YayLoyalty\Engine\Register\ScriptName;
 use YayLoyalty\Engine\Storefront\Placements;
 use YayLoyalty\Helpers\SettingsHelper;
 use YayLoyalty\Pro\Referrals\ReferralSettings;
+use YayLoyalty\Pro\Storefront\AccountReferrals;
+use YayLoyalty\Pro\Storefront\AccountTier;
 use YayLoyalty\Repositories\CustomerRepository;
 use YayLoyalty\Repositories\TierRepository;
 
@@ -35,8 +37,7 @@ final class PlacedProBlocksTest extends WP_UnitTestCase {
 	}
 
 	public function test_without_pro_neither_block_is_registered_or_sent_to_the_editor() {
-		remove_all_filters( Placements::BLOCKS_FILTER );
-		$options = $this->register_again();
+		$options = $this->register_again( false );
 
 		foreach ( self::PRO as $name ) {
 			$this->assertFalse( WP_Block_Type_Registry::get_instance()->is_registered( $name ), $name );
@@ -70,7 +71,7 @@ final class PlacedProBlocksTest extends WP_UnitTestCase {
 	}
 
 	/** @return array<string, array<string, string>> What the editor script is sent. */
-	private function register_again(): array {
+	private function register_again( bool $with_pro = true ): array {
 		foreach ( array_merge( self::PRO, self::LITE ) as $name ) {
 			if ( WP_Block_Type_Registry::get_instance()->is_registered( $name ) ) {
 				unregister_block_type( $name );
@@ -78,9 +79,16 @@ final class PlacedProBlocksTest extends WP_UnitTestCase {
 		}
 
 		wp_deregister_script( ScriptName::BLOCKS_EDITOR_SCRIPT );
+		Placements::register_editor_script();
 		Placements::register_blocks();
-		$inline = implode( '', (array) wp_scripts()->get_data( ScriptName::BLOCKS_EDITOR_SCRIPT, 'before' ) );
 
-		return (array) json_decode( rtrim( substr( $inline, (int) strpos( $inline, '{' ) ), ';' ), true );
+		if ( $with_pro ) {
+			AccountReferrals::register_block();
+			( new AccountTier() )->register_block();
+		}
+
+		preg_match_all( '/\{\}, (\{.+\}) \);/', implode( "\n", (array) wp_scripts()->get_data( ScriptName::BLOCKS_EDITOR_SCRIPT, 'before' ) ), $sent );
+
+		return array_merge( ...array_map( static function ( string $json ): array { return json_decode( $json, true ); }, $sent[1] ) );
 	}
 }

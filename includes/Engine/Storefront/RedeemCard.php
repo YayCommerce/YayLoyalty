@@ -77,16 +77,7 @@ final class RedeemCard {
 
     /** The "Redeem card" block, which shows wherever it is placed, whatever Design › Visibility says. */
     public function register_block(): void {
-        Placements::register_block( PlacementOptions::REDEEM_CARD, [ $this, 'block' ] );
-    }
-
-    /**
-     * The "Redeem card" block: [yayloyalty_redeem] in the block's wrapper; '' when the card renders nothing.
-     *
-     * @param mixed $attributes
-     */
-    public function block( $attributes = [] ): string {
-        return Placements::in_block_wrapper( $this->shortcode( $attributes ) );
+        Placements::register_block( PlacementOptions::REDEEM_CARD, [ $this, 'shortcode' ] );
     }
 
     /**

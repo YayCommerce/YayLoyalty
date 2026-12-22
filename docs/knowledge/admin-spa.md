@@ -47,7 +47,7 @@ React 18, TypeScript, Vite, react-router (hash router), TanStack Query, react-ho
 | `src/pages/<area>/` | Pages; per-page `<name>.form.ts` (schema, defaults, `build…Update` sending dirty fields only) and `<name>.copy.ts` (functions returning `__()` strings) |
 | `src/components/ui/` | Design-system primitives; `cn()` in `src/lib/utils.ts` |
 | `src/pro/` | Pro-only screens and sections |
-| `src/blocks/` | Editor-only blocks (`ServerSideRender` preview, `save: () => null`); the Settings panel's switches come from PHP, `PlacementOptions::controls()` inlined as `window.yayloyaltyBlockOptions`. A block with no entry there isn't registered, so Lite doesn't offer Pro's two, whose icons and empty-preview lines still ship in the script |
+| `src/blocks/` | Editor-only blocks (`ServerSideRender` preview, `save: () => null`); the Settings panel's switches come from PHP, `PlacementOptions::controls()` inlined as `window.yayloyaltyBlockOptions` by `Placements::register_block()`. A block with no entry there isn't registered, so Lite doesn't offer Pro's two, whose icons and empty-preview lines still ship in the script |
 
 - `QueryClient`: `retry: false`, `staleTime` 5 min. The settings query is seeded from `window.yayLoyaltyAdmin.settings` and writes back to it on each fetch (`lib/queries/settings.queries.ts`).
 - Capabilities in `src/lib/access.tsx` (`CAP`, `Can`, `useCapability`) are cosmetic; the server re-checks.

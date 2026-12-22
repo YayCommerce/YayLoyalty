@@ -50,7 +50,7 @@ final class AccountReferrals {
         add_action( 'template_redirect', [ self::class, 'redirect_when_unavailable' ] );
         add_action( 'wp_enqueue_scripts', [ self::class, 'enqueue' ] );
         add_filter( Placements::REFERRAL_LINK_FILTER, [ self::class, 'placed_link' ], 10, 2 );
-        add_filter( Placements::BLOCKS_FILTER, [ self::class, 'add_block' ] );
+        add_action( 'init', [ self::class, 'register_block' ] );
     }
 
     /**
@@ -148,14 +148,9 @@ final class AccountReferrals {
         return self::link( $user_id );
     }
 
-    /**
-     * @param array<string, string> $blocks
-     * @return array<string, string>
-     */
-    public static function add_block( array $blocks ): array {
-        $blocks[ PlacementOptions::REFERRAL_LINK ] = __DIR__ . '/blocks/referral-link';
-
-        return $blocks;
+    /** The "Referral link" block, which Lite doesn't offer. */
+    public static function register_block(): void {
+        Placements::register_block( PlacementOptions::REFERRAL_LINK, [ Placements::class, 'referral_link' ], __DIR__ . '/blocks/referral-link' );
     }
 
     private static function link( int $user_id ): string {

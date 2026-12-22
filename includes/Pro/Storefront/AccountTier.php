@@ -22,17 +22,12 @@ final class AccountTier {
     /** Called once by YayLoyaltyPro::boot(). */
     public function register(): void {
         add_filter( AccountMyPoints::MEMBER_TIER_FILTER, [ $this, 'member_tier' ], 10, 2 );
-        add_filter( Placements::BLOCKS_FILTER, [ $this, 'add_block' ] );
+        add_action( 'init', [ $this, 'register_block' ] );
     }
 
-    /**
-     * @param array<string, string> $blocks
-     * @return array<string, string>
-     */
-    public function add_block( array $blocks ): array {
-        $blocks[ PlacementOptions::TIER_PROGRESS ] = __DIR__ . '/blocks/tier-progress';
-
-        return $blocks;
+    /** The "Tier progress" block, which Lite doesn't offer. */
+    public function register_block(): void {
+        Placements::register_block( PlacementOptions::TIER_PROGRESS, [ Placements::class, 'tier_progress' ], __DIR__ . '/blocks/tier-progress' );
     }
 
     /**
