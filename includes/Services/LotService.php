@@ -91,17 +91,20 @@ final class LotService {
             }
 
             $slice      = min( $left, $lot['spent'] );
-            $expires_at = $lot['expires_at'] ?? $policy->lot_expires_at( $lot['earned_at'] );
-
-            if ( null === $lot['expires_at'] && null !== $expires_at ) {
-                $expires_at = ExpiryPolicy::floor_at( $expires_at, $policy->grace_floor( $row->get_created_at() ) );
-            }
+            $expires_at = $lot['expires_at'] ?? self::floored_expiry( $policy, $lot['earned_at'], $policy->grace_floor( $row->get_created_at() ) );
 
             $this->lots->put_back( $lot['id'], $slice, (int) $row->get_id(), $expires_at, $row->get_created_at() );
             $left -= $slice;
         }
 
         return $size - $left;
+    }
+
+    /** The date a lot that never had one gets, no sooner than $floor; null outside batch expiry. */
+    private static function floored_expiry( ExpiryPolicy $policy, string $earned_at, string $floor ): ?string {
+        $expires_at = $policy->lot_expires_at( $earned_at );
+
+        return null === $expires_at ? null : ExpiryPolicy::floor_at( $expires_at, $floor );
     }
 
     /** Empties every open lot for an EXPIRE row, oldest first, each becoming `expired`. */
@@ -175,10 +178,7 @@ final class LotService {
         $floor  = $policy->grace_floor( Dates::now() );
 
         foreach ( $lots as $lot ) {
-            $expires_at = $policy->lot_expires_at( $lot['earned_at'] );
-            $expires_at = null === $expires_at ? null : ExpiryPolicy::floor_at( $expires_at, $floor );
-
-            $this->lots->open( $lot['ledger_id'], $user_id, $lot['points'], $lot['remaining'], $lot['earned_at'], $expires_at );
+            $this->lots->open( $lot['ledger_id'], $user_id, $lot['points'], $lot['remaining'], $lot['earned_at'], self::floored_expiry( $policy, $lot['earned_at'], $floor ) );
         }
 
         return count( $lots );

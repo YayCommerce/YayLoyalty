@@ -11,6 +11,7 @@ use YayLoyalty\Engine\Rewards\ContextFactory;
 use YayLoyalty\Engine\Rewards\Handlers\Registry;
 use YayLoyalty\Engine\Rewards\Result;
 use YayLoyalty\Engine\Rewards\RewardEngine;
+use YayLoyalty\Enums\OrderStatus;
 use YayLoyalty\Enums\RewardType;
 use YayLoyalty\Helpers\SettingsHelper;
 use YayLoyalty\Models\Redemption;
@@ -49,9 +50,6 @@ final class RedemptionService {
     /** The same for the points discount. */
     public const REASON_DISCOUNT_REMOVED = 'discount_removed';
 
-    /** Order statuses a declined or abandoned payment leaves: the shopper can still pay. */
-    public const UNPAID_STATUSES = [ 'pending', 'failed' ];
-
     /** The pure half; the same instance CommitWriter re-quotes with. */
     private Quoter $quoter;
 
@@ -79,6 +77,9 @@ final class RedemptionService {
 
     /** Read-only: what the order remembered by the session was paid with. */
     private RedemptionRepository $redemptions;
+
+    /** The existing order pay() debited in this request, until end_pay(); 0 for none. */
+    private int $paying_order_id = 0;
 
     /** @var array<int, Reward|null> Rewards read by id this request; null for an id with no row. */
     private array $reward_cache = [];
@@ -240,15 +241,19 @@ final class RedemptionService {
 
     /** The points the order this cart was last placed as still holds, while it is unpaid and the shopper's own; 0 otherwise. */
     public function held_points( ?int $user_id ): int {
-        $held = 0;
+        $order_id = $this->intent->order_id();
+        $held     = 0;
 
-        foreach ( $this->unpaid_redemptions( $user_id ) as $row ) {
+        // The rows first: every quote asks, and after a decline they hold nothing.
+        foreach ( $order_id > 0 ? $this->redemptions->for_order( $order_id ) : [] as $row ) {
             if ( Redemption::STATUS_APPLIED === $row->get_status() ) {
                 $held += $row->get_points() - $row->get_restored_points();
             }
         }
 
-        return $held;
+        $order = $held > 0 ? $this->unpaid_order( $order_id ) : null;
+
+        return null !== $order && (int) $user_id === (int) $order->get_customer_id() ? $held : 0;
     }
 
     /**
@@ -266,7 +271,7 @@ final class RedemptionService {
     private function unpaid_order( int $order_id ): ?\WC_Order {
         $order = $order_id > 0 ? wc_get_order( $order_id ) : null;
 
-        return $order instanceof \WC_Order && $order->has_status( self::UNPAID_STATUSES ) ? $order : null;
+        return $order instanceof \WC_Order && $order->has_status( OrderStatus::unpaid() ) ? $order : null;
     }
 
     /**
@@ -755,11 +760,32 @@ final class RedemptionService {
     }
 
     /** Returns the points an unpaid order holds, with a note; nothing for an order paid meanwhile, or one that holds none. */
-    public function release( int $order_id, string $reason ): void {
+    private function release( int $order_id, string $reason ): void {
         $order = $this->unpaid_order( $order_id );
 
         if ( null !== $order ) {
             OrderReversalListener::note_restored( $order, $this->reversal->cancelled( $order ), $reason );
+        }
+    }
+
+    /** Pays an existing order from its own page: spend(), remembered so end_pay() can undo it. */
+    public function pay( \WC_Order $order ): Outcome {
+        $outcome = $this->spend( $order );
+
+        if ( Outcome::REDEEMED === $outcome->get_status() ) {
+            $this->paying_order_id = (int) $order->get_id();
+        }
+
+        return $outcome;
+    }
+
+    /** The pay request ended. Unless it succeeded, returns what pay() debited while the order is still unpaid; a decline returned it already. */
+    public function end_pay( bool $is_paid ): void {
+        $order_id              = $this->paying_order_id;
+        $this->paying_order_id = 0;
+
+        if ( ! $is_paid ) {
+            $this->release( $order_id, __( 'payment not completed', 'yayloyalty' ) );
         }
     }
 
@@ -785,7 +811,7 @@ final class RedemptionService {
      *
      * @throws \YayLoyalty\Database\QueryException When a write other than a duplicate fails (rolled back).
      */
-    public function spend( \WC_Order $order ): Outcome {
+    private function spend( \WC_Order $order ): Outcome {
         $codes                 = array_map( 'strval', $order->get_coupon_codes() );
         $has_flexible_discount = false;
         $reward_codes          = [];

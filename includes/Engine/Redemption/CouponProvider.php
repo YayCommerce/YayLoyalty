@@ -3,6 +3,7 @@ namespace YayLoyalty\Engine\Redemption;
 
 use YayLoyalty\Engine\Points\Context as EarnContext;
 use YayLoyalty\Engine\Rewards\Result;
+use YayLoyalty\Enums\OrderStatus;
 use YayLoyalty\Enums\RewardType;
 use YayLoyalty\Helpers\SettingsHelper;
 use YayLoyalty\Integrations\Subscriptions\SubscriptionsIntegration;
@@ -98,7 +99,7 @@ final class CouponProvider {
 
         $row = $this->redemptions->find_by_order_and_coupon_code( (int) $order->get_id(), $code );
 
-        $statuses = $order->has_status( RedemptionService::UNPAID_STATUSES ) ? [ Redemption::STATUS_APPLIED, Redemption::STATUS_CANCELLED ] : [ Redemption::STATUS_APPLIED ];
+        $statuses = $order->has_status( OrderStatus::unpaid() ) ? [ Redemption::STATUS_APPLIED, Redemption::STATUS_CANCELLED ] : [ Redemption::STATUS_APPLIED ];
 
         if ( null === $row || ! in_array( $row->get_status(), $statuses, true ) ) {
             throw new \Exception( esc_html__( 'This loyalty discount can only be applied by the customer at checkout.', 'yayloyalty' ) );

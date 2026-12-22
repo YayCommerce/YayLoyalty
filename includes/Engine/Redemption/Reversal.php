@@ -3,7 +3,6 @@ namespace YayLoyalty\Engine\Redemption;
 
 use YayLoyalty\Database\Transaction;
 use YayLoyalty\Engine\Earning\ClawbackMath;
-use YayLoyalty\Engine\Earning\IdempotencyKey;
 use YayLoyalty\Engine\Earning\Outcome;
 use YayLoyalty\Engine\Earning\Reversal as EarnReversal;
 use YayLoyalty\Enums\LedgerType;
@@ -398,7 +397,7 @@ final class Reversal {
         $qualifier = RedemptionDraft::qualifier_for( $row, $this->reward_of( $row ) );
 
         if ( $is_numbered ) {
-            $qualifier = IdempotencyKey::nth_redeem_qualifier( $qualifier, $this->ledger->count_for_redemption( (int) $row->get_id(), $type ) + 1 );
+            $qualifier = $this->ledger->next_redeem_qualifier( $qualifier, (int) $row->get_id(), $type );
         }
 
         return RedemptionDraft::of( $row->get_user_id(), $row->get_order_id(), (int) $row->get_id(), $type, $points, $reference_type, $reference_id, $note, $qualifier );

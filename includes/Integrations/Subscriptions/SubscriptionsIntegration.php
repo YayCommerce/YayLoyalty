@@ -25,7 +25,7 @@ final class SubscriptionsIntegration {
         PendingPoints::META_CAMPAIGN,
         CommitWriter::META_POINTS,
         CommitWriter::META_VALUE,
-        CommitWriter::META_CLAIM_ENTRY,
+        CommitWriter::META_CLAIM_DUE,
     ];
 
     protected function __construct() {

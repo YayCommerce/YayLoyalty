@@ -40,7 +40,7 @@ final class RewardClaimedReceiptTest extends DeclinedPaymentTestCase {
         );
         // WooCommerce defers the relay to the end of the request; the email's own trigger runs at once here.
         add_action( ProEmails::REWARD_CLAIMED_ACTION, [ $this->receipt(), 'trigger' ] );
-        $this->order = $this->discounted_order( [ $this->flexible()->get_coupon_code() => 5.0 ] );
+        $this->order = $this->order_of_500();
         $this->attempt( $this->order );
     }
 
@@ -71,12 +71,12 @@ final class RewardClaimedReceiptTest extends DeclinedPaymentTestCase {
             $this->assertStringContainsString( 'You used 500 points on order #' . $this->order->get_id(), $subject );
         }
 
-        $this->assertSame( 0 === $receipts, wc_get_order( $this->order->get_id() )->meta_exists( CommitWriter::META_CLAIM_ENTRY ) );
+        $this->assertSame( 0 === $receipts, wc_get_order( $this->order->get_id() )->meta_exists( CommitWriter::META_CLAIM_DUE ) );
     }
 
     public function test_an_order_paid_before_the_update_gets_none() {
         $order = wc_get_order( $this->order->get_id() );
-        $order->delete_meta_data( CommitWriter::META_CLAIM_ENTRY );
+        $order->delete_meta_data( CommitWriter::META_CLAIM_DUE );
         $order->save();
 
         $this->move( $this->order, 'processing' );
@@ -98,8 +98,8 @@ final class RewardClaimedReceiptTest extends DeclinedPaymentTestCase {
 
     public function test_a_renewal_does_not_copy_the_due_receipt() {
         $copied = [
-            CommitWriter::META_CLAIM_ENTRY => 5,
-            '_other'                       => 1,
+            CommitWriter::META_CLAIM_DUE => 5,
+            '_other'                     => 1,
         ];
 
         $this->assertSame( [ '_other' => 1 ], SubscriptionsIntegration::without_order_points( $copied ) );

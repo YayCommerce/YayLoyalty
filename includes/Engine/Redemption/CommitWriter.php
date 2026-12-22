@@ -2,7 +2,6 @@
 namespace YayLoyalty\Engine\Redemption;
 
 use YayLoyalty\Database\Transaction;
-use YayLoyalty\Engine\Earning\IdempotencyKey;
 use YayLoyalty\Engine\Earning\Outcome;
 use YayLoyalty\Engine\Rewards\Clamp;
 use YayLoyalty\Engine\Rewards\ContextFactory;
@@ -42,8 +41,8 @@ final class CommitWriter {
     public const META_POINTS = '_yayloyalty_points_redeemed';
     public const META_VALUE  = '_yayloyalty_redeem_value';
 
-    /** The order's Reward claimed receipt still to be sent: the REDEEM row of its last commit. Deleted once it is paid. */
-    public const META_CLAIM_ENTRY = '_yayloyalty_reward_claimed_entry';
+    /** Set while the order's Reward claimed receipt is still to be sent. */
+    public const META_CLAIM_DUE = '_yayloyalty_reward_claimed_due';
 
     /** The flexible discount's key among a commit's rows, which are otherwise keyed by coupon code. */
     private const FLEXIBLE_ROW = '';
@@ -160,17 +159,16 @@ final class CommitWriter {
                     }
 
                     $customer = $this->customers->ensure_and_lock( $user_id );
-                    $rows     = $this->existing_rows( $order_id, array_keys( $rewards ) );
-
-                    if ( null !== $flexible ) {
-                        $rows[ self::FLEXIBLE_ROW ] = $this->redemptions->find_by_order( $order_id, (int) $flexible->get_id() );
-                    }
-
-                    $returned = array_filter( $rows, static fn( ?Redemption $row ): bool => null !== $row && in_array( $row->get_status(), [ Redemption::STATUS_CANCELLED, Redemption::STATUS_REMOVED ], true ) );
-                    $paid     = array_diff_key( array_filter( $rows ), $returned );
+                    $rows     = $this->existing_rows( $order_id, array_keys( $rewards ), $flexible );
+                    $returned = array_filter( $rows, static fn( Redemption $row ): bool => in_array( $row->get_status(), [ Redemption::STATUS_CANCELLED, Redemption::STATUS_REMOVED ], true ) );
+                    $paid     = array_diff_key( $rows, $returned );
                     $due      = array_diff_key( $rewards, $paid );
 
-                    if ( [] === $due && ( null === $flexible || isset( $paid[ self::FLEXIBLE_ROW ] ) ) ) {
+                    if ( isset( $paid[ self::FLEXIBLE_ROW ] ) ) {
+                        $flexible = null;
+                    }
+
+                    if ( [] === $due && null === $flexible ) {
                         // From the rows, not a key: a row spent again, or by another customer, has no plain key to find.
                         return Outcome::duplicate( $this->ledger->last_redeem_for_order( $order_id ) );
                     }
@@ -185,7 +183,7 @@ final class CommitWriter {
 
                     $quote = null;
 
-                    if ( null !== $flexible && ! isset( $paid[ self::FLEXIBLE_ROW ] ) ) {
+                    if ( null !== $flexible ) {
                         $quote = $this->requote_flexible_discount( $order, $flexible, $customer->get_balance() - $cost );
 
                         if ( $quote instanceof Outcome ) {
@@ -196,12 +194,10 @@ final class CommitWriter {
 
                     $written = $paid;
                     $debit   = null;
-                    $last    = $quote;
 
                     foreach ( $lines as list( $code, $reward, $line_quote, $value ) ) {
                         $written[ $code ] = $this->reward_row( $order, $reward, $line_quote->get_points(), $value, $code );
                         $debit            = $this->write_row( $written[ $code ], $returned[ $code ] ?? null, RedemptionDraft::reward_qualifier( (int) $reward->get_id() ), $failed );
-                        $last             = $quote ?? $line_quote;
                     }
 
                     if ( null !== $quote ) {
@@ -214,7 +210,7 @@ final class CommitWriter {
                     $order->update_meta_data( self::META_VALUE, $this->money( (float) array_sum( array_map( static fn( Redemption $row ): float => (float) $row->get_value(), $written ) ) ) );
                     $order->save();
 
-                    return Outcome::redeemed( $debit->get_entry(), $last );
+                    return Outcome::redeemed( $debit->get_entry(), $quote ?? $line_quote );
                 }
             );
         } catch ( \RuntimeException $e ) {
@@ -236,7 +232,7 @@ final class CommitWriter {
             $redemption_id = $this->redemptions->insert( $row );
         } else {
             $redemption_id = (int) $returned->get_id();
-            $qualifier     = IdempotencyKey::nth_redeem_qualifier( $qualifier, $this->ledger->count_for_redemption( $redemption_id, LedgerType::REDEEM ) + 1 );
+            $qualifier     = $this->ledger->next_redeem_qualifier( $qualifier, $redemption_id, LedgerType::REDEEM );
             $this->redemptions->spend_again( $redemption_id, $row );
         }
 
@@ -323,28 +319,21 @@ final class CommitWriter {
     }
 
     /**
-     * The order's redemption rows for these reward codes, one per code that has one.
+     * The order's redemption rows for these reward codes, and for the flexible discount when given, one per line that has one.
      *
      * @param string[] $codes
-     * @return array<string, Redemption> Keyed by code.
+     * @return array<string, Redemption> Keyed by code; FLEXIBLE_ROW for the flexible discount's.
      */
-    private function existing_rows( int $order_id, array $codes ): array {
-        $by_code = [];
+    private function existing_rows( int $order_id, array $codes, ?Reward $flexible ): array {
+        $rows = [];
 
         // Oldest first, so the first row per code wins, as one row per code is all a commit writes.
         foreach ( $this->redemptions->for_order( $order_id ) as $row ) {
-            $code = (string) $row->get_coupon_code();
+            $is_flexible = null !== $flexible && $row->get_reward_id() === (int) $flexible->get_id();
+            $key         = $is_flexible ? self::FLEXIBLE_ROW : (string) $row->get_coupon_code();
 
-            if ( ! isset( $by_code[ $code ] ) ) {
-                $by_code[ $code ] = $row;
-            }
-        }
-
-        $rows = [];
-
-        foreach ( $codes as $code ) {
-            if ( isset( $by_code[ (string) $code ] ) ) {
-                $rows[ (string) $code ] = $by_code[ (string) $code ];
+            if ( ( $is_flexible || in_array( $key, $codes, true ) ) && ! isset( $rows[ $key ] ) ) {
+                $rows[ $key ] = $row;
             }
         }
 

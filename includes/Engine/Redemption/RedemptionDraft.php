@@ -25,7 +25,7 @@ final class RedemptionDraft {
      * @param int    $points    Signed.
      * @param string $qualifier `flexible_discount` for the flexible discount, reward_qualifier() for a reward row.
      */
-    public static function of( int $user_id, ?int $order_id, int $redemption_id, string $type, int $points, string $reference_type, int $reference_id, ?string $note = null, string $qualifier = RewardType::FLEXIBLE_DISCOUNT ): LedgerEntry {
+    public static function of( int $user_id, ?int $order_id, int $redemption_id, string $type, int $points, string $reference_type, int $reference_id, ?string $note, string $qualifier ): LedgerEntry {
         return new LedgerEntry(
             null,
             $user_id,

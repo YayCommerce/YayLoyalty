@@ -1,7 +1,6 @@
 <?php
 namespace YayLoyalty\Engine\Redemption\Adapters;
 
-use YayLoyalty\Engine\Earning\Outcome;
 use YayLoyalty\Engine\Redemption\RedemptionService;
 use YayLoyalty\Engine\Storefront\RedeemCard;
 use YayLoyalty\Helpers\DesignHelper;
@@ -24,9 +23,6 @@ final class ClassicCheckoutAdapter {
     private RedemptionService $service;
 
     private RedeemCard $card;
-
-    /** The order whose points the Pay page debited in this request, 0 for none. */
-    private int $debited_order_id = 0;
 
     public function __construct( RedemptionService $service, RedeemCard $card ) {
         $this->service = $service;
@@ -126,7 +122,7 @@ final class ClassicCheckoutAdapter {
         }
 
         try {
-            $outcome = $this->service->spend( $order );
+            $outcome = $this->service->pay( $order );
         } catch ( \Throwable $e ) {
             Log::error( self::class, 'Paying order #' . $order->get_id() . ': ' . $e->getMessage() );
             wc_add_notice( RedemptionService::message_for( '' ), 'error' );
@@ -138,16 +134,12 @@ final class ClassicCheckoutAdapter {
 
         if ( null !== $key ) {
             wc_add_notice( RedemptionService::message_for( $key ), 'error' );
-        } elseif ( Outcome::REDEEMED === $outcome->get_status() ) {
-            $this->debited_order_id = (int) $order->get_id();
         }
     }
 
-    /** No gateway took the order on: returns what before_pay() debited while it is still unpaid. A decline returned it already. */
-    public function after_pay( \WC_Order $order ): void {
-        if ( $this->debited_order_id === (int) $order->get_id() ) {
-            $this->service->release( $this->debited_order_id, __( 'payment not completed', 'yayloyalty' ) );
-        }
+    /** No gateway took the order on. */
+    public function after_pay(): void {
+        $this->service->end_pay( false );
     }
 
     /** Makes checkout.js redraw the order review with the notice, since the refusal changed the cart. */

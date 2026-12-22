@@ -32,10 +32,7 @@ final class OrderListener {
 
     private const DEAD_STATUSES = [ 'cancelled', 'trash' ];
 
-    /** An order whose payment failed keeps no redeemed points here, */
-    private const UNPAID_STATUSES = [ 'failed', 'pending' ];
-
-    /** and is debited again once it lands on one of these. */
+    /** Where an unpaid order must land for the points its failed payment returned to be debited again. */
     private const PAID_STATUSES = [ 'on-hold', 'processing', 'completed' ];
 
     /** Internal action that awards a completed order as its completion would. Arg: the \WC_Order. */
@@ -104,7 +101,7 @@ final class OrderListener {
 
         if ( in_array( $from, self::DEAD_STATUSES, true ) && in_array( $to, self::LIVE_STATUSES, true ) ) {
             $this->restore( $order_id, $order );
-        } elseif ( in_array( $from, self::UNPAID_STATUSES, true ) && in_array( $to, self::PAID_STATUSES, true ) ) {
+        } elseif ( in_array( $from, OrderStatus::unpaid(), true ) && in_array( $to, self::PAID_STATUSES, true ) ) {
             ListenerGuard::for_order( 'OrderListener', 'late payment', $order_id, fn() => $this->reversals->on_paid_after_failure( $order ) );
         }
 

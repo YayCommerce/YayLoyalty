@@ -48,13 +48,9 @@ final class ProEmails {
     }
 
     /** Notes on the order that its Reward claimed receipt is due: the payment comes after the debit, and may be declined. */
-    public static function hold_receipt( Outcome $outcome, \WC_Order $order ): void {
-        $entry_id = Emails::entry_id( $outcome );
-
-        if ( null !== $entry_id ) {
-            $order->update_meta_data( CommitWriter::META_CLAIM_ENTRY, $entry_id );
-            $order->save_meta_data();
-        }
+    public static function hold_receipt( Outcome $outcome, \WC_Order $order ): void { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter -- the hook's first argument.
+        $order->update_meta_data( CommitWriter::META_CLAIM_DUE, '1' );
+        $order->save_meta_data();
     }
 
     /**
@@ -63,14 +59,13 @@ final class ProEmails {
      * exist yet when it fires.
      */
     public static function send_receipt( int $order_id, string $from, string $to, \WC_Order $order ): void { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter -- the hook's arguments.
-        if ( ! in_array( $to, [ 'processing', 'completed' ], true ) || ! $order->meta_exists( CommitWriter::META_CLAIM_ENTRY ) ) {
+        if ( ! in_array( $to, [ 'processing', 'completed' ], true ) || ! $order->meta_exists( CommitWriter::META_CLAIM_DUE ) ) {
             return;
         }
 
-        $order->delete_meta_data( CommitWriter::META_CLAIM_ENTRY );
+        $order->delete_meta_data( CommitWriter::META_CLAIM_DUE );
         $order->save_meta_data();
 
-        // Not the noted row: a late payment debits again after it.
         $entry = ( new LedgerRepository() )->last_redeem_for_order( $order_id );
 
         if ( null === $entry ) {

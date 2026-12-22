@@ -97,7 +97,7 @@ final class CartRetryTest extends DeclinedPaymentTestCase {
     }
 
     public function test_another_shoppers_order_holds_nothing_for_this_cart() {
-        $order = $this->discounted_order( [ $this->flexible()->get_coupon_code() => 5.0 ] );
+        $order = $this->order_of_500();
         $this->attempt( $order );
         $this->assertSame( 500, $this->service()->held_points( $this->user_id ) );
 
@@ -194,7 +194,7 @@ final class CartRetryTest extends DeclinedPaymentTestCase {
     }
 
     public function test_the_same_order_paid_with_no_loyalty_discount_returns_the_points() {
-        $order = $this->discounted_order( [ $this->flexible()->get_coupon_code() => 5.0 ] );
+        $order = $this->order_of_500();
         $this->attempt( $order );
         $saved = wc_get_order( $order->get_id() );
         $saved->remove_order_items( 'coupon' );

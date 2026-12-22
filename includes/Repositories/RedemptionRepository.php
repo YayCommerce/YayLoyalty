@@ -35,25 +35,6 @@ final class RedemptionRepository extends AbstractRepository {
     }
 
     /**
-     * The flexible discount redemption already written for this order, oldest first, or
-     * null. No unique index backs it: the caller holds the customer lock.
-     */
-    public function find_by_order( int $order_id, int $reward_id ): ?Redemption {
-        global $wpdb;
-
-        $row = $wpdb->get_row( // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- a direct query: the plugin's own table has no WordPress API.
-            $wpdb->prepare(
-                'SELECT * FROM `' . esc_sql( $this->table() ) . '` WHERE order_id = %d AND reward_id = %d ORDER BY id ASC LIMIT 1',
-                $order_id,
-                $reward_id
-            ),
-            ARRAY_A
-        );
-
-        return is_array( $row ) ? Redemption::from_row( $row ) : null;
-    }
-
-    /**
      * Every redemption on an order, oldest first. A plain read: Reversal
      * takes only ids and user ids from it, then lock()s each row;
      * CommitWriter matches rows to the order's coupon codes under the

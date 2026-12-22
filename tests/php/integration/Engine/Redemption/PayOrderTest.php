@@ -18,7 +18,7 @@ final class PayOrderTest extends DeclinedPaymentTestCase {
     public function set_up() {
         parent::set_up();
         $this->use_gateway( ScriptedGateway::DECLINE );
-        $this->order = $this->discounted_order( [ $this->flexible()->get_coupon_code() => 5.0 ] );
+        $this->order = $this->order_of_500();
         $this->order->set_billing_email( 'p26@example.test' );
         $this->order->save();
         $this->attempt( $this->order );

@@ -152,12 +152,7 @@ final class DeclinedPaymentLedgerTest extends DeclinedPaymentTestCase {
         $total = (float) wc_get_order( $order->get_id() )->get_total();
 
         foreach ( [ $total / 2, $total / 2 ] as $amount ) {
-            wc_create_refund(
-                [
-                    'order_id' => $order->get_id(),
-                    'amount'   => $amount,
-                ]
-            );
+            $this->refund( $order, $amount );
         }
 
         $this->assertSame( 1000, $this->balance() );

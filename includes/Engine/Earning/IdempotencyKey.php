@@ -31,11 +31,11 @@ final class IdempotencyKey {
     /** A milestone step's earn qualifier: `ms_{campaign id}_{step}`. */
     private const MILESTONE_PATTERN = '/^ms_([1-9][0-9]*)_([1-9][0-9]*)$/D';
 
-    /** A review's earn qualifier after its first: `review_{n}`, from 2. */
-    private const REVIEW_AGAIN_PATTERN = '/^review_([2-9]|[1-9][0-9]+)$/D';
+    /** The number a later row's qualifier ends with: `_{n}`, from 2. */
+    private const AGAIN = '_([2-9]|[1-9][0-9]+)';
 
-    /** The number nth_redeem_qualifier() adds. */
-    private const REDEEM_AGAIN_PATTERN = '/_([2-9]|[1-9][0-9]+)$/D';
+    /** A review's earn qualifier after its first: `review_{n}`. */
+    private const REVIEW_AGAIN_PATTERN = '/^review' . self::AGAIN . '$/D';
 
     /**
      * @param string $type           A LedgerType constant.
@@ -98,7 +98,8 @@ final class IdempotencyKey {
 
     /** A RewardType, or `reward_` followed by a positive reward id; either numbered by nth_redeem_qualifier(). */
     private static function is_redeem_qualifier( string $qualifier ): bool {
-        return RewardType::is_known( (string) preg_replace( self::REDEEM_AGAIN_PATTERN, '', $qualifier ) ) || 1 === preg_match( '/^reward_[1-9][0-9]*(_([2-9]|[1-9][0-9]+))?$/D', $qualifier );
+        return RewardType::is_known( (string) preg_replace( '/' . self::AGAIN . '$/D', '', $qualifier ) )
+            || 1 === preg_match( '/^reward_[1-9][0-9]*(' . self::AGAIN . ')?$/D', $qualifier );
     }
 
     /** The redeem qualifier of a redemption's $n-th row of one type, once its plain keys are taken: `reward_5_2`, from 2. */

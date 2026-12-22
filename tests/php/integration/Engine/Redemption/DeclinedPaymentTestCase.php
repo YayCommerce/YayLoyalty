@@ -143,6 +143,19 @@ abstract class DeclinedPaymentTestCase extends FreeRewardTestCase {
         return $order;
     }
 
+    protected function order_of_500(): \WC_Order {
+        return $this->discounted_order( [ $this->flexible()->get_coupon_code() => 5.0 ] );
+    }
+
+    protected function refund( \WC_Order $order, float $amount ): void {
+        wc_create_refund(
+            [
+                'order_id' => $order->get_id(),
+                'amount'   => $amount,
+            ]
+        );
+    }
+
     /** The commit both checkouts run before the gateway. */
     protected function attempt( \WC_Order $order ): Outcome {
         return $this->service()->commit( wc_get_order( $order->get_id() ) );

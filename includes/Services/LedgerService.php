@@ -659,9 +659,9 @@ final class LedgerService {
         return $this->write_keyed( $draft );
     }
 
-    /** How many rows of $type a redemption has written: the caller holds the customer lock and numbers its next key from it. */
-    public function count_for_redemption( int $redemption_id, string $type ): int {
-        return $this->ledger->count_for_redemption( $redemption_id, $type );
+    /** The qualifier of a redemption's next row of $type once its plain keys are taken. The caller holds the customer lock. */
+    public function next_redeem_qualifier( string $qualifier, int $redemption_id, string $type ): string {
+        return IdempotencyKey::nth_redeem_qualifier( $qualifier, $this->ledger->count_for_redemption( $redemption_id, $type ) + 1 );
     }
 
     /** The newest REDEEM row of an order, or null. */

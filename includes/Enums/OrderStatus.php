@@ -19,6 +19,15 @@ final class OrderStatus {
     }
 
     /**
+     * Statuses a declined or abandoned payment leaves: the shopper can still pay.
+     *
+     * @return string[]
+     */
+    public static function unpaid(): array {
+        return [ 'pending', 'failed' ];
+    }
+
+    /**
      * Statuses whose order shows no points to the shopper: never paid, or reversed.
      *
      * @return string[]
