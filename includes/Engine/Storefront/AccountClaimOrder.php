@@ -156,14 +156,25 @@ final class AccountClaimOrder {
         $order   = wc_get_order( $order_id );
         $invalid = __( 'This link is no longer valid. Claim the order again to get a new one.', 'yayloyalty' );
 
-        if ( ! $user || ! $order instanceof \WC_Order || ! GuestOrderClaimRequest::is_confirmed_by( $order, $user, $key ) ) {
+        if ( ! $user || ! $order instanceof \WC_Order ) {
+            return self::error( $invalid );
+        }
+
+        try {
+            $request = GuestOrderClaimRequest::take( $order, $user, $key );
+        } catch ( \Throwable $e ) {
+            Log::error( 'AccountClaimOrder', sprintf( 'confirmation of order %d failed: %s', $order->get_id(), $e->getMessage() ) );
+            $request = null;
+        }
+
+        if ( null === $request ) {
             return self::error( $invalid );
         }
 
         $result = $this->claim_order( $user_id, $order, $invalid );
 
-        if ( 'success' === $result['type'] ) {
-            GuestOrderClaimRequest::close( $order );
+        if ( 'success' !== $result['type'] ) {
+            GuestOrderClaimRequest::restore( $order, $request );
         }
 
         return $result;

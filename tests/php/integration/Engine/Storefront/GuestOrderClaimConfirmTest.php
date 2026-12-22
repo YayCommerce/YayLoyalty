@@ -87,6 +87,25 @@ final class GuestOrderClaimConfirmTest extends WP_UnitTestCase {
 		$this->assertSame( '', wc_get_order( $order->get_id() )->get_meta( GuestOrderClaimRequest::META ) );
 	}
 
+	public function test_a_refused_claim_keeps_the_link_and_a_spent_link_opens_nothing() {
+		$order = $this->guest_order();
+		$this->claims()->claim( $this->user_id, (string) $order->get_id() );
+		$key = $this->send( $order );
+
+		SettingsHelper::update_settings( [ 'enabled' => false ] );
+		$this->assertSame( 'error', $this->claims()->confirm( $this->user_id, $order->get_id(), $key )['type'] );
+		SettingsHelper::update_settings( [ 'enabled' => true ] );
+
+		// Spent by another request a moment earlier: this one sees no link.
+		$spent = GuestOrderClaimRequest::take( wc_get_order( $order->get_id() ), get_userdata( $this->user_id ), $key );
+		$this->assertNotNull( $spent );
+		$this->assertSame( self::INVALID, $this->claims()->confirm( $this->user_id, $order->get_id(), $key )['message'] );
+
+		GuestOrderClaimRequest::restore( wc_get_order( $order->get_id() ), $spent );
+		$this->assertSame( 'success', $this->claims()->confirm( $this->user_id, $order->get_id(), $key )['type'] );
+		$this->assertCount( 1, $this->earned( $order ) );
+	}
+
 	public function test_the_link_fails_for_another_account_a_wrong_key_and_after_a_day() {
 		$order = $this->guest_order();
 		$other = $this->customer( 'other@example.com' );

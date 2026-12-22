@@ -105,8 +105,45 @@ final class GuestOrderClaimRequest {
         self::save( $order, $request );
     }
 
+    /**
+     * Spends the order's link when $key is it and $user asked for it, so it stops working. Under the customer's row lock:
+     * a link opened twice at once is spent once.
+     *
+     * @return array{user: int, requested: int, waiting: bool, sent: int, hash: string}|null The request spent, for restore(), or null when $key opens nothing.
+     */
+    public static function take( \WC_Order $order, \WP_User $user, string $key ): ?array {
+        $taken = null;
+
+        self::with_lock(
+            $order,
+            $user->ID,
+            static function () use ( $order, $user, $key, &$taken ): bool {
+                if ( ! self::is_confirmed_by( $order, $user, $key ) ) {
+                    return false;
+                }
+
+                $taken = self::get( $order );
+                $order->delete_meta_data( self::META );
+                PendingPoints::save_meta( $order );
+
+                return true;
+            }
+        );
+
+        return $taken;
+    }
+
+    /**
+     * Puts back a request take() spent, when its claim was refused, so the link works again.
+     *
+     * @param array{user: int, requested: int, waiting: bool, sent: int, hash: string} $request
+     */
+    public static function restore( \WC_Order $order, array $request ): void {
+        self::save( $order, $request );
+    }
+
     /** Whether $key is the order's unexpired link and $user is the account that asked for it. */
-    public static function is_confirmed_by( \WC_Order $order, \WP_User $user, string $key ): bool {
+    private static function is_confirmed_by( \WC_Order $order, \WP_User $user, string $key ): bool {
         $request = self::get( $order );
 
         return null !== $request
@@ -115,12 +152,6 @@ final class GuestOrderClaimRequest {
             && time() - $request['sent'] < DAY_IN_SECONDS
             && self::matches( $order, $user )
             && hash_equals( $request['hash'], wp_hash( $key ) );
-    }
-
-    /** Ends the order's request, so its link stops working. */
-    public static function close( \WC_Order $order ): void {
-        $order->delete_meta_data( self::META );
-        PendingPoints::save_meta( $order );
     }
 
     /** Takes back a request whose email was not sent, so the shopper can ask again at once. An earlier link keeps working. Nothing once the email is out. */
