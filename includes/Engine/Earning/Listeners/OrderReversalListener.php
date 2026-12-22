@@ -136,7 +136,7 @@ final class OrderReversalListener {
      * A declined payment: returns the points the order redeemed. It can still be paid, so its pending and earned points stay.
      */
     public function on_failed( \WC_Order $order ): void {
-        $this->note_restored( $order, $this->redemptions->cancelled( $order ), __( 'payment failed', 'yayloyalty' ) );
+        self::note_restored( $order, $this->redemptions->cancelled( $order ), __( 'payment failed', 'yayloyalty' ) );
     }
 
     /**
@@ -193,7 +193,7 @@ final class OrderReversalListener {
     private function restore_then_reverse( \WC_Order $order, callable $restore, callable $reverse, string $reason ): void {
         list( $restored, $reversed ) = Transaction::run( fn(): array => [ $restore(), $reverse() ] );
 
-        $this->note_restored( $order, $restored, $reason );
+        self::note_restored( $order, $restored, $reason );
         self::note_reversed( $order, $reversed, $reason );
 
         /**
@@ -209,7 +209,7 @@ final class OrderReversalListener {
      *
      * @param Outcome[] $outcomes
      */
-    private function note_restored( \WC_Order $order, array $outcomes, string $reason ): void {
+    public static function note_restored( \WC_Order $order, array $outcomes, string $reason ): void {
         /* translators: 1: points, 2: reason, e.g. "refund #12" */
         self::note_points( $order, $outcomes, $reason, __( 'Restored %1$d redeemed points (%2$s).', 'yayloyalty' ) );
     }

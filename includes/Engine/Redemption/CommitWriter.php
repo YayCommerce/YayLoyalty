@@ -42,6 +42,9 @@ final class CommitWriter {
     public const META_POINTS = '_yayloyalty_points_redeemed';
     public const META_VALUE  = '_yayloyalty_redeem_value';
 
+    /** The order's Reward claimed receipt still to be sent: the REDEEM row of its last commit. Deleted once it is paid. */
+    public const META_CLAIM_ENTRY = '_yayloyalty_reward_claimed_entry';
+
     /** The flexible discount's key among a commit's rows, which are otherwise keyed by coupon code. */
     private const FLEXIBLE_ROW = '';
 
@@ -139,7 +142,7 @@ final class CommitWriter {
 
     /**
      * The one transaction behind commit(), commit_rewards() and commit_all(). A line whose row holds its points already
-     * is left alone; one with no row, or whose row is `cancelled` (its points went back), is quoted and debited.
+     * is left alone; one with no row, or whose row is `cancelled` or `removed` (its points went back), is quoted and debited.
      *
      * @param array<string, Reward|null> $rewards Keyed by coupon code.
      */
@@ -163,7 +166,7 @@ final class CommitWriter {
                         $rows[ self::FLEXIBLE_ROW ] = $this->redemptions->find_by_order( $order_id, (int) $flexible->get_id() );
                     }
 
-                    $returned = array_filter( $rows, static fn( ?Redemption $row ): bool => null !== $row && Redemption::STATUS_CANCELLED === $row->get_status() );
+                    $returned = array_filter( $rows, static fn( ?Redemption $row ): bool => null !== $row && in_array( $row->get_status(), [ Redemption::STATUS_CANCELLED, Redemption::STATUS_REMOVED ], true ) );
                     $paid     = array_diff_key( array_filter( $rows ), $returned );
                     $due      = array_diff_key( $rewards, $paid );
 

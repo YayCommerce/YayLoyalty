@@ -12,9 +12,74 @@ use YayLoyalty\Repositories\RewardRepository;
 use YayLoyalty\Utils\Table;
 
 require_once __DIR__ . '/FreeRewardTestCase.php';
+require_once __DIR__ . '/ScriptedGateway.php';
 
 /** Orders paid for with points, and what the ledger and the balance hold after each attempt. */
 abstract class DeclinedPaymentTestCase extends FreeRewardTestCase {
+
+    public function tear_down() {
+        parent::tear_down();
+        // Without the scripted gateway: its filter is gone, the built list is not.
+        WC()->payment_gateways()->init();
+    }
+
+    /** Puts the scripted gateway on the store, for tests that go through a checkout. */
+    protected function use_gateway( string $answer ): void {
+        ScriptedGateway::$answer   = $answer;
+        ScriptedGateway::$attempts = [];
+        ScriptedGateway::$balance  = fn(): int => $this->balance();
+        add_filter( 'woocommerce_store_api_disable_nonce_check', '__return_true' );
+        add_filter( 'woocommerce_payment_gateways', static fn( array $gateways ): array => array_merge( $gateways, [ ScriptedGateway::class ] ) );
+        WC()->payment_gateways()->init();
+    }
+
+    /** A Store API payment: places the cart's order, or pays for $order. */
+    protected function pay_through_the_block( ?\WC_Order $order = null ): \WP_REST_Response {
+        $address = [
+            'first_name' => 'A',
+            'last_name'  => 'B',
+            'address_1'  => '1 Main',
+            'city'       => 'Austin',
+            'state'      => 'TX',
+            'postcode'   => '73301',
+            'country'    => 'US',
+            'email'      => 'p26@example.test',
+            'phone'      => '5551234',
+        ];
+        $request = new \WP_REST_Request( 'POST', '/wc/store/v1/checkout' . ( null === $order ? '' : '/' . $order->get_id() ) );
+        $request->set_header( 'Content-Type', 'application/json' );
+        $request->set_body(
+            (string) wp_json_encode(
+                array_filter(
+                    [
+                        'billing_address'  => $address,
+                        'shipping_address' => $address,
+                        'payment_method'   => 'yayloyalty_scripted',
+                        'key'              => null === $order ? null : $order->get_order_key(),
+                        'billing_email'    => null === $order ? null : $order->get_billing_email(),
+                    ]
+                )
+            )
+        );
+        wc_clear_notices();
+        // Each request is its own process on a site; here the checkout route would keep the last request's order.
+        $GLOBALS['wp_rest_server'] = null; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- a fresh server registers fresh routes.
+
+        return rest_get_server()->dispatch( $request );
+    }
+
+    /** The one order the shopper has, read fresh. */
+    protected function last_order(): \WC_Order {
+        return wc_get_orders(
+            [
+                'customer_id' => $this->user_id,
+                'limit'       => 1,
+                'orderby'     => 'ID',
+                'order'       => 'DESC',
+                'status'      => 'any',
+            ]
+        )[0];
+    }
 
     protected function service(): RedemptionService {
         return RedemptionService::build( $this->intent );

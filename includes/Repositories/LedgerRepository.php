@@ -230,6 +230,11 @@ class LedgerRepository extends AbstractRepository {
         );
     }
 
+    /** The newest REDEEM row of an order, or null: the balance after everything it spent. */
+    public function last_redeem_for_order( int $order_id ): ?LedgerEntry {
+        return $this->select_entries( 'type = %s AND order_id = %d', [ LedgerType::REDEEM, $order_id ], 1, true )[0] ?? null;
+    }
+
     /** How many rows of $type a redemption has written, in any order it was cancelled and restored. */
     public function count_for_redemption( int $redemption_id, string $type ): int {
         global $wpdb;

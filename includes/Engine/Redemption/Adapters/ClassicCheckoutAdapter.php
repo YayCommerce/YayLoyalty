@@ -1,10 +1,12 @@
 <?php
 namespace YayLoyalty\Engine\Redemption\Adapters;
 
+use YayLoyalty\Engine\Earning\Outcome;
 use YayLoyalty\Engine\Redemption\RedemptionService;
 use YayLoyalty\Engine\Storefront\RedeemCard;
 use YayLoyalty\Helpers\DesignHelper;
 use YayLoyalty\Utils\Kses;
+use YayLoyalty\Utils\Log;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -23,6 +25,9 @@ final class ClassicCheckoutAdapter {
 
     private RedeemCard $card;
 
+    /** The order whose points the Pay page debited in this request, 0 for none. */
+    private int $debited_order_id = 0;
+
     public function __construct( RedemptionService $service, RedeemCard $card ) {
         $this->service = $service;
         $this->card    = $card;
@@ -38,6 +43,8 @@ final class ClassicCheckoutAdapter {
         add_action( 'woocommerce_review_order_before_order_total', [ $this, 'render_row' ] );
         add_action( 'woocommerce_after_checkout_validation', [ $this, 'validate' ], 10, 2 );
         add_action( 'woocommerce_checkout_order_processed', [ $this, 'on_order_processed' ], 10, 3 );
+        add_action( 'woocommerce_before_pay_action', [ $this, 'before_pay' ] );
+        add_action( 'woocommerce_after_pay_action', [ $this, 'after_pay' ] );
     }
 
     /** The card as a totals row, since both hooks fire inside a `<table>`; nothing when the card renders nothing. */
@@ -104,6 +111,42 @@ final class ClassicCheckoutAdapter {
             self::refresh_totals();
             // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- WooCommerce prints the message as an escaped notice.
             throw new \Exception( RedemptionService::message_for( $key ) );
+        }
+    }
+
+    /**
+     * Pay on an existing order: spends its points again before the gateway. An error notice stops WC_Form_Handler::pay_action()
+     * from calling one, and the page shows it with the new total. WooCommerce checks the terms box after this hook and then
+     * leaves without firing after_pay()'s, so an unticked one is left to it.
+     */
+    public function before_pay( \WC_Order $order ): void {
+        // phpcs:ignore WordPress.Security.NonceVerification.Missing -- WC_Form_Handler::pay_action() checked its nonce before this hook.
+        if ( ! empty( $_POST['terms-field'] ) && empty( $_POST['terms'] ) ) {
+            return;
+        }
+
+        try {
+            $outcome = $this->service->spend( $order );
+        } catch ( \Throwable $e ) {
+            Log::error( self::class, 'Paying order #' . $order->get_id() . ': ' . $e->getMessage() );
+            wc_add_notice( RedemptionService::message_for( '' ), 'error' );
+
+            return;
+        }
+
+        $key = RedemptionService::commit_error( $outcome );
+
+        if ( null !== $key ) {
+            wc_add_notice( RedemptionService::message_for( $key ), 'error' );
+        } elseif ( Outcome::REDEEMED === $outcome->get_status() ) {
+            $this->debited_order_id = (int) $order->get_id();
+        }
+    }
+
+    /** No gateway took the order on: returns what before_pay() debited while it is still unpaid. A decline returned it already. */
+    public function after_pay( \WC_Order $order ): void {
+        if ( $this->debited_order_id === (int) $order->get_id() ) {
+            $this->service->release( $this->debited_order_id, __( 'payment not completed', 'yayloyalty' ) );
         }
     }
 

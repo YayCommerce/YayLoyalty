@@ -59,7 +59,7 @@ final class CouponProvider {
     }
 
     /**
-     * Attaches the eight hooks. sync_cart() runs last on
+     * Attaches the nine hooks. sync_cart() runs last on
      * `woocommerce_before_calculate_totals`, after every other plugin's
      * coupon logic, drop_stale_rewards() once the totals are done, and sync_before_check() runs before WooCommerce's own
      * coupon check. only_redeemed_on_order() sits on `woocommerce_coupon_is_valid`:
@@ -72,6 +72,7 @@ final class CouponProvider {
         add_action( 'woocommerce_before_calculate_totals', [ $this, 'sync_cart' ], PHP_INT_MAX );
         add_action( 'woocommerce_after_calculate_totals', [ $this, 'drop_stale_rewards' ], PHP_INT_MAX );
         add_action( 'woocommerce_removed_coupon', [ $this, 'on_removed' ] );
+        add_action( 'woocommerce_cart_emptied', [ $this->intent, 'on_cart_emptied' ] );
         // Before WC_Cart::check_cart_coupons() at priority 1.
         add_action( 'woocommerce_check_cart_items', [ $this, 'sync_before_check' ], 0 );
         add_filter( 'woocommerce_cart_totals_coupon_label', [ $this, 'label' ], 10, 2 );

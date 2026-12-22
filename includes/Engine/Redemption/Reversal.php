@@ -76,6 +76,32 @@ final class Reversal {
     }
 
     /**
+     * A retry changed the order's discounts: returns the points of each one no longer on it, as cancelled() does.
+     *
+     * @return Outcome[] One per redemption row of the order.
+     */
+    public function left_order( \WC_Order $order ): array {
+        $order_id = (int) $order->get_id();
+
+        return $this->settle_each(
+            $order_id,
+            [ Redemption::STATUS_APPLIED ],
+            function ( Redemption $row ) use ( $order, $order_id ): Outcome {
+                if ( self::is_on_order( $order, $row ) ) {
+                    return Outcome::skipped( self::REASON_NOTHING_TO_MOVE );
+                }
+
+                return $this->restore( $row, $row->get_points(), Redemption::STATUS_CANCELLED, self::order_then_redemption( $row, $order_id ) );
+            }
+        );
+    }
+
+    /** Whether the discount $row paid for is still a coupon line of the order. */
+    private static function is_on_order( \WC_Order $order, Redemption $row ): bool {
+        return in_array( wc_format_coupon_code( (string) $row->get_coupon_code() ), array_map( 'wc_format_coupon_code', $order->get_coupon_codes() ), true );
+    }
+
+    /**
      * A refund was created: restores up to what the order's refunds justify so far under the reward's policy, keyed on this refund.
      *
      * @return Outcome[] One per redemption row of the order.
@@ -150,7 +176,7 @@ final class Reversal {
             (int) $order->get_id(),
             [ Redemption::STATUS_CANCELLED ],
             function ( Redemption $row ) use ( $order ): Outcome {
-                if ( ! in_array( wc_format_coupon_code( (string) $row->get_coupon_code() ), array_map( 'wc_format_coupon_code', $order->get_coupon_codes() ), true ) ) {
+                if ( ! self::is_on_order( $order, $row ) ) {
                     return Outcome::skipped( self::REASON_NOTHING_TO_MOVE );
                 }
 
