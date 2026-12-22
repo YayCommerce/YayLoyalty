@@ -257,7 +257,7 @@ final class AccountMyPoints {
      * The "Your tier" section's data, or null to print none. A throwing subscriber or a malformed answer is
      * dropped with a warning, so the rest of the tab still renders.
      */
-    private static function member_tier( int $user_id ): ?array {
+    public static function member_tier( int $user_id ): ?array {
         try {
             /**
              * Filters the member's "Your tier" section on the My Points tab. Internal seam for Pro, not a public API.

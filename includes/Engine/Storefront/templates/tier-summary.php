@@ -1,12 +1,13 @@
 <?php
 /**
- * The member's tier card body, shared by My Points' "Your tier" section (account-tier.php) and the launcher panel
- * (tier-progress.php): the crown, name, date reached and hold, then the tier points box with progress to the next
+ * The member's tier card body, shared by My Points' "Your tier" section (account-tier.php), the launcher panel
+ * (tier-progress.php) and the placed card (placed-tier-progress.php): the crown, name, date reached and hold, then the tier points box with progress to the next
  * tier.
  * Styled by assets/storefront/account/account-tier.css.
  *
  * @var array       $yayloyalty_tier     AccountMyPoints::view()['tier'] or LauncherPayload's `member.tier`.
  * @var string|null $yayloyalty_tier_url Where the crown and name link to; unset on My Points itself.
+ * @var string|null $yayloyalty_tier_multiplier The multiplier pill, as "1.5× Points"; set by the placed card only.
  */
 
 use YayLoyalty\Engine\Storefront\AccountMyPointsIcon;
@@ -44,6 +45,9 @@ $yayloyalty_tier_title = null === $yayloyalty_tier['name']
             <span class="yayloyalty-account__tiers-since"><?php echo esc_html( Dates::to_site_date( $yayloyalty_tier['achieved_at'] ) ); ?></span>
         <?php endif; ?>
     </span>
+    <?php if ( isset( $yayloyalty_tier_multiplier ) ) : ?>
+        <span class="yayloyalty-account__tiers-pill"><?php echo esc_html( $yayloyalty_tier_multiplier ); ?></span>
+    <?php endif; ?>
     <?php if ( null !== $yayloyalty_tier['held_until'] ) : ?>
         <span class="yayloyalty-account__tiers-pill">
             <?php

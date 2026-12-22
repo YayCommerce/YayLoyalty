@@ -22,6 +22,8 @@ final class Placements {
 
     public const REFERRAL_LINK_SHORTCODE = 'yayloyalty_referral_link';
 
+    public const TIER_PROGRESS_SHORTCODE = 'yayloyalty_tier_progress';
+
     /** Filters the member's referral link: `( ?string $link, int $user_id ): ?string`, null to show none. Internal seam for Pro, not a public API. */
     public const REFERRAL_LINK_FILTER = 'yayloyalty_member_referral_link';
 
@@ -35,6 +37,7 @@ final class Placements {
         add_shortcode( self::WAYS_TO_EARN_SHORTCODE, [ self::class, 'ways_to_earn' ] );
         add_shortcode( self::WAYS_TO_REDEEM_SHORTCODE, [ self::class, 'ways_to_redeem' ] );
         add_shortcode( self::REFERRAL_LINK_SHORTCODE, [ self::class, 'referral_link' ] );
+        add_shortcode( self::TIER_PROGRESS_SHORTCODE, [ self::class, 'tier_progress' ] );
         add_action( 'init', [ self::class, 'register_blocks' ] );
         add_filter( 'block_categories_all', [ self::class, 'add_block_category' ] );
     }
@@ -216,6 +219,34 @@ final class Placements {
                 }
 
                 require __DIR__ . '/templates/placed-referral-link.php';
+            }
+        );
+    }
+
+    /**
+     * [yayloyalty_tier_progress]: the member's tier, its multiplier and progress to the next tier. Nothing for a guest,
+     * an account outside the program or a member with no tier, nor in Lite, which has no tiers.
+     *
+     * @param mixed $atts The shortcode's or block's attributes.
+     */
+    public static function tier_progress( $atts = [] ): string {
+        $yayloyalty_options = PlacementOptions::read( PlacementOptions::TIER_PROGRESS, $atts );
+
+        return self::render(
+            static function () use ( $yayloyalty_options ): void {
+                $user_id = get_current_user_id();
+
+                if ( $user_id < 1 || ! Launcher::viewer_can_earn( $user_id ) ) {
+                    return;
+                }
+
+                $yayloyalty_tier = AccountMyPoints::member_tier( $user_id );
+
+                if ( null === $yayloyalty_tier || null === $yayloyalty_tier['name'] ) {
+                    return;
+                }
+
+                require __DIR__ . '/templates/placed-tier-progress.php';
             }
         );
     }
