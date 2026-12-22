@@ -9,7 +9,7 @@ picture: confirmed 2026-12-22
 mockup:
 type: fix
 branch: fix/p-26-a-declined-payment-gives-the-points-back-and
-pr:
+pr: 329
 editions: [pro, lite]
 created: 2026-12-22
 ---
