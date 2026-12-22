@@ -135,6 +135,22 @@ final class RewardShipping {
         return $value;
     }
 
+    /** Puts back the cost and taxes of every shipping item a reward freed; the caller recalculates and saves. */
+    public static function restore_on_order( \WC_Order $order ): void {
+        foreach ( $order->get_items( 'shipping' ) as $item ) {
+            if ( ! $item instanceof \WC_Order_Item_Shipping || (int) $item->get_meta( self::META_REWARD ) <= 0 ) {
+                continue;
+            }
+
+            $item->set_total( (string) $item->get_meta( self::META_COST ) );
+            $item->set_taxes( [ 'total' => (array) $item->get_meta( self::META_TAXES ) ] );
+
+            foreach ( [ self::META_COST, self::META_TAXES, self::META_REWARD ] as $key ) {
+                $item->delete_meta_data( $key );
+            }
+        }
+    }
+
     /**
      * The rate's original cost and taxes: stored on the first sight, put back on every later one.
      *
