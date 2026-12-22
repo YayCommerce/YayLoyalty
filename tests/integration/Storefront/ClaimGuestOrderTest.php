@@ -16,7 +16,7 @@ use YayLoyalty\Repositories\LedgerRepository;
 use YayLoyalty\Tests\Integration\IntegrationTestCase;
 use YayLoyalty\Tests\Integration\WooCommerceOrdersFixture;
 
-/** A shopper claims a guest order from My Points: only with their own email, only once, and it earns as a normal completion. */
+/** A shopper whose email WooCommerce confirmed claims a guest order from My Points: only with that email, only once, and it earns as a normal completion. */
 final class ClaimGuestOrderTest extends IntegrationTestCase {
 
     use WooCommerceOrdersFixture;
@@ -40,14 +40,14 @@ final class ClaimGuestOrderTest extends IntegrationTestCase {
         $user_id = $this->create_customer( $email );
         $order   = $this->transition( $this->guest_order( strtoupper( $email ), [ 25 ] ), 'completed' );
 
-        $result = $this->claimer()->claim( $user_id, '#' . $order->get_order_number() );
+        $result = $this->claimer()->claim( $this->confirm_email( $user_id ), '#' . $order->get_order_number() );
 
         $this->assertSame( 'success', $result['type'] );
         $this->assertSame( $user_id, wc_get_order( $order->get_id() )->get_customer_id() );
         $this->assertSame( [ 25 ], $this->ledger_points( $user_id ) );
         $this->assertSame( 25, (int) $this->customer_row( $user_id )['balance'] );
 
-        $again = $this->claimer()->claim( $user_id, (string) $order->get_id() );
+        $again = $this->claimer()->claim( $this->confirm_email( $user_id ), (string) $order->get_id() );
 
         $this->assertSame( 'error', $again['type'] );
         $this->assertSame( [ 25 ], $this->ledger_points( $user_id ) );
@@ -57,7 +57,7 @@ final class ClaimGuestOrderTest extends IntegrationTestCase {
         $user_id = $this->customer_with_email();
         $order   = $this->transition( $this->guest_order( 'someone-else@example.com', [ 25 ] ), 'completed' );
 
-        $result = $this->claimer()->claim( $user_id, (string) $order->get_id() );
+        $result = $this->claimer()->claim( $this->confirm_email( $user_id ), (string) $order->get_id() );
 
         $this->assertSame( 'error', $result['type'] );
         $this->assertSame( 0, wc_get_order( $order->get_id() )->get_customer_id() );
@@ -72,7 +72,7 @@ final class ClaimGuestOrderTest extends IntegrationTestCase {
         $order->set_billing_email( $email );
         $order->save();
 
-        $result = $this->claimer()->claim( $user_id, (string) $order->get_id() );
+        $result = $this->claimer()->claim( $this->confirm_email( $user_id ), (string) $order->get_id() );
 
         $this->assertSame( 'error', $result['type'] );
         $this->assertSame( $owner_id, wc_get_order( $order->get_id() )->get_customer_id() );
@@ -86,7 +86,7 @@ final class ClaimGuestOrderTest extends IntegrationTestCase {
         $order   = $this->transition( $this->guest_order( $email, [ 60, 40 ] ), 'completed' );
         $this->refund_lines( $order, [ 1 ] );
 
-        $result = $this->claimer()->claim( $user_id, (string) $order->get_id() );
+        $result = $this->claimer()->claim( $this->confirm_email( $user_id ), (string) $order->get_id() );
 
         $this->assertSame( 'success', $result['type'] );
         $this->assertStringContainsString( '60', $result['message'] );
@@ -100,7 +100,7 @@ final class ClaimGuestOrderTest extends IntegrationTestCase {
         $user_id = $this->create_customer( $email );
         $order   = $this->transition( $this->guest_order( $email, [ 25 ] ), 'on-hold' );
 
-        $result = $this->claimer()->claim( $user_id, (string) $order->get_id() );
+        $result = $this->claimer()->claim( $this->confirm_email( $user_id ), (string) $order->get_id() );
 
         $this->assertSame( 'success', $result['type'] );
         $this->assertStringContainsString( '25', $result['message'] );
@@ -112,6 +112,15 @@ final class ClaimGuestOrderTest extends IntegrationTestCase {
         $this->assertSame( [ 25 ], $this->ledger_points( $user_id ) );
         $this->assertSame( 25, (int) $this->customer_row( $user_id )['balance'] );
         $this->assertSame( 0, (int) $this->customer_row( $user_id )['pending_points'] );
+    }
+
+    /** As WooCommerce 11 marks the account's current email confirmed. */
+    private function confirm_email( int $user_id ): int {
+        global $wpdb;
+
+        update_user_meta( $user_id, '_wc_email_verified_' . rtrim( $wpdb->get_blog_prefix(), '_' ), strtolower( get_userdata( $user_id )->user_email ) );
+
+        return $user_id;
     }
 
     /**

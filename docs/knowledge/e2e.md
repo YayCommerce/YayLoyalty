@@ -1,7 +1,7 @@
 ---
 area: e2e
 updated: 2026-12-18
-updated_ref: 23bcfdb4
+updated_ref: 1272672c
 covers: [tests/e2e/]
 ---
 
@@ -107,7 +107,7 @@ A second wp-env site, http://localhost:9290, for testing a built zip as a store 
 | Reward create and edit | admin | important | candidate | `apps/admin/src/pro/rewards/editor/RewardEditor.tsx` |
 | Customer drawer, ledger and activity tabs | admin | important | candidate | `apps/admin/src/pages/customers/drawer/CustomerDrawer.tsx` |
 | Dashboard renders | admin | minor | candidate | `apps/admin/src/pages/dashboard/DashboardPage.tsx` |
-| Claim a guest order from My Points | customer | important | candidate (branches: `tests/integration/Storefront/ClaimGuestOrderTest.php`) | `includes/Engine/Storefront/AccountClaimOrder.php` |
+| Claim a guest order from My Points: same notice for any number, nothing added until the emailed link is opened and signed in | customer (a fresh one, logged in by form), guest | critical | `specs/guest-order-claim.spec.ts` @flow-guest-order-claim-form | `includes/Engine/Storefront/AccountClaimOrder.php`, `includes/Engine/Storefront/GuestOrderClaimRequest.php` |
 | Product page earn message (block theme) | guest, customer | important | candidate | `includes/Engine/Storefront/ProductEarnMessage.php` |
 | Thank-you page points | customer | important | candidate | `includes/Engine/Storefront/ThankYouPoints.php` |
 | My Points history filters and CSV | customer | minor | candidate | `includes/Engine/Storefront/AccountMyPoints.php` |

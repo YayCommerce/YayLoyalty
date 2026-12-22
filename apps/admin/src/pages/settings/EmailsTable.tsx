@@ -57,7 +57,7 @@ export function EmailsTable({ groups }: EmailsTableProps) {
                           trigger={
                             <span className="text-muted-foreground text-sm">{__('Always on', 'yayloyalty')}</span>
                           }
-                          content={__('Sent only when you tick Notify by email while adjusting points', 'yayloyalty')}
+                          content={__('Sent only when someone asks for it, so there is no switch', 'yayloyalty')}
                         />
                       ) : (
                         <Controller

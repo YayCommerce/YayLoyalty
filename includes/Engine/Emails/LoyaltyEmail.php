@@ -18,8 +18,11 @@ abstract class LoyaltyEmail extends \WC_Email {
     /** Whether a new store sends this email. After that, the merchant's choice in WooCommerce decides. */
     protected $is_enabled_by_default = true;
 
-    /** Whether the weekly cap (EmailThrottle) can stop this email. An uncapped send still counts toward the week. */
+    /** Whether the weekly cap (EmailThrottle) can stop this email. An uncapped send still counts toward the week, unless $is_counted is off. */
     protected $is_capped = true;
+
+    /** Whether a send counts toward that week. */
+    protected $is_counted = true;
 
     public function __construct() {
         $template_file        = str_replace( '_', '-', $this->id ) . '.php';
@@ -135,7 +138,7 @@ abstract class LoyaltyEmail extends \WC_Email {
 
     /**
      * Sends this email to its customer, within the weekly cap (EmailThrottle) unless the email is uncapped.
-     * Only a send the transport accepts counts against the cap.
+     * Only a send the transport accepts counts against the cap, and only while $is_counted.
      *
      * @return bool Whether the transport accepted the send.
      */
@@ -146,7 +149,7 @@ abstract class LoyaltyEmail extends \WC_Email {
 
         $sent = (bool) $this->send( $this->get_recipient(), $this->get_subject(), $this->get_content(), $this->get_headers(), $this->get_attachments() );
 
-        if ( $sent ) {
+        if ( $sent && $this->is_counted ) {
             EmailThrottle::record( $user_id );
         }
 

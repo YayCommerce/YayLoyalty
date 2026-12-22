@@ -1,7 +1,7 @@
 ---
 area: testing
 updated: 2026-12-18
-updated_ref: 6476a9f2
+updated_ref: 1272672c
 covers: [tests/php/, tests/js/, tests/unit/, tests/integration/, tests/bootstrap.php, phpunit.xml.dist, phpunit-integration.xml.dist, tests/e2e/.wp-env.json]
 ---
 
@@ -62,6 +62,7 @@ Run one test with `vendor/bin/phpunit -c tests/php/unit.xml.dist --filter <Name>
 | `SettingsHelper::validate`, `sanitize_output`, `is_valid`, `update_settings` | unit | critical | `tests/php/unit/Helpers/SettingsHelperTest.php` @baseline | `includes/Helpers/SettingsHelper.php` |
 | `GuestOrders::is_past_limit` | unit | critical | `tests/php/unit/Engine/Earning/GuestOrdersTest.php` @P-24 | `includes/Engine/Earning/GuestOrders.php` |
 | `GuestOrders::settle`, the claim link and the guest line | integration | critical | `tests/php/integration/Engine/Earning/GuestOrderEarningTest.php` @P-24 | `includes/Engine/Earning/GuestOrders.php`, `includes/Engine/Storefront/` |
+| The claim form's proof: confirmation link, limits, one answer, weekly cap | integration | critical | `tests/php/integration/Engine/Storefront/GuestOrderClaimConfirmTest.php` @P-25 | `includes/Engine/Storefront/GuestOrderClaimRequest.php`, `includes/Engine/Storefront/AccountClaimOrder.php`, `includes/Engine/Emails/GuestOrderConfirmEmail.php` |
 | `LedgerService` lot invariant, idempotent earn, correction, `import` | integration | critical | `tests/php/integration/Services/LedgerServiceTest.php` @baseline @P-8 | `includes/Services/LedgerService.php` |
 | Tier points: `window_total()` override, before-refund total, closed period with restores | integration | critical | `tests/integration/Repositories/LedgerWindowTotalTest.php` @P-9 | `includes/Repositories/LedgerRepository.php` |
 | Pro tier refund rule (`refund_move`, `ledger_policy`) and the evaluator per mode | unit + integration | critical | `tests/unit/Pro/TierDecisionTest.php`, `tests/integration/Services/TierEvaluatorTest.php` @P-9 (older suites: run one file at a time in wp-env) | `includes/Pro/Services/TierDecision.php`, `TierEvaluator.php` |

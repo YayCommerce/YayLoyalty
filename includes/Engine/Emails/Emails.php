@@ -32,6 +32,9 @@ class Emails {
     /** Fired after the transport accepted an expiry reminder, for the activity log. Args: user id, points, expires_at, window days. */
     public const POINTS_EXPIRING_SOON_SENT_ACTION = 'yayloyalty_points_expiring_soon_email_sent';
 
+    /** The email action a guest order's claim is relayed on, for its buyer to confirm. Its only argument is the order id. */
+    public const GUEST_ORDER_CONFIRM_ACTION = 'yayloyalty_guest_order_confirm_email';
+
     /** Whether without_earned_emails() is running. */
     private static bool $earned_muted = false;
 
@@ -56,6 +59,7 @@ class Emails {
         $actions[] = self::POINTS_ADJUSTED_ACTION;
         $actions[] = self::POINTS_EXPIRED_ACTION;
         $actions[] = self::POINTS_EXPIRING_SOON_ACTION;
+        $actions[] = self::GUEST_ORDER_CONFIRM_ACTION;
 
         return $actions;
     }
@@ -122,6 +126,15 @@ class Emails {
         EmailQueue::queue( self::POINTS_ADJUSTED_ACTION, (int) $entry->get_id() );
     }
 
+    /**
+     * Passes a guest order someone claimed to the Confirm a guest order email. Queued: sent at once, it would answer slower for a right order number than a wrong one.
+     *
+     * @return bool False when the queue dropped it, as while emails are held.
+     */
+    public static function relay_claim_request( \WC_Order $order ): bool {
+        return EmailQueue::queue( self::GUEST_ORDER_CONFIRM_ACTION, (int) $order->get_id() );
+    }
+
     /** Passes an EXPIRE row to the Points expired email. Called by the expiry job for each row it wrote. */
     public static function relay_expiry( LedgerEntry $entry ): void {
         /**
@@ -171,7 +184,7 @@ class Emails {
      * @return array<string, \WC_Email>
      */
     public function add_classes( array $classes ): array {
-        $classes = self::add( $classes, new PointsEarnedEmail(), new PointsAdjustedEmail() );
+        $classes = self::add( $classes, new PointsEarnedEmail(), new PointsAdjustedEmail(), new GuestOrderConfirmEmail() );
 
         return self::is_expiry_on() ? self::add( $classes, new PointsExpiringSoonEmail(), new PointsExpiredEmail() ) : $classes;
     }

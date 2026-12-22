@@ -14,7 +14,7 @@ defined( 'ABSPATH' ) || exit;
  */
 final class EmailQueue {
 
-    /** The Action Scheduler action a queued email runs on. Args: the email action, the ledger row id. */
+    /** The Action Scheduler action a queued email runs on. Args: the email action, the ledger row id (the order id for GUEST_ORDER_CONFIRM_ACTION). */
     public const SEND_ACTION = 'yayloyalty_send_queued_email';
 
     /** Held emails, each `{action, entry_id, due}` with `due` a UTC MySQL datetime. */
@@ -23,27 +23,31 @@ final class EmailQueue {
     public const MAX_LATE_DAYS = 7;
 
     /** The email actions it sends; older builds queued them directly, with the ledger row id as their only argument. */
-    private const EMAIL_ACTIONS = [ Emails::POINTS_EARNED_ACTION, Emails::POINTS_ADJUSTED_ACTION ];
+    private const EMAIL_ACTIONS = [ Emails::POINTS_EARNED_ACTION, Emails::POINTS_ADJUSTED_ACTION, Emails::GUEST_ORDER_CONFIRM_ACTION ];
 
     /**
      * Queues $action for $entry_id, or fires it at once without Action Scheduler. For admin endpoints that already
      * committed the row: a mailer fatal there would fail a write that happened. Dropped while emails are held:
      * only emails queued before the hold are kept.
+     *
+     * @return bool False when the email was dropped.
      */
-    public static function queue( string $action, int $entry_id ): void {
+    public static function queue( string $action, int $entry_id ): bool {
         if ( self::is_held() ) {
             Log::debug( 'EmailQueue', sprintf( 'dropped %s for ledger row %d: emails are held', $action, $entry_id ) );
 
-            return;
+            return false;
         }
 
         if ( function_exists( 'as_enqueue_async_action' ) ) {
             as_enqueue_async_action( self::SEND_ACTION, [ $action, $entry_id ], ExpiryRunner::GROUP );
 
-            return;
+            return true;
         }
 
         self::send( $action, $entry_id );
+
+        return true;
     }
 
     /**
@@ -60,10 +64,10 @@ final class EmailQueue {
         }
 
         /**
-         * Fires once per queued grant or manual adjustment whose admin asked to notify the customer.
+         * Fires once per queued grant or manual adjustment whose admin asked to notify the customer, and per claimed guest order.
          * WooCommerce relays it to {action}_notification. POINTS_EARNED_ACTION is documented in Emails::relay_award().
          *
-         * @param int $entry_id The granted or adjusted ledger row.
+         * @param int $entry_id The granted or adjusted ledger row, or the claimed order's id.
          */
         do_action( (string) $action, (int) $entry_id ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.DynamicHooknameFound -- $action is one of Emails' prefixed constants.
     }
