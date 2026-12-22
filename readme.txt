@@ -72,8 +72,10 @@ Yes. Each builder gets four YayLoyalty elements: Points balance, Ways to earn, W
 * `[yayloyalty_ways_to_earn]`: the ways to earn. Part, in YayLoyalty Pro: `show_limit` (the daily earning limit).
 * `[yayloyalty_ways_to_redeem]`: the ways to redeem. Parts, in YayLoyalty Pro: `show_discount`, `show_rewards`.
 * `[yayloyalty_redeem]`: the redeem card, for a page with a cart. Part: `show_balance`.
+* `[yayloyalty_referral_link]`, in YayLoyalty Pro: the signed-in customer's referral link with a Copy link button.
+* `[yayloyalty_tier_progress]`, in YayLoyalty Pro: the signed-in customer's tier and their progress to the next one.
 
-All four also take `title` (your own heading) and `show_title`. Everything shows until you set it to `no`, for example `[yayloyalty_balance title="My wallet" show_image="no"]`. The blocks and the Elementor, Bricks and Divi elements have the same options in their settings.
+They all take `title` (your own heading) and `show_title`. Everything shows until you set it to `no`, for example `[yayloyalty_balance title="My wallet" show_image="no"]`. The blocks have the same options in their settings, and so do the Elementor, Bricks and Divi elements of the first four.
 
 = What happens to points when an order is refunded? =
 
