@@ -10,7 +10,7 @@ defined( 'ABSPATH' ) || exit;
 
 /**
  * yayloyalty_redemptions. Only Engine\Redemption\CommitWriter inserts rows,
- * under the customer's row lock; Engine\Redemption\Reversal moves only `status` and `restored_points`.
+ * and spends a returned one again, under the customer's row lock; Engine\Redemption\Reversal moves only `status` and `restored_points`.
  * The commit's duplicate check, the customer drawer, the rewards list's claim summary,
  * the loyalty-code guard on orders and the order screen's remove dialog read them. The table is Schema\RedemptionsTable.
  */
@@ -123,6 +123,16 @@ final class RedemptionRepository extends AbstractRepository {
             ],
             [ '%d', '%s', '%s' ]
         );
+    }
+
+    /**
+     * Spends a returned row again with $row's new points, value and customer: `applied`, nothing restored. It keeps its id,
+     * order and claim date. Precondition: the caller holds the customer lock.
+     *
+     * @throws \YayLoyalty\Database\QueryException When the update fails.
+     */
+    public function spend_again( int $id, Redemption $row ): void {
+        $this->update( $id, array_diff_key( $row->to_row(), [ 'created_at' => true ] ) );
     }
 
     /** @throws QueryException When the write fails. */

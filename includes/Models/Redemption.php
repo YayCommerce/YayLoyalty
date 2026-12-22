@@ -6,7 +6,7 @@ defined( 'ABSPATH' ) || exit;
 /**
  * One reward claim: what was spent, what it bought, at what rate and on which order.
  * A refund needs these facts as they were at redemption time, never today's.
- * Written once at commit. A cancel, a refund or an admin's Restore on the order screen moves only `status` and `restored_points`.
+ * Written at commit, and again when points that went back are spent once more on the same order. A cancel, a refund or an admin's Restore on the order screen moves only `status` and `restored_points`.
  */
 final class Redemption extends AbstractModel {
 
