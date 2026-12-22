@@ -152,7 +152,9 @@ final class YayLoyaltyPro {
         add_filter( 'woocommerce_email_classes', [ ProEmails::class, 'add_classes' ] );
         add_filter( 'woocommerce_email_groups', [ ProEmails::class, 'add_groups' ] );
         add_filter( 'woocommerce_email_actions', [ ProEmails::class, 'add_email_actions' ] );
-        add_action( 'yayloyalty_points_redeemed', [ ProEmails::class, 'relay_redemption' ] );
+        add_action( 'yayloyalty_points_redeemed', [ ProEmails::class, 'hold_receipt' ], 10, 2 );
+        // After OrderListener (10): an order paid late is debited again first.
+        add_action( 'woocommerce_order_status_changed', [ ProEmails::class, 'send_receipt' ], 20, 4 );
         add_action( 'yayloyalty_yaymail_register_emails', [ ProYayMail::class, 'register_emails' ] );
         add_action( 'yayloyalty_yaymail_register_shortcodes', [ ProYayMail::class, 'register_shortcodes' ] );
 

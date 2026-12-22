@@ -15,7 +15,7 @@ use YayLoyalty\Repositories\RewardRepository;
 defined( 'ABSPATH' ) || exit;
 
 /**
- * The reward-claimed email: one receipt per order that spends points, through the points discount, rewards or
+ * The reward-claimed email: one receipt per paid order that spends points, through the points discount, rewards or
  * both. Pro only. Its lines are the order's `applied` redemption rows, so a deferred send after a cancel sends nothing.
  */
 class RewardClaimedEmail extends LedgerEntryEmail {
@@ -39,7 +39,7 @@ class RewardClaimedEmail extends LedgerEntryEmail {
     public function __construct() {
         $this->id          = self::ID;
         $this->title       = __( 'Reward claimed', 'yayloyalty' );
-        $this->description = __( 'Sent when a customer spends points on an order, through the points discount or a reward.', 'yayloyalty' );
+        $this->description = __( 'Sent when an order that spent points, through the points discount or a reward, is paid.', 'yayloyalty' );
         $this->email_group = ProEmails::GROUP_REWARDS;
 
         $this->placeholders = [
@@ -69,8 +69,7 @@ class RewardClaimedEmail extends LedgerEntryEmail {
     /** An order's REDEEM row with lines still applied, so a deferred send after a cancel sends nothing. */
     protected function accepts( LedgerEntry $entry ): bool {
         return LedgerType::REDEEM === $entry->get_type()
-            && ReferenceType::ORDER === $entry->get_reference_type()
-            && null !== $entry->get_reference_id()
+            && null !== $entry->get_order_id()
             && [] !== $this->claim( $entry )['lines'];
     }
 
@@ -158,7 +157,7 @@ class RewardClaimedEmail extends LedgerEntryEmail {
             return $this->claim;
         }
 
-        $order_id = (int) $entry->get_reference_id();
+        $order_id = (int) $entry->get_order_id();
         $order    = wc_get_order( $order_id );
         $order    = $order instanceof \WC_Order ? $order : null;
         $rewards  = new RewardRepository();
