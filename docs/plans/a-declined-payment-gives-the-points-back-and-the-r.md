@@ -1,7 +1,7 @@
 ---
 id: P-26
 title: A declined payment gives the points back and the retry spends them again
-status: in-progress
+status: done
 from: BS-17
 roadmap: R-37
 design:
