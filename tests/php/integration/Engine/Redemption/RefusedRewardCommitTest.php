@@ -140,6 +140,37 @@ final class RefusedRewardCommitTest extends FreeRewardTestCase {
         $this->assertSame( 20.0, (float) wc_get_order( $placed->get_data()['order_id'] )->get_total() );
     }
 
+    public function test_a_refused_commit_lets_go_of_the_stock_the_order_held() {
+        $product = $this->product(
+            12.5,
+            [
+                'manage_stock'   => true,
+                'stock_quantity' => 2,
+            ]
+        );
+        $order   = $this->order( $product, $this->free_product( $product ), $this->reward( RewardType::FREE_SHIPPING, [] ), $this->product( 20 ) );
+        wc_reserve_stock_for_order( $order );
+        $this->assertSame( 2, (int) wc_get_held_stock_quantity( $product ) );
+        $this->spend_everything();
+
+        $this->service()->commit( $order );
+
+        $this->assertSame( 0, (int) wc_get_held_stock_quantity( $product ) );
+    }
+
+    public function test_rewards_beside_a_points_discount_worth_nothing_stop_the_checkout() {
+        $product = $this->product( 12.5 );
+        $order   = $this->order( $product, $this->free_product( $product ), $this->reward( RewardType::FREE_SHIPPING, [] ), $this->product( 20 ) );
+        $this->add_marker( $order, ( new RewardRepository() )->find_by_slug( RewardRepository::FLEXIBLE_DISCOUNT_SLUG ) );
+        $order->save();
+
+        $outcome = $this->service()->commit( $order );
+
+        $this->assertSame( RedemptionService::REASON_REWARD_UNAVAILABLE, RedemptionService::commit_error( $outcome ) );
+        $this->assertSame( 47.0, (float) wc_get_order( $order->get_id() )->get_total() );
+        $this->assertSame( 1000, $this->balance() );
+    }
+
     private function service(): RedemptionService {
         return RedemptionService::build( $this->intent );
     }
