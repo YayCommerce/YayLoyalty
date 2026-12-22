@@ -242,6 +242,10 @@ final class LedgerEntry extends AbstractModel {
         return $this->campaign_id;
     }
 
+    public function get_redemption_id(): ?int {
+        return $this->redemption_id;
+    }
+
     public function get_tier_id(): ?int {
         return $this->tier_id;
     }

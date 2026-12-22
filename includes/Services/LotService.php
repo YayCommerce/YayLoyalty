@@ -2,6 +2,7 @@
 namespace YayLoyalty\Services;
 
 use YayLoyalty\Engine\Expiry\ExpiryPolicy;
+use YayLoyalty\Enums\LedgerType;
 use YayLoyalty\Enums\LotStatus;
 use YayLoyalty\Models\LedgerEntry;
 use YayLoyalty\Repositories\LedgerRepository;
@@ -32,7 +33,8 @@ final class LotService {
     /**
      * Applies one persisted ledger row. A positive row opens a lot for the part of it above zero, dated
      * in batch expiry; one that gives back $source_ledger_id's take (a deleted refund) keeps the dates
-     * of the lot that take came from, so restored points expire as they would have. A negative row takes the part of it the balance covered, from $source_ledger_id's
+     * of the lot that take came from, so restored points expire as they would have. Points a redemption returns go back
+     * into the lots it spent, and only the part with no recorded lot opens one. A negative row takes the part of it the balance covered, from $source_ledger_id's
      * lot first (a clawback reverses its own earning), then in the spend order (oldest first unless
      * batch expiry says newest).
      *
@@ -47,6 +49,10 @@ final class LotService {
             $size         = min( $points, max( 0, $balance_before + $points ) );
             $taken        = null === $source_ledger_id ? null : $this->lots->first_lot_taken_by( $source_ledger_id );
             $earned_since = null === $taken ? $row->get_created_at() : $taken['earned_at'];
+
+            if ( LedgerType::REFUND_REDEEM === $row->get_type() && null !== $row->get_redemption_id() ) {
+                $size -= $this->put_back( $row, $size, $policy );
+            }
 
             if ( $size > 0 ) {
                 $this->lots->open( (int) $row->get_id(), $user_id, $size, $size, $earned_since, $taken['expires_at'] ?? $policy->lot_expires_at( $earned_since ) );
@@ -68,6 +74,34 @@ final class LotService {
         }
 
         $this->take( $row, min( -$points, max( 0, $balance_before ) ), array_merge( $source, $rest ), LotStatus::CONSUMED );
+    }
+
+    /**
+     * Returns up to $size points to the lots $row's redemption still holds a slice of, last spent first. A lot opened before
+     * batch expiry has no date, so it gets one no sooner than the grace floor, as rebuild() gives.
+     *
+     * @return int The points put back.
+     */
+    private function put_back( LedgerEntry $row, int $size, ExpiryPolicy $policy ): int {
+        $left = $size;
+
+        foreach ( $this->lots->spent_by_redemption( (int) $row->get_redemption_id(), $row->get_user_id() ) as $lot ) {
+            if ( $left <= 0 ) {
+                break;
+            }
+
+            $slice      = min( $left, $lot['spent'] );
+            $expires_at = $lot['expires_at'] ?? $policy->lot_expires_at( $lot['earned_at'] );
+
+            if ( null === $lot['expires_at'] && null !== $expires_at ) {
+                $expires_at = ExpiryPolicy::floor_at( $expires_at, $policy->grace_floor( $row->get_created_at() ) );
+            }
+
+            $this->lots->put_back( $lot['id'], $slice, (int) $row->get_id(), $expires_at, $row->get_created_at() );
+            $left -= $slice;
+        }
+
+        return $size - $left;
     }
 
     /** Empties every open lot for an EXPIRE row, oldest first, each becoming `expired`. */
