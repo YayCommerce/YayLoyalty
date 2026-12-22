@@ -99,9 +99,9 @@ Data: no new table or setting. Each retry adds its own lines to the points histo
 - Block checkout, a retry after a decline with too few points: the shopper sees the message and the new total before any charge (e2e)
 - My Account › Orders › Pay with too few points shows "You no longer have enough Points for this discount, so it was removed. Check the new total." and the higher total (e2e)
 - On WooCommerce 10.0, the oldest supported, decline and retry once on classic and once on block checkout: the discounted price is charged and `wp db query "SELECT type, points FROM wp_yayloyalty_ledger ORDER BY id DESC LIMIT 3"` shows redeem, refund_redeem, redeem (manual)
-- `yayh test run all` → exit 0
-- `composer test:integration` → exit 0
-- `./scripts/run.sh build lite` → exit 0
+- ✅ `yayh test run all` → exit 0
+- ❌ `composer test:integration` → exit 0
+- ✅ `./scripts/run.sh build lite` → exit 0
 
 ## Risks
 - **Money:** a mistake here gives a discount without a debit, or debits twice. T1, T2, T5 and T6 carry it, which is why the tests check the balance after every step.

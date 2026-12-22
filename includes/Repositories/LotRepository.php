@@ -16,7 +16,7 @@ defined( 'ABSPATH' ) || exit;
  * Callers hold the customer's row lock (LedgerService), which serialises each user's lots, so reads
  * here do not lock: a locking read over a user with no lots gap-locks, and two customers' first lots
  * would deadlock. take()'s guarded UPDATE still refuses a lot that changed under a stale read.
- * The exceptions are the expiry job's (Engine\Expiry): restamp_open_expiry() and the reminder queries
+ * The exceptions are the expiry job's (Engine\Expiry): restamp_expiry() and the reminder queries
  * run without the lock, write only expires_at and reminded_at through guarded UPDATEs, and return sums
  * or ids, never rows.
  */
@@ -338,7 +338,7 @@ class LotRepository {
     }
 
     /**
-     * Recomputes every open lot's expiry after batch settings change: earned + $months (MySQL clamps to
+     * Recomputes the expiry of every open lot, and of every spent one, whose points may still come back, after batch settings change: earned + $months (MySQL clamps to
      * the month's end, as Engine\Expiry\ExpiryPolicy::batch_expires_at() does). With $keep, never sooner
      * than $floor or the lot's stored date. Without it, only a lot with no stored date (batch just turned
      * on) gets the $floor; a stored date moves to the new one even when that is already past.
@@ -346,7 +346,7 @@ class LotRepository {
      * @param bool $keep Whether the admin kept stored dates on shortening.
      * @throws QueryException When the write fails.
      */
-    public function restamp_open_expiry( int $months, string $floor, bool $keep ): void {
+    public function restamp_expiry( int $months, string $floor, bool $keep ): void {
         global $wpdb;
 
         $new_date        = 'IF(
@@ -363,14 +363,14 @@ class LotRepository {
                 'UPDATE `' . esc_sql( $this->table() ) . "`
                  SET reminded_at = IF( {$new_date} <=> expires_at, reminded_at, NULL ),
                      expires_at = {$new_date}
-                 WHERE status = %s",
-                array_merge( $new_date_values, $new_date_values, [ LotStatus::OPEN ] )
+                 WHERE status IN (%s, %s)",
+                array_merge( $new_date_values, $new_date_values, [ LotStatus::OPEN, LotStatus::CONSUMED ] )
             )
         );
         // phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
 
         if ( false === $result ) {
-            throw new QueryException( 'update', esc_html( $wpdb->last_error ), esc_html( $this->table() . ' (restamp_open_expiry)' ) );
+            throw new QueryException( 'update', esc_html( $wpdb->last_error ), esc_html( $this->table() . ' (restamp_expiry)' ) );
         }
     }
 

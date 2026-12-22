@@ -193,6 +193,33 @@ final class CartRetryTest extends DeclinedPaymentTestCase {
         $this->assertSame( 48.0, ScriptedGateway::$attempts[1]['total'] );
     }
 
+    public function test_the_same_order_paid_with_no_loyalty_discount_returns_the_points() {
+        $order = $this->discounted_order( [ $this->flexible()->get_coupon_code() => 5.0 ] );
+        $this->attempt( $order );
+        $saved = wc_get_order( $order->get_id() );
+        $saved->remove_order_items( 'coupon' );
+        $saved->save();
+
+        $this->attempt( $saved );
+
+        $this->assertSame( [ -500, 500 ], $this->moves( $order ) );
+    }
+
+    public function test_a_reward_added_on_the_retry_takes_its_points_from_the_discount() {
+        $this->use_gateway( ScriptedGateway::DECLINE );
+        $this->spend_elsewhere( 500 );
+        $this->fill_cart( 500, false );
+        $this->pay_through_the_block();
+        $this->pick( [ (int) $this->five_off()->get_id() ] );
+        $this->assert_cart( 41.0 );
+
+        ScriptedGateway::$answer = ScriptedGateway::APPROVE;
+        $this->assertSame( 200, $this->pay_through_the_block()->get_status() );
+
+        $this->assertSame( 41.0, ScriptedGateway::$attempts[1]['total'] );
+        $this->assertSame( 0, $this->balance() );
+    }
+
     /** A 50.00 cart with $points spent on it, and the 5.00 reward for 100 points. */
     private function fill_cart( int $points, bool $has_reward ): void {
         $this->flexible();

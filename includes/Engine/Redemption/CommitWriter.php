@@ -171,10 +171,8 @@ final class CommitWriter {
                     $due      = array_diff_key( $rewards, $paid );
 
                     if ( [] === $due && ( null === $flexible || isset( $paid[ self::FLEXIBLE_ROW ] ) ) ) {
-                        $last = end( $paid );
-
-                        // The key is already in the ledger, so this answers duplicate with the last row and writes nothing.
-                        return $this->ledger->redeem( $this->draft_from( $last, (int) $last->get_id(), isset( $paid[ self::FLEXIBLE_ROW ] ) ? RewardType::FLEXIBLE_DISCOUNT : RedemptionDraft::reward_qualifier( $last->get_reward_id() ) ) );
+                        // From the rows, not a key: a row spent again, or by another customer, has no plain key to find.
+                        return Outcome::duplicate( $this->ledger->last_redeem_for_order( $order_id ) );
                     }
 
                     $lines   = [];

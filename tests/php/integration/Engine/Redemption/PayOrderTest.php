@@ -127,6 +127,36 @@ final class PayOrderTest extends DeclinedPaymentTestCase {
         $this->assertSame( 200, $this->balance() );
     }
 
+    public function test_the_store_api_pay_route_returns_the_points_when_the_gateway_leaves_the_order_pending() {
+        ScriptedGateway::$answer = ScriptedGateway::LEAVE_PENDING;
+
+        $response = $this->pay_through_the_block( $this->fresh() );
+
+        $this->assertSame( 400, $response->get_status() );
+        $this->assertSame( [ 500 ], array_column( ScriptedGateway::$attempts, 'balance' ) );
+        $this->assertSame( 'pending', $this->fresh()->get_status() );
+        $this->assertSame( 1000, $this->balance() );
+    }
+
+    public function test_paying_keeps_what_staff_chose_not_to_restore() {
+        ScriptedGateway::$answer = ScriptedGateway::APPROVE;
+        $reward                  = $this->five_off()->get_coupon_code();
+        $this->order             = $this->discounted_order(
+            [
+                $this->flexible()->get_coupon_code() => 5.0,
+                $reward                              => 5.0,
+            ]
+        );
+        $this->attempt( $this->order );
+        $this->fresh()->remove_coupon( $reward );
+        $this->assertSame( 400, $this->balance() );
+
+        $this->submit_pay_page();
+
+        $this->assertSame( 'processing', $this->fresh()->get_status() );
+        $this->assertSame( 400, $this->balance() );
+    }
+
     private function fresh(): \WC_Order {
         return wc_get_order( $this->order->get_id() );
     }

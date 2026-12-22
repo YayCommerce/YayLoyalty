@@ -215,7 +215,7 @@ class DashboardRepository {
     }
 
     /**
-     * The orders count_paid_orders() counts that carry a redeem row, so the redemption rate's numerator
+     * The orders count_paid_orders() counts that still hold redeemed points, so the redemption rate's numerator
      * is always part of its denominator. A redeem row is written at checkout, never before its order
      * was created, so rows from $from_ts on cover every order created in the window.
      */
@@ -226,14 +226,19 @@ class DashboardRepository {
             return 0;
         }
 
-        $order_ids = $wpdb->get_col( // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- a direct query: the plugin's own table has no WordPress API.
+        $types = LedgerType::lifetime_redeemed_types();
+        $in    = Sql::in_placeholders( $types );
+
+        // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- $in is a "%s, %s" list; every value is bound below.
+        $order_ids = $wpdb->get_col( // phpcs:ignore PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.DirectDatabaseQuery -- a direct query: the plugin's own table has no WordPress API.
             $wpdb->prepare(
-                'SELECT DISTINCT order_id FROM `' . esc_sql( Table::name( 'ledger' ) ) . '`
-                 WHERE type = %s AND created_at >= %s AND order_id IS NOT NULL',
-                LedgerType::REDEEM,
-                gmdate( Dates::MYSQL_FORMAT, $from_ts )
+                'SELECT order_id FROM `' . esc_sql( Table::name( 'ledger' ) ) . "`
+                 WHERE type IN ({$in}) AND created_at >= %s AND order_id IS NOT NULL
+                 GROUP BY order_id HAVING SUM(points) < 0",
+                array_merge( $types, [ gmdate( Dates::MYSQL_FORMAT, $from_ts ) ] )
             )
         );
+        // phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
 
         // An empty post__in would match every order.
         if ( empty( $order_ids ) ) {

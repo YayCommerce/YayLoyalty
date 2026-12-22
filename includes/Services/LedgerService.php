@@ -664,6 +664,11 @@ final class LedgerService {
         return $this->ledger->count_for_redemption( $redemption_id, $type );
     }
 
+    /** The newest REDEEM row of an order, or null. */
+    public function last_redeem_for_order( int $order_id ): ?LedgerEntry {
+        return $this->ledger->last_redeem_for_order( $order_id );
+    }
+
     /**
      * The manual write path (no idempotency key, so no duplicate branch).
      *

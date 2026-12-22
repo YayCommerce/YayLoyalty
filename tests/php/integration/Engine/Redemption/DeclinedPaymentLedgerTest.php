@@ -205,6 +205,60 @@ final class DeclinedPaymentLedgerTest extends DeclinedPaymentTestCase {
         $this->assertSame( 0, (int) array_sum( array_column( $repo->daily_points( $from, $to, 0 ), 'redeemed' ) ) );
     }
 
+    public function test_an_order_moved_to_another_customer_debits_them_once() {
+        $order = $this->order_for( true, false );
+        $this->attempt( $order );
+        $this->move( $order, 'failed' );
+        $other = self::factory()->user->create();
+        $this->ledger()->adjust( $other, 2000, 'test', 1 );
+        $saved = wc_get_order( $order->get_id() );
+        $saved->set_customer_id( $other );
+        $saved->save();
+
+        $this->assertSame( Outcome::REDEEMED, $this->attempt( $order )->get_status() );
+        $this->assertSame( Outcome::DUPLICATE, $this->attempt( $order )->get_status() );
+
+        $this->assertSame( [ -500, 500, -500 ], $this->moves( $order ) );
+        $this->assertSame( 1000, $this->balance() );
+    }
+
+    public function test_the_redemption_rate_leaves_out_an_order_paid_without_its_points() {
+        $kept    = $this->order_for( false, true );
+        $dropped = $this->order_for( true, false );
+
+        foreach ( [ $kept, $dropped ] as $order ) {
+            $this->attempt( $order );
+        }
+
+        $this->move( $dropped, 'failed' );
+        wc_get_order( $dropped->get_id() )->remove_coupon( $this->flexible()->get_coupon_code() );
+        $this->move( $dropped, 'processing' );
+        $this->move( $kept, 'processing' );
+
+        $this->assertSame( 1, ( new DashboardRepository() )->paid_orders_with_redemption( time() - HOUR_IN_SECONDS, time() + HOUR_IN_SECONDS ) );
+    }
+
+    public function test_a_failed_order_keeps_its_reward_when_the_rest_api_saves_it_as_paid() {
+        $order = $this->order_for( false, true );
+        $code  = $order->get_coupon_codes()[0];
+        $this->attempt( $order );
+        $this->move( $order, 'failed' );
+        wp_set_current_user( self::factory()->user->create( [ 'role' => 'administrator' ] ) );
+        $request = new \WP_REST_Request( 'PUT', '/wc/v3/orders/' . $order->get_id() );
+        $request->set_body_params(
+            [
+                'status'       => 'processing',
+                'coupon_lines' => [ [ 'code' => $code ] ],
+            ]
+        );
+
+        $response = rest_get_server()->dispatch( $request );
+
+        $this->assertSame( 200, $response->get_status(), (string) wp_json_encode( $response->get_data() ) );
+        $this->assertSame( [ $code ], wc_get_order( $order->get_id() )->get_coupon_codes() );
+        $this->assertSame( 900, $this->balance() );
+    }
+
     private function order_for( bool $has_flexible, bool $has_reward ): \WC_Order {
         $discounts = [];
 

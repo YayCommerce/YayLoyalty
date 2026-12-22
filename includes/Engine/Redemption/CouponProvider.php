@@ -80,8 +80,8 @@ final class CouponProvider {
     }
 
     /**
-     * Refuses a loyalty code on an order unless that order has an `applied` redemption row for it, so no order
-     * carries a loyalty discount no ledger row debited. A REST v3 update that keeps an existing line still passes.
+     * Refuses a loyalty code on an order unless that order has an `applied` redemption row for it, or a `cancelled` one
+     * while it is unpaid (its payment debits the points again), so no paid order carries a loyalty discount no ledger row debited. A REST v3 update that keeps an existing line still passes.
      * Postcondition: $valid unchanged for a cart, for any other coupon and for a debited code.
      *
      * @param mixed $valid
@@ -98,7 +98,9 @@ final class CouponProvider {
 
         $row = $this->redemptions->find_by_order_and_coupon_code( (int) $order->get_id(), $code );
 
-        if ( null === $row || Redemption::STATUS_APPLIED !== $row->get_status() ) {
+        $statuses = $order->has_status( RedemptionService::UNPAID_STATUSES ) ? [ Redemption::STATUS_APPLIED, Redemption::STATUS_CANCELLED ] : [ Redemption::STATUS_APPLIED ];
+
+        if ( null === $row || ! in_array( $row->get_status(), $statuses, true ) ) {
             throw new \Exception( esc_html__( 'This loyalty discount can only be applied by the customer at checkout.', 'yayloyalty' ) );
         }
 

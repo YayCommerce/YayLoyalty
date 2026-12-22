@@ -107,6 +107,20 @@ final class ReturnedLotsTest extends DeclinedPaymentTestCase {
         $this->assertGreaterThan( Dates::offset( 29 * DAY_IN_SECONDS ), $this->lots()[0]['expires_at'] );
     }
 
+    public function test_a_spent_lot_follows_a_longer_batch_window() {
+        $order = $this->discounted_order( [ $this->flexible()->get_coupon_code() => 5.0 ] );
+        $this->attempt( $order );
+        $settings                           = get_option( SettingsHelper::OPTION_SETTINGS );
+        $settings['expiry']['batch_months'] = 24;
+        update_option( SettingsHelper::OPTION_SETTINGS, $settings );
+        ( new ExpiryRunner() )->run();
+
+        $this->move( $order, 'failed' );
+
+        $this->assertSame( [ '300', '700' ], array_column( $this->lots(), 'remaining' ) );
+        $this->assertGreaterThan( Dates::offset( 700 * DAY_IN_SECONDS ), $this->lots()[0]['expires_at'] );
+    }
+
     private function order_of_500(): \WC_Order {
         return $this->discounted_order( [ $this->flexible()->get_coupon_code() => 5.0 ] );
     }

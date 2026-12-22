@@ -3,6 +3,7 @@ namespace YayLoyalty\Engine\Redemption\Adapters;
 
 use Automattic\WooCommerce\StoreApi\Exceptions\RouteException;
 use Automattic\WooCommerce\StoreApi\Schemas\V1\CartSchema;
+use YayLoyalty\Engine\Earning\Outcome;
 use YayLoyalty\Engine\Redemption\RedemptionService;
 use YayLoyalty\Engine\Redemption\SessionIntent;
 use YayLoyalty\Engine\Storefront\RedeemCard;
@@ -45,6 +46,9 @@ final class StoreApiAdapter {
 
     /** Whether the running REST request pays for an existing order. */
     private bool $is_paying_order = false;
+
+    /** The existing order on_order_processed() debited in the running request; 0 when none. */
+    private int $debited_order_id = 0;
 
     /** @var array{0: int, 1: int[]}|null The points and rewards a totals run cleared during that request, until it ends. */
     private ?array $cleared_intent = null;
@@ -98,6 +102,7 @@ final class StoreApiAdapter {
         // Before CouponProvider::sync_cart() (PHP_INT_MAX) and the Pro referral sync (PHP_INT_MAX - 1) add codes back.
         add_action( 'woocommerce_before_calculate_totals', [ $this, 'cancel_on_remove_all_coupons' ], PHP_INT_MAX - 2 );
         add_filter( 'rest_request_after_callbacks', [ $this, 'cancel_after_remove_all_coupons' ] );
+        add_filter( 'rest_request_after_callbacks', [ $this, 'release_after_failed_pay' ] );
     }
 
     /**
@@ -169,6 +174,24 @@ final class StoreApiAdapter {
 
         $this->removing_all_coupons = false;
         $this->cleared_intent       = null;
+
+        return $response;
+    }
+
+    /**
+     * Paying an existing order ended in an error: returns what this request debited while the order is still unpaid, as the
+     * classic Pay page does. A decline returned it already. Public for the hook only.
+     *
+     * @param mixed $response
+     * @return mixed $response unchanged.
+     */
+    public function release_after_failed_pay( $response ) {
+        $order_id               = $this->debited_order_id;
+        $this->debited_order_id = 0;
+
+        if ( $order_id > 0 && ! ( $response instanceof \WP_REST_Response && $response->get_status() < 400 ) ) {
+            $this->service->release( $order_id, __( 'payment not completed', 'yayloyalty' ) );
+        }
 
         return $response;
     }
@@ -323,7 +346,12 @@ final class StoreApiAdapter {
      * @throws RouteException When the points discount could not be debited.
      */
     public function on_order_processed( \WC_Order $order ): void {
-        $key = RedemptionService::commit_error( $this->is_paying_order ? $this->service->spend( $order ) : $this->service->commit( $order ) );
+        $outcome = $this->is_paying_order ? $this->service->spend( $order ) : $this->service->commit( $order );
+        $key     = RedemptionService::commit_error( $outcome );
+
+        if ( $this->is_paying_order && Outcome::REDEEMED === $outcome->get_status() ) {
+            $this->debited_order_id = (int) $order->get_id();
+        }
 
         if ( null !== $key ) {
             // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the Store API returns the message as JSON; it is never echoed.

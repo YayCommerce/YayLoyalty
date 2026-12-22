@@ -77,17 +77,22 @@ final class Reversal {
 
     /**
      * A retry changed the order's discounts: returns the points of each one no longer on it, as cancelled() does.
+     * Only the discounts in $codes when given: one staff removed without restoring keeps its points.
      *
+     * @param string[]|null $codes
      * @return Outcome[] One per redemption row of the order.
      */
-    public function left_order( \WC_Order $order ): array {
+    public function left_order( \WC_Order $order, ?array $codes = null ): array {
         $order_id = (int) $order->get_id();
+        $codes    = null === $codes ? null : array_map( 'wc_format_coupon_code', $codes );
 
         return $this->settle_each(
             $order_id,
             [ Redemption::STATUS_APPLIED ],
-            function ( Redemption $row ) use ( $order, $order_id ): Outcome {
-                if ( self::is_on_order( $order, $row ) ) {
+            function ( Redemption $row ) use ( $order, $order_id, $codes ): Outcome {
+                $is_kept = null !== $codes && ! in_array( wc_format_coupon_code( (string) $row->get_coupon_code() ), $codes, true );
+
+                if ( $is_kept || self::is_on_order( $order, $row ) ) {
                     return Outcome::skipped( self::REASON_NOTHING_TO_MOVE );
                 }
 

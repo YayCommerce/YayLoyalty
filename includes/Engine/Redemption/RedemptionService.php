@@ -50,7 +50,7 @@ final class RedemptionService {
     public const REASON_DISCOUNT_REMOVED = 'discount_removed';
 
     /** Order statuses a declined or abandoned payment leaves: the shopper can still pay. */
-    private const UNPAID_STATUSES = [ 'pending', 'failed' ];
+    public const UNPAID_STATUSES = [ 'pending', 'failed' ];
 
     /** The pure half; the same instance CommitWriter re-quotes with. */
     private Quoter $quoter;
@@ -575,7 +575,10 @@ final class RedemptionService {
         return self::REASON_REWARDS_REMOVED;
     }
 
-    /** Whether the balance cuts the points discount below what the declined order of this cart spent on it. */
+    /**
+     * Whether the balance cuts the points discount below what the declined order of this cart spent on it. Not when the
+     * balance still covers all that order spent: then a reward picked since took the difference.
+     */
     private function is_short_retry( \WC_Cart $cart, ?int $user_id ): bool {
         $code = $this->flexible_discount_code();
 
@@ -583,15 +586,21 @@ final class RedemptionService {
             return false;
         }
 
-        foreach ( $this->unpaid_redemptions( $user_id ) as $row ) {
-            if ( $code === $row->get_coupon_code() ) {
-                $quote = $this->quote( $cart, $user_id );
+        $discount = 0;
+        $spent    = 0;
 
-                return Clamp::BOUND_BALANCE === $quote->get_bound_by() && $quote->get_points() < $row->get_points();
-            }
+        foreach ( $this->unpaid_redemptions( $user_id ) as $row ) {
+            $spent   += $row->get_points();
+            $discount = $code === $row->get_coupon_code() ? $row->get_points() : $discount;
         }
 
-        return false;
+        if ( 0 === $discount || $this->cart_context( $cart, $user_id, null )->get_balance() >= $spent ) {
+            return false;
+        }
+
+        $quote = $this->quote( $cart, $user_id );
+
+        return Clamp::BOUND_BALANCE === $quote->get_bound_by() && $quote->get_points() < $discount;
     }
 
     /** Whether a picked reward's quote is allowed with a value: one that puts a line on the cart. */
@@ -718,6 +727,9 @@ final class RedemptionService {
             $this->abandon_order();
         }
 
+        // A resumed order may have lost a discount, even its last one, since it was spent on.
+        $this->reversal->left_order( $order );
+
         $outcome = $this->spend( $order );
 
         if ( Outcome::SKIPPED !== $outcome->get_status() ) {
@@ -794,8 +806,6 @@ final class RedemptionService {
             return Outcome::skipped( self::REASON_NO_INTENT );
         }
 
-        $this->reversal->left_order( $order );
-
         if ( $has_flexible_discount ) {
             // Read fresh: quote()'s copy may predate a merchant's edit in this request.
             $reward = $this->flexible_reward();
@@ -837,7 +847,7 @@ final class RedemptionService {
             }
 
             // What an earlier attempt paid for left with the coupons.
-            $this->reversal->left_order( $order );
+            $this->reversal->left_order( $order, $codes );
         } elseif ( $order->has_status( 'failed' ) ) {
             $order->update_status( 'pending' );
         }
