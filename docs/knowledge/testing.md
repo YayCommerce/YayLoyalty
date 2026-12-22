@@ -1,7 +1,7 @@
 ---
 area: testing
 updated: 2026-12-22
-updated_ref: d7122b42
+updated_ref: 92f04188
 covers: [tests/php/, tests/js/, tests/unit/, tests/integration/, tests/bootstrap.php, phpunit.xml.dist, phpunit-integration.xml.dist, tests/e2e/.wp-env.json]
 ---
 
@@ -86,6 +86,7 @@ Run one test with `vendor/bin/phpunit -c tests/php/unit.xml.dist --filter <Name>
 | Page builder `PlacementWidgets::output` shortcode or preview-only placeholder | unit | important | `tests/php/unit/Integrations/PageBuilders/PlacementWidgetsTest.php` @P-2 @P-19 | `includes/Integrations/PageBuilders/PlacementWidgets.php` |
 | `PlacementOptions` values, Lite and Pro parts | unit | important | `tests/php/unit/Engine/Storefront/PlacementOptionsTest.php` @P-19 | `includes/Engine/Storefront/PlacementOptions.php` |
 | Placements and the redeem card follow their options | integration | important | `tests/php/integration/Engine/Storefront/PlacementsTest.php`, `RedeemCardPlacementTest.php` @P-19 | `includes/Engine/Storefront/Placements.php`, `RedeemCard.php` |
+| Placed referral link and tier card: who sees them, Pro only | integration + js | important | `tests/php/integration/Pro/Storefront/PlacedReferralLinkTest.php`, `PlacedTierProgressTest.php`, `PlacedProBlocksTest.php`, `tests/js/blocks/register-offered-blocks.test.ts` @P-28 | `includes/Engine/Storefront/Placements.php`, `apps/admin/src/blocks/index.tsx` |
 | Placed redeem cards refresh without losing applied points | integration + js | critical | `tests/php/integration/Engine/Storefront/RedeemCardRefreshTest.php`, `tests/js/storefront/redeem-placed-cards.test.ts` @P-19 | `includes/Engine/Storefront/RedeemCard.php`, `assets/storefront/redeem.js` |
 | Divi module slugs never equal a loyalty shortcode tag | unit | critical | `tests/php/unit/Integrations/PageBuilders/DiviModuleSlugsTest.php` @P-2 | `includes/Integrations/PageBuilders/Divi/` |
 | Page builders load no builder class on a site without one | integration | critical | `tests/php/integration/Integrations/PageBuilders/PageBuildersIntegrationTest.php` @P-2 | `includes/Integrations/PageBuilders/PageBuildersIntegration.php` |

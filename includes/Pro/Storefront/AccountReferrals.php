@@ -7,6 +7,8 @@ use YayLoyalty\Engine\Storefront\AccountMyPoints;
 use YayLoyalty\Engine\Storefront\Launcher;
 use YayLoyalty\Engine\Storefront\LauncherPayload;
 use YayLoyalty\Engine\Storefront\OutputCapture;
+use YayLoyalty\Engine\Storefront\PlacementOptions;
+use YayLoyalty\Engine\Storefront\Placements;
 use YayLoyalty\Pro\Referrals\ReferralAttribution;
 use YayLoyalty\Pro\Referrals\ReferralSettings;
 use YayLoyalty\Pro\Repositories\ReferralListRepository;
@@ -47,6 +49,8 @@ final class AccountReferrals {
         add_action( 'woocommerce_account_' . self::ENDPOINT . '_endpoint', [ self::class, 'render' ] );
         add_action( 'template_redirect', [ self::class, 'redirect_when_unavailable' ] );
         add_action( 'wp_enqueue_scripts', [ self::class, 'enqueue' ] );
+        add_filter( Placements::REFERRAL_LINK_FILTER, [ self::class, 'placed_link' ], 10, 2 );
+        add_action( 'init', [ self::class, 'register_block' ] );
     }
 
     /**
@@ -125,6 +129,35 @@ final class AccountReferrals {
 
         wp_enqueue_style( ScriptName::ACCOUNT_STYLE );
         wp_enqueue_style( self::STYLE_HANDLE, YAYLOYALTY_PLUGIN_URL . self::STYLE_PATH, [ ScriptName::ACCOUNT_STYLE ], Launcher::asset_version( self::STYLE_PATH ) );
+        self::enqueue_copy_script();
+    }
+
+    /**
+     * The link a placement shows this customer, with the script its Copy link needs; null for one without the tab.
+     *
+     * @param string|null $link    The filter's value so far.
+     * @param int         $user_id The viewer; 0 for a guest.
+     */
+    public static function placed_link( ?string $link, int $user_id ): ?string {
+        if ( ! self::is_available( $user_id ) ) {
+            return $link;
+        }
+
+        self::enqueue_copy_script();
+
+        return self::link( $user_id );
+    }
+
+    /** The "Referral link" block, which Lite doesn't offer. */
+    public static function register_block(): void {
+        Placements::register_block( PlacementOptions::REFERRAL_LINK, [ Placements::class, 'referral_link' ], __DIR__ . '/blocks/referral-link' );
+    }
+
+    private static function link( int $user_id ): string {
+        return ReferralAttribution::link_for( ( new CustomerRepository() )->assign_referral_code( $user_id ) );
+    }
+
+    private static function enqueue_copy_script(): void {
         wp_enqueue_script(
             self::SCRIPT_HANDLE,
             YAYLOYALTY_PLUGIN_URL . self::SCRIPT_PATH,
@@ -185,7 +218,7 @@ final class AccountReferrals {
 
         return [
             'settings'     => $settings,
-            'link'         => ReferralAttribution::link_for( ( new CustomerRepository() )->assign_referral_code( $user_id ) ),
+            'link'         => self::link( $user_id ),
             'counts'       => $counts,
             'worth'        => $worth( (int) $settings['advocate_points'] ),
             'earned_worth' => $worth( (int) $counts['points_earned'] ),

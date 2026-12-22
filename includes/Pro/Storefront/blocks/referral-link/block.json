@@ -1,0 +1,14 @@
+{
+  "$schema": "https://schemas.wp.org/trunk/block.json",
+  "apiVersion": 3,
+  "name": "yayloyalty/referral-link",
+  "title": "Referral link",
+  "description": "The signed-in customer’s referral link with a Copy link button",
+  "category": "yayloyalty",
+  "textdomain": "yayloyalty",
+  "editorScript": "yayloyalty/script/blocks-editor",
+  "style": "yayloyalty/style/storefront-account",
+  "supports": {
+    "html": false
+  }
+}

@@ -1,6 +1,6 @@
 /*
- * templates/account-referrals.php: the offer heading's worth, the link field with Copy link, and the four counts.
- * The section, table and empty state come from the account stylesheet it depends on.
+ * templates/account-referrals.php: the offer heading's worth, the link's label and the four counts.
+ * The section, link field, table and empty state come from the account stylesheet it depends on.
  */
 .yayloyalty-referrals .yayloyalty-referrals__worth {
   color: var(--yayloyalty-account-muted);
@@ -13,34 +13,6 @@
   color: var(--yayloyalty-account-text);
   font-size: 13px;
   font-weight: 500;
-}
-
-.yayloyalty-referrals .yayloyalty-referrals__link {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: 6px;
-}
-
-.yayloyalty-referrals .yayloyalty-referrals__input {
-  box-sizing: border-box;
-  flex: 1 1 auto;
-  min-width: 0;
-  margin: 0;
-  padding: 7px 10px;
-  border: 1px solid var(--yayloyalty-account-border);
-  border-radius: var(--yayloyalty-account-radius-sm);
-  background: var(--yayloyalty-account-surface);
-  color: var(--yayloyalty-account-text);
-  font-size: 13px;
-  line-height: 1.4;
-  text-align: left;
-}
-
-.yayloyalty-referrals .yayloyalty-referrals__copy {
-  margin-top: 0;
-  white-space: nowrap;
-  cursor: pointer;
 }
 
 .yayloyalty-referrals .yayloyalty-referrals__counts {
@@ -84,15 +56,6 @@
 }
 
 @media (max-width: 600px) {
-  .yayloyalty-referrals .yayloyalty-referrals__link {
-    flex-direction: column;
-    align-items: stretch;
-  }
-
-  .yayloyalty-referrals .yayloyalty-referrals__copy {
-    width: 100%;
-  }
-
   .yayloyalty-referrals .yayloyalty-referrals__counts {
     grid-auto-flow: row;
     grid-template-columns: repeat(2, minmax(0, 1fr));

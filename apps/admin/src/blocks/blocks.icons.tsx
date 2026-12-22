@@ -49,3 +49,15 @@ export const redeemCardIcon = icon(
     <circle cx="16.5" cy="14.5" r="1.5" />
   </>,
 );
+export const referralLinkIcon = icon(
+  <>
+    <path d="M10 14a4 4 0 0 0 5.66 0l3-3A4 4 0 0 0 13 5.34l-1 1" />
+    <path d="M14 10a4 4 0 0 0-5.66 0l-3 3A4 4 0 0 0 11 18.66l1-1" />
+  </>,
+);
+export const tierProgressIcon = icon(
+  <>
+    <path d="M5 14 3.5 6.5 8.5 9.5 12 4 15.5 9.5 20.5 6.5 19 14Z" />
+    <path d="M5 19h14" />
+  </>,
+);

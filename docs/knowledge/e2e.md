@@ -1,7 +1,7 @@
 ---
 area: e2e
 updated: 2026-12-22
-updated_ref: d7122b42
+updated_ref: 92f04188
 covers: [tests/e2e/]
 ---
 
@@ -120,6 +120,7 @@ A second wp-env site, http://localhost:9290, for testing a built zip as a store 
 | Elementor widgets: editor panel and preview, live page matches the shortcodes | admin, customer | important | `specs/page-builder-elementor.spec.ts` @flow-page-builder-elementor | `includes/Integrations/PageBuilders/Elementor/` |
 | Shortcodes and blocks render | guest, customer | minor | integration: `tests/php/integration/Engine/Storefront/PlacementsTest.php` | `includes/Engine/Storefront/Placements.php` |
 | Two placed redeem cards stay in sync on the classic cart and block checkout | customer | critical | `specs/placement-options.spec.ts` @flow-placed-redeem-cards | `assets/storefront/redeem.js`, `includes/Engine/Storefront/RedeemCard.php` |
+| Two placed referral links: each Copy link copies and says Copied on its own, no horizontal scroll at 375px | customer | important | `specs/placed-referral-tier.spec.ts` @flow-placed-referral-tier | `includes/Pro/Storefront/assets/referral-link.js`, `includes/Engine/Storefront/Placements.php` |
 | Completing an order awards points | admin | critical | unit: `tests/integration/Earning/PurchaseLifecycleTest.php` | `includes/Engine/Earning/Listeners/OrderListener.php` |
 | Refund, cancel or trash reverses points | admin | critical | unit: `tests/integration/Earning/ReversalFlowTest.php` | `includes/Engine/Earning/Listeners/OrderReversalListener.php` |
 | Review approval awards and unapproval reverses | admin | important | unit: `tests/integration/Earning/SignupReviewFlowTest.php` | `includes/Engine/Earning/Listeners/ReviewListener.php` |

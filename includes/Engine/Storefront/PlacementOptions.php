@@ -4,7 +4,7 @@ namespace YayLoyalty\Engine\Storefront;
 defined( 'ABSPATH' ) || exit;
 
 /**
- * The options of the four placements, for their shortcodes, blocks and page builder elements.
+ * The options of the placements, for their shortcodes, blocks and page builder elements.
  *
  * @since 1.1.1
  */
@@ -14,6 +14,8 @@ final class PlacementOptions {
     public const WAYS_TO_EARN   = 'ways-to-earn';
     public const WAYS_TO_REDEEM = 'ways-to-redeem';
     public const REDEEM_CARD    = 'redeem-card';
+    public const REFERRAL_LINK  = 'referral-link';
+    public const TIER_PROGRESS  = 'tier-progress';
 
     /** Filters the part options a placement offers: `( string[] $names, string $placement ): string[]`. Internal seam, not a public API. */
     public const OPTIONS_FILTER = 'yayloyalty_placement_options';

@@ -127,6 +127,7 @@
 .yayloyalty-account .yayloyalty-account__tiers-next {
   font-size: 12px;
   font-weight: 600;
+  overflow-wrap: anywhere;
 }
 
 .yayloyalty-account .yayloyalty-account__tiers-togo {

@@ -123,6 +123,9 @@ final class Kses {
             'aria-live'        => true,
             'aria-modal'       => true,
             'aria-pressed'     => true,
+            'aria-valuemax'    => true,
+            'aria-valuemin'    => true,
+            'aria-valuenow'    => true,
         ];
 
         $tags = [];

@@ -56,6 +56,6 @@ declare module '@wordpress/server-side-render' {
 }
 
 interface Window {
-  /** Block name => option name => label, from Placements::register_blocks(). */
+  /** Block name => option name => label, from Placements::register_block(). */
   yayloyaltyBlockOptions?: Record<string, Record<string, string>>;
 }

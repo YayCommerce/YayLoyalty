@@ -41,11 +41,12 @@ $yayloyalty_columns  = [
         <p class="yayloyalty-account__hint"><?php echo esc_html( ReferralAccountText::sentence( $yayloyalty_settings, $yayloyalty_is_limit ) ); ?></p>
 
         <label class="yayloyalty-referrals__label" for="yayloyalty-referral-link"><?php esc_html_e( 'Your link', 'yayloyalty' ); ?></label>
-        <div class="yayloyalty-referrals__link" data-yl-referral-link>
-            <input id="yayloyalty-referral-link" class="yayloyalty-referrals__input" type="text" dir="ltr" readonly value="<?php echo esc_attr( $view['link'] ); ?>">
-            <button type="button" class="yayloyalty-account__button yayloyalty-referrals__copy" data-copied="<?php esc_attr_e( 'Copied', 'yayloyalty' ); ?>"><?php esc_html_e( 'Copy link', 'yayloyalty' ); ?></button>
-            <span class="screen-reader-text" aria-live="polite"></span>
-        </div>
+        <?php
+        $yayloyalty_referral_link     = $view['link'];
+        $yayloyalty_referral_field_id = 'yayloyalty-referral-link';
+
+        require YAYLOYALTY_PLUGIN_DIR . 'includes/Engine/Storefront/templates/referral-link.php';
+        ?>
 
         <div class="yayloyalty-referrals__counts">
             <div class="yayloyalty-referrals__count">

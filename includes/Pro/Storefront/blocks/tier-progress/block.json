@@ -1,0 +1,14 @@
+{
+  "$schema": "https://schemas.wp.org/trunk/block.json",
+  "apiVersion": 3,
+  "name": "yayloyalty/tier-progress",
+  "title": "Tier progress",
+  "description": "The signed-in customer’s tier and progress to the next one",
+  "category": "yayloyalty",
+  "textdomain": "yayloyalty",
+  "editorScript": "yayloyalty/script/blocks-editor",
+  "style": "yayloyalty/style/storefront-account",
+  "supports": {
+    "html": false
+  }
+}

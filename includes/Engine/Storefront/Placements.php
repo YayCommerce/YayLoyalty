@@ -9,8 +9,8 @@ use YayLoyalty\Utils\Kses;
 defined( 'ABSPATH' ) || exit;
 
 /**
- * What a merchant places on a page: the points card, "Ways to earn" and "Ways to redeem", as shortcodes and blocks.
- * Both print the My Points tab's own partials, so the theme styles them once.
+ * What a merchant places on a page: the points card, "Ways to earn", "Ways to redeem" and, with Pro, the referral link
+ * and the tier card, as shortcodes and blocks. They print My Account's own partials, so the theme styles them once.
  */
 final class Placements {
 
@@ -19,6 +19,13 @@ final class Placements {
     public const WAYS_TO_EARN_SHORTCODE = 'yayloyalty_ways_to_earn';
 
     public const WAYS_TO_REDEEM_SHORTCODE = 'yayloyalty_ways_to_redeem';
+
+    public const REFERRAL_LINK_SHORTCODE = 'yayloyalty_referral_link';
+
+    public const TIER_PROGRESS_SHORTCODE = 'yayloyalty_tier_progress';
+
+    /** Filters the member's referral link: `( ?string $link, int $user_id ): ?string`, null to show none. Internal seam for Pro, not a public API. */
+    public const REFERRAL_LINK_FILTER = 'yayloyalty_member_referral_link';
 
     public const BLOCK_CATEGORY = 'yayloyalty';
 
@@ -29,11 +36,15 @@ final class Placements {
         add_shortcode( self::BALANCE_SHORTCODE, [ self::class, 'balance' ] );
         add_shortcode( self::WAYS_TO_EARN_SHORTCODE, [ self::class, 'ways_to_earn' ] );
         add_shortcode( self::WAYS_TO_REDEEM_SHORTCODE, [ self::class, 'ways_to_redeem' ] );
+        add_shortcode( self::REFERRAL_LINK_SHORTCODE, [ self::class, 'referral_link' ] );
+        add_shortcode( self::TIER_PROGRESS_SHORTCODE, [ self::class, 'tier_progress' ] );
+        // Before any block: register_block() attaches each block's options to the script.
+        add_action( 'init', [ self::class, 'register_editor_script' ], 5 );
         add_action( 'init', [ self::class, 'register_blocks' ] );
         add_filter( 'block_categories_all', [ self::class, 'add_block_category' ] );
     }
 
-    public static function register_blocks(): void {
+    public static function register_editor_script(): void {
         wp_register_script(
             ScriptName::BLOCKS_EDITOR_SCRIPT,
             YAYLOYALTY_PLUGIN_URL . self::EDITOR_SCRIPT_PATH,
@@ -42,36 +53,35 @@ final class Placements {
             true
         );
         wp_set_script_translations( ScriptName::BLOCKS_EDITOR_SCRIPT, 'yayloyalty', YAYLOYALTY_PLUGIN_DIR . 'languages' );
-        wp_add_inline_script( ScriptName::BLOCKS_EDITOR_SCRIPT, 'window.yayloyaltyBlockOptions = ' . wp_json_encode( self::block_options(), JSON_HEX_TAG | JSON_HEX_AMP ) . ';', 'before' );
-
-        self::register_block( PlacementOptions::POINTS_BALANCE, [ self::class, 'balance_block' ] );
-        self::register_block( PlacementOptions::WAYS_TO_EARN, [ self::class, 'ways_to_earn_block' ] );
-        self::register_block( PlacementOptions::WAYS_TO_REDEEM, [ self::class, 'ways_to_redeem_block' ] );
     }
 
-    /** @return array<string, array<string, string>> Block name => PlacementOptions::controls(). */
-    private static function block_options(): array {
-        $options = [];
-
-        foreach ( [ PlacementOptions::POINTS_BALANCE, PlacementOptions::WAYS_TO_EARN, PlacementOptions::WAYS_TO_REDEEM, PlacementOptions::REDEEM_CARD ] as $placement ) {
-            $options[ 'yayloyalty/' . $placement ] = PlacementOptions::controls( $placement );
-        }
-
-        return $options;
+    public static function register_blocks(): void {
+        self::register_block( PlacementOptions::POINTS_BALANCE, [ self::class, 'balance' ] );
+        self::register_block( PlacementOptions::WAYS_TO_EARN, [ self::class, 'ways_to_earn' ] );
+        self::register_block( PlacementOptions::WAYS_TO_REDEEM, [ self::class, 'ways_to_redeem' ] );
     }
 
     /**
-     * Registers a placement's block, its options as the block's attributes.
+     * Registers a placement's block: its shortcode in the block's wrapper, its options as the block's attributes, and
+     * their controls for the editor script, which registers only the blocks it is sent.
      *
      * @param string   $placement A PlacementOptions placement, which is also the block's folder.
-     * @param callable $render
+     * @param callable $render    The placement's shortcode callback.
+     * @param string   $folder    The folder of its block.json; '' for this directory's blocks/.
      */
-    public static function register_block( string $placement, callable $render ): void {
+    public static function register_block( string $placement, callable $render, string $folder = '' ): void {
+        $options = wp_json_encode( [ 'yayloyalty/' . $placement => PlacementOptions::controls( $placement ) ], JSON_HEX_TAG | JSON_HEX_AMP );
+
+        wp_add_inline_script( ScriptName::BLOCKS_EDITOR_SCRIPT, 'window.yayloyaltyBlockOptions = Object.assign( window.yayloyaltyBlockOptions || {}, ' . $options . ' );', 'before' );
         register_block_type(
-            __DIR__ . '/blocks/' . $placement,
+            '' === $folder ? __DIR__ . '/blocks/' . $placement : $folder,
             [
                 'attributes'      => PlacementOptions::attributes( $placement ),
-                'render_callback' => $render,
+                'render_callback' => static function ( $attributes = [] ) use ( $render ): string {
+                    $html = $render( $attributes );
+
+                    return '' === $html ? '' : sprintf( '<div %s>%s</div>', get_block_wrapper_attributes(), $html );
+                },
             ]
         );
     }
@@ -194,34 +204,52 @@ final class Placements {
     }
 
     /**
-     * The "Points balance" block: [yayloyalty_balance] in the block's wrapper.
+     * [yayloyalty_referral_link]: the member's referral link with Copy link. Nothing in Lite, which has no referral program.
      *
-     * @param mixed $attributes
+     * @param mixed $atts The shortcode's or block's attributes.
      */
-    public static function balance_block( $attributes = [] ): string {
-        return self::in_block_wrapper( self::balance( $attributes ) );
+    public static function referral_link( $atts = [] ): string {
+        $yayloyalty_options = PlacementOptions::read( PlacementOptions::REFERRAL_LINK, $atts );
+
+        return self::render(
+            static function () use ( $yayloyalty_options ): void {
+                $yayloyalty_referral_link = apply_filters( self::REFERRAL_LINK_FILTER, null, get_current_user_id() ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.DynamicHooknameFound -- the constant holds the prefixed name; the sniff cannot read it.
+
+                if ( ! is_string( $yayloyalty_referral_link ) || '' === $yayloyalty_referral_link ) {
+                    return;
+                }
+
+                require __DIR__ . '/templates/placed-referral-link.php';
+            }
+        );
     }
 
     /**
-     * The "Ways to earn" block: [yayloyalty_ways_to_earn] in the block's wrapper.
+     * [yayloyalty_tier_progress]: the member's tier, its multiplier and progress to the next tier. Nothing for a guest,
+     * an account outside the program or a member with no tier, nor in Lite, which has no tiers.
      *
-     * @param mixed $attributes
+     * @param mixed $atts The shortcode's or block's attributes.
      */
-    public static function ways_to_earn_block( $attributes = [] ): string {
-        return self::in_block_wrapper( self::ways_to_earn( $attributes ) );
-    }
+    public static function tier_progress( $atts = [] ): string {
+        $yayloyalty_options = PlacementOptions::read( PlacementOptions::TIER_PROGRESS, $atts );
 
-    /**
-     * The "Ways to redeem" block: [yayloyalty_ways_to_redeem] in the block's wrapper.
-     *
-     * @param mixed $attributes
-     */
-    public static function ways_to_redeem_block( $attributes = [] ): string {
-        return self::in_block_wrapper( self::ways_to_redeem( $attributes ) );
-    }
+        return self::render(
+            static function () use ( $yayloyalty_options ): void {
+                $user_id = get_current_user_id();
 
-    public static function in_block_wrapper( string $html ): string {
-        return '' === $html ? '' : sprintf( '<div %s>%s</div>', get_block_wrapper_attributes(), $html );
+                if ( $user_id < 1 || ! Launcher::viewer_can_earn( $user_id ) ) {
+                    return;
+                }
+
+                $yayloyalty_tier = AccountMyPoints::member_tier( $user_id );
+
+                if ( null === $yayloyalty_tier || null === $yayloyalty_tier['name'] ) {
+                    return;
+                }
+
+                require __DIR__ . '/templates/placed-tier-progress.php';
+            }
+        );
     }
 
     /**

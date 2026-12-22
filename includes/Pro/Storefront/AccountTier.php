@@ -2,6 +2,8 @@
 namespace YayLoyalty\Pro\Storefront;
 
 use YayLoyalty\Engine\Storefront\AccountMyPoints;
+use YayLoyalty\Engine\Storefront\PlacementOptions;
+use YayLoyalty\Engine\Storefront\Placements;
 use YayLoyalty\Pro\Services\TierEvaluator;
 use YayLoyalty\Pro\Services\TierStanding;
 use YayLoyalty\Repositories\CustomerRepository;
@@ -20,6 +22,12 @@ final class AccountTier {
     /** Called once by YayLoyaltyPro::boot(). */
     public function register(): void {
         add_filter( AccountMyPoints::MEMBER_TIER_FILTER, [ $this, 'member_tier' ], 10, 2 );
+        add_action( 'init', [ $this, 'register_block' ] );
+    }
+
+    /** The "Tier progress" block, which Lite doesn't offer. */
+    public function register_block(): void {
+        Placements::register_block( PlacementOptions::TIER_PROGRESS, [ Placements::class, 'tier_progress' ], __DIR__ . '/blocks/tier-progress' );
     }
 
     /**
