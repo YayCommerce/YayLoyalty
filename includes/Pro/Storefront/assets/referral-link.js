@@ -1,5 +1,5 @@
 /**
- * My Account → Referrals: Copy link puts the link on the clipboard and says "Copied" for 2 seconds.
+ * My Account → Referrals and the placed referral link: Copy link puts the link on the clipboard and says "Copied" for 2 seconds.
  * Without clipboard access it selects the text, so Ctrl/Cmd+C copies it.
  */
 (function () {

@@ -20,6 +20,11 @@ final class Placements {
 
     public const WAYS_TO_REDEEM_SHORTCODE = 'yayloyalty_ways_to_redeem';
 
+    public const REFERRAL_LINK_SHORTCODE = 'yayloyalty_referral_link';
+
+    /** Filters the member's referral link: `( ?string $link, int $user_id ): ?string`, null to show none. Internal seam for Pro, not a public API. */
+    public const REFERRAL_LINK_FILTER = 'yayloyalty_member_referral_link';
+
     public const BLOCK_CATEGORY = 'yayloyalty';
 
     private const EDITOR_SCRIPT_PATH = 'assets/dist/blocks/editor.js';
@@ -29,6 +34,7 @@ final class Placements {
         add_shortcode( self::BALANCE_SHORTCODE, [ self::class, 'balance' ] );
         add_shortcode( self::WAYS_TO_EARN_SHORTCODE, [ self::class, 'ways_to_earn' ] );
         add_shortcode( self::WAYS_TO_REDEEM_SHORTCODE, [ self::class, 'ways_to_redeem' ] );
+        add_shortcode( self::REFERRAL_LINK_SHORTCODE, [ self::class, 'referral_link' ] );
         add_action( 'init', [ self::class, 'register_blocks' ] );
         add_filter( 'block_categories_all', [ self::class, 'add_block_category' ] );
     }
@@ -189,6 +195,27 @@ final class Placements {
                 }
 
                 require __DIR__ . '/templates/ways-to-redeem.php';
+            }
+        );
+    }
+
+    /**
+     * [yayloyalty_referral_link]: the member's referral link with Copy link. Nothing in Lite, which has no referral program.
+     *
+     * @param mixed $atts The shortcode's or block's attributes.
+     */
+    public static function referral_link( $atts = [] ): string {
+        $yayloyalty_options = PlacementOptions::read( PlacementOptions::REFERRAL_LINK, $atts );
+
+        return self::render(
+            static function () use ( $yayloyalty_options ): void {
+                $yayloyalty_referral_link = apply_filters( self::REFERRAL_LINK_FILTER, null, get_current_user_id() ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.DynamicHooknameFound -- the constant holds the prefixed name; the sniff cannot read it.
+
+                if ( ! is_string( $yayloyalty_referral_link ) || '' === $yayloyalty_referral_link ) {
+                    return;
+                }
+
+                require __DIR__ . '/templates/placed-referral-link.php';
             }
         );
     }
