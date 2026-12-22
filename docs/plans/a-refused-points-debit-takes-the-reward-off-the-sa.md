@@ -1,7 +1,7 @@
 ---
 id: P-27
 title: A refused points debit takes the reward off the saved order
-status: in-progress
+status: done
 from: R-38
 roadmap: R-38
 design:
@@ -40,13 +40,13 @@ When the points can't be taken at checkout, no order is left payable with a free
 - [x] T3 Update the redemption section on what a refused commit leaves behind — `docs/knowledge/architecture.md` [size: S]
 
 ## Verify
-- A refused commit leaves no loyalty coupon, no free product line and no free shipping on the order, and its totals match, with prices entered with and without tax (integration)
-- A reward refused because it was paused, not for the balance, is taken off the order the same way and keeps its own message (integration)
-- After the refusal the cart has no free product and normal shipping, and placing the order again charges normal prices, on classic and block checkout (integration)
-- Classic checkout: with a free product picked and the points spent in another tab, Place order shows the message, takes no payment, and the order in My Account › Orders lists no free product (manual)
-- Block checkout: the same steps give the same result (manual)
-- `yayh test run all` → exit 0
-- `./scripts/run.sh build lite` → exit 0
+- ✅ A refused commit leaves no loyalty coupon, no free product line and no free shipping on the order, and its totals match, with prices entered with and without tax (integration) — proof: yayh test run integration --id=P-27 → 8 tests pass
+- ✅ A reward refused because it was paused, not for the balance, is taken off the order the same way and keeps its own message (integration) — proof: yayh test run integration --id=P-27 → 8 tests pass
+- ✅ After the refusal the cart has no free product and normal shipping, and placing the order again charges normal prices, on classic and block checkout (integration) — proof: yayh test run integration --id=P-27 → 8 tests pass; browser run → placed at $22.00 with $7 shipping on both checkouts
+- ✅ Classic checkout: with a free product picked and the points spent in another tab, Place order shows the message, takes no payment, and the order in My Account › Orders lists no free product (manual) — proof: throwaway Playwright run on the wp-env site → message shown, total $15.00 → $22.00, no payment; the refused order is pending with 1 paid item, $7 shipping and no coupon (read from the order, not from the My Account page)
+- ✅ Block checkout: the same steps give the same result (manual) — proof: the same Playwright run on the block checkout → same result
+- ✅ `yayh test run all` → exit 0
+- ✅ `./scripts/run.sh build lite` → exit 0
 
 ## Risks
 - **Taxes:** shipping put back at the wrong basis would over- or undercharge a customer who pays that order. The integration check covers both tax settings.
