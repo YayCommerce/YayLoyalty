@@ -9,7 +9,7 @@ picture: skipped brief R-38 covers it
 mockup:
 type: fix
 branch: fix/p-27-a-refused-points-debit-takes-the-reward-off-t
-pr:
+pr: 328
 editions: [pro, lite]
 created: 2026-12-22
 ---
