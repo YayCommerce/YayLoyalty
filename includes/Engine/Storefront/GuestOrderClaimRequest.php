@@ -123,11 +123,11 @@ final class GuestOrderClaimRequest {
         PendingPoints::save_meta( $order );
     }
 
-    /** Takes back a request whose email was not sent, so the shopper can ask again at once. An earlier link keeps working. */
+    /** Takes back a request whose email was not sent, so the shopper can ask again at once. An earlier link keeps working. Nothing once the email is out. */
     public static function cancel( \WC_Order $order ): void {
         $request = self::get( $order );
 
-        if ( null === $request ) {
+        if ( null === $request || ! $request['waiting'] ) {
             return;
         }
 

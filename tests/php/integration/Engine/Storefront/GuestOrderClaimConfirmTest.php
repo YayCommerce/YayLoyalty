@@ -184,6 +184,19 @@ final class GuestOrderClaimConfirmTest extends WP_UnitTestCase {
 		$this->assertSame( [ $order->get_id() ], $this->queued() );
 	}
 
+	public function test_an_email_not_sent_because_the_account_email_changed_costs_no_request() {
+		$order = $this->guest_order();
+		$this->claims()->claim( $this->user_id, (string) $order->get_id() );
+		wp_update_user( [ 'ID' => $this->user_id, 'user_email' => 'elsewhere@example.com' ] );
+		$this->assertSame( '', $this->send( $order ) );
+		wp_update_user( [ 'ID' => $this->user_id, 'user_email' => self::EMAIL ] );
+
+		$this->assertSame( [], get_user_meta( $this->user_id, GuestOrderClaimRequest::SENDS_META, true ) );
+		ExpiryRunner::unschedule_group();
+		$this->claims()->claim( $this->user_id, (string) $order->get_id() );
+		$this->assertSame( [ $order->get_id() ], $this->queued() );
+	}
+
 	public function test_a_crashing_mailer_costs_no_request_and_keeps_the_earlier_link() {
 		$order = $this->guest_order();
 		$this->claims()->claim( $this->user_id, (string) $order->get_id() );

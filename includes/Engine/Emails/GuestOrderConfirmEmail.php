@@ -58,9 +58,17 @@ class GuestOrderConfirmEmail extends LoyaltyEmail {
     /** Mails the link for the order's waiting request. The key is made here, so a queued email never holds a working one. */
     public function trigger( int $order_id ): void {
         $order = wc_get_order( $order_id );
-        $user  = $order instanceof \WC_Order ? GuestOrderClaimRequest::waiting_user( $order ) : null;
+
+        if ( ! $order instanceof \WC_Order ) {
+            return;
+        }
+
+        $user = GuestOrderClaimRequest::waiting_user( $order );
 
         if ( null === $user ) {
+            // The account's email changed, or it was deleted, while the email waited: the request is not spent.
+            GuestOrderClaimRequest::cancel( $order );
+
             return;
         }
 
