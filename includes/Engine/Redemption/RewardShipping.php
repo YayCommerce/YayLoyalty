@@ -19,6 +19,8 @@ final class RewardShipping {
     public const META_TAXES  = '_yayloyalty_original_taxes';
     public const META_REWARD = '_yayloyalty_free_shipping_reward';
 
+    private const META_KEYS = [ self::META_COST, self::META_TAXES, self::META_REWARD ];
+
     /** WC session key: the chosen rates' total before the reward, on the basis prices are entered, from the last calculation. */
     public const SESSION_KEY = 'yayloyalty_shipping_before_reward';
 
@@ -42,7 +44,7 @@ final class RewardShipping {
      * @return string[]
      */
     public function hide_meta( $keys ): array {
-        return array_merge( (array) $keys, [ self::META_COST, self::META_TAXES, self::META_REWARD ] );
+        return array_merge( (array) $keys, self::META_KEYS );
     }
 
     /**
@@ -52,7 +54,7 @@ final class RewardShipping {
      */
     public function drop_unused_meta( $item ): void {
         if ( $item instanceof \WC_Order_Item_Shipping && 0 === (int) $item->get_meta( self::META_REWARD ) ) {
-            foreach ( [ self::META_COST, self::META_TAXES, self::META_REWARD ] as $key ) {
+            foreach ( self::META_KEYS as $key ) {
                 $item->delete_meta_data( $key );
             }
         }
@@ -145,7 +147,7 @@ final class RewardShipping {
             $item->set_total( (string) $item->get_meta( self::META_COST ) );
             $item->set_taxes( [ 'total' => (array) $item->get_meta( self::META_TAXES ) ] );
 
-            foreach ( [ self::META_COST, self::META_TAXES, self::META_REWARD ] as $key ) {
+            foreach ( self::META_KEYS as $key ) {
                 $item->delete_meta_data( $key );
             }
         }

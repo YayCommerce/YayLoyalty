@@ -701,24 +701,23 @@ final class RedemptionService {
                     $order->remove_coupon( $code );
                 }
             }
+        }
 
-            // The classic checkout reserved it for the lines just removed, and only the Store API lets go of it on an error.
-            wc_release_stock_for_order( $order );
+        if ( null === self::commit_error( $outcome ) ) {
+            return $outcome;
+        }
 
-            $cart = self::cart();
+        // The classic checkout reserved it for the lines just removed, and only the Store API lets go of it on an error.
+        wc_release_stock_for_order( $order );
 
-            if ( null !== $cart ) {
-                $cart->calculate_totals();
-            }
+        $cart = self::cart();
 
-            if ( [] !== $reward_codes && in_array( $outcome->get_reason(), [ self::REASON_REWARDS_BALANCE, Result::REASON_INSUFFICIENT_BALANCE, Clamp::BOUND_BALANCE ], true ) ) {
-                return Outcome::skipped( self::REASON_REWARDS_REMOVED );
-            }
+        if ( null !== $cart ) {
+            $cart->calculate_totals();
+        }
 
-            // commit_error() lets REASON_NO_INTENT pay, but the rewards just left an order the shopper saw with them.
-            if ( [] !== $reward_codes && self::REASON_NO_INTENT === $outcome->get_reason() ) {
-                return Outcome::skipped( self::REASON_REWARD_UNAVAILABLE );
-            }
+        if ( [] !== $reward_codes && in_array( $outcome->get_reason(), [ self::REASON_REWARDS_BALANCE, Result::REASON_INSUFFICIENT_BALANCE, Clamp::BOUND_BALANCE ], true ) ) {
+            return Outcome::skipped( self::REASON_REWARDS_REMOVED );
         }
 
         return $outcome;

@@ -241,7 +241,8 @@ final class CommitWriter {
                     $quote = $this->requote_flexible_discount( $order, $flexible, $customer->get_balance() - $cost );
 
                     if ( $quote instanceof Outcome ) {
-                        return $quote;
+                        // commit_error() lets REASON_NO_INTENT go on to payment, but this order has rewards nobody paid for.
+                        return RedemptionService::REASON_NO_INTENT === $quote->get_reason() ? Outcome::skipped( RedemptionService::REASON_REWARD_UNAVAILABLE ) : $quote;
                     }
 
                     list( , , $total ) = $this->write_reward_lines( $order, $lines, $failed );

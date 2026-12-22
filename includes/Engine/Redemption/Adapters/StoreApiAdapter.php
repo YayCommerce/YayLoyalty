@@ -107,9 +107,7 @@ final class StoreApiAdapter {
      */
     public function watch_remove_all_coupons( $response, $handler, $request ) {
         $this->removing_all_coupons = ! is_wp_error( $response )
-            && $request instanceof \WP_REST_Request
-            && 'DELETE' === $request->get_method()
-            && 1 === preg_match( '#^/wc/store(/v1)?/cart/coupons/?$#i', $request->get_route() );
+            && self::is_store_request( $request, 'DELETE', 'cart/coupons' );
 
         return $response;
     }
@@ -123,11 +121,16 @@ final class StoreApiAdapter {
      * @return mixed $response unchanged.
      */
     public function watch_place_order( $response, $handler, $request ) {
-        $this->is_placing_order = $request instanceof \WP_REST_Request
-            && 'POST' === $request->get_method()
-            && 1 === preg_match( '#^/wc/store(/v1)?/checkout/?$#i', $request->get_route() );
+        $this->is_placing_order = self::is_store_request( $request, 'POST', 'checkout' );
 
         return $response;
+    }
+
+    /** @param mixed $request */
+    private static function is_store_request( $request, string $method, string $path ): bool {
+        return $request instanceof \WP_REST_Request
+            && $method === $request->get_method()
+            && 1 === preg_match( '#^/wc/store(/v1)?/' . $path . '/?$#i', $request->get_route() );
     }
 
     /** Removing every coupon cancels the redemption: clears the intent on that request's first totals run with no coupon left. Public for the hook only. */
