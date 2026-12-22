@@ -1,7 +1,7 @@
 ---
 id: P-14
 title: YayMatik: upgrade the Points expiring soon email to a workflow
-status: in-progress
+status: done
 from: P-13
 roadmap: 
 design:
@@ -78,7 +78,7 @@ All new PHP goes in `includes/Integrations/YayMatik/` and is attached after `ok(
 
    `EmailsTable` shows one line under that row:
    - "Sent by YayMatik: <workflow>" with a link, when it is replaced.
-   - "Use a YayMatik workflow", linking to `upgrade_url`, when it is not.
+   - "Create with YayMatik", linking to `upgrade_url`, when it is not (Decided: YayWholesale's wording).
 
    If the workflow is off, the row says that YayLoyalty sends it again.
 5. **Older YayMatik:** `Module::feature()` came in YayMatik PR #82, and the API is still 1.1.0. On an older build, a `method_exists( $module, 'feature' )` check skips steps 1–4 (D2).
@@ -99,13 +99,21 @@ All new PHP goes in `includes/Integrations/YayMatik/` and is attached after `ok(
 - **O3 `docs_url`.** Is there a YayLoyalty + YayMatik docs page? If not, leave the key out.
 - **O4 `settings_url`.** Use the YayLoyalty Emails settings page (where step 4 shows the state), or the WooCommerce email screen. Recommended: the YayLoyalty page.
 
+## Decided
+- O1 a: `{expiry_date}` and the body say "in {{ trigger.days_left }} days"; the trigger contract is unchanged. Batch mode says "will expire, starting in … days", since a batch claim can span several dates.
+- O2 a: a skipped send logs no activity row.
+- O3: no `docs_url`; there is no YayLoyalty + YayMatik docs page yet.
+- O4: `settings_url` is the YayLoyalty Emails page (`admin.php?page=yayloyalty#/settings/emails`).
+- `Handover::state()` checks `is_callable( handover / upgrade_url )` rather than `class_exists` + `method_exists`: same result, one check.
+- Emails page, as YayWholesale does it: `EmailsHelper::to_row()` applies `yayloyalty_email_row`, and `Handover` adds `handover` there, so `Helpers/` never names the integration. The SPA shows a dismissible banner above the table (`components/integrated/YayMatik/HandoverBanner.tsx`, `HandoverLine.tsx`): "Sent by YayMatik: <workflows>", "Its YayMatik workflow is off, so YayLoyalty sends it: <workflow>", or "Sent by YayLoyalty." + "Create with YayMatik". Dismissing hides it until the page reloads.
+
 ## Tasks
-- [ ] T1 `Handover`: the filter (Approach 2) and `points_expiring_draft()` (Approach 3), attached after `ok()` in `Declarations` — `includes/Integrations/YayMatik/Handover.php` (new), `includes/Integrations/YayMatik/Declarations.php`, `tests/php/unit/Integrations/YayMatik/HandoverTest.php` (new) [size: M] [risk: 3]
+- [x] T1 `Handover`: the filter (Approach 2) and `points_expiring_draft()` (Approach 3), attached after `ok()` in `Declarations` — `includes/Integrations/YayMatik/Handover.php` (new), `includes/Integrations/YayMatik/Declarations.php`, `tests/php/unit/Integrations/YayMatik/HandoverTest.php` (new) [size: M] [risk: 3]
   - filter: replaced + `WP_User` → false; replaced + no object → unchanged; not replaced → unchanged; merchant switched it off → stays off
   - draft: default settings, custom subject/heading/additional content, batch and inactivity mode, every placeholder mapped, no "Pro" in any string
-- [ ] T2 Feature declaration with the `method_exists` check (D2) — `includes/Integrations/YayMatik/Declarations.php`, `tests/php/unit/Integrations/YayMatik/DeclarationsTest.php` [size: S] [after: T1]
-- [ ] T3 Emails page state: `handover` on the row, built only when `class_exists( '\YayMatik\Extension\YayMatik' )` and the method exists; the SPA line under the row — `includes/Helpers/EmailsHelper.php`, `apps/admin/src/lib/schema/emails.schema.ts`, `apps/admin/src/pages/settings/EmailsTable.tsx`, `tests/js/…` [size: M] [after: T2]
-- [ ] T4 Docs: `integrations.md` (the hand-over replaces the "turn the WooCommerce email off" note for this email), `architecture.md` (the filter) — `docs/knowledge/integrations.md`, `docs/knowledge/architecture.md` [size: S] [risk: 1]
+- [x] T2 Feature declaration with the `method_exists` check (D2) — `includes/Integrations/YayMatik/Declarations.php`, `tests/php/unit/Integrations/YayMatik/DeclarationsTest.php` [size: S] [after: T1]
+- [x] T3 Emails page state: `handover` on the row, built only when `class_exists( '\YayMatik\Extension\YayMatik' )` and the method exists; the SPA line under the row — `includes/Helpers/EmailsHelper.php`, `apps/admin/src/lib/schema/emails.schema.ts`, `apps/admin/src/pages/settings/EmailsTable.tsx`, `tests/js/…` [size: M] [after: T2]
+- [x] T4 Docs: `integrations.md` (the hand-over replaces the "turn the WooCommerce email off" note for this email), `architecture.md` (the filter) — `docs/knowledge/integrations.md`, `docs/knowledge/architecture.md` [size: S] [risk: 1]
 
 ## Verify
 - `yayh test run unit --id=P-14`, `yayh test run integration --id=P-14`, `yayh test run js --id=P-14` → exit 0
@@ -115,7 +123,7 @@ All new PHP goes in `includes/Integrations/YayMatik/` and is attached after `ok(
 - `wp yaymatik extension check yayloyalty` → no problem.
 - Both zips (Pro, then Lite) through `validate-build.php` → no FAIL.
 - Browser, on a site with YayMatik `develop` (PR #82 included):
-  1. YayLoyalty › Settings › Emails → "Use a YayMatik workflow" on Points expiring soon.
+  1. YayLoyalty › Settings › Emails → "Create with YayMatik" on Points expiring soon.
   2. The draft opens with the converted subject, heading and body, and the ideas banner.
   3. Activate → "Send “Points expiring soon email” from this workflow only" is checked → Activate.
   4. Make a reminder due (`ExpiryRunner` via `wp eval`) → one email, from the workflow. The Emails page shows "Sent by YayMatik: <workflow>".
