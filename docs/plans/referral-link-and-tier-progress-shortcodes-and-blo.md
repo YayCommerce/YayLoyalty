@@ -9,7 +9,7 @@ picture: confirmed 2026-12-22
 mockup:
 type: feat
 branch: feat/p-28-referral-link-and-tier-progress-shortcodes-an
-pr:
+pr: 330
 editions: [pro, lite]
 created: 2026-12-22
 ---
