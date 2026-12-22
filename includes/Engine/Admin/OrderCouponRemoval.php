@@ -176,13 +176,6 @@ final class OrderCouponRemoval {
             $points = null === $outcome->get_entry() ? 0 : abs( $outcome->get_entry()->get_points() );
             /* translators: 1: the reward's name, as "$5 off", 2: points, as "500 points". */
             $order->add_order_note( sprintf( __( '%1$s removed — %2$s restored.', 'yayloyalty' ), $name, SettingsHelper::points_text( $points ) ), 0, true );
-
-            return;
-        }
-
-        if ( Reversal::REASON_KEY_SPENT === $outcome->get_reason() ) {
-            Log::error( self::class, sprintf( 'Restoring order #%d coupon %s found its ledger key spent.', $order_id, $code ) );
-            self::note_failure( $order, $name );
         }
     }
 

@@ -158,14 +158,8 @@ final class OrderReversalListener {
         $this->note_debited( $order, $outcomes, __( 'order restored', 'yayloyalty' ) );
 
         foreach ( $outcomes as $outcome ) {
-            if ( Outcome::SKIPPED !== $outcome->get_status() ) {
-                continue;
-            }
-
-            if ( RedeemResult::REASON_INSUFFICIENT_BALANCE === $outcome->get_reason() ) {
+            if ( Outcome::SKIPPED === $outcome->get_status() && RedeemResult::REASON_INSUFFICIENT_BALANCE === $outcome->get_reason() ) {
                 $order->add_order_note( __( 'The points discount on this order was not debited again: the customer\'s balance is too low. Adjust manually if needed.', 'yayloyalty' ) );
-            } elseif ( RedemptionReversal::REASON_KEY_SPENT === $outcome->get_reason() ) {
-                $order->add_order_note( __( 'The points discount on this order was already debited again once and is not debited a second time. Adjust manually if needed.', 'yayloyalty' ) );
             }
         }
     }

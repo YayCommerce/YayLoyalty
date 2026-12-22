@@ -3,6 +3,7 @@ namespace YayLoyalty\Engine\Redemption;
 
 use YayLoyalty\Database\Transaction;
 use YayLoyalty\Engine\Earning\ClawbackMath;
+use YayLoyalty\Engine\Earning\IdempotencyKey;
 use YayLoyalty\Engine\Earning\Outcome;
 use YayLoyalty\Engine\Earning\Reversal as EarnReversal;
 use YayLoyalty\Enums\LedgerType;
@@ -23,9 +24,10 @@ defined( 'ABSPATH' ) || exit;
  * what should be restored now and writes the difference from its
  * `restored_points` under the customer lock, so a repeated event finds
  * nothing to move and part refunds add up without summing the ledger.
- * Cancel restores twice and un-cancel debits once, because the key has no
- * cycle part: a second un-cancel answers REASON_KEY_SPENT. Catalog reward
- * rows follow the same rules as the flexible discount, keyed per reward.
+ * An order may be cancelled and restored any number of times: once an
+ * event's plain keys are taken, its key is numbered from the rows the
+ * redemption already wrote. Catalog reward rows follow the same rules as
+ * the flexible discount, keyed per reward.
  * An admin removing a line with Restore on the order screen returns what is
  * left of that one row under `[ redemption, id ]` and makes it `removed`,
  * a status no other event lists, so nothing moves it again.
@@ -36,9 +38,6 @@ final class Reversal {
 
     /** Outcome::skipped reason: the row is already where this event would put it, or the event does not act on its status. */
     public const REASON_NOTHING_TO_MOVE = 'nothing_to_move';
-
-    /** Outcome::skipped reason: every key this event may write under is already in the ledger. */
-    public const REASON_KEY_SPENT = 'key_spent';
 
     private LedgerService $ledger;
 
@@ -140,8 +139,8 @@ final class Reversal {
     }
 
     /**
-     * A cancelled or trashed order is live again: debits what the cancel restored beyond what the order's
-     * refunds still justify, all or nothing. A short balance answers Rewards\Result::REASON_INSUFFICIENT_BALANCE
+     * An order whose points went back is live or paid again: debits what was restored beyond what the order's
+     * refunds still justify, all or nothing, for each discount still on the order. A short balance answers Rewards\Result::REASON_INSUFFICIENT_BALANCE
      * and leaves the row `cancelled`.
      *
      * @return Outcome[] One per redemption row of the order.
@@ -151,6 +150,10 @@ final class Reversal {
             (int) $order->get_id(),
             [ Redemption::STATUS_CANCELLED ],
             function ( Redemption $row ) use ( $order ): Outcome {
+                if ( ! in_array( wc_format_coupon_code( (string) $row->get_coupon_code() ), array_map( 'wc_format_coupon_code', $order->get_coupon_codes() ), true ) ) {
+                    return Outcome::skipped( self::REASON_NOTHING_TO_MOVE );
+                }
+
                 return $this->debit( $row, $this->refund_target( $order, $row ), ReferenceType::REDEMPTION, (int) $row->get_id(), false, 'Order restored' );
             }
         );
@@ -223,7 +226,8 @@ final class Reversal {
     }
 
     /**
-     * Raises the row's restored points to $target with one REFUND_REDEEM row, under the first key not in the ledger yet.
+     * Raises the row's restored points to $target with one REFUND_REDEEM row, under the first key not in the ledger yet:
+     * $keys, then the last of them numbered.
      *
      * @param array<int, array{0: string, 1: int}> $keys [ reference type, reference id ] pairs, in the order to try.
      * @param string|null                          $note The ledger row's note.
@@ -238,14 +242,20 @@ final class Reversal {
         foreach ( $keys as list( $reference_type, $reference_id ) ) {
             $outcome = $this->ledger->refund_redeem( $this->draft( $row, LedgerType::REFUND_REDEEM, $points, $reference_type, $reference_id, $note ) );
 
-            if ( Outcome::AWARDED === $outcome->get_status() ) {
-                $this->redemptions->record_restore( (int) $row->get_id(), $target, $status );
-
-                return $outcome;
+            if ( Outcome::DUPLICATE !== $outcome->get_status() ) {
+                break;
             }
         }
 
-        return Outcome::skipped( self::REASON_KEY_SPENT );
+        if ( Outcome::DUPLICATE === $outcome->get_status() ) {
+            $outcome = $this->ledger->refund_redeem( $this->draft( $row, LedgerType::REFUND_REDEEM, $points, $reference_type, $reference_id, $note, true ) );
+        }
+
+        if ( Outcome::AWARDED === $outcome->get_status() ) {
+            $this->redemptions->record_restore( (int) $row->get_id(), $target, $status );
+        }
+
+        return $outcome;
     }
 
     /** Lowers the row's restored points to $target with one negative REDEEM row; the row is `applied` again. */
@@ -259,7 +269,7 @@ final class Reversal {
         $outcome = $this->ledger->redeem( $this->draft( $row, LedgerType::REDEEM, -$points, $reference_type, $reference_id, $note ), $allow_negative );
 
         if ( Outcome::DUPLICATE === $outcome->get_status() ) {
-            return Outcome::skipped( self::REASON_KEY_SPENT );
+            $outcome = $this->ledger->redeem( $this->draft( $row, LedgerType::REDEEM, -$points, $reference_type, $reference_id, $note, true ), $allow_negative );
         }
 
         if ( Outcome::AWARDED === $outcome->get_status() ) {
@@ -344,7 +354,7 @@ final class Reversal {
     }
 
     /**
-     * The keys of a full restore: the order first, then the redemption for the second cancel.
+     * The keys of a full restore: the order first, then the redemption from the second one on.
      *
      * @return array<int, array{0: string, 1: int}>
      */
@@ -352,9 +362,13 @@ final class Reversal {
         return [ [ ReferenceType::ORDER, $order_id ], [ ReferenceType::REDEMPTION, (int) $row->get_id() ] ];
     }
 
-    /** RedemptionDraft::of() for the row's customer, order and id, keyed by its reward's qualifier. */
-    private function draft( Redemption $row, string $type, int $points, string $reference_type, int $reference_id, ?string $note ): LedgerEntry {
+    /** RedemptionDraft::of() for the row's customer, order and id, keyed by its reward's qualifier, numbered when the plain key is taken. */
+    private function draft( Redemption $row, string $type, int $points, string $reference_type, int $reference_id, ?string $note, bool $is_numbered = false ): LedgerEntry {
         $qualifier = RedemptionDraft::qualifier_for( $row, $this->reward_of( $row ) );
+
+        if ( $is_numbered ) {
+            $qualifier = IdempotencyKey::nth_redeem_qualifier( $qualifier, $this->ledger->count_for_redemption( (int) $row->get_id(), $type ) + 1 );
+        }
 
         return RedemptionDraft::of( $row->get_user_id(), $row->get_order_id(), (int) $row->get_id(), $type, $points, $reference_type, $reference_id, $note, $qualifier );
     }

@@ -34,12 +34,15 @@ final class IdempotencyKey {
     /** A review's earn qualifier after its first: `review_{n}`, from 2. */
     private const REVIEW_AGAIN_PATTERN = '/^review_([2-9]|[1-9][0-9]+)$/D';
 
+    /** The number nth_redeem_qualifier() adds. */
+    private const REDEEM_AGAIN_PATTERN = '/_([2-9]|[1-9][0-9]+)$/D';
+
     /**
      * @param string $type           A LedgerType constant.
      * @param int    $user_id        Whose balance moves.
      * @param string $reference_type A ReferenceType constant.
      * @param int    $reference_id   The id in that namespace (order id, comment id, user id, year, redemption id).
-     * @param string $qualifier      A CampaignTrigger for earn/refund_earn rows, TIER_BONUS for an earn row referencing a tier, a milestone_qualifier(), or a next_review_qualifier(); a RewardType, or `reward_{id}` for one reward's row, for redeem/refund_redeem rows; the UTC `Ymd` run day for expire rows; and `import` for an imported row's adjust key. Any build's, so a Pro value still composes after a downgrade.
+     * @param string $qualifier      A CampaignTrigger for earn/refund_earn rows, TIER_BONUS for an earn row referencing a tier, a milestone_qualifier(), or a next_review_qualifier(); a RewardType, or `reward_{id}` for one reward's row, for redeem/refund_redeem rows, either numbered by nth_redeem_qualifier(); the UTC `Ymd` run day for expire rows; and `import` for an imported row's adjust key. Any build's, so a Pro value still composes after a downgrade.
      * @throws \InvalidArgumentException When any part is outside its vocabulary or an id is not positive.
      */
     public static function compose( string $type, int $user_id, string $reference_type, int $reference_id, string $qualifier ): string {
@@ -93,9 +96,14 @@ final class IdempotencyKey {
         return CampaignTrigger::is_known( $qualifier );
     }
 
-    /** A RewardType, or `reward_` followed by a positive reward id. */
+    /** A RewardType, or `reward_` followed by a positive reward id; either numbered by nth_redeem_qualifier(). */
     private static function is_redeem_qualifier( string $qualifier ): bool {
-        return RewardType::is_known( $qualifier ) || 1 === preg_match( '/^reward_[1-9][0-9]*$/D', $qualifier );
+        return RewardType::is_known( (string) preg_replace( self::REDEEM_AGAIN_PATTERN, '', $qualifier ) ) || 1 === preg_match( '/^reward_[1-9][0-9]*(_([2-9]|[1-9][0-9]+))?$/D', $qualifier );
+    }
+
+    /** The redeem qualifier of a redemption's $n-th row of one type, once its plain keys are taken: `reward_5_2`, from 2. */
+    public static function nth_redeem_qualifier( string $qualifier, int $n ): string {
+        return $qualifier . '_' . max( 2, $n );
     }
 
     /**

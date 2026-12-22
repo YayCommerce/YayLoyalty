@@ -230,6 +230,20 @@ class LedgerRepository extends AbstractRepository {
         );
     }
 
+    /** How many rows of $type a redemption has written, in any order it was cancelled and restored. */
+    public function count_for_redemption( int $redemption_id, string $type ): int {
+        global $wpdb;
+
+        // Locking, as sum_refunded_for(): a stale snapshot would hand out a number already used.
+        return (int) $wpdb->get_var( // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- a direct query: the plugin's own table has no WordPress API.
+            $wpdb->prepare(
+                'SELECT COUNT(*) FROM `' . esc_sql( $this->table() ) . '` WHERE redemption_id = %d AND type = %s LOCK IN SHARE MODE',
+                $redemption_id,
+                $type
+            )
+        );
+    }
+
     /**
      * Points already clawed back from one earn row. Never negative.
      *

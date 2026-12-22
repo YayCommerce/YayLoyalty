@@ -15,6 +15,12 @@ final class IdempotencyKeyTest extends TestCase {
 		$this->assertSame( 'expire:1:user:1:20261112', IdempotencyKey::compose( 'expire', 1, 'user', 1, '20261112' ) );
 	}
 
+	/** @group P-26 */
+	public function test_a_later_redeem_row_composes_a_numbered_key() {
+		$this->assertSame( 'redeem:7:order:1234:flexible_discount_2', IdempotencyKey::compose( 'redeem', 7, 'order', 1234, IdempotencyKey::nth_redeem_qualifier( 'flexible_discount', 2 ) ) );
+		$this->assertSame( 'refund_redeem:7:redemption:9:reward_5_12', IdempotencyKey::compose( 'refund_redeem', 7, 'redemption', 9, IdempotencyKey::nth_redeem_qualifier( 'reward_5', 12 ) ) );
+	}
+
 	public function test_still_composes_a_pro_trigger_on_a_lite_site() {
 		$this->assertSame( 'earn:7:user:7:birthday', IdempotencyKey::for_earn( 7, 'user', 7, 'birthday' ) );
 	}
@@ -37,6 +43,8 @@ final class IdempotencyKeyTest extends TestCase {
 			'reward type as earn trigger'  => [ 'earn', 7, 'order', 1, 'flexible_discount' ],
 			'reward id zero'               => [ 'redeem', 7, 'order', 1, 'reward_0' ],
 			'reward id with leading zero'  => [ 'redeem', 7, 'order', 1, 'reward_05' ],
+			'first redeem row numbered'    => [ 'redeem', 7, 'order', 1, 'reward_5_1' ],
+			'redeem number leading zero'   => [ 'redeem', 7, 'order', 1, 'flexible_discount_02' ],
 			'reward id with trailing line' => [ 'redeem', 7, 'order', 1, "reward_5\n" ],
 			'expire day with dashes'       => [ 'expire', 7, 'user', 7, '2026-11-12' ],
 			'milestone campaign zero'      => [ 'earn', 7, 'order', 1, 'ms_0_1' ],

@@ -659,6 +659,11 @@ final class LedgerService {
         return $this->write_keyed( $draft );
     }
 
+    /** How many rows of $type a redemption has written: the caller holds the customer lock and numbers its next key from it. */
+    public function count_for_redemption( int $redemption_id, string $type ): int {
+        return $this->ledger->count_for_redemption( $redemption_id, $type );
+    }
+
     /**
      * The manual write path (no idempotency key, so no duplicate branch).
      *
