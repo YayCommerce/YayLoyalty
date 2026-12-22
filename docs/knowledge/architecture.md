@@ -1,7 +1,7 @@
 ---
 area: architecture
-updated: 2026-12-18
-updated_ref: 1272672c
+updated: 2026-12-22
+updated_ref: 9ba41fbb
 covers: [yayloyalty.php, YayLoyaltyPluginAdapter.php, includes/YayLoyalty.php, includes/Access/, includes/Database/, includes/Models/, includes/Repositories/, includes/Services/, includes/Controllers/, includes/Engine/, includes/Enums/, includes/Pro/YayLoyaltyPro.php, includes/Pro/Referrals/, includes/Pro/Social/, includes/Pro/Repositories/, includes/Pro/Database/, includes/Pro/Controllers/, includes/Pro/Enums/, includes/Pro/Models/, includes/Pro/Birthday/, includes/Pro/Milestones/, includes/Pro/Helpers/, includes/Pro/Emails/, includes/Pro/Services/, includes/Pro/Storefront/, includes/Pro/Privacy/, assets/storefront/]
 ---
 
@@ -125,7 +125,7 @@ Pro adds controllers through `yayloyalty_rest_controllers` (campaign preview and
 
 ## Redemption
 
-Points become a **virtual coupon**, never a `shop_coupon` post or a fee. `CouponProvider` fabricates coupon data on `woocommerce_get_shop_coupon_data` for codes `yayloyalty-xxxxxxxx`, applies them last on `woocommerce_before_calculate_totals` (`PHP_INT_MAX`) and re-derives the amount on every totals run. The only pre-order state is the WC session intent. At checkout `CommitWriter` locks the customer row, re-quotes, writes the `redemptions` row and the REDEEM ledger row (via `LedgerService`) and freezes order meta. A thrown exception aborts checkout before payment.
+Points become a **virtual coupon**, never a `shop_coupon` post or a fee. `CouponProvider` fabricates coupon data on `woocommerce_get_shop_coupon_data` for codes `yayloyalty-xxxxxxxx`, applies them last on `woocommerce_before_calculate_totals` (`PHP_INT_MAX`) and re-derives the amount on every totals run. The only pre-order state is the WC session intent. At checkout `CommitWriter` locks the customer row, re-quotes, writes the `redemptions` row and the REDEEM ledger row (via `LedgerService`) and freezes order meta. A thrown exception aborts checkout before payment. A refused commit first takes everything loyalty off the saved order (coupon lines, `RewardCartLines::remove_from_order()`, `RewardShipping::restore_on_order()`), clears the intent, releases the order's stock hold and totals the cart, so nothing free stays payable. Before that, `RedemptionService::refuse_checkout()` answers a submitted checkout: picked rewards the balance can't cover leave the session (`REASON_REWARDS_REMOVED`); `checkout_error()` only reads, for rendering and Store API cart reads.
 
 | Checkout | Adapter | Validate / commit hooks |
 |---|---|---|

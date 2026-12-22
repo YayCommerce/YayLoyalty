@@ -40,6 +40,9 @@ final class StoreApiAdapter {
     /** Whether the REST request being dispatched removes every cart coupon. */
     private bool $removing_all_coupons = false;
 
+    /** Whether the running REST request places an order from the cart. */
+    private bool $is_placing_order = false;
+
     /** @var array{0: int, 1: int[]}|null The points and rewards a totals run cleared during that request, until it ends. */
     private ?array $cleared_intent = null;
 
@@ -88,6 +91,7 @@ final class StoreApiAdapter {
         add_action( 'woocommerce_blocks_enqueue_cart_block_scripts_after', [ $this, 'enqueue' ] );
         add_action( 'woocommerce_blocks_enqueue_checkout_block_scripts_after', [ $this, 'enqueue' ] );
         add_filter( 'rest_request_before_callbacks', [ $this, 'watch_remove_all_coupons' ], 10, 3 );
+        add_filter( 'rest_request_before_callbacks', [ $this, 'watch_place_order' ], 10, 3 );
         // Before CouponProvider::sync_cart() (PHP_INT_MAX) and the Pro referral sync (PHP_INT_MAX - 1) add codes back.
         add_action( 'woocommerce_before_calculate_totals', [ $this, 'cancel_on_remove_all_coupons' ], PHP_INT_MAX - 2 );
         add_filter( 'rest_request_after_callbacks', [ $this, 'cancel_after_remove_all_coupons' ] );
@@ -103,11 +107,30 @@ final class StoreApiAdapter {
      */
     public function watch_remove_all_coupons( $response, $handler, $request ) {
         $this->removing_all_coupons = ! is_wp_error( $response )
-            && $request instanceof \WP_REST_Request
-            && 'DELETE' === $request->get_method()
-            && 1 === preg_match( '#^/wc/store(/v1)?/cart/coupons/?$#i', $request->get_route() );
+            && self::is_store_request( $request, 'DELETE', 'cart/coupons' );
 
         return $response;
+    }
+
+    /**
+     * Notes whether this request is `POST /wc/store/v1/checkout`. Public for the hook only.
+     *
+     * @param mixed            $response
+     * @param mixed            $handler
+     * @param \WP_REST_Request $request
+     * @return mixed $response unchanged.
+     */
+    public function watch_place_order( $response, $handler, $request ) {
+        $this->is_placing_order = self::is_store_request( $request, 'POST', 'checkout' );
+
+        return $response;
+    }
+
+    /** @param mixed $request */
+    private static function is_store_request( $request, string $method, string $path ): bool {
+        return $request instanceof \WP_REST_Request
+            && $method === $request->get_method()
+            && 1 === preg_match( '#^/wc/store(/v1)?/' . $path . '/?$#i', $request->get_route() );
     }
 
     /** Removing every coupon cancels the redemption: clears the intent on that request's first totals run with no coupon left. Public for the hook only. */
@@ -278,10 +301,11 @@ final class StoreApiAdapter {
     /**
      * Precondition: Store API cart validation, totals not yet frozen.
      * Postcondition: $errors gains one translated message when
-     * service->checkout_error() returns a key; untouched otherwise.
+     * service->checkout_error() returns a key; untouched otherwise. Only placing the order takes rewards off, not reading the cart.
      */
     public function validate( \WP_Error $errors, \WC_Cart $cart ): void {
-        $key = $this->service->checkout_error( $cart, RedemptionService::shopper_id() );
+        $user_id = RedemptionService::shopper_id();
+        $key     = $this->is_placing_order ? $this->service->refuse_checkout( $cart, $user_id ) : $this->service->checkout_error( $cart, $user_id );
 
         if ( null !== $key ) {
             $errors->add( 'yayloyalty_redeem_' . $key, RedemptionService::message_for( $key ) );

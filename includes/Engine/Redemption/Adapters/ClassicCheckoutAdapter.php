@@ -68,7 +68,7 @@ final class ClassicCheckoutAdapter {
 
     /**
      * Precondition: checkout submitted, totals not yet frozen. Postcondition:
-     * $errors gains one translated message when service->checkout_error()
+     * $errors gains one translated message when service->refuse_checkout()
      * returns a key, so WooCommerce aborts the submission; untouched otherwise
      * and without a cart.
      *
@@ -81,9 +81,10 @@ final class ClassicCheckoutAdapter {
             return;
         }
 
-        $key = $this->service->checkout_error( $cart, RedemptionService::shopper_id() );
+        $key = $this->service->refuse_checkout( $cart, RedemptionService::shopper_id() );
 
         if ( null !== $key ) {
+            self::refresh_totals();
             $errors->add( 'yayloyalty_redeem', RedemptionService::message_for( $key ) );
         }
     }
@@ -100,8 +101,16 @@ final class ClassicCheckoutAdapter {
         $key = RedemptionService::commit_error( $this->service->commit( $order ) );
 
         if ( null !== $key ) {
+            self::refresh_totals();
             // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- WooCommerce prints the message as an escaped notice.
             throw new \Exception( RedemptionService::message_for( $key ) );
+        }
+    }
+
+    /** Makes checkout.js redraw the order review with the notice, since the refusal changed the cart. */
+    private static function refresh_totals(): void {
+        if ( WC()->session instanceof \WC_Session ) {
+            WC()->session->set( 'refresh_totals', true );
         }
     }
 }

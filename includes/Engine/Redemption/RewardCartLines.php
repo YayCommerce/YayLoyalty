@@ -226,6 +226,15 @@ final class RewardCartLines {
         return $value;
     }
 
+    /** Removes every reward's line from $order; the caller recalculates and saves. */
+    public static function remove_from_order( \WC_Order $order ): void {
+        foreach ( $order->get_items() as $item_id => $item ) {
+            if ( $item instanceof \WC_Order_Item_Product && (int) $item->get_meta( self::META_REWARD ) > 0 ) {
+                $order->remove_item( $item_id );
+            }
+        }
+    }
+
     /**
      * Whether a cart item is a line a reward added.
      *

@@ -134,8 +134,8 @@ final class CommitWriter {
      * - Outcome::duplicate: every code already has its row; nothing written.
      * - Outcome::skipped( reason ), nothing written: no customer; a null
      *   reward, a denied re-quote or a line worth nothing
-     *   (REASON_REWARD_UNAVAILABLE); or a summed cost above the locked
-     *   balance (REASON_REWARDS_BALANCE).
+     *   (REASON_REWARD_UNAVAILABLE); or one reward's cost or their sum above
+     *   the locked balance (REASON_REWARDS_BALANCE).
      * - A debit that is not AWARDED: the whole commit is rolled back and that
      *   debit's Outcome answered.
      *
@@ -241,7 +241,8 @@ final class CommitWriter {
                     $quote = $this->requote_flexible_discount( $order, $flexible, $customer->get_balance() - $cost );
 
                     if ( $quote instanceof Outcome ) {
-                        return $quote;
+                        // commit_error() lets REASON_NO_INTENT go on to payment, but this order has rewards nobody paid for.
+                        return RedemptionService::REASON_NO_INTENT === $quote->get_reason() ? Outcome::skipped( RedemptionService::REASON_REWARD_UNAVAILABLE ) : $quote;
                     }
 
                     list( , , $total ) = $this->write_reward_lines( $order, $lines, $failed );
@@ -308,7 +309,7 @@ final class CommitWriter {
     /**
      * Re-quotes each reward line against $balance into $lines (`[ code, reward, quote, value ]`) and sums their
      * cost into $cost. Null when every line holds; else skipped REASON_REWARD_UNAVAILABLE for a null reward, a
-     * denied re-quote or a line worth nothing, or REASON_REWARDS_BALANCE when the summed cost exceeds $balance.
+     * denied re-quote or a line worth nothing, or REASON_REWARDS_BALANCE when $balance can't cover one or their sum.
      *
      * @param array<string, Reward|null> $rewards
      */
@@ -320,6 +321,10 @@ final class CommitWriter {
 
             $quote = $this->quoter->quote( $reward, $this->contexts->from_order_line( $order, $reward, $balance ) );
             $value = $this->contexts->line_discount_of( $order, (string) $code ) + self::freed_value( $order, $reward );
+
+            if ( Result::REASON_INSUFFICIENT_BALANCE === $quote->get_reason() ) {
+                return Outcome::skipped( RedemptionService::REASON_REWARDS_BALANCE, $quote );
+            }
 
             if ( ! $quote->is_allowed() || $value <= 0 ) {
                 return Outcome::skipped( RedemptionService::REASON_REWARD_UNAVAILABLE, $quote );

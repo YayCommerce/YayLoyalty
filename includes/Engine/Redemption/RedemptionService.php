@@ -40,6 +40,9 @@ final class RedemptionService {
     public const REASON_REWARDS_BALANCE    = 'rewards_balance';
     public const REASON_REWARD_UNAVAILABLE = 'reward_unavailable';
 
+    /** The balance no longer covers the picked rewards, and the refusal already took them off. */
+    public const REASON_REWARDS_REMOVED = 'rewards_removed';
+
     /** The pure half; the same instance CommitWriter re-quotes with. */
     private Quoter $quoter;
 
@@ -487,6 +490,28 @@ final class RedemptionService {
         return '' !== $quote->get_bound_by() ? $quote->get_bound_by() : Clamp::BOUND_REWARD_MIN;
     }
 
+    /**
+     * checkout_error() for a submitted checkout: picked rewards the balance cannot cover also leave the session, answered
+     * REASON_REWARDS_REMOVED, so placing the order again goes through without them.
+     */
+    public function refuse_checkout( \WC_Cart $cart, ?int $user_id ): ?string {
+        $key = $this->checkout_error( $cart, $user_id );
+
+        if ( self::REASON_REWARDS_BALANCE !== $key ) {
+            return $key;
+        }
+
+        foreach ( $this->quote_rewards( $cart, $user_id ) as $reward_id => $row ) {
+            if ( Result::REASON_INSUFFICIENT_BALANCE === $row['quote']->get_reason() ) {
+                $this->intent->remove_reward( $reward_id );
+            }
+        }
+
+        $cart->calculate_totals();
+
+        return self::REASON_REWARDS_REMOVED;
+    }
+
     /** Whether a picked reward's quote is allowed with a value: one that puts a line on the cart. */
     private function has_applying_reward( \WC_Cart $cart, ?int $user_id ): bool {
         foreach ( $this->quote_rewards( $cart, $user_id ) as $row ) {
@@ -564,6 +589,10 @@ final class RedemptionService {
                 /* translators: %s: the store's points label, as "Points". */
                 return sprintf( __( 'You do not have enough %s for these rewards. Remove one and try again.', 'yayloyalty' ), $label );
 
+            case self::REASON_REWARDS_REMOVED:
+                /* translators: %s: the store's points label, as "Points". */
+                return sprintf( __( 'You no longer have enough %s for your rewards, so they were removed. Check the new total.', 'yayloyalty' ), $label );
+
             case self::REASON_REWARD_UNAVAILABLE:
                 return __( 'One of your rewards can no longer be used on this order. Review your rewards and try again.', 'yayloyalty' );
 
@@ -602,8 +631,10 @@ final class RedemptionService {
      *   ( Outcome, \WC_Order ) fires after commit.
      * - Outcome::duplicate: this order was already committed.
      * - Outcome::skipped( reason ): nothing was debited, so every loyalty
-     *   coupon line is taken off the order — it must not stay payable with
-     *   a discount and no debit — and the adapter fails the checkout.
+     *   coupon line, free product line and freed shipping is taken off the
+     *   order — it must not stay payable with a discount and no debit — the
+     *   cart is totalled without them, and the adapter fails the checkout.
+     *   REASON_REWARDS_REMOVED when the balance was short and it had rewards.
      * The session intent is cleared in the last three.
      *
      * @throws \YayLoyalty\Database\QueryException When a write other than a duplicate fails (rolled back).
@@ -661,11 +692,32 @@ final class RedemptionService {
         }
 
         if ( Outcome::SKIPPED === $outcome->get_status() ) {
+            // Before the coupons: remove_coupon() recalculates and saves the order.
+            RewardCartLines::remove_from_order( $order );
+            RewardShipping::restore_on_order( $order );
+
             foreach ( $codes as $code ) {
                 if ( EarnContext::is_loyalty_code( $code ) ) {
                     $order->remove_coupon( $code );
                 }
             }
+        }
+
+        if ( null === self::commit_error( $outcome ) ) {
+            return $outcome;
+        }
+
+        // The classic checkout reserved it for the lines just removed, and only the Store API lets go of it on an error.
+        wc_release_stock_for_order( $order );
+
+        $cart = self::cart();
+
+        if ( null !== $cart ) {
+            $cart->calculate_totals();
+        }
+
+        if ( [] !== $reward_codes && in_array( $outcome->get_reason(), [ self::REASON_REWARDS_BALANCE, Result::REASON_INSUFFICIENT_BALANCE, Clamp::BOUND_BALANCE ], true ) ) {
+            return Outcome::skipped( self::REASON_REWARDS_REMOVED );
         }
 
         return $outcome;
