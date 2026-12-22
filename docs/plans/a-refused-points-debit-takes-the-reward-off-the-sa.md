@@ -37,7 +37,7 @@ When the points can't be taken at checkout, no order is left payable with a free
 ## Tasks
 - [x] T1 When a commit is refused, take each reward off the order together with its coupon: remove the free product lines, put the shipping's original cost and taxes back, recalculate and save — `includes/Engine/Redemption/RedemptionService.php`, `includes/Engine/Redemption/RewardCartLines.php`, `includes/Engine/Redemption/RewardShipping.php` [size: M]
 - [x] T2 Tell the shopper and clear the cart. Most refusals come before any order is saved, where the picked reward used to stay and stop every later try: a submitted checkout now takes off the rewards the balance can't cover, and reading the cart still keeps them. That refusal and a commit refused for the balance use a new message, "You no longer have enough %s for your rewards, so they were removed. Check the new total.", also for a single reward that costs more than the balance. Both total the cart again, and the classic checkout redraws it — `includes/Engine/Redemption/RedemptionService.php`, `includes/Engine/Redemption/CommitWriter.php`, `includes/Engine/Redemption/Adapters/ClassicCheckoutAdapter.php`, `includes/Engine/Redemption/Adapters/StoreApiAdapter.php` [size: S]
-- [ ] T3 Update the redemption section on what a refused commit leaves behind — `docs/knowledge/architecture.md` [size: S]
+- [x] T3 Update the redemption section on what a refused commit leaves behind — `docs/knowledge/architecture.md` [size: S]
 
 ## Verify
 - A refused commit leaves no loyalty coupon, no free product line and no free shipping on the order, and its totals match, with prices entered with and without tax (integration)
