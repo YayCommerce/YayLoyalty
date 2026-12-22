@@ -154,6 +154,23 @@ final class GuestOrderClaimConfirmTest extends WP_UnitTestCase {
 		$this->assertCount( 6, $this->queued() );
 	}
 
+	public function test_a_stranger_who_gave_the_email_back_does_not_hold_off_the_buyer() {
+		$order = $this->guest_order( 'victim@example.com' );
+		$thief = $this->customer( 'thief@example.com' );
+		wp_update_user( [ 'ID' => $thief, 'user_email' => 'victim@example.com' ] );
+		$this->claims()->claim( $thief, (string) $order->get_id() );
+		$this->send( $order );
+		wp_update_user( [ 'ID' => $thief, 'user_email' => 'thief@example.com' ] );
+		ExpiryRunner::unschedule_group();
+
+		$buyer = $this->customer( 'victim@example.com' );
+		$this->claims()->claim( $buyer, (string) $order->get_id() );
+		$key = $this->send( $order );
+
+		$this->assertNotSame( '', $key );
+		$this->assertSame( 'success', $this->claims()->confirm( $buyer, $order->get_id(), $key )['type'] );
+	}
+
 	public function test_a_failed_send_can_be_asked_for_again_at_once() {
 		$order = $this->guest_order();
 		$this->claims()->claim( $this->user_id, (string) $order->get_id() );

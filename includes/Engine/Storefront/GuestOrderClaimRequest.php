@@ -42,7 +42,10 @@ final class GuestOrderClaimRequest {
         return '' !== $confirmed && strtolower( (string) $user->user_email ) === $confirmed;
     }
 
-    /** Records a request, at most one per order an hour and MAX_PER_DAY per account a day. False when over a limit. */
+    /**
+     * Records a request, at most one per order an hour and MAX_PER_DAY per account a day. False when over a limit.
+     * The hour holds only while the account that asked still has the order's email, so a stranger who borrowed it can't hold off its buyer.
+     */
     public static function open( \WC_Order $order, int $user_id ): bool {
         return self::with_lock(
             $order,
@@ -51,7 +54,7 @@ final class GuestOrderClaimRequest {
                 $request = self::get( $order );
                 $sends   = self::recent_sends( $user_id );
 
-                if ( ( null !== $request && time() - $request['requested'] < HOUR_IN_SECONDS ) || count( $sends ) >= self::MAX_PER_DAY ) {
+                if ( ( null !== $request && time() - $request['requested'] < HOUR_IN_SECONDS && self::still_matches( $order, $request['user'] ) ) || count( $sends ) >= self::MAX_PER_DAY ) {
                     return false;
                 }
 
@@ -77,9 +80,15 @@ final class GuestOrderClaimRequest {
     /** The account whose request still waits for its email, or null when there is none or the emails no longer match. */
     public static function waiting_user( \WC_Order $order ): ?\WP_User {
         $request = self::get( $order );
-        $user    = null !== $request && $request['waiting'] ? get_userdata( $request['user'] ) : false;
 
-        return $user && self::matches( $order, $user ) ? $user : null;
+        return null !== $request && $request['waiting'] && self::still_matches( $order, $request['user'] ) ? get_userdata( $request['user'] ) : null;
+    }
+
+    /** Whether account $user_id still exists and the order is a guest's placed with its email. */
+    private static function still_matches( \WC_Order $order, int $user_id ): bool {
+        $user = get_userdata( $user_id );
+
+        return $user && self::matches( $order, $user );
     }
 
     /** Makes $key the order's link for a day, in place of any earlier one. Called once its email is out, so a failed send leaves the earlier link working. */
