@@ -1,7 +1,7 @@
 ---
 id: P-28
 title: Referral link and tier progress shortcodes and blocks
-status: in-progress
+status: done
 from: BS-18
 roadmap: R-30
 design:
