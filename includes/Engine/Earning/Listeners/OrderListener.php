@@ -32,6 +32,12 @@ final class OrderListener {
 
     private const DEAD_STATUSES = [ 'cancelled', 'trash' ];
 
+    /** An order whose payment failed keeps no redeemed points here, */
+    private const UNPAID_STATUSES = [ 'failed', 'pending' ];
+
+    /** and is debited again once it lands on one of these. */
+    private const PAID_STATUSES = [ 'on-hold', 'processing', 'completed' ];
+
     /** Internal action that awards a completed order as its completion would. Arg: the \WC_Order. */
     public const AWARD_ACTION = 'yayloyalty_award_order';
 
@@ -91,13 +97,15 @@ final class OrderListener {
     /**
      * Routes on $to, never $order->get_status(): by the time a late callback runs,
      * the order may have moved again. $from also decides whether the order came back
-     * from cancelled or the trash, which is handled before the route.
+     * from cancelled or the trash, or was paid after it failed, which is handled before the route.
      */
     public function on_status_changed( int $order_id, string $from, string $to, \WC_Order $order ): void {
         Log::debug( 'OrderListener', 'order #' . $order_id . ' ' . $from . ' -> ' . $to );
 
         if ( in_array( $from, self::DEAD_STATUSES, true ) && in_array( $to, self::LIVE_STATUSES, true ) ) {
             $this->restore( $order_id, $order );
+        } elseif ( in_array( $from, self::UNPAID_STATUSES, true ) && in_array( $to, self::PAID_STATUSES, true ) ) {
+            ListenerGuard::for_order( 'OrderListener', 'late payment', $order_id, fn() => $this->reversals->on_paid_after_failure( $order ) );
         }
 
         $this->route( $order_id, $to, $order );
@@ -161,10 +169,12 @@ final class OrderListener {
             case 'refunded':
                 ListenerGuard::for_order( 'OrderListener', 'refund', $order_id, fn() => $this->reversals->on_status_refunded( $order ) );
                 break;
-            case 'processing':
             case 'failed':
+                ListenerGuard::for_order( 'OrderListener', 'failed', $order_id, fn() => $this->reversals->on_failed( $order ) );
+                break;
+            case 'processing':
             case 'checkout-draft':
-                // Paid but not completed, still payable, or not yet an order: none stages or awards.
+                // Paid but not completed, or not yet an order: neither stages nor awards.
                 break;
         }
     }

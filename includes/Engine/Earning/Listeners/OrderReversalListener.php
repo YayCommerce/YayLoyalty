@@ -133,6 +133,13 @@ final class OrderReversalListener {
     }
 
     /**
+     * A declined payment: returns the points the order redeemed. It can still be paid, so its pending and earned points stay.
+     */
+    public function on_failed( \WC_Order $order ): void {
+        $this->note_restored( $order, $this->redemptions->cancelled( $order ), __( 'payment failed', 'yayloyalty' ) );
+    }
+
+    /**
      * The `refunded` status: releases pending always; restores and reverses only when no refund object exists
      * (Reversal::refunded_status() on both sides).
      */
@@ -153,9 +160,21 @@ final class OrderReversalListener {
      * written is noted, so the merchant can adjust by hand.
      */
     public function on_uncancelled( \WC_Order $order ): void {
+        $this->debit_again( $order, __( 'order restored', 'yayloyalty' ) );
+    }
+
+    /**
+     * A failed order paid without a new checkout (a late webhook, or staff changing the status): debits the points its failure
+     * returned. Nothing for an order that still holds them.
+     */
+    public function on_paid_after_failure( \WC_Order $order ): void {
+        $this->debit_again( $order, __( 'order no longer failed', 'yayloyalty' ) );
+    }
+
+    private function debit_again( \WC_Order $order, string $reason ): void {
         $outcomes = $this->redemptions->uncancelled( $order );
 
-        $this->note_debited( $order, $outcomes, __( 'order restored', 'yayloyalty' ) );
+        $this->note_debited( $order, $outcomes, $reason );
 
         foreach ( $outcomes as $outcome ) {
             if ( Outcome::SKIPPED === $outcome->get_status() && RedeemResult::REASON_INSUFFICIENT_BALANCE === $outcome->get_reason() ) {
