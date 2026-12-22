@@ -1,7 +1,7 @@
 ---
 area: testing
 updated: 2026-12-22
-updated_ref: 9ba41fbb
+updated_ref: d7122b42
 covers: [tests/php/, tests/js/, tests/unit/, tests/integration/, tests/bootstrap.php, phpunit.xml.dist, phpunit-integration.xml.dist, tests/e2e/.wp-env.json]
 ---
 
@@ -20,7 +20,7 @@ covers: [tests/php/, tests/js/, tests/unit/, tests/integration/, tests/bootstrap
 
 Run one test with `vendor/bin/phpunit -c tests/php/unit.xml.dist --filter <Name>`, or `yayh test run <layer> --id=<P-n>` for a plan's tests. Tag tests `@group P-n` / `@group B-n` (PHP) or `@P-n` in the `describe` name (JS); the baseline is tagged `@group baseline` / `@baseline`.
 
-**Older suites, still in place:** `composer test` (`tests/unit/`, `tests/bootstrap.php`, hand-written WordPress shims, 70 tests) and `composer test:integration` (`tests/integration/`, inside the WordPress site this plugin is installed in, scratch table prefix `ylit_`; on Local set `YAYLOYALTY_TEST_SOCKET`). `commands.test` still runs `composer test`. Add new tests to `tests/php/` and `tests/js/`.
+**Older suites, still in place:** `composer test` (`tests/unit/`, `tests/bootstrap.php`, hand-written WordPress shims, 70 tests) and `composer test:integration` (`tests/integration/`, inside the WordPress site this plugin is installed in, scratch table prefix `ylit_`; on Local set `YAYLOYALTY_TEST_SOCKET`). `commands.test` still runs `composer test`. Add new tests to `tests/php/` and `tests/js/`. In wp-env's tests site it needs WooCommerce and the plugin active and HPOS on (`wp wc hpos enable`); every run of the current integration suite reinstalls that site and undoes both.
 
 ## Bootstraps and shared helpers
 
@@ -96,6 +96,9 @@ Run one test with `vendor/bin/phpunit -c tests/php/unit.xml.dist --filter <Name>
 | `RewardCartLines` free product lines (add, lock at 0, remove) | integration | critical | `tests/php/integration/Engine/Redemption/RewardCartLinesTest.php` @P-10 | `includes/Engine/Redemption/RewardCartLines.php` |
 | `RewardShipping` rate restore and zeroing | integration | critical | `tests/php/integration/Engine/Redemption/RewardShippingTest.php` @P-10 | `includes/Engine/Redemption/RewardShipping.php` |
 | `CommitWriter` free reward value (`freed_value`) | integration | critical | `tests/php/integration/Engine/Redemption/FreeRewardCommitTest.php` @P-10 | `includes/Engine/Redemption/CommitWriter.php` |
+| A declined payment returns the points and a retry spends them once: ledger, cart, Pay page, Store API | integration | critical | `tests/php/integration/Engine/Redemption/DeclinedPaymentLedgerTest.php`, `CartRetryTest.php`, `PayOrderTest.php` @P-26 | `includes/Engine/Redemption/RedemptionService.php`, `CommitWriter.php`, `Reversal.php` |
+| Returned points go back to the lots they came from | integration | critical | `tests/php/integration/Engine/Redemption/ReturnedLotsTest.php` @P-26 | `includes/Services/LotService.php` |
+| The Reward claimed email waits for payment | integration | important | `tests/php/integration/Pro/Emails/RewardClaimedReceiptTest.php` @P-26 | `includes/Pro/Emails/ProEmails.php` |
 | `FreeProductRewardHandler::quote` | integration | important | `tests/php/integration/Pro/Services/FreeProductRewardHandlerTest.php` @P-10 @P-11 (stock counting the shopper's copies, sold individually) | `includes/Pro/Services/FreeProductRewardHandler.php` |
 | Flexible discount base with free rewards picked | integration | critical | `tests/php/integration/Engine/Redemption/FlexibleQuoteWithFreeRewardsTest.php` @B-3 | `includes/Engine/Redemption/RedemptionService.php` |
 | `Reversal::gift_target` (free reward refunds) | integration | critical | `tests/php/integration/Engine/Redemption/FreeRewardRefundTest.php` @P-11 | `includes/Engine/Redemption/Reversal.php` |

@@ -1,7 +1,7 @@
 ---
 area: helpers
-updated: 2026-12-18
-updated_ref: 1272672c
+updated: 2026-12-22
+updated_ref: d7122b42
 covers: [includes/Utils/, includes/Helpers/, includes/Database/Transaction.php, includes/Access/, includes/Services/, includes/Controllers/AbstractRestController.php, includes/Engine/Earning/, includes/Engine/Expiry/ExpiryRunner.php, includes/Engine/Emails/Emails.php, includes/Engine/Storefront/, includes/Engine/Points/, apps/admin/src/lib/, apps/admin/src/hooks/, apps/admin/src/components/layout/]
 ---
 
@@ -77,6 +77,7 @@ covers: [includes/Utils/, includes/Helpers/, includes/Database/Transaction.php, 
 - `Utils\WooOrders::is_hpos()` (`includes/Utils/WooOrders.php`): HPOS-aware admin order links only.
 - `Engine\Storefront\LauncherCopy::multiplier_number($multiplier)`: a tier multiplier for display, "1.5" for "1.50", "2" for "2.00".
 - `Engine\Storefront\LauncherCopy::money($amount)` (`includes/Engine/Storefront/LauncherCopy.php`): storefront money through `wc_price()`, plain text, whole amounts without decimals; never converts currency.
+- `Enums\OrderStatus::unpaid()` (`includes/Enums/OrderStatus.php`): pending and failed, the statuses a shopper can still pay from.
 - `Engine\Redemption\RedemptionService::message_for($reason)` (`includes/Engine/Redemption/RedemptionService.php`): the shopper-facing sentence for a quote's denial reason or clamp bound; `min_order` leaves its amount to the caller.
 - `Engine\Redemption\RewardCoupons::displayed_subtotal($cart)` (`includes/Engine/Redemption/RewardCoupons.php`): the cart subtotal a minimum spend is checked against, rebuilt from the items (the stored one is reset mid-totals).
 - `Engine\Redemption\RewardCartLines::is_reward_line($line)` (`includes/Engine/Redemption/RewardCartLines.php`): whether a cart line is a free reward's line; skip it when counting or pricing the shopper's own items.
