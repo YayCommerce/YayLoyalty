@@ -2,6 +2,8 @@
 namespace YayLoyalty\Pro\Storefront;
 
 use YayLoyalty\Engine\Storefront\AccountMyPoints;
+use YayLoyalty\Engine\Storefront\PlacementOptions;
+use YayLoyalty\Engine\Storefront\Placements;
 use YayLoyalty\Pro\Services\TierEvaluator;
 use YayLoyalty\Pro\Services\TierStanding;
 use YayLoyalty\Repositories\CustomerRepository;
@@ -20,6 +22,17 @@ final class AccountTier {
     /** Called once by YayLoyaltyPro::boot(). */
     public function register(): void {
         add_filter( AccountMyPoints::MEMBER_TIER_FILTER, [ $this, 'member_tier' ], 10, 2 );
+        add_filter( Placements::BLOCKS_FILTER, [ $this, 'add_block' ] );
+    }
+
+    /**
+     * @param array<string, string> $blocks
+     * @return array<string, string>
+     */
+    public function add_block( array $blocks ): array {
+        $blocks[ PlacementOptions::TIER_PROGRESS ] = __DIR__ . '/blocks/tier-progress';
+
+        return $blocks;
     }
 
     /**

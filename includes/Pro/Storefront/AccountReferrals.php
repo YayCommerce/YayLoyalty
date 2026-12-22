@@ -7,6 +7,7 @@ use YayLoyalty\Engine\Storefront\AccountMyPoints;
 use YayLoyalty\Engine\Storefront\Launcher;
 use YayLoyalty\Engine\Storefront\LauncherPayload;
 use YayLoyalty\Engine\Storefront\OutputCapture;
+use YayLoyalty\Engine\Storefront\PlacementOptions;
 use YayLoyalty\Engine\Storefront\Placements;
 use YayLoyalty\Pro\Referrals\ReferralAttribution;
 use YayLoyalty\Pro\Referrals\ReferralSettings;
@@ -49,6 +50,7 @@ final class AccountReferrals {
         add_action( 'template_redirect', [ self::class, 'redirect_when_unavailable' ] );
         add_action( 'wp_enqueue_scripts', [ self::class, 'enqueue' ] );
         add_filter( Placements::REFERRAL_LINK_FILTER, [ self::class, 'placed_link' ], 10, 2 );
+        add_filter( Placements::BLOCKS_FILTER, [ self::class, 'add_block' ] );
     }
 
     /**
@@ -144,6 +146,16 @@ final class AccountReferrals {
         self::enqueue_copy_script();
 
         return self::link( $user_id );
+    }
+
+    /**
+     * @param array<string, string> $blocks
+     * @return array<string, string>
+     */
+    public static function add_block( array $blocks ): array {
+        $blocks[ PlacementOptions::REFERRAL_LINK ] = __DIR__ . '/blocks/referral-link';
+
+        return $blocks;
     }
 
     private static function link( int $user_id ): string {
