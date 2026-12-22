@@ -9,7 +9,7 @@ picture: confirmed 2026-12-18
 mockup:
 type: fix
 branch: fix/p-25-guest-orders-join-an-account-only-after-the-e
-pr:
+pr: 327
 editions: [pro, lite]
 created: 2026-12-18
 ---
