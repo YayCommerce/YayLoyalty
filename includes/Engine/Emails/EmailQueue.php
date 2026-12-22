@@ -29,21 +29,25 @@ final class EmailQueue {
      * Queues $action for $entry_id, or fires it at once without Action Scheduler. For admin endpoints that already
      * committed the row: a mailer fatal there would fail a write that happened. Dropped while emails are held:
      * only emails queued before the hold are kept.
+     *
+     * @return bool False when the email was dropped.
      */
-    public static function queue( string $action, int $entry_id ): void {
+    public static function queue( string $action, int $entry_id ): bool {
         if ( self::is_held() ) {
             Log::debug( 'EmailQueue', sprintf( 'dropped %s for ledger row %d: emails are held', $action, $entry_id ) );
 
-            return;
+            return false;
         }
 
         if ( function_exists( 'as_enqueue_async_action' ) ) {
             as_enqueue_async_action( self::SEND_ACTION, [ $action, $entry_id ], ExpiryRunner::GROUP );
 
-            return;
+            return true;
         }
 
         self::send( $action, $entry_id );
+
+        return true;
     }
 
     /**

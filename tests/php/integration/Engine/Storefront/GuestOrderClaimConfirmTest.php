@@ -341,6 +341,19 @@ final class GuestOrderClaimConfirmTest extends WP_UnitTestCase {
 		$this->assertSame( [], $this->queued() );
 	}
 
+	public function test_an_email_the_queue_drops_costs_no_request() {
+		$order = $this->guest_order();
+		add_filter( 'yayloyalty_hold_emails', '__return_true' );
+		$result = $this->claims()->claim( $this->user_id, (string) $order->get_id() );
+		remove_filter( 'yayloyalty_hold_emails', '__return_true' );
+
+		$this->assertSame( 'notice', $result['type'] );
+		$this->assertSame( [], $this->queued() );
+		$this->assertSame( [], get_user_meta( $this->user_id, GuestOrderClaimRequest::SENDS_META, true ) );
+		$this->claims()->claim( $this->user_id, (string) $order->get_id() );
+		$this->assertSame( [ $order->get_id() ], $this->queued() );
+	}
+
 	public function test_a_queued_email_held_by_a_deactivation_is_released() {
 		update_option( EmailQueue::OPTION, [ [ 'action' => Emails::GUEST_ORDER_CONFIRM_ACTION, 'entry_id' => 7, 'due' => gmdate( 'Y-m-d H:i:s' ) ] ], false );
 		EmailQueue::release();

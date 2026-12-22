@@ -138,8 +138,9 @@ final class AccountClaimOrder {
     /** Emails the order's buyer a confirmation link, within the limits. A failure is logged, not shown: an error page would say the number is right. */
     private static function request_confirmation( \WC_Order $order, int $user_id ): void {
         try {
-            if ( GuestOrderClaimRequest::open( $order, $user_id ) ) {
-                Emails::relay_claim_request( $order );
+            // Dropped by the queue, the email never goes: the request is taken back, as after a failed send.
+            if ( GuestOrderClaimRequest::open( $order, $user_id ) && ! Emails::relay_claim_request( $order ) ) {
+                GuestOrderClaimRequest::cancel( $order );
             }
         } catch ( \Throwable $e ) {
             Log::error( 'AccountClaimOrder', sprintf( 'claim request for order %d failed: %s', $order->get_id(), $e->getMessage() ) );
