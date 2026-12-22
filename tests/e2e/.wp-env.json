@@ -6,7 +6,8 @@
   ],
   "mappings": {
     "wp-content/plugins/yayloyalty": "../..",
-    "wp-content/mu-plugins/yayloyalty-e2e-memory.php": "./mu-plugins/yayloyalty-e2e-memory.php"
+    "wp-content/mu-plugins/yayloyalty-e2e-memory.php": "./mu-plugins/yayloyalty-e2e-memory.php",
+    "wp-content/mu-plugins/yayloyalty-e2e-gateway.php": "./mu-plugins/yayloyalty-e2e-gateway.php"
   },
   "port": 9190,
   "testsEnvironment": true,
