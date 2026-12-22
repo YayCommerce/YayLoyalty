@@ -197,7 +197,7 @@ final class ExpiryRemindersTest extends IntegrationTestCase {
         ( new ExpiryRunner() )->run();
         $this->assertNotNull( $this->lot_row( $lots[0] )['reminded_at'] );
 
-        ( new LotRepository() )->restamp_open_expiry( 12, ExpiryPolicy::grace_floor( Dates::now() ), false );
+        ( new LotRepository() )->restamp_expiry( 12, ExpiryPolicy::grace_floor( Dates::now() ), false );
 
         $this->assertNull( $this->lot_row( $lots[0] )['reminded_at'] );
     }

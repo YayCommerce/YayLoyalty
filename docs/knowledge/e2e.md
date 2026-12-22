@@ -1,7 +1,7 @@
 ---
 area: e2e
-updated: 2026-12-18
-updated_ref: 1272672c
+updated: 2026-12-22
+updated_ref: d7122b42
 covers: [tests/e2e/]
 ---
 
@@ -22,7 +22,7 @@ covers: [tests/e2e/]
 
 The site runs this checkout with `YAYLOYALTY_IS_DEVELOPMENT` false, so it serves `assets/dist/`: run `./scripts/run.sh build pro` first, and again after SPA or storefront CSS changes. A Lite build left in `assets/dist/` (for example after `./scripts/run.sh release lite`) fails the Pro admin specs. WordPress 7.1.3, WooCommerce 11.2.1, PHP 8.2, block theme, block Cart and Checkout pages, HPOS **on**, WooCommerce's default for a new site, with sync off (`post.php?post=<id>&action=edit` still opens an order: it redirects to the HPOS order screen). Check with `yayh e2e cli wp option get woocommerce_custom_orders_table_enabled`; to test the other mode, `wp wc hpos sync` then `wp wc hpos disable` (and `enable` back).
 
-Both sites load `tests/e2e/mu-plugins/yayloyalty-e2e-memory.php` (a mapping), which raises PHP's 128 MB to 256M: every WP-CLI command runs WooCommerce's CLI runner, which builds data for every REST route (WordPress and WooCommerce alone peak near 119 MB, YayLoyalty adds about 12), and `wp-env start` activates the plugin before it writes the `config` constants, so `WP_MEMORY_LIMIT` there can't help.
+`tests/e2e/mu-plugins/yayloyalty-e2e-gateway.php` is a test payment gateway: set the `yayloyalty_e2e_gateway` option to `decline` or `approve` and it is the store's only one, each charge appended to `yayloyalty_e2e_charges`; delete the option afterwards. Both sites load `tests/e2e/mu-plugins/yayloyalty-e2e-memory.php` (a mapping), which raises PHP's 128 MB to 256M: every WP-CLI command runs WooCommerce's CLI runner, which builds data for every REST route (WordPress and WooCommerce alone peak near 119 MB, YayLoyalty adds about 12), and `wp-env start` activates the plugin before it writes the `config` constants, so `WP_MEMORY_LIMIT` there can't help.
 
 ## Seed (`tests/e2e/bin/setup-env.sh`, after every start and reset)
 
@@ -80,6 +80,7 @@ A second wp-env site, http://localhost:9290, for testing a built zip as a store 
 | Adjust a customer's points | admin | critical | `specs/customer-adjust-points.spec.ts` @flow-customer-adjust-points | `apps/admin/src/pages/customers/components/CustomersAdjustPointsDialog.tsx` |
 | Redeem points at block cart and checkout | customer | critical | `specs/redeem-block-checkout.spec.ts` @flow-redeem-block-checkout | `includes/Engine/Redemption/Adapters/StoreApiAdapter.php` |
 | Redeem points at classic cart and checkout | customer | critical | `specs/redeem-classic-checkout.spec.ts` @flow-redeem-classic-checkout | `includes/Engine/Redemption/Adapters/ClassicCheckoutAdapter.php` |
+| A declined payment keeps the points discount; the retry spends once, on classic, block and the Pay page | customer | critical | `specs/redeem-declined-payment.spec.ts` @P-26 @flow-redeem-declined-payment | `includes/Engine/Redemption/RedemptionService.php`, `Adapters/` |
 | Earn on a completed order, seen in My Points | customer | critical | `specs/earn-on-completed-order.spec.ts` @flow-earn-on-completed-order | `includes/Engine/Earning/Listeners/OrderListener.php` |
 | Launcher opens, closes, hides for excluded roles | customer | important | `specs/launcher.spec.ts` @flow-launcher | `includes/Engine/Storefront/Launcher.php` |
 | Free shipping and free product rewards at block checkout, and removing the free line | customer | critical | `specs/redeem-block-checkout.spec.ts` @P-10 @flow-redeem-block-checkout | `includes/Engine/Redemption/RewardCartLines.php`, `RewardShipping.php` |

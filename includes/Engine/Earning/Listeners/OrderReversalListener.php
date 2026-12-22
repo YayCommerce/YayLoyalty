@@ -133,6 +133,13 @@ final class OrderReversalListener {
     }
 
     /**
+     * A declined payment: returns the points the order redeemed. It can still be paid, so its pending and earned points stay.
+     */
+    public function on_failed( \WC_Order $order ): void {
+        self::note_restored( $order, $this->redemptions->cancelled( $order ), __( 'payment failed', 'yayloyalty' ) );
+    }
+
+    /**
      * The `refunded` status: releases pending always; restores and reverses only when no refund object exists
      * (Reversal::refunded_status() on both sides).
      */
@@ -153,19 +160,25 @@ final class OrderReversalListener {
      * written is noted, so the merchant can adjust by hand.
      */
     public function on_uncancelled( \WC_Order $order ): void {
+        $this->debit_again( $order, __( 'order restored', 'yayloyalty' ) );
+    }
+
+    /**
+     * A failed order paid without a new checkout (a late webhook, or staff changing the status): debits the points its failure
+     * returned. Nothing for an order that still holds them.
+     */
+    public function on_paid_after_failure( \WC_Order $order ): void {
+        $this->debit_again( $order, __( 'order no longer failed', 'yayloyalty' ) );
+    }
+
+    private function debit_again( \WC_Order $order, string $reason ): void {
         $outcomes = $this->redemptions->uncancelled( $order );
 
-        $this->note_debited( $order, $outcomes, __( 'order restored', 'yayloyalty' ) );
+        $this->note_debited( $order, $outcomes, $reason );
 
         foreach ( $outcomes as $outcome ) {
-            if ( Outcome::SKIPPED !== $outcome->get_status() ) {
-                continue;
-            }
-
-            if ( RedeemResult::REASON_INSUFFICIENT_BALANCE === $outcome->get_reason() ) {
+            if ( Outcome::SKIPPED === $outcome->get_status() && RedeemResult::REASON_INSUFFICIENT_BALANCE === $outcome->get_reason() ) {
                 $order->add_order_note( __( 'The points discount on this order was not debited again: the customer\'s balance is too low. Adjust manually if needed.', 'yayloyalty' ) );
-            } elseif ( RedemptionReversal::REASON_KEY_SPENT === $outcome->get_reason() ) {
-                $order->add_order_note( __( 'The points discount on this order was already debited again once and is not debited a second time. Adjust manually if needed.', 'yayloyalty' ) );
             }
         }
     }
@@ -180,7 +193,7 @@ final class OrderReversalListener {
     private function restore_then_reverse( \WC_Order $order, callable $restore, callable $reverse, string $reason ): void {
         list( $restored, $reversed ) = Transaction::run( fn(): array => [ $restore(), $reverse() ] );
 
-        $this->note_restored( $order, $restored, $reason );
+        self::note_restored( $order, $restored, $reason );
         self::note_reversed( $order, $reversed, $reason );
 
         /**
@@ -196,7 +209,7 @@ final class OrderReversalListener {
      *
      * @param Outcome[] $outcomes
      */
-    private function note_restored( \WC_Order $order, array $outcomes, string $reason ): void {
+    public static function note_restored( \WC_Order $order, array $outcomes, string $reason ): void {
         /* translators: 1: points, 2: reason, e.g. "refund #12" */
         self::note_points( $order, $outcomes, $reason, __( 'Restored %1$d redeemed points (%2$s).', 'yayloyalty' ) );
     }

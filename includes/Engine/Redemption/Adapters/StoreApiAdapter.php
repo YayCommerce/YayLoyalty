@@ -43,6 +43,9 @@ final class StoreApiAdapter {
     /** Whether the running REST request places an order from the cart. */
     private bool $is_placing_order = false;
 
+    /** Whether the running REST request pays for an existing order. */
+    private bool $is_paying_order = false;
+
     /** @var array{0: int, 1: int[]}|null The points and rewards a totals run cleared during that request, until it ends. */
     private ?array $cleared_intent = null;
 
@@ -95,6 +98,7 @@ final class StoreApiAdapter {
         // Before CouponProvider::sync_cart() (PHP_INT_MAX) and the Pro referral sync (PHP_INT_MAX - 1) add codes back.
         add_action( 'woocommerce_before_calculate_totals', [ $this, 'cancel_on_remove_all_coupons' ], PHP_INT_MAX - 2 );
         add_filter( 'rest_request_after_callbacks', [ $this, 'cancel_after_remove_all_coupons' ] );
+        add_filter( 'rest_request_after_callbacks', [ $this, 'end_pay' ] );
     }
 
     /**
@@ -113,7 +117,7 @@ final class StoreApiAdapter {
     }
 
     /**
-     * Notes whether this request is `POST /wc/store/v1/checkout`. Public for the hook only.
+     * Notes whether this request is `POST /wc/store/v1/checkout`, or `/checkout/{id}`, which pays for an order. Public for the hook only.
      *
      * @param mixed            $response
      * @param mixed            $handler
@@ -122,6 +126,7 @@ final class StoreApiAdapter {
      */
     public function watch_place_order( $response, $handler, $request ) {
         $this->is_placing_order = self::is_store_request( $request, 'POST', 'checkout' );
+        $this->is_paying_order  = self::is_store_request( $request, 'POST', 'checkout/\d+' );
 
         return $response;
     }
@@ -165,6 +170,18 @@ final class StoreApiAdapter {
 
         $this->removing_all_coupons = false;
         $this->cleared_intent       = null;
+
+        return $response;
+    }
+
+    /**
+     * The request ended, and with it any payment of an existing order. Public for the hook only.
+     *
+     * @param mixed $response
+     * @return mixed $response unchanged.
+     */
+    public function end_pay( $response ) {
+        $this->service->end_pay( $response instanceof \WP_REST_Response && $response->get_status() < 400 );
 
         return $response;
     }
@@ -313,13 +330,13 @@ final class StoreApiAdapter {
     }
 
     /**
-     * Precondition: the order exists with frozen totals. Postcondition: service->commit( order ) ran once;
+     * Precondition: the order exists with frozen totals. Postcondition: service->commit( order ) ran once, or pay() for an existing order;
      * a commit that debited nothing for a reason other than "no points discount on this order" stops the checkout.
      *
      * @throws RouteException When the points discount could not be debited.
      */
     public function on_order_processed( \WC_Order $order ): void {
-        $key = RedemptionService::commit_error( $this->service->commit( $order ) );
+        $key = RedemptionService::commit_error( $this->is_paying_order ? $this->service->pay( $order ) : $this->service->commit( $order ) );
 
         if ( null !== $key ) {
             // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the Store API returns the message as JSON; it is never echoed.

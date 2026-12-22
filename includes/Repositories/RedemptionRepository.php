@@ -10,7 +10,7 @@ defined( 'ABSPATH' ) || exit;
 
 /**
  * yayloyalty_redemptions. Only Engine\Redemption\CommitWriter inserts rows,
- * under the customer's row lock; Engine\Redemption\Reversal moves only `status` and `restored_points`.
+ * and spends a returned one again, under the customer's row lock; Engine\Redemption\Reversal moves only `status` and `restored_points`.
  * The commit's duplicate check, the customer drawer, the rewards list's claim summary,
  * the loyalty-code guard on orders and the order screen's remove dialog read them. The table is Schema\RedemptionsTable.
  */
@@ -32,25 +32,6 @@ final class RedemptionRepository extends AbstractRepository {
         $found = $this->find( $id );
 
         return $found instanceof Redemption ? $found : null;
-    }
-
-    /**
-     * The flexible discount redemption already written for this order, oldest first, or
-     * null. No unique index backs it: the caller holds the customer lock.
-     */
-    public function find_by_order( int $order_id, int $reward_id ): ?Redemption {
-        global $wpdb;
-
-        $row = $wpdb->get_row( // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- a direct query: the plugin's own table has no WordPress API.
-            $wpdb->prepare(
-                'SELECT * FROM `' . esc_sql( $this->table() ) . '` WHERE order_id = %d AND reward_id = %d ORDER BY id ASC LIMIT 1',
-                $order_id,
-                $reward_id
-            ),
-            ARRAY_A
-        );
-
-        return is_array( $row ) ? Redemption::from_row( $row ) : null;
     }
 
     /**
@@ -123,6 +104,16 @@ final class RedemptionRepository extends AbstractRepository {
             ],
             [ '%d', '%s', '%s' ]
         );
+    }
+
+    /**
+     * Spends a returned row again with $row's new points, value and customer: `applied`, nothing restored. It keeps its id,
+     * order and claim date. Precondition: the caller holds the customer lock.
+     *
+     * @throws \YayLoyalty\Database\QueryException When the update fails.
+     */
+    public function spend_again( int $id, Redemption $row ): void {
+        $this->update( $id, array_diff_key( $row->to_row(), [ 'created_at' => true ] ) );
     }
 
     /** @throws QueryException When the write fails. */

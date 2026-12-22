@@ -24,6 +24,9 @@ final class SessionIntent {
      */
     public const DROPPED_KEY = 'yayloyalty_redeem_dropped';
 
+    /** WC session key of the order this choice was last spent on: the one a retry pays again. */
+    public const ORDER_KEY = 'yayloyalty_redeem_order';
+
     /** Postcondition: the stored integer, 0 when nothing was asked or there is no session. Never negative. */
     public function get(): int {
         $session = $this->session();
@@ -146,7 +149,35 @@ final class SessionIntent {
         }
     }
 
-    /** Postcondition: get() returns 0, rewards() [] and dropped() []. Called by the commit. */
+    /** The order the choice was last spent on, 0 for none. */
+    public function order_id(): int {
+        $session = $this->session();
+
+        return null === $session ? 0 : (int) $session->get( self::ORDER_KEY, 0 );
+    }
+
+    /** Postcondition: order_id() returns $order_id; 0 removes the key. */
+    public function set_order_id( int $order_id ): void {
+        $session = $this->session();
+
+        if ( null === $session ) {
+            return;
+        }
+
+        if ( $order_id > 0 ) {
+            $session->set( self::ORDER_KEY, $order_id );
+        } else {
+            $session->__unset( self::ORDER_KEY );
+        }
+    }
+
+    /** The cart was emptied, by a paid order or the shopper: the next one starts with no choice. */
+    public function on_cart_emptied(): void {
+        $this->clear();
+        $this->set_order_id( 0 );
+    }
+
+    /** Postcondition: get() returns 0, rewards() [] and dropped() []. order_id() stays. Called by a refused commit. */
     public function clear(): void {
         $session = $this->session();
 

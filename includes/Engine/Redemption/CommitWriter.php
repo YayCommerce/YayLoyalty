@@ -8,6 +8,7 @@ use YayLoyalty\Engine\Rewards\ContextFactory;
 use YayLoyalty\Engine\Rewards\Result;
 use YayLoyalty\Enums\LedgerType;
 use YayLoyalty\Enums\ReferenceType;
+use YayLoyalty\Enums\RewardType;
 use YayLoyalty\Models\LedgerEntry;
 use YayLoyalty\Models\Redemption;
 use YayLoyalty\Models\Reward;
@@ -26,8 +27,9 @@ defined( 'ABSPATH' ) || exit;
  * line and re-quotes them with the locked balance through the same Quoter
  * the cart used, then inserts the redemptions row and the REDEEM ledger
  * row (through LedgerService — the one ledger writer) together and freezes
- * the value onto the order. The double-debit guard is the ledger key, one
- * per order and reward. A failed re-check writes nothing and the caller
+ * the value onto the order. The double-debit guard is the redemptions row,
+ * read under the lock: one that still holds its points is never debited
+ * again, one whose points went back is, under the next numbered key. A failed re-check writes nothing and the caller
  * fails the checkout. commit_rewards() does the same for an order's reward
  * coupon lines, all of them or none, and commit_all() for an order carrying
  * both kinds, the rewards first. Cancel and refund are not here: they are
@@ -38,6 +40,12 @@ final class CommitWriter {
     /** Order meta the value is frozen onto; projections, never read to compute a balance. */
     public const META_POINTS = '_yayloyalty_points_redeemed';
     public const META_VALUE  = '_yayloyalty_redeem_value';
+
+    /** Set while the order's Reward claimed receipt is still to be sent. */
+    public const META_CLAIM_DUE = '_yayloyalty_reward_claimed_due';
+
+    /** The flexible discount's key among a commit's rows, which are otherwise keyed by coupon code. */
+    private const FLEXIBLE_ROW = '';
 
     private LedgerService $ledger;
 
@@ -71,7 +79,7 @@ final class CommitWriter {
      * - Outcome::redeemed: the redemptions row (status `applied`), the REDEEM
      *   row and the order meta are written, for exactly the points the
      *   order's coupon line costs.
-     * - Outcome::duplicate: this order was already committed; nothing written.
+     * - Outcome::duplicate: this order already holds its points; nothing written.
      * - Outcome::skipped( reason ), nothing written: the order has no
      *   customer or no discount, a gate denies, the locked balance or a
      *   limit covers fewer points than the line costs, or the re-quoted
@@ -81,44 +89,7 @@ final class CommitWriter {
      * @throws \YayLoyalty\Database\QueryException When a write other than a duplicate fails (rolled back).
      */
     public function commit( \WC_Order $order, Reward $reward ): Outcome {
-        return Transaction::run(
-            function () use ( $order, $reward ): Outcome {
-                $user_id  = (int) $order->get_customer_id();
-                $order_id = (int) $order->get_id();
-
-                if ( $user_id <= 0 ) {
-                    return Outcome::skipped( ProgramGate::REASON_NO_CUSTOMER );
-                }
-
-                $customer = $this->customers->ensure_and_lock( $user_id );
-
-                $existing = $this->redemptions->find_by_order( $order_id, (int) $reward->get_id() );
-
-                if ( null !== $existing ) {
-                    // The key is already in the ledger, so this answers duplicate with the existing row and writes nothing.
-                    return $this->ledger->redeem( $this->draft_from( $user_id, $order_id, $existing->get_points(), (int) $existing->get_id() ) );
-                }
-
-                $quote = $this->requote_flexible_discount( $order, $reward, $customer->get_balance() );
-
-                if ( $quote instanceof Outcome ) {
-                    return $quote;
-                }
-
-                $redemption_id = $this->redemptions->insert( $this->redemption_from( $quote, $order ) );
-                $debit         = $this->ledger->redeem( $this->draft_from( $user_id, $order_id, $quote->get_points(), $redemption_id ) );
-
-                if ( Outcome::AWARDED !== $debit->get_status() ) {
-                    $this->redemptions->delete( $redemption_id );
-
-                    return $debit;
-                }
-
-                $this->freeze( $order, $quote );
-
-                return Outcome::redeemed( $debit->get_entry(), $quote );
-            }
-        );
+        return $this->commit_lines( $order, [], $reward );
     }
 
     /**
@@ -131,7 +102,7 @@ final class CommitWriter {
      * - Outcome::redeemed (the last row's debit): per code a redemptions row
      *   (status `applied`, points the full cost, value the line's discount)
      *   and its REDEEM row keyed `reward_{id}`, then the summed meta.
-     * - Outcome::duplicate: every code already has its row; nothing written.
+     * - Outcome::duplicate: every code's row already holds its points; nothing written.
      * - Outcome::skipped( reason ), nothing written: no customer; a null
      *   reward, a denied re-quote or a line worth nothing
      *   (REASON_REWARD_UNAVAILABLE); or one reward's cost or their sum above
@@ -143,52 +114,7 @@ final class CommitWriter {
      * @throws \YayLoyalty\Database\QueryException When a write fails (rolled back).
      */
     public function commit_rewards( \WC_Order $order, array $rewards ): Outcome {
-        $failed = null;
-
-        try {
-            return Transaction::run(
-                function () use ( $order, $rewards, &$failed ): Outcome {
-                    $user_id  = (int) $order->get_customer_id();
-                    $order_id = (int) $order->get_id();
-
-                    if ( $user_id <= 0 ) {
-                        return Outcome::skipped( ProgramGate::REASON_NO_CUSTOMER );
-                    }
-
-                    $customer = $this->customers->ensure_and_lock( $user_id );
-                    $existing = $this->existing_rows( $order_id, array_keys( $rewards ) );
-
-                    if ( [] !== $rewards && count( $existing ) === count( $rewards ) ) {
-                        $last = end( $existing );
-
-                        // Every key is already in the ledger, so this answers duplicate with the last row and writes nothing.
-                        return $this->ledger->redeem( $this->reward_draft( $user_id, $order_id, $last->get_reward_id(), $last->get_points(), (int) $last->get_id() ) );
-                    }
-
-                    $lines   = [];
-                    $cost    = 0;
-                    $skipped = $this->requote_reward_lines( $order, $rewards, $customer->get_balance(), $lines, $cost );
-
-                    if ( null !== $skipped ) {
-                        return $skipped;
-                    }
-
-                    list( $debit, $quote, $total ) = $this->write_reward_lines( $order, $lines, $failed );
-
-                    $order->update_meta_data( self::META_POINTS, $cost );
-                    $order->update_meta_data( self::META_VALUE, $this->money( $total ) );
-                    $order->save();
-
-                    return Outcome::redeemed( $debit->get_entry(), $quote );
-                }
-            );
-        } catch ( \RuntimeException $e ) {
-            if ( null !== $failed ) {
-                return $failed;
-            }
-
-            throw $e;
-        }
+        return $this->commit_lines( $order, $rewards, null );
     }
 
     /**
@@ -200,7 +126,7 @@ final class CommitWriter {
      * - Outcome::redeemed (the flexible discount's debit): commit_rewards()'s rows for
      *   the reward lines, then commit()'s for the flexible discount's, quoted against
      *   the locked balance less the rewards' cost, then the summed meta.
-     * - Outcome::duplicate: every line already has its row; nothing written.
+     * - Outcome::duplicate: every line's row already holds its points; nothing written.
      * - Outcome::skipped( reason ), nothing written: what commit_rewards()
      *   skips for, then what commit() skips the flexible discount's line for.
      * - A debit that is not AWARDED: the whole commit is rolled back and that
@@ -210,6 +136,16 @@ final class CommitWriter {
      * @throws \YayLoyalty\Database\QueryException When a write fails (rolled back).
      */
     public function commit_all( \WC_Order $order, array $rewards, Reward $flexible ): Outcome {
+        return $this->commit_lines( $order, $rewards, $flexible );
+    }
+
+    /**
+     * The one transaction behind commit(), commit_rewards() and commit_all(). A line whose row holds its points already
+     * is left alone; one with no row, or whose row is `cancelled` or `removed` (its points went back), is quoted and debited.
+     *
+     * @param array<string, Reward|null> $rewards Keyed by coupon code.
+     */
+    private function commit_lines( \WC_Order $order, array $rewards, ?Reward $flexible ): Outcome {
         $failed = null;
 
         try {
@@ -222,46 +158,59 @@ final class CommitWriter {
                         return Outcome::skipped( ProgramGate::REASON_NO_CUSTOMER );
                     }
 
-                    $customer     = $this->customers->ensure_and_lock( $user_id );
-                    $flexible_row = $this->redemptions->find_by_order( $order_id, (int) $flexible->get_id() );
+                    $customer = $this->customers->ensure_and_lock( $user_id );
+                    $rows     = $this->existing_rows( $order_id, array_keys( $rewards ), $flexible );
+                    $returned = array_filter( $rows, static fn( Redemption $row ): bool => in_array( $row->get_status(), [ Redemption::STATUS_CANCELLED, Redemption::STATUS_REMOVED ], true ) );
+                    $paid     = array_diff_key( $rows, $returned );
+                    $due      = array_diff_key( $rewards, $paid );
 
-                    if ( null !== $flexible_row && count( $this->existing_rows( $order_id, array_keys( $rewards ) ) ) === count( $rewards ) ) {
-                        // Every key is already in the ledger, so this answers duplicate with the flexible discount's row and writes nothing.
-                        return $this->ledger->redeem( $this->draft_from( $user_id, $order_id, $flexible_row->get_points(), (int) $flexible_row->get_id() ) );
+                    if ( isset( $paid[ self::FLEXIBLE_ROW ] ) ) {
+                        $flexible = null;
+                    }
+
+                    if ( [] === $due && null === $flexible ) {
+                        // From the rows, not a key: a row spent again, or by another customer, has no plain key to find.
+                        return Outcome::duplicate( $this->ledger->last_redeem_for_order( $order_id ) );
                     }
 
                     $lines   = [];
                     $cost    = 0;
-                    $skipped = $this->requote_reward_lines( $order, $rewards, $customer->get_balance(), $lines, $cost );
+                    $skipped = $this->requote_reward_lines( $order, $due, $customer->get_balance(), $lines, $cost );
 
                     if ( null !== $skipped ) {
                         return $skipped;
                     }
 
-                    $quote = $this->requote_flexible_discount( $order, $flexible, $customer->get_balance() - $cost );
+                    $quote = null;
 
-                    if ( $quote instanceof Outcome ) {
-                        // commit_error() lets REASON_NO_INTENT go on to payment, but this order has rewards nobody paid for.
-                        return RedemptionService::REASON_NO_INTENT === $quote->get_reason() ? Outcome::skipped( RedemptionService::REASON_REWARD_UNAVAILABLE ) : $quote;
+                    if ( null !== $flexible ) {
+                        $quote = $this->requote_flexible_discount( $order, $flexible, $customer->get_balance() - $cost );
+
+                        if ( $quote instanceof Outcome ) {
+                            // commit_error() lets REASON_NO_INTENT go on to payment, but this order has rewards nobody paid for.
+                            return [] !== $rewards && RedemptionService::REASON_NO_INTENT === $quote->get_reason() ? Outcome::skipped( RedemptionService::REASON_REWARD_UNAVAILABLE ) : $quote;
+                        }
                     }
 
-                    list( , , $total ) = $this->write_reward_lines( $order, $lines, $failed );
+                    $written = $paid;
+                    $debit   = null;
 
-                    $redemption_id = $this->redemptions->insert( $this->redemption_from( $quote, $order ) );
-                    $debit         = $this->ledger->redeem( $this->draft_from( $user_id, $order_id, $quote->get_points(), $redemption_id ) );
-
-                    if ( Outcome::AWARDED !== $debit->get_status() ) {
-                        $failed = $debit;
-
-                        // Thrown so Transaction::run() rolls back the reward rows written above too.
-                        throw new \RuntimeException( 'YayLoyalty: a points discount debit was not written.' );
+                    foreach ( $lines as list( $code, $reward, $line_quote, $value ) ) {
+                        $written[ $code ] = $this->reward_row( $order, $reward, $line_quote->get_points(), $value, $code );
+                        $debit            = $this->write_row( $written[ $code ], $returned[ $code ] ?? null, RedemptionDraft::reward_qualifier( (int) $reward->get_id() ), $failed );
                     }
 
-                    $order->update_meta_data( self::META_POINTS, $cost + $quote->get_points() );
-                    $order->update_meta_data( self::META_VALUE, $this->money( $total + (float) $this->decimal( $quote ) ) );
+                    if ( null !== $quote ) {
+                        $written[ self::FLEXIBLE_ROW ] = $this->redemption_from( $quote, $order );
+                        $debit                         = $this->write_row( $written[ self::FLEXIBLE_ROW ], $returned[ self::FLEXIBLE_ROW ] ?? null, RewardType::FLEXIBLE_DISCOUNT, $failed );
+                    }
+
+                    // Frozen onto the order (HPOS-safe) so the order screen and emails never re-derive them.
+                    $order->update_meta_data( self::META_POINTS, array_sum( array_map( static fn( Redemption $row ): int => $row->get_points(), $written ) ) );
+                    $order->update_meta_data( self::META_VALUE, $this->money( (float) array_sum( array_map( static fn( Redemption $row ): float => (float) $row->get_value(), $written ) ) ) );
                     $order->save();
 
-                    return Outcome::redeemed( $debit->get_entry(), $quote );
+                    return Outcome::redeemed( $debit->get_entry(), $quote ?? $line_quote );
                 }
             );
         } catch ( \RuntimeException $e ) {
@@ -271,6 +220,31 @@ final class CommitWriter {
 
             throw $e;
         }
+    }
+
+    /**
+     * Writes a line's row and its REDEEM row. $returned is the order's own row when its points went back: it is spent again
+     * under a numbered key, so one row per reward and order stays true. A debit that is not AWARDED is put in $failed
+     * and a RuntimeException thrown, so the caller's Transaction::run() rolls back every row this commit wrote.
+     */
+    private function write_row( Redemption $row, ?Redemption $returned, string $qualifier, ?Outcome &$failed ): Outcome {
+        if ( null === $returned ) {
+            $redemption_id = $this->redemptions->insert( $row );
+        } else {
+            $redemption_id = (int) $returned->get_id();
+            $qualifier     = $this->ledger->next_redeem_qualifier( $qualifier, $redemption_id, LedgerType::REDEEM );
+            $this->redemptions->spend_again( $redemption_id, $row );
+        }
+
+        $debit = $this->ledger->redeem( $this->draft_from( $row, $redemption_id, $qualifier ) );
+
+        if ( Outcome::AWARDED !== $debit->get_status() ) {
+            $failed = $debit;
+
+            throw new \RuntimeException( 'YayLoyalty: a redemption debit was not written.' );
+        }
+
+        return $debit;
     }
 
     /**
@@ -345,59 +319,21 @@ final class CommitWriter {
     }
 
     /**
-     * Writes each line's redemptions row and its REDEEM row. A debit that is not AWARDED is put in $failed and a
-     * RuntimeException thrown, so the caller's Transaction::run() rolls back every row written.
-     *
-     * @param array<int, array{0: string, 1: Reward, 2: Result, 3: float}> $lines requote_reward_lines()'s.
-     * @return array{0: Outcome, 1: Result, 2: float} The last debit, the last quote, and the lines' summed value.
-     */
-    private function write_reward_lines( \WC_Order $order, array $lines, ?Outcome &$failed ): array {
-        $user_id  = (int) $order->get_customer_id();
-        $order_id = (int) $order->get_id();
-        $debit    = null;
-        $quote    = null;
-        $total    = 0.0;
-
-        foreach ( $lines as list( $code, $reward, $quote, $value ) ) {
-            $redemption_id = $this->redemptions->insert( $this->reward_row( $order, $reward, $quote->get_points(), $value, $code ) );
-            $debit         = $this->ledger->redeem( $this->reward_draft( $user_id, $order_id, (int) $reward->get_id(), $quote->get_points(), $redemption_id ) );
-
-            if ( Outcome::AWARDED !== $debit->get_status() ) {
-                $failed = $debit;
-
-                // Thrown so Transaction::run() rolls back every row this commit wrote.
-                throw new \RuntimeException( 'YayLoyalty: a reward debit was not written.' );
-            }
-
-            $total += (float) $this->money( $value );
-        }
-
-        return [ $debit, $quote, $total ];
-    }
-
-    /**
-     * The order's redemption rows for these reward codes, one per code that has one.
+     * The order's redemption rows for these reward codes, and for the flexible discount when given, one per line that has one.
      *
      * @param string[] $codes
-     * @return Redemption[]
+     * @return array<string, Redemption> Keyed by code; FLEXIBLE_ROW for the flexible discount's.
      */
-    private function existing_rows( int $order_id, array $codes ): array {
-        $by_code = [];
+    private function existing_rows( int $order_id, array $codes, ?Reward $flexible ): array {
+        $rows = [];
 
         // Oldest first, so the first row per code wins, as one row per code is all a commit writes.
         foreach ( $this->redemptions->for_order( $order_id ) as $row ) {
-            $code = (string) $row->get_coupon_code();
+            $is_flexible = null !== $flexible && $row->get_reward_id() === (int) $flexible->get_id();
+            $key         = $is_flexible ? self::FLEXIBLE_ROW : (string) $row->get_coupon_code();
 
-            if ( ! isset( $by_code[ $code ] ) ) {
-                $by_code[ $code ] = $row;
-            }
-        }
-
-        $rows = [];
-
-        foreach ( $codes as $code ) {
-            if ( isset( $by_code[ (string) $code ] ) ) {
-                $rows[] = $by_code[ (string) $code ];
+            if ( ( $is_flexible || in_array( $key, $codes, true ) ) && ! isset( $rows[ $key ] ) ) {
+                $rows[ $key ] = $row;
             }
         }
 
@@ -428,11 +364,6 @@ final class CommitWriter {
         );
     }
 
-    /** A reward line's REDEEM row, keyed `redeem:{user}:order:{order_id}:reward_{id}`. */
-    private function reward_draft( int $user_id, int $order_id, int $reward_id, int $points, int $redemption_id ): LedgerEntry {
-        return RedemptionDraft::of( $user_id, $order_id, $redemption_id, LedgerType::REDEEM, -$points, ReferenceType::ORDER, $order_id, null, RedemptionDraft::reward_qualifier( $reward_id ) );
-    }
-
     /** An amount as the decimal string the rows and the order meta store. */
     private function money( float $amount ): string {
         return (string) wc_format_decimal( $amount, wc_get_price_decimals() );
@@ -445,7 +376,7 @@ final class CommitWriter {
 
     /** The redemptions row a quote becomes. Precondition: $quote is allowed with points > 0. */
     private function redemption_from( Result $quote, \WC_Order $order ): Redemption {
-        $value    = $this->decimal( $quote );
+        $value    = $this->money( $quote->get_value() );
         $currency = (string) $quote->get_currency();
         $now      = Dates::now();
 
@@ -467,23 +398,8 @@ final class CommitWriter {
         );
     }
 
-    /**
-     * The REDEEM row for one order: $points negated, source and reference the order, keyed
-     * `redeem:{user}:order:{order_id}:flexible_discount` (RedemptionDraft::of()).
-     */
-    private function draft_from( int $user_id, int $order_id, int $points, int $redemption_id ): LedgerEntry {
-        return RedemptionDraft::of( $user_id, $order_id, $redemption_id, LedgerType::REDEEM, -$points, ReferenceType::ORDER, $order_id );
-    }
-
-    /** Freezes points and value onto the order (HPOS-safe update_meta_data + save) so the order screen and emails never re-derive them. */
-    private function freeze( \WC_Order $order, Result $quote ): void {
-        $order->update_meta_data( self::META_POINTS, $quote->get_points() );
-        $order->update_meta_data( self::META_VALUE, $this->decimal( $quote ) );
-        $order->save();
-    }
-
-    /** The quote's value as the decimal string the row and the order meta both store. */
-    private function decimal( Result $quote ): string {
-        return $this->money( $quote->get_value() );
+    /** A row's REDEEM draft: its points negated, source and reference the order, keyed `redeem:{user}:order:{order_id}:{qualifier}`. */
+    private function draft_from( Redemption $row, int $redemption_id, string $qualifier ): LedgerEntry {
+        return RedemptionDraft::of( $row->get_user_id(), $row->get_order_id(), $redemption_id, LedgerType::REDEEM, -$row->get_points(), ReferenceType::ORDER, (int) $row->get_order_id(), null, $qualifier );
     }
 }

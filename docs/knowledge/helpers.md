@@ -1,7 +1,7 @@
 ---
 area: helpers
-updated: 2026-12-18
-updated_ref: 1272672c
+updated: 2026-12-22
+updated_ref: d7122b42
 covers: [includes/Utils/, includes/Helpers/, includes/Database/Transaction.php, includes/Access/, includes/Services/, includes/Controllers/AbstractRestController.php, includes/Engine/Earning/, includes/Engine/Expiry/ExpiryRunner.php, includes/Engine/Emails/Emails.php, includes/Engine/Storefront/, includes/Engine/Points/, apps/admin/src/lib/, apps/admin/src/hooks/, apps/admin/src/components/layout/]
 ---
 
@@ -20,6 +20,7 @@ covers: [includes/Utils/, includes/Helpers/, includes/Database/Transaction.php, 
 - `Services\LedgerService` (`includes/Services/LedgerService.php`): every points change. `adjust()` / `record()` for manual rows; `earn()`, `refund_earn()`, `restore_refund()`, `expire()`, `redeem()` for keyed system rows; `import()` for a CSV import row (keyed, so a re-upload is a duplicate). `adjust()`'s `$counts_toward_tier` stores a row's tier-points choice (null: by type). Get an instance from an existing composition root, don't construct a new one.
 - `Engine\Earning\IdempotencyKey::compose|for_earn|for_import` (`includes/Engine/Earning/IdempotencyKey.php`): the key for any new ledger write.
 - `IdempotencyKey::milestone_qualifier($campaign_id, $step)` / `parse_milestone($qualifier)`: the `ms_<campaign>_<step>` earn qualifier, so one order can hold several rows of one trigger.
+- `IdempotencyKey::nth_redeem_qualifier($qualifier, $n)`: `reward_5_2`, the qualifier of a redemption's later row of one type; `LedgerService::next_redeem_qualifier()` counts them and gives the next.
 - `IdempotencyKey::next_review_qualifier($qualifier)`: `review_2`, `review_3`…, the earn qualifier of a review approved again (`Reversal::restore_review()`).
 - `Engine\Points\PointsEngine::evaluate_each($trigger, $ctx)`: every matching, eligible campaign scored as `evaluate()` scores its pick (caps, multiplier, zero points); for triggers that pay several campaigns per event.
 - `Engine\Earning\EarningService::award_step($trigger, $result, $ctx, $qualifier, $is_paid)`: writes one Result keyed on a qualifier through `award()`'s write path (gates, award filter, pending release); `$is_paid` runs under the lock and skips as `already_paid`.
@@ -76,6 +77,7 @@ covers: [includes/Utils/, includes/Helpers/, includes/Database/Transaction.php, 
 - `Utils\WooOrders::is_hpos()` (`includes/Utils/WooOrders.php`): HPOS-aware admin order links only.
 - `Engine\Storefront\LauncherCopy::multiplier_number($multiplier)`: a tier multiplier for display, "1.5" for "1.50", "2" for "2.00".
 - `Engine\Storefront\LauncherCopy::money($amount)` (`includes/Engine/Storefront/LauncherCopy.php`): storefront money through `wc_price()`, plain text, whole amounts without decimals; never converts currency.
+- `Enums\OrderStatus::unpaid()` (`includes/Enums/OrderStatus.php`): pending and failed, the statuses a shopper can still pay from.
 - `Engine\Redemption\RedemptionService::message_for($reason)` (`includes/Engine/Redemption/RedemptionService.php`): the shopper-facing sentence for a quote's denial reason or clamp bound; `min_order` leaves its amount to the caller.
 - `Engine\Redemption\RewardCoupons::displayed_subtotal($cart)` (`includes/Engine/Redemption/RewardCoupons.php`): the cart subtotal a minimum spend is checked against, rebuilt from the items (the stored one is reset mid-totals).
 - `Engine\Redemption\RewardCartLines::is_reward_line($line)` (`includes/Engine/Redemption/RewardCartLines.php`): whether a cart line is a free reward's line; skip it when counting or pricing the shopper's own items.
@@ -108,6 +110,6 @@ covers: [includes/Utils/, includes/Helpers/, includes/Database/Transaction.php, 
 
 ## Hooks the plugin exposes
 
-Public: `yayloyalty_points_awarded` (after commit), `yayloyalty_points_redeemed`, `yayloyalty_ledger_recorded`, `yayloyalty_pro_booted`, `yayloyalty_redeem_card` (renders the card), `yayloyalty_yaymail_register_emails`, `yayloyalty_yaymail_register_shortcodes`.
+Public: `yayloyalty_points_awarded` (after commit), `yayloyalty_points_redeemed` (after each checkout debit, so again when a declined order is retried), `yayloyalty_ledger_recorded`, `yayloyalty_pro_booted`, `yayloyalty_redeem_card` (renders the card), `yayloyalty_yaymail_register_emails`, `yayloyalty_yaymail_register_shortcodes`.
 
 Seams Pro attaches through (documented "Internal seam, not a public API"): `yayloyalty_earning_gates`, `yayloyalty_redemption_gates`, `yayloyalty_register_trigger_handlers`, `yayloyalty_register_reward_handlers`, `yayloyalty_award_points` (can only lower), `yayloyalty_points_left_today`, `yayloyalty_placement_options` (the part options a placement offers), `yayloyalty_reason_label` (`OrderMissingPoints::reason_label()`, a Pro reason code's words), `yayloyalty_order_award_triggers`, `yayloyalty_order_awarded` (after a completed order's awards, not for a completed guest order that joins an account), `yayloyalty_order_claimed` (after that order's awards), `yayloyalty_order_pending_points` (filters the points an open order stages as pending), `yayloyalty_order_reversed` (after a refund, cancel, trash or refunded status is reversed), `yayloyalty_campaign_conditions_evaluator`, `yayloyalty_reward_conditions_match`, `yayloyalty_rest_controllers`, `yayloyalty_rest_item_schema`, `yayloyalty_campaign_config_schema`, `yayloyalty_reward_config_schema`, `yayloyalty_localize_admin_data`, `yayloyalty_plugin_name`, `yayloyalty_cart_coupons_removed_all` (the Store API removed every coupon; `StoreApiAdapter`), `yayloyalty_customer_detached` (inside a privacy erase's transaction), `yayloyalty_privacy_export_fields` (the export's summary fields). Others: `yayloyalty_table_schemas`, `yayloyalty_run_migrations`, `yayloyalty_currency_rate`, `yayloyalty_context_to_base_factor`.

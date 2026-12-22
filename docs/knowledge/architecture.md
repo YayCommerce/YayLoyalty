@@ -1,7 +1,7 @@
 ---
 area: architecture
 updated: 2026-12-22
-updated_ref: 9ba41fbb
+updated_ref: d7122b42
 covers: [yayloyalty.php, YayLoyaltyPluginAdapter.php, includes/YayLoyalty.php, includes/Access/, includes/Database/, includes/Models/, includes/Repositories/, includes/Services/, includes/Controllers/, includes/Engine/, includes/Enums/, includes/Pro/YayLoyaltyPro.php, includes/Pro/Referrals/, includes/Pro/Social/, includes/Pro/Repositories/, includes/Pro/Database/, includes/Pro/Controllers/, includes/Pro/Enums/, includes/Pro/Models/, includes/Pro/Birthday/, includes/Pro/Milestones/, includes/Pro/Helpers/, includes/Pro/Emails/, includes/Pro/Services/, includes/Pro/Storefront/, includes/Pro/Privacy/, assets/storefront/]
 ---
 
@@ -54,7 +54,7 @@ A second copy of the plugin (both editions active) defines `plugin_init` first; 
 |---|---|
 | `customers` | Per-user aggregates: balance, lifetime, pending, `expires_at`, birthday |
 | `ledger` | Append-only points events, `balance_after` chain, unique `idempotency_key`. Nullable `counts_toward_tier`: a manual adjustment's tier-points choice; NULL means by type |
-| `lots`, `lot_allocations` | Expiry batches and what each spend took from them. Invariant: `SUM(open remaining) = max(0, balance)` |
+| `lots`, `lot_allocations` | Expiry batches, and what each spend took from them or its return put back (a REFUND_REDEEM row refills the lots its redemption spent, dates unchanged). Invariant: `SUM(open remaining) = max(0, balance)` |
 | `campaigns`, `rewards` | Earn rules and redeemable rewards; unique `slug`, `is_builtin`. `conditions` is one list with a match, all or any (`Utils/ConditionMatch.php`): an `all` list, or none, is stored in the 1.0.0 `{"schema_version":1,"items":[…]}` list envelope, an `any` list in the same envelope plus `"match":"any"` at `schema_version` 2. The models and REST read either shape and always serve `{ match, conditions }` |
 | `customer_meta` | Append-only activity timeline (`meta_key` is the event type) |
 | `redemptions` | One row per applied reward; `value`/`base_value` decimal(19,4), `rate_snapshot` decimal(19,10). Only `Engine\Redemption\CommitWriter` inserts |
@@ -67,7 +67,7 @@ A second copy of the plugin (both editions active) defines `plugin_init` first; 
 
 **Pro tables.** Pro adds its schemas through `yayloyalty_table_schemas`, so every Lite version bump installs them too. Activation runs before Pro boots and `maybe_upgrade()` skips while `yayloyalty_db_version` is current, so `Pro/Database/ProInstaller.php` keeps its own stamp, `yayloyalty_pro_db_version`, and runs `Installer::install_locked()` (the same mutex) once per version; it stamps only once the table exists. A site downgraded to Lite keeps the table, unused.
 
-**Order meta:** `_yayloyalty_points_pending`, `_yayloyalty_points_released_at`, `_yayloyalty_points_earned`, `_yayloyalty_campaign_id` (`Engine/Earning/PendingPoints.php`); `_yayloyalty_points_redeemed`, `_yayloyalty_redeem_value` (`CommitWriter`); Pro's `_yayloyalty_order_tier` (`Pro/Services/OrderTierSnapshot.php`: `{user_id, tier_id|null, multiplier}`, the tier held when the order was placed).
+**Order meta:** `_yayloyalty_points_pending`, `_yayloyalty_points_released_at`, `_yayloyalty_points_earned`, `_yayloyalty_campaign_id` (`Engine/Earning/PendingPoints.php`); `_yayloyalty_points_redeemed`, `_yayloyalty_redeem_value` (`CommitWriter`); `_yayloyalty_reward_claimed_due` (Pro's `ProEmails`: the Reward claimed email is due, deleted when the order is paid and it is sent); Pro's `_yayloyalty_order_tier` (`Pro/Services/OrderTierSnapshot.php`: `{user_id, tier_id|null, multiplier}`, the tier held when the order was placed).
 
 **Order item meta:** `_yayloyalty_reward_id`, `_yayloyalty_original_price` on a free product line (`RewardCartLines`); `_yayloyalty_free_shipping_reward`, `_yayloyalty_original_cost`, `_yayloyalty_original_taxes` on a shipping line (`RewardShipping`).
 
@@ -77,7 +77,7 @@ A second copy of the plugin (both editions active) defines `plugin_init` first; 
 
 **Transients:** `yayloyalty_dashboard_v2_<range>` (5 min, only above 10,000 members; flushed on every ledger and campaign write; bump the key when the payload shape changes) — `Services/Dashboard/DashboardCache.php`.
 
-**WC session:** `yayloyalty_redeem_points`, `yayloyalty_redeem_rewards`, `yayloyalty_redeem_dropped` (`Engine/Redemption/SessionIntent.php`); `yayloyalty_shipping_before_reward` (`Engine/Redemption/RewardShipping.php`).
+**WC session:** `yayloyalty_redeem_points`, `yayloyalty_redeem_rewards`, `yayloyalty_redeem_dropped`, `yayloyalty_redeem_order` (`Engine/Redemption/SessionIntent.php`); `yayloyalty_shipping_before_reward` (`Engine/Redemption/RewardShipping.php`).
 
 ## Privacy
 
@@ -112,7 +112,7 @@ Pro adds controllers through `yayloyalty_rest_controllers` (campaign preview and
 
 ## Earning
 
-- `OrderListener` is the only class that reads WooCommerce order statuses. **Only `completed` awards** (`Enums/OrderStatus::AWARD`). `pending` and `on-hold` stage points as order meta; `cancelled`, `trash`, `refunded` reverse.
+- `OrderListener` is the only class that reads WooCommerce order statuses. **Only `completed` awards** (`Enums/OrderStatus::AWARD`). `pending` and `on-hold` stage points as order meta; `cancelled`, `trash`, `refunded` reverse. `failed` returns the redeemed points only, and a Failed or Pending order whose points went back is debited again when it reaches `on-hold`, `processing` or `completed`; a short balance leaves the merchant a note.
 - Triggers in Lite: purchase, signup (`user_register`, self-registration only), review (`comment_post` priority 20, after WooCommerce writes `verified`). Pro adds birthday, first_order, order_count, spend_milestone, social and renewal via `yayloyalty_register_trigger_handlers`. `OrderListener::on_awardable()` awards each trigger of `yayloyalty_order_award_triggers` (default `[purchase]`); Pro's `Renewals/RenewalTriggers` appends `renewal` for a WooCommerce Subscriptions renewal order and drops `purchase` when the renewal campaign that pays has `replace_purchase` (or `renewal`, when the order already earned order points, so it never pays both). A renewal row without order points also drops `purchase`, even after its campaign changes. A renewal the daily limit refuses earns nothing; the limit's own note says why. `RenewalTriggers::on_pending_points()` makes the same choice for an open renewal order: a replacing campaign that would pay, or already paid, leaves no order points pending. Classic checkout saves an early renewal before Subscriptions marks it, so that save stages nothing and `stage_early_renewal()` stages it on `woocommerce_checkout_order_processed`, through `yayloyalty_stage_order` (`OrderListener::STAGE_ACTION`).
 - **Social claim link:** each live social campaign is a Ways to earn row (`Pro/Social/SocialEarnRow`) whose link is `?yl_social=<campaign id>&_wpnonce=…`. `SocialClaim::maybe_claim()` on `template_redirect` awards through `EarningService::award()` (so gates, conditions and the daily limit apply), then `wp_redirect()`s to the campaign's stored http(s) URL, never one from the request. The idempotency key `earn:<user>:social:<campaign id>:social` pays once per customer per campaign.
 - Points = included line totals after all discounts (tax optional) × `to_base_factor` × `points_per_unit`, rounded once per order by `PointsMath::round_points`. Campaigns are tried in priority order; the first eligible one wins.
@@ -126,6 +126,10 @@ Pro adds controllers through `yayloyalty_rest_controllers` (campaign preview and
 ## Redemption
 
 Points become a **virtual coupon**, never a `shop_coupon` post or a fee. `CouponProvider` fabricates coupon data on `woocommerce_get_shop_coupon_data` for codes `yayloyalty-xxxxxxxx`, applies them last on `woocommerce_before_calculate_totals` (`PHP_INT_MAX`) and re-derives the amount on every totals run. The only pre-order state is the WC session intent. At checkout `CommitWriter` locks the customer row, re-quotes, writes the `redemptions` row and the REDEEM ledger row (via `LedgerService`) and freezes order meta. A thrown exception aborts checkout before payment. A refused commit first takes everything loyalty off the saved order (coupon lines, `RewardCartLines::remove_from_order()`, `RewardShipping::restore_on_order()`), clears the intent, releases the order's stock hold and totals the cart, so nothing free stays payable. Before that, `RedemptionService::refuse_checkout()` answers a submitted checkout: picked rewards the balance can't cover leave the session (`REASON_REWARDS_REMOVED`); `checkout_error()` only reads, for rendering and Store API cart reads.
+
+**A declined payment and its retry.** `commit()` keeps the choice in the session with the order it was spent on (`yayloyalty_redeem_order`); only a refusal or an emptied cart (`woocommerce_cart_emptied`) clears them. A Failed order gives its redeemed points back, so the retry debits again: `CommitWriter` spends a `cancelled` or `removed` row again (`RedemptionRepository::spend_again()`) and leaves a row that still holds its points alone, which is what keeps a hook fired twice from debiting twice. `spend()` moves a Failed order to Pending before the gateway, so every decline is a status change. While the remembered order is unpaid, quotes and the card add the points it holds to the balance (`held_points()`); a commit for another order returns those first. A retry the balance cuts below what the order spent is refused once and the discount removed (`REASON_DISCOUNT_REMOVED`). Paying an existing order (the classic Pay page through `woocommerce_before_pay_action` / `woocommerce_after_pay_action`, the Store API `checkout/{id}` route) calls `pay()`, which leaves the cart's choice alone. When no gateway takes that payment on, both return what they debited (`RedemptionService::end_pay()`). A gateway that pays without either hook is caught by `OrderListener`, which debits after the fact.
+
+**Ledger keys of repeated moves.** The first debit is keyed by the order, the first returns by the order, then the redemption. After those, the qualifier is numbered from the rows the redemption already wrote: `redeem:7:order:12:reward_5_2` (`IdempotencyKey::nth_redeem_qualifier()`), under the customer lock.
 
 | Checkout | Adapter | Validate / commit hooks |
 |---|---|---|

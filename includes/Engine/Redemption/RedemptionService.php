@@ -2,15 +2,19 @@
 namespace YayLoyalty\Engine\Redemption;
 
 use YayLoyalty\Database\Transaction;
+use YayLoyalty\Engine\Earning\Listeners\OrderReversalListener;
 use YayLoyalty\Engine\Earning\Outcome;
 use YayLoyalty\Engine\Points\Context as EarnContext;
 use YayLoyalty\Engine\Rewards\Clamp;
+use YayLoyalty\Engine\Rewards\Context;
 use YayLoyalty\Engine\Rewards\ContextFactory;
 use YayLoyalty\Engine\Rewards\Handlers\Registry;
 use YayLoyalty\Engine\Rewards\Result;
 use YayLoyalty\Engine\Rewards\RewardEngine;
+use YayLoyalty\Enums\OrderStatus;
 use YayLoyalty\Enums\RewardType;
 use YayLoyalty\Helpers\SettingsHelper;
+use YayLoyalty\Models\Redemption;
 use YayLoyalty\Models\Reward;
 use YayLoyalty\Repositories\CampaignRepository;
 use YayLoyalty\Repositories\CustomerRepository;
@@ -43,6 +47,9 @@ final class RedemptionService {
     /** The balance no longer covers the picked rewards, and the refusal already took them off. */
     public const REASON_REWARDS_REMOVED = 'rewards_removed';
 
+    /** The same for the points discount. */
+    public const REASON_DISCOUNT_REMOVED = 'discount_removed';
+
     /** The pure half; the same instance CommitWriter re-quotes with. */
     private Quoter $quoter;
 
@@ -57,7 +64,7 @@ final class RedemptionService {
     /** The only collaborator that can write; quote() and checkout_error() never touch it. */
     private CommitWriter $writer;
 
-    /** Not used here: built beside the writer so it shares its LedgerService, and handed out by reversal(). */
+    /** Returns the points of an order this cart no longer pays for. Built beside the writer so it shares its LedgerService. */
     private Reversal $reversal;
 
     /** quote()'s copy of the flexible reward for this request. commit() reads the row fresh. */
@@ -67,6 +74,12 @@ final class RedemptionService {
 
     /** The Quoter's handlers: which reward types this build can spend, and how a coupon reward is described. */
     private Registry $registry;
+
+    /** Read-only: what the order remembered by the session was paid with. */
+    private RedemptionRepository $redemptions;
+
+    /** The existing order pay() debited in this request, until end_pay(); 0 for none. */
+    private int $paying_order_id = 0;
 
     /** @var array<int, Reward|null> Rewards read by id this request; null for an id with no row. */
     private array $reward_cache = [];
@@ -86,15 +99,17 @@ final class RedemptionService {
         SessionIntent $intent,
         CommitWriter $writer,
         Reversal $reversal,
-        Registry $registry
+        Registry $registry,
+        RedemptionRepository $redemptions
     ) {
-        $this->quoter   = $quoter;
-        $this->contexts = $contexts;
-        $this->rewards  = $rewards;
-        $this->intent   = $intent;
-        $this->writer   = $writer;
-        $this->reversal = $reversal;
-        $this->registry = $registry;
+        $this->quoter      = $quoter;
+        $this->contexts    = $contexts;
+        $this->rewards     = $rewards;
+        $this->intent      = $intent;
+        $this->writer      = $writer;
+        $this->reversal    = $reversal;
+        $this->registry    = $registry;
+        $this->redemptions = $redemptions;
     }
 
     /**
@@ -125,7 +140,7 @@ final class RedemptionService {
         $rewards     = new RewardRepository();
         $writer      = new CommitWriter( $ledger, $redemptions, $customers, $contexts, $quoter );
 
-        return new self( $quoter, $contexts, $rewards, $intent, $writer, new Reversal( $ledger, $redemptions, $customers, $rewards ), $registry );
+        return new self( $quoter, $contexts, $rewards, $intent, $writer, new Reversal( $ledger, $redemptions, $customers, $rewards ), $registry, $redemptions );
     }
 
     /** Handed to Earning\Listeners\OrderReversalListener, so reversals write through this root's LedgerService and no construction site is added. */
@@ -193,7 +208,7 @@ final class RedemptionService {
             return Result::denied( self::REASON_NO_REWARD );
         }
 
-        $ctx    = $this->contexts->from_cart( $cart, $user_id, $points_requested );
+        $ctx    = $this->cart_context( $cart, $user_id, $points_requested );
         $cost   = 0;
         $amount = 0.0;
 
@@ -214,6 +229,49 @@ final class RedemptionService {
         }
 
         return $this->quoter->quote( $reward, $ctx );
+    }
+
+    /** The cart's Context, its balance counting the points an unpaid order of this cart holds: a retry spends those again. */
+    private function cart_context( \WC_Cart $cart, ?int $user_id, ?int $points_requested ): Context {
+        $ctx  = $this->contexts->from_cart( $cart, $user_id, $points_requested );
+        $held = $this->held_points( $user_id );
+
+        return $held > 0 ? $ctx->with_balance( $ctx->get_balance() + $held ) : $ctx;
+    }
+
+    /** The points the order this cart was last placed as still holds, while it is unpaid and the shopper's own; 0 otherwise. */
+    public function held_points( ?int $user_id ): int {
+        $order_id = $this->intent->order_id();
+        $held     = 0;
+
+        // The rows first: every quote asks, and after a decline they hold nothing.
+        foreach ( $order_id > 0 ? $this->redemptions->for_order( $order_id ) : [] as $row ) {
+            if ( Redemption::STATUS_APPLIED === $row->get_status() ) {
+                $held += $row->get_points() - $row->get_restored_points();
+            }
+        }
+
+        $order = $held > 0 ? $this->unpaid_order( $order_id ) : null;
+
+        return null !== $order && (int) $user_id === (int) $order->get_customer_id() ? $held : 0;
+    }
+
+    /**
+     * The redemption rows of the remembered order while it is unpaid and the shopper's own. Read fresh: a payment in this
+     * request moves both the order and the balance.
+     *
+     * @return Redemption[]
+     */
+    private function unpaid_redemptions( ?int $user_id ): array {
+        $order = $this->unpaid_order( $this->intent->order_id() );
+
+        return null === $order || (int) $user_id !== (int) $order->get_customer_id() ? [] : $this->redemptions->for_order( (int) $order->get_id() );
+    }
+
+    private function unpaid_order( int $order_id ): ?\WC_Order {
+        $order = $order_id > 0 ? wc_get_order( $order_id ) : null;
+
+        return $order instanceof \WC_Order && $order->has_status( OrderStatus::unpaid() ) ? $order : null;
     }
 
     /**
@@ -349,7 +407,7 @@ final class RedemptionService {
      * @return array<int, array{reward: ?Reward, quote: Result}>
      */
     private function quote_picked( \WC_Cart $cart, ?int $user_id, array $reward_ids ): array {
-        $ctx    = $this->contexts->from_cart( $cart, $user_id, null );
+        $ctx    = $this->cart_context( $cart, $user_id, null );
         $spent  = 0;
         $quotes = [];
 
@@ -398,7 +456,7 @@ final class RedemptionService {
                 continue;
             }
 
-            $ctx   = $ctx ?? $this->contexts->from_cart( $cart, $user_id, null );
+            $ctx   = $ctx ?? $this->cart_context( $cart, $user_id, null );
             $quote = $this->quoter->quote( $reward, $ctx );
 
             if ( Result::REASON_CONDITIONS_NOT_MET === $quote->get_reason() && ! in_array( $reward->get_coupon_code(), $on_cart, true ) ) {
@@ -492,10 +550,20 @@ final class RedemptionService {
 
     /**
      * checkout_error() for a submitted checkout: picked rewards the balance cannot cover also leave the session, answered
-     * REASON_REWARDS_REMOVED, so placing the order again goes through without them.
+     * REASON_REWARDS_REMOVED, so placing the order again goes through without them. On a retry the same goes for a points
+     * discount the balance cut below what the declined order spent, answered REASON_DISCOUNT_REMOVED: the shopper agreed
+     * to the lower price. A first checkout just takes the lower discount the cart shows.
      */
     public function refuse_checkout( \WC_Cart $cart, ?int $user_id ): ?string {
         $key = $this->checkout_error( $cart, $user_id );
+
+        if ( in_array( $key, [ null, Clamp::BOUND_BALANCE ], true ) && $this->is_short_retry( $cart, $user_id ) ) {
+            $this->abandon_order();
+            $this->intent->set( 0 );
+            $cart->calculate_totals();
+
+            return self::REASON_DISCOUNT_REMOVED;
+        }
 
         if ( self::REASON_REWARDS_BALANCE !== $key ) {
             return $key;
@@ -510,6 +578,34 @@ final class RedemptionService {
         $cart->calculate_totals();
 
         return self::REASON_REWARDS_REMOVED;
+    }
+
+    /**
+     * Whether the balance cuts the points discount below what the declined order of this cart spent on it. Not when the
+     * balance still covers all that order spent: then a reward picked since took the difference.
+     */
+    private function is_short_retry( \WC_Cart $cart, ?int $user_id ): bool {
+        $code = $this->flexible_discount_code();
+
+        if ( '' === $code || 0 === $this->intent->get() ) {
+            return false;
+        }
+
+        $discount = 0;
+        $spent    = 0;
+
+        foreach ( $this->unpaid_redemptions( $user_id ) as $row ) {
+            $spent   += $row->get_points();
+            $discount = $code === $row->get_coupon_code() ? $row->get_points() : $discount;
+        }
+
+        if ( 0 === $discount || $this->cart_context( $cart, $user_id, null )->get_balance() >= $spent ) {
+            return false;
+        }
+
+        $quote = $this->quote( $cart, $user_id );
+
+        return Clamp::BOUND_BALANCE === $quote->get_bound_by() && $quote->get_points() < $discount;
     }
 
     /** Whether a picked reward's quote is allowed with a value: one that puts a line on the cart. */
@@ -593,6 +689,10 @@ final class RedemptionService {
                 /* translators: %s: the store's points label, as "Points". */
                 return sprintf( __( 'You no longer have enough %s for your rewards, so they were removed. Check the new total.', 'yayloyalty' ), $label );
 
+            case self::REASON_DISCOUNT_REMOVED:
+                /* translators: %s: the store's points label, as "Points". */
+                return sprintf( __( 'You no longer have enough %s for this discount, so it was removed. Check the new total.', 'yayloyalty' ), $label );
+
             case self::REASON_REWARD_UNAVAILABLE:
                 return __( 'One of your rewards can no longer be used on this order. Review your rewards and try again.', 'yayloyalty' );
 
@@ -618,8 +718,80 @@ final class RedemptionService {
     }
 
     /**
-     * ZONE 2. Once per order, from the order-processed hook of either
-     * adapter. Re-quotes from the order (never from the session) and
+     * ZONE 2. Once per payment attempt, from the order-processed hook of either
+     * adapter: spend() for the order the cart became. An unpaid order this cart was placed as before, and no longer
+     * is, gives its points back first. The choice stays in the session, with the order, so a declined payment can be
+     * tried again; a refusal clears both and totals the cart without them, and emptying the cart does (SessionIntent::on_cart_emptied()).
+     *
+     * @throws \YayLoyalty\Database\QueryException When a write other than a duplicate fails (rolled back).
+     */
+    public function commit( \WC_Order $order ): Outcome {
+        $order_id = (int) $order->get_id();
+
+        if ( $order_id !== $this->intent->order_id() ) {
+            $this->abandon_order();
+        }
+
+        // A resumed order may have lost a discount, even its last one, since it was spent on.
+        $this->reversal->left_order( $order );
+
+        $outcome = $this->spend( $order );
+
+        if ( Outcome::SKIPPED !== $outcome->get_status() ) {
+            $this->intent->set_order_id( $order_id );
+        } elseif ( null !== self::commit_error( $outcome ) ) {
+            $this->intent->clear();
+            $this->intent->set_order_id( 0 );
+
+            $cart = self::cart();
+
+            if ( null !== $cart ) {
+                $cart->calculate_totals();
+            }
+        }
+
+        return $outcome;
+    }
+
+    /** The remembered order is not the one being paid: returns its points while it is unpaid, and forgets it. */
+    private function abandon_order(): void {
+        $this->release( $this->intent->order_id(), __( 'the customer changed the cart', 'yayloyalty' ) );
+        $this->intent->set_order_id( 0 );
+    }
+
+    /** Returns the points an unpaid order holds, with a note; nothing for an order paid meanwhile, or one that holds none. */
+    private function release( int $order_id, string $reason ): void {
+        $order = $this->unpaid_order( $order_id );
+
+        if ( null !== $order ) {
+            OrderReversalListener::note_restored( $order, $this->reversal->cancelled( $order ), $reason );
+        }
+    }
+
+    /** Pays an existing order from its own page: spend(), remembered so end_pay() can undo it. */
+    public function pay( \WC_Order $order ): Outcome {
+        $outcome = $this->spend( $order );
+
+        if ( Outcome::REDEEMED === $outcome->get_status() ) {
+            $this->paying_order_id = (int) $order->get_id();
+        }
+
+        return $outcome;
+    }
+
+    /** The pay request ended. Unless it succeeded, returns what pay() debited while the order is still unpaid; a decline returned it already. */
+    public function end_pay( bool $is_paid ): void {
+        $order_id              = $this->paying_order_id;
+        $this->paying_order_id = 0;
+
+        if ( ! $is_paid ) {
+            $this->release( $order_id, __( 'payment not completed', 'yayloyalty' ) );
+        }
+    }
+
+    /**
+     * The debit behind commit(), called alone for an order paid again from its own page, which leaves the cart's choice
+     * alone. Re-quotes from the order (never from the session) and
      * commits through CommitWriter in one transaction: the flexible discount's line
      * through commit(), reward lines through commit_rewards(), and an order
      * carrying both kinds through commit_all().
@@ -629,17 +801,17 @@ final class RedemptionService {
      * - Outcome::redeemed: the order carries `_yayloyalty_points_redeemed` /
      *   `_yayloyalty_redeem_value`, and `yayloyalty_points_redeemed`
      *   ( Outcome, \WC_Order ) fires after commit.
-     * - Outcome::duplicate: this order was already committed.
+     * - Outcome::duplicate: this order holds its points already.
      * - Outcome::skipped( reason ): nothing was debited, so every loyalty
      *   coupon line, free product line and freed shipping is taken off the
      *   order — it must not stay payable with a discount and no debit — the
      *   cart is totalled without them, and the adapter fails the checkout.
-     *   REASON_REWARDS_REMOVED when the balance was short and it had rewards.
-     * The session intent is cleared in the last three.
+     *   When the balance was short: REASON_REWARDS_REMOVED if it had rewards, else REASON_DISCOUNT_REMOVED.
+     * A `failed` order that has its points becomes `pending`, so the next decline is a status change again.
      *
      * @throws \YayLoyalty\Database\QueryException When a write other than a duplicate fails (rolled back).
      */
-    public function commit( \WC_Order $order ): Outcome {
+    private function spend( \WC_Order $order ): Outcome {
         $codes                 = array_map( 'strval', $order->get_coupon_codes() );
         $has_flexible_discount = false;
         $reward_codes          = [];
@@ -675,13 +847,11 @@ final class RedemptionService {
             $outcome = $this->writer->commit_rewards( $order, $this->offered_rewards_of( $reward_codes ) );
         }
 
-        $this->intent->clear();
-
         if ( Outcome::REDEEMED === $outcome->get_status() ) {
             Transaction::after_commit(
                 static function () use ( $outcome, $order ): void {
                     /**
-                     * Fires after a redemption commits, once per order.
+                     * Fires after a redemption commits: once per debit, so again when a declined order is paid again.
                      *
                      * @param Outcome   $outcome Carries the REDEEM row and the quote it was written from.
                      * @param \WC_Order $order
@@ -701,6 +871,11 @@ final class RedemptionService {
                     $order->remove_coupon( $code );
                 }
             }
+
+            // What an earlier attempt paid for left with the coupons.
+            $this->reversal->left_order( $order, $codes );
+        } elseif ( $order->has_status( 'failed' ) ) {
+            $order->update_status( 'pending' );
         }
 
         if ( null === self::commit_error( $outcome ) ) {
@@ -710,14 +885,8 @@ final class RedemptionService {
         // The classic checkout reserved it for the lines just removed, and only the Store API lets go of it on an error.
         wc_release_stock_for_order( $order );
 
-        $cart = self::cart();
-
-        if ( null !== $cart ) {
-            $cart->calculate_totals();
-        }
-
-        if ( [] !== $reward_codes && in_array( $outcome->get_reason(), [ self::REASON_REWARDS_BALANCE, Result::REASON_INSUFFICIENT_BALANCE, Clamp::BOUND_BALANCE ], true ) ) {
-            return Outcome::skipped( self::REASON_REWARDS_REMOVED );
+        if ( in_array( $outcome->get_reason(), [ self::REASON_REWARDS_BALANCE, Result::REASON_INSUFFICIENT_BALANCE, Clamp::BOUND_BALANCE ], true ) ) {
+            return Outcome::skipped( [] !== $reward_codes ? self::REASON_REWARDS_REMOVED : self::REASON_DISCOUNT_REMOVED );
         }
 
         return $outcome;

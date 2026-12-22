@@ -537,7 +537,7 @@ final class RedeemCard {
         $this->dropped = [];
     }
 
-    /** 0 for a customer with no row yet, null for a guest. */
+    /** The balance the quotes spend from, the points an unpaid order of this cart holds included. 0 for a customer with no row yet, null for a guest. */
     private function balance_of( ?int $user_id ): ?int {
         if ( null === $user_id ) {
             return null;
@@ -545,7 +545,7 @@ final class RedeemCard {
 
         $customer = $this->customers->find_by_user_id( $user_id );
 
-        return null === $customer ? 0 : $customer->get_balance();
+        return ( null === $customer ? 0 : $customer->get_balance() ) + $this->service->held_points( $user_id );
     }
 
     /**

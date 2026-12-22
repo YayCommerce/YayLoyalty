@@ -11,12 +11,12 @@ use YayLoyalty\Utils\Table;
 defined( 'ABSPATH' ) || exit;
 
 /**
- * yayloyalty_lots and its allocations. A take decrements a lot and writes the allocation that explains
- * it, so the two tables share one repository. Rows are plain arrays: nothing outside LotService reads them.
+ * yayloyalty_lots and its allocations. A take decrements a lot, a return raises it, and each writes the
+ * allocation that explains it, so the two tables share one repository. Rows are plain arrays: nothing outside LotService reads them.
  * Callers hold the customer's row lock (LedgerService), which serialises each user's lots, so reads
  * here do not lock: a locking read over a user with no lots gap-locks, and two customers' first lots
  * would deadlock. take()'s guarded UPDATE still refuses a lot that changed under a stale read.
- * The exceptions are the expiry job's (Engine\Expiry): restamp_open_expiry() and the reminder queries
+ * The exceptions are the expiry job's (Engine\Expiry): restamp_expiry() and the reminder queries
  * run without the lock, write only expires_at and reminded_at through guarded UPDATEs, and return sums
  * or ids, never rows.
  */
@@ -134,6 +134,83 @@ class LotRepository {
         if ( 1 !== (int) $result ) {
             throw new \RuntimeException( esc_html( sprintf( 'YayLoyalty: lot %d cannot give %d points.', $lot_id, $points ) ) );
         }
+
+        $this->allocate( $lot_id, $points, $ledger_id, $at );
+    }
+
+    /**
+     * Returns $points to a lot and reopens it, recording the allocation under the row that returned them.
+     *
+     * @param string|null $expires_at The lot's expiry from now on.
+     * @throws QueryException When a write fails.
+     */
+    public function put_back( int $lot_id, int $points, int $ledger_id, ?string $expires_at, string $at ): void {
+        global $wpdb;
+
+        $result = $wpdb->query( // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- a direct query: the plugin's own table has no WordPress API.
+            $wpdb->prepare(
+                'UPDATE `' . esc_sql( $this->table() ) . "`
+                 SET status = %s, remaining = remaining + %d, expires_at = NULLIF(%s, '')
+                 WHERE id = %d",
+                LotStatus::OPEN,
+                $points,
+                (string) $expires_at,
+                $lot_id
+            )
+        );
+
+        if ( false === $result ) {
+            throw new QueryException( 'update', esc_html( $wpdb->last_error ), esc_html( $this->table() . ' (put_back)' ) );
+        }
+
+        $this->allocate( $lot_id, $points, $ledger_id, $at );
+    }
+
+    /**
+     * What a redemption still holds of each of the user's lots, its debits less its returns, the lot it spent last first.
+     *
+     * @return array<int, array{id: int, spent: int, earned_at: string, expires_at: ?string}>
+     */
+    public function spent_by_redemption( int $redemption_id, int $user_id ): array {
+        global $wpdb;
+
+        $rows = $wpdb->get_results( // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- a direct query: the plugin's own table has no WordPress API.
+            $wpdb->prepare(
+                'SELECT l.id, l.created_at AS earned_at, l.expires_at,
+                        SUM(IF(g.type = %s, a.points, -a.points)) AS spent
+                 FROM `' . esc_sql( $this->allocations_table() ) . '` a
+                 JOIN `' . esc_sql( $this->table() ) . '` l ON l.id = a.lot_id
+                 JOIN `' . esc_sql( Table::name( 'ledger' ) ) . '` g ON g.id = a.ledger_id
+                 WHERE g.redemption_id = %d AND g.type IN (%s, %s) AND l.user_id = %d
+                 GROUP BY l.id, l.created_at, l.expires_at
+                 HAVING spent > 0
+                 ORDER BY MAX(IF(g.type = %s, a.id, 0)) DESC',
+                LedgerType::REDEEM,
+                $redemption_id,
+                LedgerType::REDEEM,
+                LedgerType::REFUND_REDEEM,
+                $user_id,
+                LedgerType::REDEEM
+            ),
+            ARRAY_A
+        );
+
+        return array_map(
+            static function ( array $row ): array {
+                return [
+                    'id'         => (int) $row['id'],
+                    'spent'      => (int) $row['spent'],
+                    'earned_at'  => (string) $row['earned_at'],
+                    'expires_at' => null === $row['expires_at'] ? null : (string) $row['expires_at'],
+                ];
+            },
+            is_array( $rows ) ? $rows : []
+        );
+    }
+
+    /** @throws QueryException When the write fails. */
+    private function allocate( int $lot_id, int $points, int $ledger_id, string $at ): void {
+        global $wpdb;
 
         $result = $wpdb->insert( // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- a direct query: the plugin's own table has no WordPress API.
             $this->allocations_table(),
@@ -261,7 +338,7 @@ class LotRepository {
     }
 
     /**
-     * Recomputes every open lot's expiry after batch settings change: earned + $months (MySQL clamps to
+     * Recomputes the expiry of every open lot, and of every spent one, whose points may still come back, after batch settings change: earned + $months (MySQL clamps to
      * the month's end, as Engine\Expiry\ExpiryPolicy::batch_expires_at() does). With $keep, never sooner
      * than $floor or the lot's stored date. Without it, only a lot with no stored date (batch just turned
      * on) gets the $floor; a stored date moves to the new one even when that is already past.
@@ -269,7 +346,7 @@ class LotRepository {
      * @param bool $keep Whether the admin kept stored dates on shortening.
      * @throws QueryException When the write fails.
      */
-    public function restamp_open_expiry( int $months, string $floor, bool $keep ): void {
+    public function restamp_expiry( int $months, string $floor, bool $keep ): void {
         global $wpdb;
 
         $new_date        = 'IF(
@@ -286,14 +363,14 @@ class LotRepository {
                 'UPDATE `' . esc_sql( $this->table() ) . "`
                  SET reminded_at = IF( {$new_date} <=> expires_at, reminded_at, NULL ),
                      expires_at = {$new_date}
-                 WHERE status = %s",
-                array_merge( $new_date_values, $new_date_values, [ LotStatus::OPEN ] )
+                 WHERE status IN (%s, %s)",
+                array_merge( $new_date_values, $new_date_values, [ LotStatus::OPEN, LotStatus::CONSUMED ] )
             )
         );
         // phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
 
         if ( false === $result ) {
-            throw new QueryException( 'update', esc_html( $wpdb->last_error ), esc_html( $this->table() . ' (restamp_open_expiry)' ) );
+            throw new QueryException( 'update', esc_html( $wpdb->last_error ), esc_html( $this->table() . ' (restamp_expiry)' ) );
         }
     }
 

@@ -5,8 +5,8 @@ defined( 'ABSPATH' ) || exit;
 
 /**
  * One row per slice a negative ledger row (redeem, expire, adjust, correction, refund_earn) took from
- * a lot, so every lot's consumption traces back to the rows that spent it. Append-only, written with
- * the lot's decrement by Services\LotService under LedgerService.
+ * a lot, or a refund_redeem row put back into the lot its redemption spent, so every lot traces back to the
+ * rows that moved it. `points` is unsigned: the ledger row's type says which way. Append-only, written with the lot's change by Services\LotService under LedgerService.
  */
 final class LotAllocationsTable extends AbstractTableSchema {
 

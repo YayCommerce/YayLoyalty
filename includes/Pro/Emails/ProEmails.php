@@ -3,6 +3,8 @@ namespace YayLoyalty\Pro\Emails;
 
 use YayLoyalty\Engine\Earning\Outcome;
 use YayLoyalty\Engine\Emails\Emails;
+use YayLoyalty\Engine\Redemption\CommitWriter;
+use YayLoyalty\Repositories\LedgerRepository;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -45,27 +47,38 @@ final class ProEmails {
         return $actions;
     }
 
-    /**
-     * Passes an order's redemption to the Reward claimed email as its REDEEM row id: only scalars cross WooCommerce's
-     * deferred queue. Hooked from boot(), not by the email, because the mailer may not exist yet when it fires.
-     *
-     * @param Outcome $outcome The redemption; its entry is the last REDEEM row, with the balance after every line and
-     *                         the order as its reference.
-     */
-    public static function relay_redemption( Outcome $outcome ): void {
-        $entry_id = Emails::entry_id( $outcome );
+    /** Notes on the order that its Reward claimed receipt is due: the payment comes after the debit, and may be declined. */
+    public static function hold_receipt( Outcome $outcome, \WC_Order $order ): void { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter -- the hook's first argument.
+        $order->update_meta_data( CommitWriter::META_CLAIM_DUE, '1' );
+        $order->save_meta_data();
+    }
 
-        if ( null === $entry_id ) {
+    /**
+     * Passes a due receipt to the Reward claimed email once the order is paid, as its newest REDEEM row's id: only
+     * scalars cross WooCommerce's deferred queue. Hooked from boot(), not by the email, because the mailer may not
+     * exist yet when it fires.
+     */
+    public static function send_receipt( int $order_id, string $from, string $to, \WC_Order $order ): void { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter -- the hook's arguments.
+        if ( ! in_array( $to, [ 'processing', 'completed' ], true ) || ! $order->meta_exists( CommitWriter::META_CLAIM_DUE ) ) {
+            return;
+        }
+
+        $order->delete_meta_data( CommitWriter::META_CLAIM_DUE );
+        $order->save_meta_data();
+
+        $entry = ( new LedgerRepository() )->last_redeem_for_order( $order_id );
+
+        if ( null === $entry ) {
             return;
         }
 
         /**
-         * Fires once per order whose redemption committed, for the Reward claimed email. WooCommerce relays it to
+         * Fires once an order that spent points is paid, for the Reward claimed email. WooCommerce relays it to
          * {action}_notification, at once or at the end of the request.
          *
          * @param int $entry_id The order's last REDEEM ledger row.
          */
-        do_action( self::REWARD_CLAIMED_ACTION, $entry_id ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.DynamicHooknameFound -- the constant holds the prefixed name; the sniff cannot read it.
+        do_action( self::REWARD_CLAIMED_ACTION, (int) $entry->get_id() ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.DynamicHooknameFound -- the constant holds the prefixed name; the sniff cannot read it.
     }
 
     /**

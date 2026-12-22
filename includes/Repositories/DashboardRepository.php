@@ -34,8 +34,11 @@ class DashboardRepository {
         return $this->sum_points( $issued, $types, $from, $to );
     }
 
+    /** Points spent less points returned in the window, the same types as customers.lifetime_redeemed. 0 when more came back than was spent. */
     public function sum_redeemed( string $from, string $to ): int {
-        return abs( $this->sum_points( 'type = %s', [ LedgerType::REDEEM ], $from, $to ) );
+        $types = LedgerType::lifetime_redeemed_types();
+
+        return max( 0, -$this->sum_points( 'type IN (' . Sql::in_placeholders( $types ) . ')', $types, $from, $to ) );
     }
 
     /** Signed movement of every type in the window. It rewinds liability approximately. */
@@ -44,7 +47,7 @@ class DashboardRepository {
     }
 
     /**
-     * Issued and redeemed points per site-timezone day. Only days with activity appear: the caller zero-fills.
+     * Issued and redeemed points per site-timezone day, redeemed as sum_redeemed() counts it. Only days with activity appear: the caller zero-fills.
      *
      * @return array<int, array{date: string, issued: string, redeemed: string}>
      */
@@ -52,18 +55,20 @@ class DashboardRepository {
         global $wpdb;
 
         list( $issued, $earn_types ) = LedgerRepository::issued_row_sql();
+        $redeem_types                = LedgerType::lifetime_redeemed_types();
+        $redeem_in                   = Sql::in_placeholders( $redeem_types );
         $all_in                      = Sql::in_placeholders( LedgerType::all() );
 
-        // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- $issued/$all_in carry "%s, %s" lists; every value is bound below.
+        // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- $issued/$redeem_in/$all_in carry "%s, %s" lists; every value is bound below.
         $rows = $wpdb->get_results( // phpcs:ignore PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.DirectDatabaseQuery -- a direct query: the plugin's own table has no WordPress API.
             $wpdb->prepare(
                 "SELECT DATE(DATE_ADD(created_at, INTERVAL %d SECOND)) AS date,
                         SUM(CASE WHEN {$issued} THEN points ELSE 0 END) AS issued,
-                        SUM(CASE WHEN type = %s THEN -points ELSE 0 END) AS redeemed
+                        GREATEST(0, SUM(CASE WHEN type IN ({$redeem_in}) THEN -points ELSE 0 END)) AS redeemed
                  FROM `" . esc_sql( Table::name( 'ledger' ) ) . "`
                  WHERE type IN ({$all_in}) AND created_at >= %s AND created_at < %s
                  GROUP BY 1 ORDER BY 1",
-                array_merge( [ $offset_seconds ], $earn_types, [ LedgerType::REDEEM ], LedgerType::all(), [ $from, $to ] )
+                array_merge( [ $offset_seconds ], $earn_types, $redeem_types, LedgerType::all(), [ $from, $to ] )
             ),
             ARRAY_A
         );
@@ -210,7 +215,7 @@ class DashboardRepository {
     }
 
     /**
-     * The orders count_paid_orders() counts that carry a redeem row, so the redemption rate's numerator
+     * The orders count_paid_orders() counts that still hold redeemed points, so the redemption rate's numerator
      * is always part of its denominator. A redeem row is written at checkout, never before its order
      * was created, so rows from $from_ts on cover every order created in the window.
      */
@@ -221,14 +226,19 @@ class DashboardRepository {
             return 0;
         }
 
-        $order_ids = $wpdb->get_col( // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- a direct query: the plugin's own table has no WordPress API.
+        $types = LedgerType::lifetime_redeemed_types();
+        $in    = Sql::in_placeholders( $types );
+
+        // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- $in is a "%s, %s" list; every value is bound below.
+        $order_ids = $wpdb->get_col( // phpcs:ignore PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.DirectDatabaseQuery -- a direct query: the plugin's own table has no WordPress API.
             $wpdb->prepare(
-                'SELECT DISTINCT order_id FROM `' . esc_sql( Table::name( 'ledger' ) ) . '`
-                 WHERE type = %s AND created_at >= %s AND order_id IS NOT NULL',
-                LedgerType::REDEEM,
-                gmdate( Dates::MYSQL_FORMAT, $from_ts )
+                'SELECT order_id FROM `' . esc_sql( Table::name( 'ledger' ) ) . "`
+                 WHERE type IN ({$in}) AND created_at >= %s AND order_id IS NOT NULL
+                 GROUP BY order_id HAVING SUM(points) < 0",
+                array_merge( $types, [ gmdate( Dates::MYSQL_FORMAT, $from_ts ) ] )
             )
         );
+        // phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
 
         // An empty post__in would match every order.
         if ( empty( $order_ids ) ) {

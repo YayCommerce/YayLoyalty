@@ -59,7 +59,7 @@ final class Outcome {
     }
 
     /** Produced by the writer (LedgerService::earn() or redeem()), which never sees the evaluation, so none is carried. */
-    public static function duplicate( LedgerEntry $existing ): self {
+    public static function duplicate( ?LedgerEntry $existing ): self {
         return new self( self::DUPLICATE, $existing, null, '' );
     }
 

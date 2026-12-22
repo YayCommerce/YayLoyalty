@@ -3,6 +3,7 @@ namespace YayLoyalty\Engine\Redemption;
 
 use YayLoyalty\Engine\Points\Context as EarnContext;
 use YayLoyalty\Engine\Rewards\Result;
+use YayLoyalty\Enums\OrderStatus;
 use YayLoyalty\Enums\RewardType;
 use YayLoyalty\Helpers\SettingsHelper;
 use YayLoyalty\Integrations\Subscriptions\SubscriptionsIntegration;
@@ -59,7 +60,7 @@ final class CouponProvider {
     }
 
     /**
-     * Attaches the eight hooks. sync_cart() runs last on
+     * Attaches the nine hooks. sync_cart() runs last on
      * `woocommerce_before_calculate_totals`, after every other plugin's
      * coupon logic, drop_stale_rewards() once the totals are done, and sync_before_check() runs before WooCommerce's own
      * coupon check. only_redeemed_on_order() sits on `woocommerce_coupon_is_valid`:
@@ -72,6 +73,7 @@ final class CouponProvider {
         add_action( 'woocommerce_before_calculate_totals', [ $this, 'sync_cart' ], PHP_INT_MAX );
         add_action( 'woocommerce_after_calculate_totals', [ $this, 'drop_stale_rewards' ], PHP_INT_MAX );
         add_action( 'woocommerce_removed_coupon', [ $this, 'on_removed' ] );
+        add_action( 'woocommerce_cart_emptied', [ $this->intent, 'on_cart_emptied' ] );
         // Before WC_Cart::check_cart_coupons() at priority 1.
         add_action( 'woocommerce_check_cart_items', [ $this, 'sync_before_check' ], 0 );
         add_filter( 'woocommerce_cart_totals_coupon_label', [ $this, 'label' ], 10, 2 );
@@ -79,8 +81,8 @@ final class CouponProvider {
     }
 
     /**
-     * Refuses a loyalty code on an order unless that order has an `applied` redemption row for it, so no order
-     * carries a loyalty discount no ledger row debited. A REST v3 update that keeps an existing line still passes.
+     * Refuses a loyalty code on an order unless that order has an `applied` redemption row for it, or a `cancelled` one
+     * while it is unpaid (its payment debits the points again), so no paid order carries a loyalty discount no ledger row debited. A REST v3 update that keeps an existing line still passes.
      * Postcondition: $valid unchanged for a cart, for any other coupon and for a debited code.
      *
      * @param mixed $valid
@@ -97,7 +99,9 @@ final class CouponProvider {
 
         $row = $this->redemptions->find_by_order_and_coupon_code( (int) $order->get_id(), $code );
 
-        if ( null === $row || Redemption::STATUS_APPLIED !== $row->get_status() ) {
+        $statuses = $order->has_status( OrderStatus::unpaid() ) ? [ Redemption::STATUS_APPLIED, Redemption::STATUS_CANCELLED ] : [ Redemption::STATUS_APPLIED ];
+
+        if ( null === $row || ! in_array( $row->get_status(), $statuses, true ) ) {
             throw new \Exception( esc_html__( 'This loyalty discount can only be applied by the customer at checkout.', 'yayloyalty' ) );
         }
 

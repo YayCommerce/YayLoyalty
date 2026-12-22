@@ -200,6 +200,7 @@ final class AccountMyPointsSwitchesTest extends WP_UnitTestCase {
 	private function redirect_for( string $path ): ?string {
 		$this->go_to( wc_get_endpoint_url( AccountMyPoints::ENDPOINT, '', wc_get_page_permalink( 'myaccount' ) ) . $path );
 		$location = null;
+		$level    = ob_get_level();
 		$stop     = static function ( $to ) use ( &$location ) {
 			$location = $to;
 			throw new \RuntimeException( 'redirected' );
@@ -212,6 +213,11 @@ final class AccountMyPointsSwitchesTest extends WP_UnitTestCase {
 			unset( $e );
 		} finally {
 			remove_filter( 'wp_redirect', $stop );
+
+			// WooCommerce buffers the checkout page, which every page is once a Store API payment test has run.
+			while ( ob_get_level() > $level ) {
+				ob_end_clean();
+			}
 		}
 
 		return $location;

@@ -130,7 +130,7 @@ final class ExpiryRunner {
         } elseif ( $is_backfill_pending ) {
             return;
         } else {
-            $lots->restamp_open_expiry( $policy->batch_months(), $floor, $policy->keeps_dates() );
+            $lots->restamp_expiry( $policy->batch_months(), $floor, $policy->keeps_dates() );
             $customers->restamp_expiry_from_lots();
         }
 

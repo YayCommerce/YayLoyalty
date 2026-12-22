@@ -182,7 +182,7 @@ final class ReversalTest extends IntegrationTestCase {
         $this->assertSame( 500, (int) $this->row()['restored_points'] );
     }
 
-    public function test_a_second_cancel_restores_again_and_a_second_uncancel_does_not(): void {
+    public function test_a_second_cancel_restores_again_and_a_second_uncancel_debits_again(): void {
         $order = $this->redeemed_order( $this->seeded_reward() );
         $this->reversal()->cancelled( $order );
         $this->reversal()->uncancelled( $order );
@@ -194,10 +194,10 @@ final class ReversalTest extends IntegrationTestCase {
 
         $outcomes = $this->reversal()->uncancelled( $order );
 
-        $this->assertSame( Outcome::SKIPPED, $outcomes[0]->get_status() );
-        $this->assertSame( Reversal::REASON_KEY_SPENT, $outcomes[0]->get_reason() );
-        $this->assertSame( [ 1000, -500, 500, -500, 500 ], $this->ledger_points( 7 ) );
-        $this->assertSame( Redemption::STATUS_CANCELLED, $this->row()['status'] );
+        $this->assertSame( Outcome::AWARDED, $outcomes[0]->get_status() );
+        $this->assertSame( [ 1000, -500, 500, -500, 500, -500 ], $this->ledger_points( 7 ) );
+        $this->assertSame( sprintf( 'redeem:7:redemption:%d:flexible_discount_3', (int) $this->row()['id'] ), $this->last_ledger_row()['idempotency_key'] );
+        $this->assertSame( Redemption::STATUS_APPLIED, $this->row()['status'] );
     }
 
     public function test_a_cancel_after_a_part_refund_restores_the_rest_and_an_uncancel_takes_only_that_back(): void {

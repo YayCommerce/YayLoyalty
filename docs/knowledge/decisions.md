@@ -1,7 +1,7 @@
 ---
 area: decisions
 updated: 2026-12-22
-updated_ref: 9ba41fbb
+updated_ref: d7122b42
 covers: [includes/YayLoyalty.php, includes/Services/LedgerService.php, includes/Database/, includes/Engine/Redemption/, includes/Engine/Earning/, apps/admin/src/main.tsx, apps/admin/src/pro/index.ts, scripts/run.sh]
 ---
 
@@ -78,6 +78,11 @@ The advocate's referral row keeps the friend's `order_id` so `Reversal` claws it
 **Why:** Merchants asked for the YayPricing model: one list of conditions and one Any/All switch, no groups. An `all` list keeps the 1.0.0 list envelope, so flat rows need no migration; an `any` list adds `"match":"any"` at `schema_version` 2 to the same envelope, so a 1.0.0 reader still sees its items and reads them as `all`, which fails closed. At most one entry per type under either match. New conditions start as `all`.
 **Rejected:** two levels of AND/OR groups (built first in P-1, then removed at review); a nested tree (BS-1 option B); a data migration.
 **Evidence:** `includes/Utils/ConditionMatch.php`, P-1.
+
+### 2026-12-22 A declined payment gives the points back, and the retry spends them again
+**Why:** replaces BL-34 (Failed gave nothing back), which charged a retry the full price while the points stayed spent. The points follow the money: back on Failed, debited again just before each gateway call. An order left Pending keeps them, because a payment may still arrive (BL-61). A retry the balance no longer covers is stopped once instead of quietly charging more (BL-62). Returned points go back into the lots they came from with their old dates, so a decline can't extend them, and may come back already expired (BL-63).
+**Rejected:** taking the points only once the payment succeeds (two unpaid orders could be promised the same points); keeping them on the Failed order for the retry (an abandoned order would hold them) (BS-17).
+**Evidence:** `includes/Engine/Redemption/RedemptionService.php` (`commit()`, `spend()`), `CommitWriter.php`, `includes/Engine/Earning/Listeners/OrderListener.php`, `includes/Services/LotService.php` (`put_back()`), P-26.
 
 ### 2026-11-23 Tier points are their own total; a refund drops a tier only when it is the cause
 **Why:** staff must be able to correct a balance without touching a tier, and a refund must not strip a tier the customer is being kept at (raised threshold, mode switch, hold). A ledger row counts toward tier points by `counts_toward_tier`, or by type when NULL (EARN, REFUND_EARN, ADJUST), so every existing row keeps its meaning. All three modes sum tier points through `LedgerRepository::window_total()`; Lifetime no longer reads `lifetime_earned`, which can now differ. A refund compares the mode's total with and without that refund's rows (all of them: one reversal writes its clawbacks in one transaction): already short before → keep; otherwise judged as any negative row. In Calendar, a closed period ignores rows created after it ended, with a restore dated by its refund, so refunding last period's order changes no tier (accepted abuse window). A staff deduction counted toward tier points still drops a customer: it is staff's lever.
