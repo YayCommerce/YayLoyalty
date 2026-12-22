@@ -39,6 +39,10 @@ A guest order joins an account, with its points, only after the shopper proves t
 - **A new link replaces the old one only once its email is out** (developer, after review).
 - **The limits are checked under the customer's row lock**, as claims sent at the same moment passed them all (developer, after browser testing).
 - **WooCommerce's confirmed status is read from its user meta** `_wc_email_verified_<site prefix>`, which must equal the account's current email. WooCommerce has no public function for it. If it changes, the shopper gets our link instead, so it fails safe (developer).
+- **The hour between requests for an order holds only while the account that asked still has its email**, so a stranger who borrowed the email and gave it back can't hold off the buyer (QA, 2026-12-22).
+- **An email that is never sent doesn't count**: also when the account email changed before the queue ran, or the queue dropped it while emails are held (QA, 2026-12-22).
+- **Opening the link spends it under the customer's row lock**, and a refused claim puts it back: opened twice at once, it added one order note per request (QA, 2026-12-22).
+- **An order number with letters after it, as "43abc", still names order 43**: WooCommerce's own `wc_sanitize_order_id` on the order tracking filter reads it so, and checking before the filter would break prefixed numbers of sequential-number plugins (QA, 2026-12-22).
 - **No separate design**: one email in the existing loyalty layout (the user, 2026-12-18).
 
 **Keeps working:** the claim link on the order page and in order emails (P-24), which carries the order's secret key; WooCommerce's own linking and staff picking a customer; an order already in the account that was linked while earning was paused, which the form still pays at once.
@@ -79,6 +83,9 @@ A guest order joins an account, with its points, only after the shopper proves t
 - ✅ Eight claims sent at the same moment send at most five emails (manual) — proof: 8 browser tabs at once, 3 rounds → 5 each time (8 before the lock)
 - ✅ Asked again after an hour, the first link works until the new email is out, and still does when that send fails (integration) — proof: `yayh test run integration` → OK, 455 tests
 - ✅ A crashing mailer or a locked customer row shows the usual notice and costs no request (integration) — proof: `yayh test run integration` → OK, 455 tests
+
+- ✅ A stranger who gave the email back doesn't hold off the buyer; an email not sent because the account email changed, or dropped by a held queue, costs no request; a refused link works again (integration) — proof: `yayh test run integration` → OK, 459 tests
+- ✅ A confirmation link opened 8 times at once adds the order once with one order note (manual) — proof: curl, 8 parallel requests, 3 rounds → 1 earn row and 1 note each time (2 notes before the fix)
 
 ## Risks
 - **Shoppers wait for an email** where the form used to pay at once. On a store with few visits the queue runs late, as every WordPress scheduled task does. A store whose email doesn't work can't use the form; the links in order emails depend on email too, but the order page's link doesn't.
