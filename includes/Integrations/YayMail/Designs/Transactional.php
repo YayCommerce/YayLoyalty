@@ -19,14 +19,14 @@ final class Transactional extends PointsEarnedDesign {
 
     protected function build(): array {
         $account = wc_get_page_permalink( 'myaccount' );
-        $ways    = self::link( __( 'Ways to earn', 'yayloyalty' ), $account, '#ffffff' ) . ' &middot; ' . self::link( __( 'Ways to redeem', 'yayloyalty' ), $account, '#ffffff' );
+        $ways    = self::link( __( 'Ways to earn', 'yayloyalty' ), $account, '#DED4F7' ) . ' &middot; ' . self::link( __( 'Ways to redeem', 'yayloyalty' ), $account, '#DED4F7' );
 
         return array_merge(
             [
                 self::masthead(),
                 $this->hero(),
                 $this->figures(),
-                self::card_bottom( esc_html__( 'Explore rewards', 'yayloyalty' ), LoyaltyEmailShortcodes::tag( 'cta_url' ) ),
+                self::card_bottom( esc_html__( 'Explore rewards', 'yayloyalty' ), LoyaltyEmailShortcodes::tag( 'cta_url' ), self::INK ),
             ],
             self::products( 'trio_heading', 'product_trio', __( 'Shop new arrivals', 'yayloyalty' ) ),
             [
@@ -39,12 +39,12 @@ final class Transactional extends PointsEarnedDesign {
         return self::section(
             [
                 [
-                    self::text( self::badge( 'center' ), '#ffffff', self::spacing( 0, 30, 0, 30 ) ),
+                    self::text( self::badge( 'center', '#7D47E6' ), '#ffffff', self::spacing( 0, 30, 0, 30 ) ),
                     self::text( self::line( '+' . LoyaltyEmailShortcodes::tag( 'points' ), 'font-size: 96px;line-height: 116px;' ), '#ffffff', self::spacing( 0, 20, 6, 20 ), self::SERIF ),
                     self::text(
                         self::line( LoyaltyEmailShortcodes::tag( 'greeting' ), 'font-size: 18px;line-height: 26px;' )
-                            . self::line( LoyaltyEmailShortcodes::tag( 'earned_message' ), 'font-size: 15px;line-height: 24px;color: #DCCDFB;' ),
-                        '#ffffff',
+                            . self::line( LoyaltyEmailShortcodes::tag( 'earned_message' ), 'font-size: 15px;line-height: 24px;color: #C4BAE6;' ),
+                        self::PAGE,
                         self::spacing( 0, 60, 0, 60 )
                     ),
                 ],

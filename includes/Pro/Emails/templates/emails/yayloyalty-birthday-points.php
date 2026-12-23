@@ -48,24 +48,25 @@ do_action( 'woocommerce_email_header', $email_heading, $email );
         'reward_value',
         $values,
         [
-            'label_color' => '#4F255F',
-            'value_color' => '#331F4D',
+            'label_color' => '#635173',
+            'value_color' => '#2E1745',
         ]
     );
     $products     = EmailParts::render(
         'product_rows',
         $values,
         [
-            'text_color'   => '#331F4D',
-            'price_color'  => '#5C3580',
-            'tile_color'   => '#F7F1FC',
-            'border_color' => '#E3D7EE',
+            'text_color'      => '#2E1745',
+            'price_color'     => '#5D3288',
+            'old_price_color' => '#655774',
+            'tile_color'      => '#F7F1FC',
+            'border_color'    => '#E7DFF0',
         ]
     );
     ?>
 <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="width:100%;margin:0 0 24px;"><tr>
-<td style="padding:36px 60px;border-radius:12px;background-color:#FAF2E4;background-image:url(<?php echo esc_url( EmailParts::IMAGES_URL . 'printed-card.png' ); ?>);background-position:center;background-size:cover;text-align:center;color:#4F255F;">
-<div style="max-width:240px;margin:0 auto 16px;padding:16px 10px;border:1px solid #DCC9E8;border-radius:60px;background-color:#F4E9FA;">
+<td style="padding:36px 60px;border-radius:12px;background-color:#FBF3E5;background-image:url(<?php echo esc_url( EmailParts::IMAGES_URL . 'printed-card.png' ); ?>);background-position:center;background-size:cover;text-align:center;color:#301D39;">
+<div style="max-width:240px;margin:0 auto 16px;padding:16px 10px;border-radius:60px;background-color:#F4E9F4;box-shadow:inset 0 4px 4px rgba(0,0,0,0.1);color:#512563;">
 <div style="font-size:42px;font-weight:700;line-height:50px;">+<?php echo esc_html( $points ); ?></div>
 <div style="font-size:13px;font-weight:600;letter-spacing:1px;line-height:20px;text-transform:uppercase;">
     <?php
@@ -80,10 +81,10 @@ do_action( 'woocommerce_email_header', $email_heading, $email );
     <?php endif; ?>
 </td>
 </tr></table>
-<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="width:100%;margin:0 0 16px;border:1px solid #E3D7EE;border-radius:8px;"><tr>
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="width:100%;margin:0 0 16px;border:1px solid #E7DFF0;border-radius:8px;"><tr>
 <td style="padding:16px 10px;text-align:center;vertical-align:top;">
     <?php
-    echo EmailParts::figure( __( 'Current balance', 'yayloyalty' ), esc_html( $balance_text ), '#4F255F', '#331F4D' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped when built; see EmailParts.
+    echo EmailParts::figure( __( 'Current balance', 'yayloyalty' ), esc_html( $balance_text ), '#635173', '#2E1745' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped when built; see EmailParts.
     ?>
 </td>
     <?php if ( '' !== $reward_value ) : ?>
@@ -98,12 +99,12 @@ do_action( 'woocommerce_email_header', $email_heading, $email );
 <p><?php esc_html_e( 'To celebrate your birthday, we added bonus points to your account.', 'yayloyalty' ); ?></p>
 <?php endif; ?>
 <?php if ( ! empty( $cta_url ) ) : ?>
-<p style="margin:16px 0;text-align:center;"><a class="button" href="<?php echo esc_url( $cta_url ); ?>" style="display:inline-block;padding:12px 24px;border-radius:5px;background-color:#331F4D;color:#ffffff;text-decoration:none;font-weight:bold;"><?php echo esc_html( $cta_text ); ?></a></p>
+<p style="margin:16px 0;text-align:center;"><a class="button" href="<?php echo esc_url( $cta_url ); ?>" style="display:inline-block;padding:12px 24px;border-radius:5px;background-color:#35204D;color:#ffffff;text-decoration:none;font-weight:bold;"><?php echo esc_html( $cta_text ); ?></a></p>
 <?php endif; ?>
 <?php if ( ! empty( $products ) ) : ?>
 <div style="margin:32px 0 12px;">
     <?php
-    echo EmailParts::render( 'birthday_heading', $values, [ 'heading_color' => '#331F4D' ] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped when built; see EmailParts.
+    echo EmailParts::render( 'birthday_heading', $values, [ 'heading_color' => '#2E1745' ] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped when built; see EmailParts.
     ?>
 </div>
 <div style="margin:0 0 14px;">
@@ -114,7 +115,7 @@ do_action( 'woocommerce_email_header', $email_heading, $email );
     <?php
     echo $products; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped when built; see EmailParts.
     ?>
-<p style="margin:16px 0 24px;text-align:center;"><a href="<?php echo esc_url( wc_get_page_permalink( 'shop' ) ); ?>" style="color:#5C3580;font-weight:bold;"><?php esc_html_e( 'Shop the birthday edit', 'yayloyalty' ); ?></a></p>
+<p style="margin:16px 0 24px;text-align:center;"><a href="<?php echo esc_url( wc_get_page_permalink( 'shop' ) ); ?>" style="color:#5D3288;font-weight:bold;"><?php esc_html_e( 'Shop the birthday edit', 'yayloyalty' ); ?></a></p>
 <?php endif; ?>
 <?php if ( $is_email_improvements_enabled ) : ?>
 </div>

@@ -32,39 +32,40 @@ final class EmailParts {
     public static function options( string $part ): array {
         if ( isset( self::PRODUCT_LAYOUTS[ $part ] ) ) {
             return [
-                'text_color'   => '#170B33',
-                'price_color'  => '#6F6785',
-                'tile_color'   => '#EDE7FD',
-                'border_color' => '#E9E0F5',
+                'text_color'      => '#170B33',
+                'price_color'     => '#6A6485',
+                'old_price_color' => '#6A6485',
+                'tile_color'      => '#EEE9FC',
+                'border_color'    => '#E4DDF5',
             ];
         }
 
         $heading = [
             'heading_color' => '#170B33',
-            'text_color'    => '#6F6785',
+            'text_color'    => '#6A6485',
             'font'          => 'inherit',
         ];
         $options = [
             'reward_value'      => [
                 'label'       => __( 'Reward value', 'yayloyalty' ),
-                'label_color' => '#6F6785',
+                'label_color' => '#6A6485',
                 'value_color' => '#170B33',
                 'font'        => 'inherit',
             ],
             'next_reward'       => [
                 'bar_color'   => '#5D19E0',
-                'track_color' => '#E6DEFB',
-                'text_color'  => '#6F6785',
+                'track_color' => '#E6DEFA',
+                'text_color'  => '#6A6485',
                 'count_color' => '#170B33',
             ],
             'next_reward_offer' => [
-                'label_color' => '#6F6785',
+                'label_color' => '#6A6485',
                 'text_color'  => '#170B33',
             ],
             'bundle_points'     => [
                 'background_color' => '#F0E4F9',
-                'text_color'       => '#4F255F',
-                'points_color'     => '#5C3580',
+                'text_color'       => '#2E1745',
+                'points_color'     => '#5D3288',
             ],
             'trio_heading'      => $heading,
             'grid_heading'      => $heading,
@@ -284,7 +285,7 @@ final class EmailParts {
             self::product_image( $product, $options, 96 ),
             self::product_name( $product, $options ),
             esc_attr( $options['price_color'] ),
-            self::price( $product, '<br>' )
+            self::price( $product, '<br>', $options )
         );
     }
 
@@ -296,7 +297,7 @@ final class EmailParts {
             self::product_image( $product, $options, 260 ),
             self::product_name( $product, $options ),
             esc_attr( $options['price_color'] ),
-            self::price( $product, ' ' )
+            self::price( $product, ' ', $options )
         );
     }
 
@@ -321,7 +322,7 @@ final class EmailParts {
      * The price a shopper pays, then the one it replaces, struck through. Built here, since get_price_html() adds
      * screen-reader sentences that the shop's stylesheet hides and an email shows.
      */
-    private static function price( \WC_Product $product, string $separator ): string {
+    private static function price( \WC_Product $product, string $separator, array $options ): string {
         if ( $product instanceof \WC_Product_Variable ) {
             $prices = $product->get_variation_prices( true )['price'];
             $low    = (float) reset( $prices );
@@ -339,6 +340,6 @@ final class EmailParts {
 
         $regular = wc_price( wc_get_price_to_display( $product, [ 'price' => $product->get_regular_price() ] ) );
 
-        return '<strong>' . $price . '</strong>' . $separator . '<del style="font-size:12px;color:#857A91;">' . $regular . '</del>';
+        return '<strong>' . $price . '</strong>' . $separator . '<del style="font-size:12px;color:' . esc_attr( $options['old_price_color'] ) . ';">' . $regular . '</del>';
     }
 }

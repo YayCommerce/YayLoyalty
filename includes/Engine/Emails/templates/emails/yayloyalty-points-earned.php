@@ -75,7 +75,7 @@ do_action( 'woocommerce_email_header', $email_heading, $email );
 <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="width:100%;margin:0 0 16px;"><tr>
 <td style="width:50%;padding:0;text-align:<?php echo esc_attr( EmailParts::start() ); ?>;vertical-align:top;">
     <?php
-    echo EmailParts::figure( __( 'Your balance', 'yayloyalty' ), esc_html( $balance_text ), '#6F6785', '#170B33' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped when built; see EmailParts.
+    echo EmailParts::figure( __( 'Your balance', 'yayloyalty' ), esc_html( $balance_text ), '#6A6485', '#170B33' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped when built; see EmailParts.
     ?>
 </td>
     <?php if ( '' !== $reward_value ) : ?>

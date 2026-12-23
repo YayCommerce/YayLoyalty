@@ -28,7 +28,7 @@ final class PointsSummary extends PointsEarnedDesign {
                 self::masthead(),
                 $this->hero(),
                 self::card_top( [ [ self::text( LoyaltyEmailShortcodes::tag( 'next_reward_offer' ), self::INK, self::spacing( 24, 24, 8, 24 ) ) ] ], [ self::edges( self::EDGE, 1, 1, 0, 1 ) ] ),
-                self::card_bottom( $button, wc_get_page_permalink( 'shop' ) ),
+                self::card_bottom( $button, wc_get_page_permalink( 'shop' ), self::ACCENT ),
             ],
             self::products( 'grid_heading', 'product_grid', __( 'Shop all rewards', 'yayloyalty' ) ),
             [
@@ -42,12 +42,12 @@ final class PointsSummary extends PointsEarnedDesign {
         $caption = self::labelled( __( '%s in your account', 'yayloyalty' ) );
         /* translators: %s: the points earned, e.g. "50". */
         $earned = sprintf( esc_html__( '+%s earned', 'yayloyalty' ), LoyaltyEmailShortcodes::tag( 'points' ) );
-        $pill   = '<span style="display: inline-block;padding: 5px 14px;border-radius: 20px;background-color: #FFC24B;font-size: 13px;font-weight: 600;line-height: 20px;color: ' . self::INK . ';">' . $earned . '</span>';
+        $pill   = '<span style="display: inline-block;padding: 5px 14px;border-radius: 20px;background-color: #F6B342;background-image: linear-gradient(90deg, #FECE69, #EF9926);font-size: 13px;font-weight: 600;line-height: 20px;color: ' . self::INK . ';">' . $earned . '</span>';
 
         return self::section(
             [
                 [
-                    self::text( self::badge( EmailParts::start() ), '#ffffff', self::spacing( 0, 0, 0, 0 ) ),
+                    self::text( self::badge( EmailParts::start(), '#8B59F5' ), '#ffffff', self::spacing( 0, 0, 0, 0 ) ),
                     self::text( self::line( LoyaltyEmailShortcodes::tag( 'balance' ), 'font-size: 76px;line-height: 96px;', EmailParts::start() ), '#ffffff', self::spacing( 0, 0, 0, 0 ), self::SERIF ),
                     self::text(
                         self::line( $caption, 'font-size: 17px;line-height: 26px;', EmailParts::start() )

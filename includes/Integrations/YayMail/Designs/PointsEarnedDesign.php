@@ -13,9 +13,9 @@ abstract class PointsEarnedDesign extends LoyaltyLibraryTemplate {
 
     protected const PAGE   = '#F8F6FF';
     protected const INK    = '#170B33';
-    protected const MUTED  = '#6F6785';
+    protected const MUTED  = '#6A6485';
     protected const ACCENT = '#5D19E0';
-    protected const EDGE   = '#E6E0F5';
+    protected const EDGE   = '#E4DDF5';
 
     public function __construct() {
         parent::__construct();
@@ -30,11 +30,11 @@ abstract class PointsEarnedDesign extends LoyaltyLibraryTemplate {
     }
 
     /** The label pill on the purple hero. */
-    protected static function badge( string $align ): string {
+    protected static function badge( string $align, string $background ): string {
         /* translators: %s: the store's plural points label, e.g. "Points". */
         $label = self::labelled( __( '%s earned', 'yayloyalty' ) );
 
-        return self::line( '<span style="display: inline-block;padding: 4px 12px;border-radius: 20px;background-color: #7E48E8;font-size: 12px;font-weight: 600;letter-spacing: 2px;line-height: 18px;text-transform: uppercase;">' . $label . '</span>', 'line-height: 26px;', $align );
+        return self::line( '<span style="display: inline-block;padding: 4px 12px;border-radius: 20px;background-color: ' . $background . ';font-size: 12px;font-weight: 600;letter-spacing: 2px;line-height: 18px;text-transform: uppercase;">' . $label . '</span>', 'line-height: 26px;', $align );
     }
 
     /** The top of the white card, which card_bottom() closes. */
@@ -56,12 +56,13 @@ abstract class PointsEarnedDesign extends LoyaltyLibraryTemplate {
      * The bottom of the white card: the way to the next reward and the button.
      *
      * @param string $button_text Escaped.
+     * @param string $count_color The color of "150 / 200".
      */
-    protected static function card_bottom( string $button_text, string $button_url ): array {
+    protected static function card_bottom( string $button_text, string $button_url, string $count_color ): array {
         return self::section(
             [
                 [
-                    self::text( LoyaltyEmailShortcodes::tag( 'next_reward' ), self::MUTED, self::spacing( 10, 24, 0, 24 ) ),
+                    self::text( LoyaltyEmailShortcodes::tag( 'next_reward', [ 'count_color' => $count_color ] ), self::MUTED, self::spacing( 10, 24, 0, 24 ) ),
                     self::button(
                         $button_text,
                         $button_url,
@@ -138,17 +139,17 @@ abstract class PointsEarnedDesign extends LoyaltyLibraryTemplate {
     protected static function dark_footer( string $reason, string $extra = '' ): array {
         $account = wc_get_page_permalink( 'myaccount' );
         $links   = [
-            self::link( __( 'Unsubscribe', 'yayloyalty' ), $account, '#ffffff' ),
-            self::link( __( 'Preferences', 'yayloyalty' ), $account, '#ffffff' ),
-            self::link( __( 'View in browser', 'yayloyalty' ), $account, '#ffffff' ),
+            self::link( __( 'Unsubscribe', 'yayloyalty' ), $account, self::PAGE ),
+            self::link( __( 'Preferences', 'yayloyalty' ), $account, self::PAGE ),
+            self::link( __( 'View in browser', 'yayloyalty' ), $account, self::PAGE ),
         ];
 
         return self::footer(
             self::line( '[yaymail_site_name]', 'font-family: ' . self::SERIF . ';font-size: 18px;font-weight: 600;letter-spacing: 2px;line-height: 26px;' )
                 . $extra
-                . self::line( esc_html( $reason ), 'padding: 12px 0;font-size: 12px;line-height: 18px;color: #A79FBC;' )
+                . self::line( esc_html( $reason ), 'padding: 12px 0;font-size: 12px;line-height: 18px;color: #A59BC9;' )
                 . self::line( implode( ' &middot; ', $links ), 'font-size: 12px;line-height: 18px;' ),
-            '#ffffff',
+            self::PAGE,
             self::INK,
             self::spacing( 32, 30, 32, 30 )
         );

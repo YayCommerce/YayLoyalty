@@ -94,15 +94,19 @@ abstract class LoyaltyLibraryTemplate extends BaseTemplate {
         return ColumnLayout::get_object_data( count( $columns ), $settings + [ 'children' => $children ] );
     }
 
-    /** A section's background image, filling it. */
-    protected static function background( string $file ): array {
+    /**
+     * A section's background image, filling it.
+     *
+     * @param string $size A CSS background-size; '100% 100%' stretches a picture saved out of proportion back into shape.
+     */
+    protected static function background( string $file, string $size = 'cover' ): array {
         return [
             'url'        => EmailParts::IMAGES_URL . $file,
             'position'   => 'center_center',
             'x_position' => 0,
             'y_position' => 0,
             'repeat'     => 'no-repeat',
-            'size'       => 'cover',
+            'size'       => $size,
         ];
     }
 
