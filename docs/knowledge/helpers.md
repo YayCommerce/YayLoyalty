@@ -92,6 +92,7 @@ covers: [includes/Utils/, includes/Helpers/, includes/Database/Transaction.php, 
 
 - `Utils\Kses::svg|inline|storefront` (`includes/Utils/Kses.php`): allowlists for printed icons, number-wrapped sentences and whole storefront templates; every storefront echo or returned callback goes through `wp_kses( $html, Kses::storefront() )`, and the launcher adds `Kses::allow_color_mix` around its echo.
 - `Utils\Text::plain|store_name` (`includes/Utils/Text.php`): plain text for the SPA and shopper copy.
+- `Utils\Text::name` (`includes/Utils/Text.php`): a reward or campaign name as typed, cleaned to one line of plain text on save; unlike `sanitize_text_field()` it keeps `%` codes and a lone `<`.
 - `Utils\IsoCodes::is_currency|is_country` (`includes/Utils/IsoCodes.php`).
 - `Utils\Log::error|warning|debug` (`includes/Utils/Log.php`).
 - `Access\Capabilities::can|payload` (`includes/Access/Capabilities.php`): plugin caps; `payload()` is what the SPA receives.

@@ -63,7 +63,7 @@ Assumption: the name is escaped only where the classic totals print it.
 - [x] T2 Clean reward names with it on create and update, before the empty-name check and the slug, and test it through the REST routes — `includes/Controllers/RewardRestController.php` (`create_item()`, `requested_changes()`), `tests/php/integration/Controllers/RewardRestControllerTest.php` [size: S]
 - [x] T3 Clean campaign names the same way on create, in the update's empty-name check and in `apply_update()`, and test it — `includes/Controllers/CampaignRestController.php`, `tests/php/integration/Controllers/CampaignRestControllerTest.php` (new) [size: S] [after: T1]
 - [x] T4 Escape both names `CouponProvider::label()` returns, leaving other coupons' labels and `display_label()` alone, and test what WooCommerce prints — `includes/Engine/Redemption/CouponProvider.php`, `tests/php/integration/Engine/Redemption/CouponLabelTest.php` (new) [size: S]
-- [ ] T5 Add `Text::name()` to the helpers doc — `docs/knowledge/helpers.md` [size: S] [after: T1]
+- [x] T5 Add `Text::name()` to the helpers doc — `docs/knowledge/helpers.md` [size: S] [after: T1]
 
 ## Verify
 - A reward created or updated with `<b>Big</b> <img src=x onerror=alert(1)> deal` is stored as `Big deal`, the Lite points discount included; `Tom & Jerry's "deal"`, `Spend < 50`, `10%de descuento` and `Giảm 10% điểm` are stored unchanged; `a <b you`, `&lt;b>x` and an unclosed `<img` store no tag; a name of only tags answers 400 and leaves the stored name alone (integration)
