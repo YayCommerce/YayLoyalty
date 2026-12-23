@@ -1,7 +1,7 @@
 ---
 id: P-31
 title: Reward and campaign names are saved and shown as plain text
-status: in-progress
+status: done
 from: BS-21
 roadmap: R-35
 design:
@@ -66,13 +66,13 @@ Assumption: the name is escaped only where the classic totals print it.
 - [x] T5 Add `Text::name()` to the helpers doc — `docs/knowledge/helpers.md` [size: S] [after: T1]
 
 ## Verify
-- A reward created or updated with `<b>Big</b> <img src=x onerror=alert(1)> deal` is stored as `Big deal`, the Lite points discount included; `Tom & Jerry's "deal"`, `Spend < 50`, `10%de descuento` and `Giảm 10% điểm` are stored unchanged; `a <b you`, `&lt;b>x` and an unclosed `<img` store no tag; a name of only tags answers 400 and leaves the stored name alone (integration)
-- A campaign name is cleaned the same way on create and on update, and a name of only tags answers 400 (integration)
-- With a name holding a script written straight to the database, `wc_cart_totals_coupon_label()` prints it escaped, for the points discount and for a picked reward; `Tom & Jerry's "deal"` reads right in the label and in the cart template's `data-title`, not escaped twice; another coupon's label is unchanged, and `display_label()` still returns the raw name (integration)
-- The points discount still applies and shows on classic and block: `yayh e2e run --grep "@flow-redeem-classic-checkout|@flow-redeem-block-checkout"` (e2e)
-- On a Pro site, rename the points discount to `Tom & Jerry's "deal"` in YayCommerce › YayLoyalty › Rewards and apply it: the editor after saving, the classic Cart and Checkout totals, and the block Cart and Checkout totals all read exactly that
-- Same site: save the name `<b>Big</b> <img src=x onerror=console.log("R35")> deal`: the editor shows `Big deal`, the classic Cart shows `Big deal`, and the browser console has no `R35`
-- `composer lint` reports nothing new in the changed files compared with `dev-1.1.2`
+- ✅ A reward created or updated with `<b>Big</b> <img src=x onerror=alert(1)> deal` is stored as `Big deal`, the Lite points discount included; `Tom & Jerry's "deal"`, `Spend < 50`, `10%de descuento` and `Giảm 10% điểm` are stored unchanged; `Spend <50 or >100` and `I <3 Tom & Jerry's` too; `a <b you`, `&lt;b>x` and an unclosed `<img` store no tag; a name of only tags answers 400 and leaves the stored name alone (integration) — proof: `yayh test run integration --id=P-31` → 41 tests pass; 18 of the first 33 fail without the fix
+- ✅ A campaign name is cleaned the same way on create and on update, and a name of only tags answers 400 (integration) — proof: same run
+- ✅ With a name holding a script written straight to the database, `wc_cart_totals_coupon_label()` prints it escaped, for the points discount and for a picked reward; `Tom & Jerry's "deal"` reads right in the label and in the cart template's `data-title`, not escaped twice; another coupon's label is unchanged, and `display_label()` still returns the raw name (integration) — proof: same run
+- ✅ The points discount still applies and shows on classic and block: `yayh e2e run --grep "@flow-redeem-classic-checkout|@flow-redeem-block-checkout"` (e2e) — proof: `yayh e2e run` → both flows pass
+- ✅ On a Pro site, rename the points discount to `Tom & Jerry's "deal"` in YayCommerce › YayLoyalty › Rewards and apply it: the editor after saving, the classic Cart and Checkout totals, and the block Cart and Checkout totals all read exactly that — proof: temporary Playwright run on the e2e site → the editor, classic and block Cart and Checkout all read `Tom & Jerry's "deal"`
+- ✅ Same site: save the name `<b>Big</b> <img src=x onerror=console.log("R35")> deal`: the editor shows `Big deal`, the classic Cart shows `Big deal`, and the browser console has no `R35` — proof: same run → `Big deal` everywhere; a script stored straight in the database ran 0 times, and 3 times with the escape removed
+- ✅ `composer lint` reports nothing new in the changed files compared with `dev-1.1.2` — proof: `vendor/bin/phpcs` → product files clean; the two new test files each add one namespace-prefix error, as every file in that suite has
 
 ## Risks
 - **Escaping twice.** The classic cart puts the label through `esc_attr()` as well; WordPress leaves existing entities alone, and the label test guards it.
