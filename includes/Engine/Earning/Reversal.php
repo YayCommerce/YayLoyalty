@@ -187,9 +187,10 @@ final class Reversal {
         }
 
         $value = static function ( array $refunds ) use ( $order ): float {
-            $lines = KeptLines::after( $order, $refunds );
+            // Line by line: a trade-in, a line below 0, doesn't cancel a product still kept.
+            $values = array_map( static fn( array $line ): float => max( 0.0, $line['total'] + $line['tax'] ), KeptLines::after( $order, $refunds ) );
 
-            return round( array_sum( array_column( $lines, 'total' ) ) + array_sum( array_column( $lines, 'tax' ) ), wc_get_price_decimals() );
+            return round( array_sum( $values ), wc_get_price_decimals() );
         };
 
         // Free products had nothing for a refund to take.
@@ -215,7 +216,8 @@ final class Reversal {
 
     /**
      * Amount refunded per original line, across every refund. Refund lines
-     * point at the original through `_refunded_item_id` and carry negative totals.
+     * point at the original through `_refunded_item_id` and carry negative totals;
+     * a refunded trade-in, a line below 0, carries a positive one and lowers what was refunded.
      *
      * @param \WC_Order_Refund[] $refunds
      * @return array<int, float> item id => refunded amount
@@ -226,7 +228,7 @@ final class Reversal {
         foreach ( $refunds as $refund ) {
             foreach ( $refund->get_items() as $line ) {
                 $item_id              = (int) $line->get_meta( '_refunded_item_id' );
-                $refunded[ $item_id ] = ( $refunded[ $item_id ] ?? 0.0 ) + abs( (float) $line->get_total() );
+                $refunded[ $item_id ] = ( $refunded[ $item_id ] ?? 0.0 ) - (float) $line->get_total();
             }
         }
 

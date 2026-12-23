@@ -52,14 +52,17 @@ final class KeptLines {
 
             // Only what a refund took is held at 0: a line ordered below 0 stays as it is.
             if ( isset( $totals[ $item_id ] ) && (float) $item->get_total() >= 0 ) {
-                // More than the line's total was entered on it: its own tax goes first.
-                $tax  += min( 0.0, $total );
-                $over  = max( 0.0, -$tax );
-                $total = max( 0.0, $total );
-                $tax   = max( 0.0, $tax );
+                // What was entered beyond the line's total comes off its own tax, and beyond its tax off its own total.
+                $tax   += min( 0.0, $total );
+                $total  = max( 0.0, $total );
+                $over   = self::beyond_rounding( -$tax, $cent );
+                $tax    = max( 0.0, $tax );
+                $own    = min( $over, $total );
+                $total -= $own;
+                $over  -= $own;
             }
 
-            $excess += self::beyond_rounding( $over, $cent );
+            $excess += $over;
 
             if ( $item instanceof \WC_Order_Item_Product ) {
                 $kept[ $item_id ] = [

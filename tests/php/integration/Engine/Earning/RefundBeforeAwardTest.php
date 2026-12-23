@@ -125,13 +125,7 @@ final class RefundBeforeAwardTest extends WP_UnitTestCase {
 
 	/** @dataProvider trade_ins */
 	public function test_a_negative_line_lowers_what_the_order_earns( ?float $refunded, int $expected ) {
-		$order = $this->order( [ 100, 20 ] );
-		$items = array_values( $order->get_items() );
-		$items[1]->set_total( '-20' );
-		$items[1]->save();
-		$order = wc_get_order( $order->get_id() );
-		$order->set_total( '80' );
-		$order->save();
+		$order = $this->trade_in_order( 20 );
 
 		if ( null !== $refunded ) {
 			$this->refund( $order, [], $refunded );
@@ -144,6 +138,57 @@ final class RefundBeforeAwardTest extends WP_UnitTestCase {
 
 	public static function trade_ins(): array {
 		return [ 'no refund' => [ null, 80 ], 'half refunded as an amount' => [ 40, 40 ] ];
+	}
+
+	/** $50 of the product less the $20 trade-in handed back: the shopper keeps $50, whenever it is refunded. */
+	public function test_a_refunded_trade_in_is_not_read_as_more_refunded() {
+		$later = $this->trade_in_order( 20 );
+		$this->complete( $later );
+		$this->assertSame( 80, $this->balance() );
+		$this->refund( $later, [ 0 => 50, 1 => -20 ] );
+		$this->assertSame( 50, $this->balance() );
+
+		$earlier = $this->trade_in_order( 20 );
+		$this->refund( $earlier, [ 0 => 50, 1 => -20 ] );
+		$this->complete( $earlier );
+		$this->assertSame( [ 50 ], $this->rows( $earlier ) );
+	}
+
+	/** $60 of the product is kept and the campaign leaves the -$60 trade-in out, so 60 points are missing. */
+	public function test_a_trade_in_does_not_hide_a_kept_product_from_missing_points() {
+		$order = $this->trade_in_order( 60, 30 );
+		$this->configure( [ 'excluded_product_ids' => [ array_values( $order->get_items() )[1]->get_product_id() ] ] );
+		$this->refund( $order, [ 0 => 40 ] );
+		$this->complete_while_paused( $order );
+
+		$this->assertTrue( EarningService::is_missing_points( wc_get_order( $order->get_id() ), new LedgerRepository() ) );
+		$this->assertStringContainsString( 'yayloyalty-missing-badge', $this->list_cell( $order ) );
+		$this->assertSame( 60, EarningService::build()->suggest_for_order( wc_get_order( $order->get_id() ) )->get_points() );
+	}
+
+	/**
+	 * $60 plus $6 tax and $40 untaxed, with $30 and $20 of tax refunded on the first: $16 of it is left, the second is whole.
+	 *
+	 * @dataProvider lines_left_out
+	 */
+	public function test_more_tax_refunded_than_a_line_had_comes_off_that_line( int $excluded, int $expected ) {
+		$order = $this->order( [ 60, 40 ] );
+		$items = array_values( $order->get_items() );
+		$this->configure( [ 'excluded_product_ids' => [ $items[ $excluded ]->get_product_id() ] ] );
+		$items[0]->set_taxes( [ 'total' => [ 1 => 6 ], 'subtotal' => [ 1 => 6 ] ] );
+		$items[0]->save();
+		$order = wc_get_order( $order->get_id() );
+		$order->set_total( '106' );
+		$order->save();
+
+		wc_create_refund( [ 'order_id' => $order->get_id(), 'amount' => 50, 'line_items' => [ $items[0]->get_id() => [ 'qty' => 0, 'refund_total' => 30, 'refund_tax' => [ 1 => 20 ] ] ] ] );
+		$this->complete( $order );
+
+		$this->assertSame( [ $expected ], $this->rows( $order ) );
+	}
+
+	public static function lines_left_out(): array {
+		return [ 'the refunded line' => [ 0, 40 ], 'the other line' => [ 1, 16 ] ];
 	}
 
 	/** A $100 line with a $10 discount fee: $36 refunded as $40 of the line less $4 of the fee, then $27 of the $54 left. */
@@ -333,10 +378,27 @@ final class RefundBeforeAwardTest extends WP_UnitTestCase {
 			$this->refund( $order, $by_line, $amount );
 		}
 
+		$this->complete_while_paused( $order );
+
+		return wc_get_order( $order->get_id() );
+	}
+
+	private function complete_while_paused( \WC_Order $order ): void {
 		SettingsHelper::update_settings( [ 'enabled' => false ] );
 		$this->complete( $order );
 		SettingsHelper::update_settings( [ 'enabled' => true ] );
 		$this->assertSame( [], $this->rows( $order ) );
+	}
+
+	/** A $100 product less a trade-in, which is a product line below 0. */
+	private function trade_in_order( float $credit, float $shipping = 0 ): \WC_Order {
+		$order = $this->order( [ 100, $credit ], $shipping );
+		$item  = array_values( $order->get_items() )[1];
+		$item->set_total( (string) -$credit );
+		$item->save();
+		$order = wc_get_order( $order->get_id() );
+		$order->set_total( (string) ( 100 - $credit + $shipping ) );
+		$order->save();
 
 		return wc_get_order( $order->get_id() );
 	}
