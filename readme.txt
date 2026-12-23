@@ -91,7 +91,7 @@ Yes. In Settings you can rename points, for example to "coins" or "stars", in th
 
 = Does YayLoyalty send data to an external service? =
 
-No. YayLoyalty stores everything in your own database and makes no requests to outside servers.
+No. YayLoyalty stores everything in your own database and your store makes no requests to outside servers. The points earned email shows pictures hosted at images.wpbrandy.com, so a customer's mail app loads them from there when it opens the email.
 
 == Screenshots ==
 
