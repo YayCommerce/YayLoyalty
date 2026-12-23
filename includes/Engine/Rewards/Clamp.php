@@ -169,6 +169,18 @@ final class Clamp {
         return max( 0, (int) ( $reward->get_config()['min_points'] ?? 0 ) );
     }
 
+    /**
+     * The smallest balance the reward takes: its minimum on the step, and never less than one unit of the
+     * charged currency's worth.
+     *
+     * @param float $currency_rate Units of the charged currency per 1 base unit; 1.0 in the base currency.
+     */
+    public static function unlock_points( Reward $reward, float $currency_rate = 1.0 ): int {
+        $step = self::step_of( $reward );
+
+        return max( (int) ( ceil( self::min_of( $reward ) / $step ) * $step ), self::points_for( 1.0, $reward, $currency_rate ) );
+    }
+
     /** What points buy, floored to the currency's smallest unit; snapped before flooring, as points_in() is. */
     private static function value_of( int $points, float $rate, int $decimals ): float {
         return PointsMath::floor_to_decimals( $points / $rate, $decimals );

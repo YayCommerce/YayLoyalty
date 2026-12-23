@@ -82,6 +82,7 @@ abstract class LedgerEntryEmail extends LoyaltyEmail {
 
         return $this->placeholder_values( $entry ) + [
             'entry'              => $entry,
+            'greeting'           => self::greeting( $entry->get_user_id() ),
             'greeting_name'      => $greeting_name,
             'greeting_text'      => self::greeting_text( esc_html( $greeting_name ) ),
             'balance_text'       => $balance_text,

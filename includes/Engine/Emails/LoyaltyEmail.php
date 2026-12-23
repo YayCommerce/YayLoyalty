@@ -211,6 +211,13 @@ abstract class LoyaltyEmail extends \WC_Email {
         return wc_price( $amount, [ 'currency' => get_option( 'woocommerce_currency' ) ] );
     }
 
+    /** "Hi Anna," by first name, or "Hi there," without one, as escaped HTML. */
+    protected static function greeting( int $user_id ): string {
+        $user = get_userdata( $user_id );
+
+        return $user && $user->first_name ? self::greeting_text( esc_html( $user->first_name ) ) : esc_html__( 'Hi there,', 'yayloyalty' );
+    }
+
     /** "Hi Anna," around escaped HTML, or '' when that is ''. Public for YayMail, which passes a shortcode tag. */
     public static function greeting_text( string $name_html ): string {
         /* translators: %s: customer's first name. */
