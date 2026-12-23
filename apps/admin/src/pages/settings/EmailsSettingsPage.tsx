@@ -11,6 +11,7 @@ import { emailsFormSchema, EmailsFormValues, EmailsResponse, toEmailsFormValues 
 import { useEditorSave } from '@/hooks/useEditorSave';
 import { LoadingButton } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { HandoverBanner } from '@/components/integrated/YayMatik/HandoverBanner';
 import { ErrorState } from '@/components/ui/custom/error-state';
 import { UnsavedChangeDialog } from '@/components/ui/custom/unsaved-changed-dialog';
 import { EmailsMoreInProCard } from './EmailsMoreInProCard';
@@ -76,6 +77,8 @@ function EmailsSettingsForm({ data }: { data: EmailsResponse }) {
     <>
       <FormProvider {...form}>
         <form onSubmit={handleSave} className="flex flex-col gap-4">
+          <HandoverBanner groups={data.groups} />
+
           <EmailsTable groups={data.groups} />
 
           {IS_PRO_BUILD ? null : <EmailsMoreInProCard />}
