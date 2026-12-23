@@ -58,6 +58,24 @@ final class ResumeJobTest extends ReferralTestCase {
 		$this->assertCount( 1, $this->order_rows( $order_id ) );
 	}
 
+	/** @group P-30 */
+	public function test_an_order_refunded_in_part_and_completed_during_the_pause_earns_on_what_was_kept() {
+		$order_id = $this->complete_order( 100.0, 'friend@example.test', 'processing' );
+		$this->pause();
+		wc_create_refund(
+			[
+				'order_id'   => $order_id,
+				'amount'     => 40,
+				'line_items' => [ (int) key( wc_get_order( $order_id )->get_items() ) => [ 'qty' => 0, 'refund_total' => 40 ] ],
+			]
+		);
+		wc_get_order( $order_id )->update_status( 'completed' );
+
+		$this->resume();
+
+		$this->assertSame( [ 60 ], array_map( static fn( $row ): int => $row->get_points(), $this->order_rows( $order_id ) ) );
+	}
+
 	public function test_an_order_refunded_during_the_pause_earns_nothing_on_activation() {
 		$order_id = $this->complete_order( 100.0, 'friend@example.test', 'processing' );
 		$this->pause();

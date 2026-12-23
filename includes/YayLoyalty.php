@@ -103,7 +103,7 @@ class YayLoyalty {
         $orders->register();
         $reversals->register();
 
-        $guest_orders = new GuestOrders( $orders, $reversal, $ledger );
+        $guest_orders = new GuestOrders( $orders, $ledger );
         ( new AccountClaimOrder( $guest_orders, $ledger ) )->register();
         ( new LinkedOrderListener( $guest_orders ) )->register();
 

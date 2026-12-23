@@ -143,6 +143,6 @@ final class ClaimGuestOrderTest extends IntegrationTestCase {
         $reversal  = Reversal::build();
         $reversals = new OrderReversalListener( $pending, $reversal, RedemptionService::build( new SessionIntent() )->reversal() );
 
-        return new AccountClaimOrder( new GuestOrders( new OrderListener( EarningService::build(), $pending, $ledger, $reversals ), $reversal, $ledger ), $ledger );
+        return new AccountClaimOrder( new GuestOrders( new OrderListener( EarningService::build(), $pending, $ledger, $reversals ), $ledger ), $ledger );
     }
 }

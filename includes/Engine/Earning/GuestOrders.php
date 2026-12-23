@@ -28,15 +28,12 @@ final class GuestOrders {
 
     private OrderListener $orders;
 
-    private Reversal $reversal;
-
     /** For the duplicate guard. */
     private LedgerRepository $ledger;
 
-    public function __construct( OrderListener $orders, Reversal $reversal, LedgerRepository $ledger ) {
-        $this->orders   = $orders;
-        $this->reversal = $reversal;
-        $this->ledger   = $ledger;
+    public function __construct( OrderListener $orders, LedgerRepository $ledger ) {
+        $this->orders = $orders;
+        $this->ledger = $ledger;
     }
 
     /** Whether the order was created more store-calendar days ago than `guest_order_days` allows; never without a limit. */
@@ -98,10 +95,7 @@ final class GuestOrders {
             'GuestOrders',
             'award',
             $order_id,
-            function () use ( $order ): void {
-                $this->orders->on_awardable( $order );
-                $this->reversal->settle_earlier_refunds( $order );
-            }
+            fn() => $this->orders->on_awardable( $order )
         );
 
         /**

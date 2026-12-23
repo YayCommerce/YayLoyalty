@@ -219,7 +219,7 @@ final class EarningService {
 
                 if ( null !== $order_id && Outcome::AWARDED === $outcome->get_status() ) {
                     $this->pending->release( $order_id );
-                    $this->pending->mark_awarded( $order_id, $outcome->get_entry() );
+                    $this->pending->mark_awarded( $order_id, $outcome->get_entry(), (array) $ctx->get_extra( Context::EXTRA_COUNTED_REFUNDS, [] ) );
                 }
 
                 return $outcome;
@@ -267,11 +267,11 @@ final class EarningService {
         return OrderStatus::AWARD === $order->get_status() && $order->get_customer_id() > 0;
     }
 
-    /** Whether an awardable order has no earn row, so its points were never awarded. */
+    /** Whether an awardable order has no earn row, so its points were never awarded; never for one refunded in full, which earns none. */
     public static function is_missing_points( \WC_Order $order, LedgerRepository $ledger ): bool {
         $own_rows = array_filter( $ledger->earn_rows_for_order( (int) $order->get_id() ), static fn( LedgerEntry $row ): bool => null !== $row->get_own_order_id() );
 
-        return self::is_awardable_order( $order ) && [] === $own_rows && ! ErasedAccount::predates_erase( $order ) && ! GuestOrders::never_earns( $order );
+        return self::is_awardable_order( $order ) && [] === $own_rows && ! ErasedAccount::predates_erase( $order ) && ! GuestOrders::never_earns( $order ) && ! Reversal::is_all_refunded( $order );
     }
 
     /** The gate reason that stops the order's customer earning today (paused, opted out, excluded role), or null. */
@@ -279,9 +279,9 @@ final class EarningService {
         return self::gate_reason( CampaignTrigger::PURCHASE, ContextFactory::from_order( $order, Dates::now() ) );
     }
 
-    /** What the order would earn under today's campaigns and settings, for an admin granting missed points. */
+    /** What the order would earn under today's campaigns and settings, for an admin granting missed points: before its refunds, whose share comes off after the grant. */
     public function suggest_for_order( \WC_Order $order ): Result {
-        return $this->preview( CampaignTrigger::PURCHASE, ContextFactory::from_order( $order, Dates::now() ) );
+        return $this->preview( CampaignTrigger::PURCHASE, ContextFactory::from_order( $order, Dates::now(), false, false ) );
     }
 
     /** The points a guest's order would earn once an account claims it, gates and today's limit included; 0 when it would earn none. */

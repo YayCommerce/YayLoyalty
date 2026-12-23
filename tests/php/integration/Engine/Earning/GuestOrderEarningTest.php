@@ -84,6 +84,7 @@ final class GuestOrderEarningTest extends WP_UnitTestCase {
 
 		$net = ( new LedgerRepository() )->points_by_orders( [ $order->get_id() ] )[ $order->get_id() ]['net'];
 		$this->assertSame( (int) round( $full * 0.6 ), (int) $net );
+		$this->assertSame( [ (int) $net ], $this->earned( $order ) );
 	}
 
 	public function test_an_order_past_the_limit_never_earns_whichever_way_it_comes() {
@@ -452,6 +453,6 @@ final class GuestOrderEarningTest extends WP_UnitTestCase {
 		$reversal = Reversal::build();
 		$orders   = new OrderListener( EarningService::build(), $pending, $ledger, new OrderReversalListener( $pending, $reversal, RedemptionService::build( new SessionIntent() )->reversal() ) );
 
-		return new AccountClaimOrder( new GuestOrders( $orders, $reversal, $ledger ), $ledger );
+		return new AccountClaimOrder( new GuestOrders( $orders, $ledger ), $ledger );
 	}
 }
