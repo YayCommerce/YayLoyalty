@@ -311,7 +311,8 @@ if ( $is_lite ) {
         }
         $src   = (string) file_get_contents( $root . '/' . $rel );
         $code  = strip_php_comments( $src );
-        $count = preg_match_all( '/\bPro\b/', $code );
+        // "YayMail Pro" is another plugin's name, used in the email design descriptions.
+        $count = preg_match_all( '/(?<!\bYayMail )\bPro\b/', $code );
         if ( $count > 0 ) {
             $refs[ $rel ] = $count;
         }
