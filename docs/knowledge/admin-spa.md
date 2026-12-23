@@ -1,7 +1,7 @@
 ---
 area: admin-spa
-updated: 2026-12-22
-updated_ref: 92f04188
+updated: 2026-12-23
+updated_ref: 8ed57867
 covers: [apps/admin/, includes/Engine/Admin/Settings.php, includes/Engine/Register/, includes/Helpers/LocalizeHelper.php]
 ---
 
@@ -49,7 +49,7 @@ React 18, TypeScript, Vite, react-router (hash router), TanStack Query, react-ho
 | `src/pro/` | Pro-only screens and sections |
 | `src/blocks/` | Editor-only blocks (`ServerSideRender` preview, `save: () => null`); the Settings panel's switches come from PHP, `PlacementOptions::controls()` inlined as `window.yayloyaltyBlockOptions` by `Placements::register_block()`. A block with no entry there isn't registered, so Lite doesn't offer Pro's two, whose icons and empty-preview lines still ship in the script |
 
-- `QueryClient`: `retry: false`, `staleTime` 5 min. The settings query is seeded from `window.yayLoyaltyAdmin.settings` and writes back to it on each fetch (`lib/queries/settings.queries.ts`).
+- `QueryClient`: `retry: false`, `staleTime` 5 min. The settings and design queries are seeded from `window.yayLoyaltyAdmin` and kept until the browser reloads (`gcTime: Infinity`, `lib/queries/settings.queries.ts`, `design.queries.ts`): a save doesn't update that copy, so dropping the data would bring the page-load values back.
 - Capabilities in `src/lib/access.tsx` (`CAP`, `Can`, `useCapability`) are cosmetic; the server re-checks.
 - The setup wizard shows from `AppLayout.tsx` while `setupCompleted` is false and the user can manage settings.
 - i18n: `__` from `@wordpress/i18n`, domain `yayloyalty`. Terser keeps `__ _n _nx _x` and `translators:` comments.

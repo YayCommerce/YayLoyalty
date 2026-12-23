@@ -1,7 +1,7 @@
 ---
 area: testing
 updated: 2026-12-23
-updated_ref: 711bd2be
+updated_ref: 8ed57867
 covers: [tests/php/, tests/js/, tests/unit/, tests/integration/, tests/bootstrap.php, phpunit.xml.dist, phpunit-integration.xml.dist, tests/e2e/.wp-env.json]
 ---
 
@@ -119,6 +119,7 @@ Run one test with `vendor/bin/phpunit -c tests/php/unit.xml.dist --filter <Name>
 | `Text::name` through the reward and campaign routes | integration | critical | `tests/php/integration/Controllers/RewardRestControllerTest.php`, `CampaignRestControllerTest.php` @P-31 | `includes/Utils/Text.php` |
 | `ToolsImportRestController` preview and apply | integration | critical | `tests/php/integration/Controllers/ToolsImportRestControllerTest.php` @P-8 | `includes/Controllers/ToolsImportRestController.php` |
 | `parseImportCsv`, `importIdForRows` | js | important | `tests/js/lib/tools-import.csv.test.ts` @P-8 | `apps/admin/src/pages/tools/tools-import.csv.ts` |
+| Saved settings and design still shown 10 and 60 minutes later | js | important | `tests/js/lib/queries/saved-settings-stay.test.tsx` @P-32 | `apps/admin/src/lib/queries/settings.queries.ts`, `design.queries.ts` |
 | `LedgerService::refund_earn`, `expire`, `restore_refund` | integration | critical | candidate | `includes/Services/LedgerService.php` |
 | `EarningService` award-points clamp, `points_left_today` | unit | critical | candidate | `includes/Engine/Earning/EarningService.php` |
 | `AbstractRestController::get_write_args` (mass assignment) | unit | critical | candidate | `includes/Controllers/AbstractRestController.php` |

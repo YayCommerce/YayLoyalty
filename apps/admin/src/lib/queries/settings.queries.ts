@@ -13,6 +13,8 @@ export const SETTINGS_QUERIES = {
     },
     initialData: () => window.yayLoyaltyAdmin.settings,
     staleTime: Infinity,
+    // Dropped, the data would start again from the page-load copy, which a save doesn't update.
+    gcTime: Infinity,
   }),
 };
 
