@@ -82,6 +82,7 @@ final class RefundBeforeAwardTest extends WP_UnitTestCase {
 			'a campaign that earns on tax'            => [ [ 100 ], [ [ [], 44 ] ], [ 'include_tax' => true ], 0, 10, 66 ],
 			'under the minimum once refunded'         => [ [ 100 ], [ [ [ 0 => 40 ], null ] ], [ 'min_subtotal' => 80 ], 0, 0, 60 ],
 			'a cap reached by what is left'           => [ [ 100 ], [ [ [ 0 => 40 ], null ] ], [ 'max_points_per_order' => 50 ], 0, 0, 50 ],
+			'more on a line than it is worth'         => [ [ 60, 40 ], [ [ [ 0 => 70 ], null ] ], [], 0, 0, 30 ],
 			'two refunds of one line'                 => [ [ 100 ], [ [ [ 0 => 25 ], null ], [ [ 0 => 15 ], null ] ], [], 0, 0, 60 ],
 		];
 	}
@@ -94,6 +95,55 @@ final class RefundBeforeAwardTest extends WP_UnitTestCase {
 		$this->complete( $order );
 
 		$this->assertSame( [ 60 ], $this->rows( $order ) );
+	}
+
+	/** $20 entered on $10 of shipping: the other $10 comes off the $100 of products. */
+	public function test_more_refunded_on_shipping_than_it_cost_comes_off_the_products() {
+		$order    = $this->order( [ 100 ], 10 );
+		$shipping = (int) key( $order->get_items( 'shipping' ) );
+		wc_create_refund( [ 'order_id' => $order->get_id(), 'amount' => 20, 'line_items' => [ $shipping => [ 'qty' => 0, 'refund_total' => 20 ] ] ] );
+		$this->complete( $order );
+
+		$this->assertSame( [ 90 ], $this->rows( $order ) );
+	}
+
+	/** Tax kept to fractions of a cent leaves the refund's rounded amount half a cent above its lines: no refund of the other line. */
+	public function test_a_rounded_refund_amount_takes_nothing_off_the_other_lines() {
+		update_option( 'woocommerce_tax_round_at_subtotal', 'yes' );
+		$order = $this->order( [ 50, 10 ], 0, 8.25 );
+		$ids   = array_keys( $order->get_items() );
+		$order->set_total( '64.95' );
+		$order->save();
+
+		$refund = wc_create_refund( [ 'order_id' => $order->get_id(), 'amount' => 10.83, 'line_items' => [ $ids[1] => [ 'qty' => 1, 'refund_total' => 10, 'refund_tax' => [ 1 => 0.825 ] ] ] ] );
+		$line   = array_values( $refund->get_items() )[0];
+		$this->assertSame( -0.825, (float) $line->get_total_tax() );
+		$this->complete( $order );
+
+		$this->assertSame( [ 50 ], $this->rows( $order ) );
+	}
+
+	/** @dataProvider trade_ins */
+	public function test_a_negative_line_lowers_what_the_order_earns( ?float $refunded, int $expected ) {
+		$order = $this->order( [ 100, 20 ] );
+		$items = array_values( $order->get_items() );
+		$items[1]->set_total( '-20' );
+		$items[1]->save();
+		$order = wc_get_order( $order->get_id() );
+		$order->set_total( '80' );
+		$order->save();
+
+		if ( null !== $refunded ) {
+			$this->refund( $order, [], $refunded );
+		}
+
+		$this->complete( $order );
+
+		$this->assertSame( [ $expected ], $this->rows( $order ) );
+	}
+
+	public static function trade_ins(): array {
+		return [ 'no refund' => [ null, 80 ], 'half refunded as an amount' => [ 40, 40 ] ];
 	}
 
 	/** A $100 line with a $10 discount fee: $36 refunded as $40 of the line less $4 of the fee, then $27 of the $54 left. */

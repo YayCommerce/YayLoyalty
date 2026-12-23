@@ -6,23 +6,27 @@ defined( 'ABSPATH' ) || exit;
 /** What the shopper keeps of each product line after some of an order's refunds. */
 final class KeptLines {
 
+    private const LINE_TYPES = [ 'line_item', 'shipping', 'fee' ];
+
     /**
-     * Each line less its own refunded amounts. A refunded amount that names no items comes off every line in
-     * proportion, shipping and tax taking their share too, as it is a part of the whole order.
+     * Each line less its own refunded amounts. A refunded amount that names no items, or is more than its line
+     * was worth, comes off every line in proportion, shipping and tax taking their share too, as it is a part of the whole order.
      *
      * @param \WC_Order_Refund[] $refunds Those to take off; a line keeps everything without any.
-     * @return array<int|string, array{total: float, tax: float}> Order item id => what is left, never below 0.
+     * @return array<int|string, array{total: float, tax: float}> Order item id => what is left; below 0 only for a line ordered below 0, as a trade-in.
      */
     public static function after( \WC_Order $order, array $refunds ): array {
         $totals   = [];
         $taxes    = [];
         $itemised = 0.0;
-        $unnamed  = 0.0;
+        $spread   = 0.0;
+        $cent     = pow( 10, -wc_get_price_decimals() );
 
         foreach ( $refunds as $refund ) {
+            $lines = $refund->get_items( self::LINE_TYPES );
             $named = 0.0;
 
-            foreach ( $refund->get_items( [ 'line_item', 'shipping', 'fee' ] ) as $line ) {
+            foreach ( $lines as $line ) {
                 // Refund lines carry negative amounts; a refunded discount fee carries a positive one, and lowers the sum.
                 $total   = - (float) $line->get_total();
                 $tax     = - (float) $line->get_total_tax();
@@ -34,23 +38,54 @@ final class KeptLines {
             }
 
             $itemised += $named;
-            // Rounded: float error between the amount and its lines is no unnamed amount.
-            $unnamed += max( 0.0, round( (float) $refund->get_amount() - $named, wc_get_price_decimals() ) );
+            // The amount is rounded and its lines may not be: up to a cent a line is rounding, not an unnamed amount.
+            $spread += self::beyond_rounding( (float) $refund->get_amount() - $named, $cent * count( $lines ) );
         }
 
-        $left  = (float) $order->get_total() - $itemised;
-        $share = $unnamed > 0 && $left > 0 ? max( 0.0, 1 - $unnamed / $left ) : 1.0;
-        $kept  = [];
+        $kept   = [];
+        $excess = 0.0;
 
-        foreach ( $order->get_items() as $item_id => $item ) {
+        foreach ( $order->get_items( self::LINE_TYPES ) as $item_id => $item ) {
+            $total = (float) $item->get_total() - ( $totals[ $item_id ] ?? 0.0 );
+            $tax   = (float) $item->get_total_tax() - ( $taxes[ $item_id ] ?? 0.0 );
+            $over  = 0.0;
+
+            // Only what a refund took is held at 0: a line ordered below 0 stays as it is.
+            if ( isset( $totals[ $item_id ] ) && (float) $item->get_total() >= 0 ) {
+                // More than the line's total was entered on it: its own tax goes first.
+                $tax  += min( 0.0, $total );
+                $over  = max( 0.0, -$tax );
+                $total = max( 0.0, $total );
+                $tax   = max( 0.0, $tax );
+            }
+
+            $excess += self::beyond_rounding( $over, $cent );
+
             if ( $item instanceof \WC_Order_Item_Product ) {
                 $kept[ $item_id ] = [
-                    'total' => max( 0.0, (float) $item->get_total() - ( $totals[ $item_id ] ?? 0.0 ) ) * $share,
-                    'tax'   => max( 0.0, (float) $item->get_total_tax() - ( $taxes[ $item_id ] ?? 0.0 ) ) * $share,
+                    'total' => $total,
+                    'tax'   => $tax,
                 ];
             }
         }
 
-        return $kept;
+        $spread += $excess;
+        $left    = (float) $order->get_total() - $itemised + $excess;
+        $share   = $spread > 0 && $left > 0 ? max( 0.0, 1 - $spread / $left ) : 1.0;
+
+        return array_map(
+            static fn( array $line ): array => [
+                'total' => $line['total'] * $share,
+                'tax'   => $line['tax'] * $share,
+            ],
+            $kept
+        );
+    }
+
+    /** $amount, or 0 when it is no more than $tolerance, float error aside. */
+    private static function beyond_rounding( float $amount, float $tolerance ): float {
+        $amount = round( $amount, 6 );
+
+        return $amount > round( $tolerance, 6 ) ? $amount : 0.0;
     }
 }
