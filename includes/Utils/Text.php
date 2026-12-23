@@ -14,6 +14,16 @@ final class Text {
         return html_entity_decode( wp_strip_all_tags( $value ), ENT_QUOTES );
     }
 
+    /**
+     * A name a merchant typed, as one line of plain text: tags removed, `%` and a lone `<` kept, where
+     * sanitize_text_field() cuts "10%de" and stores "&lt;". A `<` that could open a tag is dropped.
+     */
+    public static function name( string $value ): string {
+        $value = wp_strip_all_tags( wp_pre_kses_less_than( wp_check_invalid_utf8( $value ) ), true );
+
+        return trim( (string) preg_replace( '/<+(?=[a-z\/!?])/i', '', str_replace( '&lt;', '<', $value ) ) );
+    }
+
     /** The site title as plain text, for copy shown to shoppers ("Adjustment by {store}"). */
     public static function store_name(): string {
         return self::plain( (string) get_bloginfo( 'name' ) );

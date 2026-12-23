@@ -59,7 +59,7 @@ Assumption: the name is escaped only where the classic totals print it.
 ```
 
 ## Tasks
-- [ ] T1 Add `Text::name()`: a typed name as one line of plain text, with tags removed and `<` and `%` kept as decided above. `Text::plain()` doesn't fit: it decodes entities and cuts `a <3 you` to `a` — `includes/Utils/Text.php` [size: S]
+- [x] T1 Add `Text::name()`: a typed name as one line of plain text, with tags removed and `<` and `%` kept as decided above. `Text::plain()` doesn't fit: it decodes entities and cuts `a <3 you` to `a` — `includes/Utils/Text.php` [size: S]
 - [ ] T2 Clean reward names with it on create and update, before the empty-name check and the slug, and test it through the REST routes — `includes/Controllers/RewardRestController.php` (`create_item()`, `requested_changes()`), `tests/php/integration/Controllers/RewardRestControllerTest.php` [size: S]
 - [ ] T3 Clean campaign names the same way on create, in the update's empty-name check and in `apply_update()`, and test it — `includes/Controllers/CampaignRestController.php`, `tests/php/integration/Controllers/CampaignRestControllerTest.php` (new) [size: S] [after: T1]
 - [ ] T4 Escape both names `CouponProvider::label()` returns, leaving other coupons' labels and `display_label()` alone, and test what WooCommerce prints — `includes/Engine/Redemption/CouponProvider.php`, `tests/php/integration/Engine/Redemption/CouponLabelTest.php` (new) [size: S]
