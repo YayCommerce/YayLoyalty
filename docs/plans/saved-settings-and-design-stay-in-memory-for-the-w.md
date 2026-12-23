@@ -36,7 +36,7 @@ After a merchant saves Settings or Design, coming back later in the same browser
 
 ## Tasks
 - [x] T1 Keep the settings and design data for the whole visit, and test it through the save and reset hooks — `apps/admin/src/lib/queries/settings.queries.ts` (`SETTINGS_QUERIES.main`), `apps/admin/src/lib/queries/design.queries.ts` (`DESIGN_QUERIES.main`), `tests/js/lib/queries/saved-settings-stay.test.tsx` (new) [size: S]
-- [ ] T2 Say in the docs that both queries are kept for the whole visit and why, and list the new test — `docs/knowledge/admin-spa.md` (the `QueryClient` line), `docs/knowledge/testing.md` (the test table) [size: S]
+- [x] T2 Say in the docs that both queries are kept for the whole visit and why, and list the new test — `docs/knowledge/admin-spa.md` (the `QueryClient` line), `docs/knowledge/testing.md` (the test table) [size: S]
 
 ## Verify
 - Settings saved, no screen using them for 10 and 60 minutes: the next visit shows the saved values at once and sends no request; the same for a Design save and for a Design reset (js)
