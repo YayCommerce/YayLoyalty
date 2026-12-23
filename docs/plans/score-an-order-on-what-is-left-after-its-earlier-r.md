@@ -69,7 +69,7 @@ Assumption: deleting a refund the award already counted gives no points back; th
 - [x] T3 `ContextFactory::from_order()` scores the kept lines and names the refunds counted; the award saves them with its row. The manual grant's suggestion stays on the full order. `GuestOrders::settle()` drops its clawback, since its award is already net — `includes/Engine/Points/ContextFactory.php`, `includes/Engine/Points/Context.php`, `includes/Engine/Earning/EarningService.php`, `includes/Engine/Earning/PendingPoints.php`, `includes/Engine/Earning/GuestOrders.php`, `includes/YayLoyalty.php` [size: M]
 - [x] T4 An order its refunds leave empty isn't awarded: a note says why, pending points are released, and the orders list badge, the grant box and the catch-up leave it alone — `includes/Engine/Earning/Listeners/OrderListener.php`, `includes/Engine/Earning/EarningService.php`, `includes/Engine/Earning/Reversal.php`, `includes/Engine/Admin/OrderMissingPoints.php` [size: S]
 - [x] T5 Pro: a fully refunded order pays no milestone and rejects its referral as not qualifying; renewal flat points shrink by the refunded share — `includes/Pro/Milestones/MilestoneAwards.php`, `includes/Pro/Referrals/ReferralLifecycle.php`, `includes/Pro/Renewals/RenewalHandler.php` [size: S]
-- [ ] T6 Update the knowledge docs — `docs/knowledge/architecture.md`, `docs/knowledge/helpers.md`, `docs/knowledge/decisions.md`, `docs/knowledge/testing.md` [size: S]
+- [x] T6 Update the knowledge docs — `docs/knowledge/architecture.md`, `docs/knowledge/helpers.md`, `docs/knowledge/decisions.md`, `docs/knowledge/testing.md` [size: S]
 
 ## Verify
 - $40 of $100 refunded, then Completed: one row of 60, the order note and the Points earned email say 60 (integration)
