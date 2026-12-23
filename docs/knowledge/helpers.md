@@ -1,7 +1,7 @@
 ---
 area: helpers
-updated: 2026-12-22
-updated_ref: 92f04188
+updated: 2026-12-23
+updated_ref: e1c3cb11
 covers: [includes/Utils/, includes/Helpers/, includes/Database/Transaction.php, includes/Access/, includes/Services/, includes/Controllers/AbstractRestController.php, includes/Engine/Earning/, includes/Engine/Expiry/ExpiryRunner.php, includes/Engine/Emails/Emails.php, includes/Engine/Storefront/, includes/Engine/Points/, apps/admin/src/lib/, apps/admin/src/hooks/, apps/admin/src/components/layout/]
 ---
 
@@ -58,7 +58,7 @@ covers: [includes/Utils/, includes/Helpers/, includes/Database/Transaction.php, 
 
 - `Engine\Earning\ProgramGate::program_enabled()` / `member_denial()` (`includes/Engine/Earning/ProgramGate.php`): is the program on, may this member earn or redeem.
 - `Engine\Earning\EarningService::build|gate_reason|points_left_today|is_awardable_order|is_missing_points` (`includes/Engine/Earning/EarningService.php`): a wired earning service and eligibility questions without re-implementing them.
-- `Engine\Points\ContextFactory::from_order|from_user|from_comment|from_product|from_cart|for_advert` (`includes/Engine/Points/ContextFactory.php`): always build scoring context here, never from "now". `from_order( $order, null, true )` scores a guest's order as a new account's. `from_user()` takes an optional order id for a user event tied to an order (a referral payout).
+- `Engine\Points\ContextFactory::from_order|from_user|from_comment|from_product|from_products|from_cart|for_advert` (`includes/Engine/Points/ContextFactory.php`): always build scoring context here, never from "now". `from_order( $order, null, true )` scores a guest's order as a new account's. `from_user()` takes an optional order id for a user event tied to an order (a referral payout).
 - `Engine\Earning\EarningService::award_flat($trigger, $ctx, $points, $source, $reference_type, $reference_id)`: one keyed campaign-less EARN row through the gates, with no award filter and no pending points; Pro's referral payout.
 - `Models\LedgerEntry::get_own_order_id()`: the order a row is the customer's own earning for; null on a referral row, which carries the friend's order only so a refund claws it back. Use it, not `get_order_id()`, wherever a row's order is shown to its customer.
 - `Engine\Earning\PendingPoints::unreleased($order)` (`includes/Engine/Earning/PendingPoints.php`): points staged on an order.
@@ -71,6 +71,9 @@ covers: [includes/Utils/, includes/Helpers/, includes/Database/Transaction.php, 
 - `Engine\Expiry\ExpiryRunner::register_daily|keep_daily|queue_now` (`includes/Engine/Expiry/ExpiryRunner.php`): add or trigger a daily Action Scheduler job.
 - `Engine\Emails\EmailQueue::queue($action, $entry_id)` (`includes/Engine/Emails/EmailQueue.php`): send a loyalty email from an Action Scheduler run that deactivation and a Pro pause hold back.
 - `Pro\Licence\PauseLog::is_paused|covers($utc)` (`includes/Pro/Licence/PauseLog.php`): whether Pro is paused now, or was at a time.
+- `Engine\Emails\EmailParts::render($part, $values, $options)` and `figure()` (`includes/Engine/Emails/EmailParts.php`): the live pieces of the ready email designs, as inline-styled HTML. `start()`/`end()` give the text side for a left-to-right or right-to-left store.
+- `Engine\Emails\ProductPicks::newest($count)|on_sale($count)|bundle_points($products, $user_id)` (`includes/Engine/Emails/ProductPicks.php`): the newest buyable products, all or only those on sale, and what buying some together would earn.
+- `Engine\Rewards\Clamp::unlock_points($reward, $currency_rate)` (`includes/Engine/Rewards/Clamp.php`): the smallest balance the points discount takes.
 - `Engine\Emails\Emails::relay_*` (`includes/Engine/Emails/Emails.php`) and subclassing `Engine\Emails\LoyaltyEmail` (override `cta()`, `extra_template_args()`): send or add a loyalty email.
 - `Engine\Storefront\AccountMyPoints::url()` (`includes/Engine/Storefront/AccountMyPoints.php`): link to the My Points tab.
 - `Engine\Storefront\Launcher::asset_version($path)` (`includes/Engine/Storefront/Launcher.php`): cache-busting version for a storefront asset.
@@ -110,6 +113,6 @@ covers: [includes/Utils/, includes/Helpers/, includes/Database/Transaction.php, 
 
 ## Hooks the plugin exposes
 
-Public: `yayloyalty_points_awarded` (after commit), `yayloyalty_points_redeemed` (after each checkout debit, so again when a declined order is retried), `yayloyalty_ledger_recorded`, `yayloyalty_pro_booted`, `yayloyalty_redeem_card` (renders the card), `yayloyalty_yaymail_register_emails`, `yayloyalty_yaymail_register_shortcodes`.
+Public: `yayloyalty_points_awarded` (after commit), `yayloyalty_points_redeemed` (after each checkout debit, so again when a declined order is retried), `yayloyalty_ledger_recorded`, `yayloyalty_pro_booted`, `yayloyalty_redeem_card` (renders the card), `yayloyalty_yaymail_register_emails`, `yayloyalty_yaymail_register_shortcodes`, `yayloyalty_yaymail_register_library`.
 
 Seams Pro attaches through (documented "Internal seam, not a public API"): `yayloyalty_earning_gates`, `yayloyalty_redemption_gates`, `yayloyalty_register_trigger_handlers`, `yayloyalty_register_reward_handlers`, `yayloyalty_award_points` (can only lower), `yayloyalty_points_left_today`, `yayloyalty_placement_options` (the part options a placement offers), `yayloyalty_member_referral_link` (the placed referral link), `yayloyalty_reason_label` (`OrderMissingPoints::reason_label()`, a Pro reason code's words), `yayloyalty_order_award_triggers`, `yayloyalty_order_awarded` (after a completed order's awards, not for a completed guest order that joins an account), `yayloyalty_order_claimed` (after that order's awards), `yayloyalty_order_pending_points` (filters the points an open order stages as pending), `yayloyalty_order_reversed` (after a refund, cancel, trash or refunded status is reversed), `yayloyalty_campaign_conditions_evaluator`, `yayloyalty_reward_conditions_match`, `yayloyalty_rest_controllers`, `yayloyalty_rest_item_schema`, `yayloyalty_campaign_config_schema`, `yayloyalty_reward_config_schema`, `yayloyalty_localize_admin_data`, `yayloyalty_plugin_name`, `yayloyalty_cart_coupons_removed_all` (the Store API removed every coupon; `StoreApiAdapter`), `yayloyalty_customer_detached` (inside a privacy erase's transaction), `yayloyalty_privacy_export_fields` (the export's summary fields). Others: `yayloyalty_table_schemas`, `yayloyalty_run_migrations`, `yayloyalty_currency_rate`, `yayloyalty_context_to_base_factor`.

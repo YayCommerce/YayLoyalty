@@ -5,6 +5,7 @@ use YayLoyalty\Engine\Emails\LoyaltyEmail;
 use YayLoyalty\Integrations\YayMail\LoyaltyEmailShortcodes;
 use YayLoyalty\Integrations\YayMail\LoyaltyYayMailEmail;
 use YayLoyalty\Pro\Emails\BirthdayPointsEmail;
+use YayLoyalty\Pro\Integrations\YayMail\Designs\PrintedCard;
 use YayMail\Utils\SingletonTrait;
 
 defined( 'ABSPATH' ) || exit;
@@ -20,6 +21,10 @@ class BirthdayPointsYayMailEmail extends LoyaltyYayMailEmail {
 
     protected function email_id(): string {
         return BirthdayPointsEmail::ID;
+    }
+
+    protected function default_design(): ?string {
+        return PrintedCard::class;
     }
 
     /**

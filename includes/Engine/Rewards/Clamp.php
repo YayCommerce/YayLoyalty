@@ -169,6 +169,43 @@ final class Clamp {
         return max( 0, (int) ( $reward->get_config()['min_points'] ?? 0 ) );
     }
 
+    /**
+     * The smallest balance the reward takes: its minimum on the step, and never less than one unit of the
+     * charged currency's worth.
+     *
+     * @param float $currency_rate Units of the charged currency per 1 base unit; 1.0 in the base currency.
+     */
+    public static function unlock_points( Reward $reward, float $currency_rate = 1.0 ): int {
+        $step = self::step_of( $reward );
+
+        return max( (int) ( ceil( self::min_of( $reward ) / $step ) * $step ), self::points_for( 1.0, $reward, $currency_rate ) );
+    }
+
+    /**
+     * The balance that takes more off than this one does, in the base currency: unlock_points() first, then what pays
+     * for the next whole unit. Never above the fewest points that buy the most one order may take off, so a balance at
+     * or past that has reached the goal.
+     */
+    public static function next_goal( Reward $reward, int $balance, int $decimals ): int {
+        $goal   = self::unlock_points( $reward );
+        $step   = self::step_of( $reward );
+        $rate   = self::effective_rate( $reward, 1.0 );
+        $config = $reward->get_config();
+
+        if ( $balance >= $goal && $rate > 0 ) {
+            $goal = self::points_for( self::value_of( $balance - $balance % $step, $rate, 0 ) + 1, $reward );
+        }
+
+        if ( ! isset( $config['max_points_per_order'] ) || $rate <= 0 ) {
+            return $goal;
+        }
+
+        $max = max( 0, (int) $config['max_points_per_order'] );
+        $max = $max - $max % $step;
+
+        return min( $goal, $max, self::points_for( self::value_of( $max, $rate, $decimals ), $reward ) );
+    }
+
     /** What points buy, floored to the currency's smallest unit; snapped before flooring, as points_in() is. */
     private static function value_of( int $points, float $rate, int $decimals ): float {
         return PointsMath::floor_to_decimals( $points / $rate, $decimals );

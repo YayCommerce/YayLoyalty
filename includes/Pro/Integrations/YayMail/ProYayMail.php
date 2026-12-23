@@ -1,6 +1,9 @@
 <?php
 namespace YayLoyalty\Pro\Integrations\YayMail;
 
+use YayLoyalty\Pro\Integrations\YayMail\Designs\LavenderCard;
+use YayLoyalty\Pro\Integrations\YayMail\Designs\PrintedCard;
+
 defined( 'ABSPATH' ) || exit;
 
 /**
@@ -19,5 +22,11 @@ final class ProYayMail {
     public static function register_shortcodes(): void {
         RewardClaimedShortcodes::get_instance();
         BirthdayPointsShortcodes::get_instance();
+    }
+
+    /** @param \YayMail\TemplateLibrary\TemplateLibraryService $library */
+    public static function register_library( $library ): void {
+        $library->register( new PrintedCard() );
+        $library->register( new LavenderCard() );
     }
 }

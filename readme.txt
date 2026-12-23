@@ -38,7 +38,7 @@ YayLoyalty adds a points and rewards program to your WooCommerce store. Customer
 * A dashboard with points issued and redeemed, and the value of the points customers still hold.
 * A customer list with each customer's balance and ledger, and manual point adjustments with a note.
 * Points expiry after a period of inactivity, with a reminder email before points expire.
-* Four WooCommerce emails: points earned, points adjusted, points expiring soon and points expired. They can be customized with YayMail.
+* Four WooCommerce emails: points earned, points adjusted, points expiring soon and points expired. They can be customized with YayMail, whose template library includes two ready designs for the points earned email.
 * Compatible with YayCurrency (multi-currency) and YayPricing, and with WooCommerce High-Performance Order Storage.
 
 = YayLoyalty Pro =
@@ -91,7 +91,7 @@ Yes. In Settings you can rename points, for example to "coins" or "stars", in th
 
 = Does YayLoyalty send data to an external service? =
 
-No. YayLoyalty stores everything in your own database and makes no requests to outside servers.
+No. YayLoyalty stores everything in your own database and your store makes no requests to outside servers. The points earned email shows pictures hosted at images.wpbrandy.com, so a customer's mail app loads them from there when it opens the email.
 
 == Screenshots ==
 

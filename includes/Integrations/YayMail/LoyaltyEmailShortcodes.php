@@ -1,8 +1,12 @@
 <?php
 namespace YayLoyalty\Integrations\YayMail;
 
+use YayLoyalty\Engine\Emails\EmailParts;
 use YayLoyalty\Engine\Emails\LoyaltyEmail;
+use YayLoyalty\Engine\Emails\ProductPicks;
 use YayMail\Abstracts\BaseShortcode;
+use YayMail\Models\ProductModel;
+use YayMail\YayMailTemplate;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -20,7 +24,7 @@ abstract class LoyaltyEmailShortcodes extends BaseShortcode {
     ];
 
     /** Values that are already escaped HTML, shared by every loyalty email. A subclass adds its own. */
-    protected const HTML_KEYS = [ 'balance_value', 'balance_value_text' ];
+    protected const HTML_KEYS = [ 'balance_value', 'balance_value_text', 'greeting' ];
 
     /** @var array<string, mixed>|null */
     private $sample_values = null;
@@ -35,6 +39,15 @@ abstract class LoyaltyEmailShortcodes extends BaseShortcode {
      * @return array<string, string> Shortcode key (after the prefix) => editor label, besides customer_name and the button's.
      */
     abstract protected function descriptions(): array;
+
+    /**
+     * The pieces of the ready designs this email offers.
+     *
+     * @return array<string, string> EmailParts name => editor label.
+     */
+    protected function parts(): array {
+        return [];
+    }
 
     /** @return array<string, string> Every shortcode's editor description: the shared customer_name, the email's own, then the button's. */
     private function all_descriptions(): array {
@@ -52,12 +65,14 @@ abstract class LoyaltyEmailShortcodes extends BaseShortcode {
      */
     protected static function shared_descriptions( string ...$keys ): array {
         $labels = [
-            'points_label'       => __( 'Points Label', 'yayloyalty' ),
-            'balance'            => __( 'Balance', 'yayloyalty' ),
-            'balance_points'     => __( 'Balance With Label', 'yayloyalty' ),
-            'balance_value'      => __( 'Balance Value', 'yayloyalty' ),
-            'balance_value_text' => __( 'Balance Value Message', 'yayloyalty' ),
-            'order_number'       => __( 'Order Number', 'yayloyalty' ),
+            'greeting'            => __( 'Greeting By First Name', 'yayloyalty' ),
+            'points_label'        => __( 'Points Label', 'yayloyalty' ),
+            'points_label_plural' => __( 'Points Label, Plural', 'yayloyalty' ),
+            'balance'             => __( 'Balance', 'yayloyalty' ),
+            'balance_points'      => __( 'Balance With Label', 'yayloyalty' ),
+            'balance_value'       => __( 'Balance Value', 'yayloyalty' ),
+            'balance_value_text'  => __( 'Balance Value Message', 'yayloyalty' ),
+            'order_number'        => __( 'Order Number', 'yayloyalty' ),
         ];
         $picked = [];
 
@@ -73,9 +88,20 @@ abstract class LoyaltyEmailShortcodes extends BaseShortcode {
         return 'yaymail_yayloyalty_' . $key;
     }
 
-    /** A shortcode as written in a design: 'customer_name' → '[yaymail_yayloyalty_customer_name]'. */
-    public static function tag( string $key ): string {
-        return '[' . self::name( $key ) . ']';
+    /**
+     * A shortcode as written in a design: 'customer_name' → '[yaymail_yayloyalty_customer_name]'.
+     *
+     * @param array<string, string> $options A part's options that differ from EmailParts::options().
+     */
+    public static function tag( string $key, array $options = [] ): string {
+        $attributes = '';
+
+        // YayMail's editor fills only the attributes it finds written out.
+        foreach ( $options + EmailParts::options( $key ) as $name => $value ) {
+            $attributes .= ' ' . $name . '="' . esc_attr( $value ) . '"';
+        }
+
+        return '[' . self::name( $key ) . $attributes . ']';
     }
 
     public function get_shortcodes() {
@@ -91,7 +117,114 @@ abstract class LoyaltyEmailShortcodes extends BaseShortcode {
             ];
         }
 
+        foreach ( $this->parts() as $part => $description ) {
+            $shortcodes[] = [
+                'name'          => self::name( $part ),
+                'description'   => $description,
+                'attributes'    => EmailParts::options( $part ),
+                'group'         => $this->available_email_ids[0],
+                'callback'      => [ $this, 'render_part' ],
+                'callback_args' => [ 'yayloyalty_key' => $part ],
+            ];
+        }
+
         return $shortcodes;
+    }
+
+    /**
+     * One part's output. YayMail's editor asks for it once with `is_placeholder` and swaps each [[option]] for the
+     * attribute the design sets.
+     *
+     * @param array<string, mixed>        $data       YayMail's render data plus callback_args.
+     * @param array<string, string>|string $attributes The shortcode's attributes; '' for none.
+     */
+    public function render_part( array $data, $attributes = [] ): string {
+        $part    = (string) $data['yayloyalty_key'];
+        $options = [];
+
+        foreach ( EmailParts::options( $part ) as $name => $default ) {
+            $value = is_array( $attributes ) ? (string) ( $attributes[ $name ] ?? $default ) : $default;
+
+            if ( ! empty( $data['is_placeholder'] ) ) {
+                $value = '[[' . $name . ']]';
+            } elseif ( str_ends_with( $name, '_color' ) ) {
+                $value = sanitize_hex_color( $value ) ? $value : $default;
+            } elseif ( 'font' === $name ) {
+                $value = (string) preg_replace( '/[^\w ,-]/', '', $value );
+            }
+
+            $options[ $name ] = $value;
+        }
+
+        $products = null;
+
+        if ( in_array( $part, EmailParts::PRODUCT_TEXTS, true ) ) {
+            if ( ! YayMailIntegration::has_products_block() ) {
+                return '';
+            }
+
+            $template = $data['template'] ?? null;
+            $block    = $template instanceof YayMailTemplate ? self::find_element( (array) $template->get_elements(), 'featured_products' ) : null;
+            $products = null === $block ? null : self::block_products( $block['data'] ?? [] );
+
+            // Without the block, or while it picks at random, nothing says which products to count. The editor renders a design before its block is stored.
+            if ( 'bundle_points' === $part && ( null === $block ? empty( $data['is_placeholder'] ) : 'random' === ( $block['data']['sorted_by'] ?? '' ) ) ) {
+                return '';
+            }
+        }
+
+        return EmailParts::render( $part, $this->values( $data['render_data'] ?? [] ), $options, $products );
+    }
+
+    /**
+     * The products a Featured Products element shows in a loyalty email. The newest and on-sale ones are ours:
+     * YayMail's own queries also return hidden and sold-out products, miss variable products on sale, and return
+     * full-price ones when nothing is on sale.
+     *
+     * @param array<string, mixed> $data The element's settings.
+     * @return \WC_Product[]
+     */
+    public static function block_products( array $data ): array {
+        $count = (int) ( $data['number_of_products'] ?? ProductModel::DEFAULT_LIMIT );
+        $type  = $data['product_type'] ?? 'newest';
+
+        if ( 'newest' === $type ) {
+            return ProductPicks::newest( $count );
+        }
+
+        if ( 'on_sale' === $type ) {
+            return ProductPicks::on_sale( $count );
+        }
+
+        $products = ProductModel::get_instance()->get_featured_products(
+            [
+                'number_of_products' => $count,
+                'product_type'       => $type,
+                'sorted_by'          => $data['sorted_by'] ?? 'none',
+                'category_ids'       => array_column( $data['categories'] ?? [], 'id' ),
+                'tag_ids'            => array_column( $data['tags'] ?? [], 'id' ),
+                'product_ids'        => array_column( $data['products'] ?? [], 'id' ),
+            ]
+        );
+
+        return array_filter( array_map( 'wc_get_product', array_column( $products, 'id' ) ) );
+    }
+
+    /** The first available element of a type, columns included, or null. */
+    private static function find_element( array $elements, string $type ): ?array {
+        foreach ( $elements as $element ) {
+            if ( ( $element['type'] ?? '' ) === $type && ! empty( $element['available'] ) ) {
+                return $element;
+            }
+
+            $nested = self::find_element( $element['children'] ?? [], $type );
+
+            if ( null !== $nested ) {
+                return $nested;
+            }
+        }
+
+        return null;
     }
 
     /**

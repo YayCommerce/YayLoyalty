@@ -5,8 +5,8 @@ namespace YayWholesaleB2B\Helpers {
 		/** @var int */
 		public static $wholesale_user = 0;
 
-		public static function get_current_user_wholesale_role() {
-			return get_current_user_id() === self::$wholesale_user ? [ 'discount' => 40 ] : null;
+		public static function get_wholesale_role( $user ) {
+			return $user && $user->ID === self::$wholesale_user ? [ 'discount' => 40 ] : null;
 		}
 	}
 }

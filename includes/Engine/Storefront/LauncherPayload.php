@@ -209,9 +209,7 @@ final class LauncherPayload {
 
         $config        = $reward->get_config();
         $currency_rate = CurrencyRate::rate( CurrencyRate::current() );
-        $step          = Clamp::step_of( $reward );
-        // Its minimum on the step, and never less than one unit of the shopper's currency's worth.
-        $unlock = max( (int) ( ceil( Clamp::min_of( $reward ) / $step ) * $step ), Clamp::points_for( 1.0, $reward, $currency_rate ) );
+        $unlock        = Clamp::unlock_points( $reward, $currency_rate );
 
         return [
             'name'            => $reward->get_name(),

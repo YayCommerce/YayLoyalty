@@ -1,7 +1,7 @@
 ---
 area: e2e
-updated: 2026-12-22
-updated_ref: 92f04188
+updated: 2026-12-23
+updated_ref: 7fbc3f7f
 covers: [tests/e2e/]
 ---
 
@@ -69,6 +69,7 @@ A second wp-env site, http://localhost:9290, for testing a built zip as a store 
 - On-hold orders from an aborted run keep counting in the customer's pending total; assert pending relative to `pendingOf()`.
 - Another plugin's wp-env running commands at the same time can stall `wp-env run` for minutes. Re-run once it's quiet.
 - `yayh` checks the site over localhost; inside a network sandbox it reports the site down.
+- The free YayMail 4.4.9 is installed the same way as Elementor below, and left inactive; its spec activates it and deletes the layouts YayMail stored (`yaymail_template` posts), so each test starts like a new store.
 - Elementor 4.4.0 is installed in the dev site only (`env.development.plugins` in `.wp-env.json`), and the seed leaves it inactive. Its spec activates it, sets `elementor_onboarded` and deletes the `elementor_activation_redirect` transient (otherwise the next admin page is Elementor's onboarding wizard), and deactivates it after. The tests site has no builder, which the page builder integration tests rely on.
 - `sendmail: can't connect` on stderr is harmless: the site has no mailer, so emails can't be asserted here.
 
@@ -118,6 +119,7 @@ A second wp-env site, http://localhost:9290, for testing a built zip as a store 
 | Orders list points column and Missing filter | admin | minor | candidate | `includes/Engine/Admin/OrderMissingPoints.php` |
 | Review reversal note in the Reviews table | admin | minor | candidate | `includes/Engine/Admin/ReviewPointsNote.php` |
 | Elementor widgets: editor panel and preview, live page matches the shortcodes | admin, customer | important | `specs/page-builder-elementor.spec.ts` @flow-page-builder-elementor | `includes/Integrations/PageBuilders/Elementor/` |
+| Ready email designs in YayMail: defaults, library, pick and save, a stored layout stays, Reset | admin | important | `specs/yaymail-designs.spec.ts` @flow-yaymail-designs | `includes/Integrations/YayMail/Designs/`, `includes/Pro/Integrations/YayMail/Designs/` |
 | Shortcodes and blocks render | guest, customer | minor | integration: `tests/php/integration/Engine/Storefront/PlacementsTest.php` | `includes/Engine/Storefront/Placements.php` |
 | Two placed redeem cards stay in sync on the classic cart and block checkout | customer | critical | `specs/placement-options.spec.ts` @flow-placed-redeem-cards | `assets/storefront/redeem.js`, `includes/Engine/Storefront/RedeemCard.php` |
 | Two placed referral links: each Copy link copies and says Copied on its own, no horizontal scroll at 375px | customer | important | `specs/placed-referral-tier.spec.ts` @flow-placed-referral-tier | `includes/Pro/Storefront/assets/referral-link.js`, `includes/Engine/Storefront/Placements.php` |

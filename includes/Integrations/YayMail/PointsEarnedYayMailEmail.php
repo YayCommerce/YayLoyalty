@@ -3,6 +3,7 @@ namespace YayLoyalty\Integrations\YayMail;
 
 use YayLoyalty\Engine\Emails\LoyaltyEmail;
 use YayLoyalty\Engine\Emails\PointsEarnedEmail;
+use YayLoyalty\Integrations\YayMail\Designs\Transactional;
 use YayMail\Utils\SingletonTrait;
 
 defined( 'ABSPATH' ) || exit;
@@ -18,6 +19,10 @@ class PointsEarnedYayMailEmail extends LoyaltyYayMailEmail {
 
     protected function email_id(): string {
         return PointsEarnedEmail::ID;
+    }
+
+    protected function default_design(): ?string {
+        return Transactional::class;
     }
 
     /**

@@ -31,6 +31,11 @@ abstract class LoyaltyYayMailEmail extends BaseEmail {
     /** The starting body's HTML, written with LoyaltyEmailShortcodes::tag(). */
     abstract protected function default_body(): string;
 
+    /** @return class-string<LoyaltyLibraryTemplate>|null The ready design a new email starts from, or null for the plain layout. */
+    protected function default_design(): ?string {
+        return null;
+    }
+
     protected function __construct() {
         $email = EmailsHelper::registered_emails()[ $this->email_id() ] ?? null;
 
@@ -55,8 +60,15 @@ abstract class LoyaltyYayMailEmail extends BaseEmail {
         return self::$by_email_id[ $email_id ] ?? null;
     }
 
-    /** The merchant-editable starting layout: logo, the email's heading, its body, its button and the footer. */
+    /** The merchant-editable starting layout: the ready design when YayMail has its library, else logo, the email's heading, its body, its button and the footer. */
     public function get_default_elements() {
+        $design = $this->default_design();
+
+        // Named only behind the check: without YayMail's base class, loading a design is fatal.
+        if ( null !== $design && YayMailIntegration::has_library() ) {
+            return ( new $design() )->default_elements();
+        }
+
         return ElementsLoader::load_elements(
             [
                 [

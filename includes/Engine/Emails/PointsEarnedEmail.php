@@ -1,11 +1,15 @@
 <?php
 namespace YayLoyalty\Engine\Emails;
 
+use YayLoyalty\Engine\Rewards\Clamp;
 use YayLoyalty\Enums\LedgerSource;
 use YayLoyalty\Enums\LedgerType;
 use YayLoyalty\Helpers\SettingsHelper;
 use YayLoyalty\Models\LedgerEntry;
 use YayLoyalty\Repositories\LedgerRepository;
+use YayLoyalty\Repositories\RewardRepository;
+use YayLoyalty\Utils\CurrencyRate;
+use YayLoyalty\Utils\Dates;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -85,6 +89,36 @@ class PointsEarnedEmail extends LedgerEntryEmail {
         return $this->shared_values( $entry ) + [
             'earned_text'  => $this->earned_text( $entry, $order_number ),
             'order_number' => $order_number,
+            'next_reward'  => self::next_reward( $entry->get_balance_after() ),
+        ];
+    }
+
+    /**
+     * How far a balance is from the next, larger points discount, in the store's base currency.
+     * Null while the discount is off, or when it takes nothing off.
+     *
+     * @return array{balance: int, goal: int, off: string}|null `goal` from Clamp::next_goal(), `off` what it takes
+     *         off, as wc_price() HTML.
+     */
+    private static function next_reward( int $balance ): ?array {
+        $reward = ( new RewardRepository() )->find_live_flexible_discount( Dates::now() );
+
+        if ( null === $reward || RewardRepository::rate_of( $reward ) <= 0 ) {
+            return null;
+        }
+
+        $goal     = Clamp::next_goal( $reward, $balance, CurrencyRate::base_decimals() );
+        $currency = (string) get_option( 'woocommerce_currency' );
+        $result   = Clamp::apply( $reward, $goal, $goal, null, $currency, CurrencyRate::base_decimals() );
+
+        if ( ! $result->is_allowed() || $result->get_value() <= 0 ) {
+            return null;
+        }
+
+        return [
+            'balance' => $balance,
+            'goal'    => $goal,
+            'off'     => wc_price( $result->get_value(), [ 'currency' => $currency ] ),
         ];
     }
 
