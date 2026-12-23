@@ -9,7 +9,7 @@ picture: skipped brief R-40 covers it
 mockup:
 type: fix
 branch: fix/p-32-saved-settings-and-design-stay-in-memory-for
-pr:
+pr: 339
 editions: [pro, lite]
 created: 2026-12-23
 ---
