@@ -34,6 +34,9 @@ final class ExpiryClaimFilterTest extends WP_UnitTestCase {
 	public function set_up() {
 		parent::set_up();
 
+		// First: the mailer loads WC_Email, which PointsExpiringSoonEmail extends. It is built once per process.
+		$mailer = WC()->mailer();
+
 		wp_set_current_user( 1 );
 		$this->user_id = self::factory()->user->create( [ 'role' => 'customer' ] );
 
@@ -54,9 +57,7 @@ final class ExpiryClaimFilterTest extends WP_UnitTestCase {
 
 		add_filter( 'woocommerce_email_enabled_' . PointsExpiringSoonEmail::ID, '__return_false' );
 
-		// The mailer is built once per process, so it lacks this email when it was built while expiry was off.
-		$mailer = WC()->mailer();
-
+		// The mailer lacks this email when it was built while expiry was off.
 		if ( ! isset( $mailer->emails[ PointsExpiringSoonEmail::ID ] ) ) {
 			$mailer->emails[ PointsExpiringSoonEmail::ID ] = new PointsExpiringSoonEmail();
 			$this->added_email                             = true;
