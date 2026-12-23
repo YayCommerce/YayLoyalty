@@ -194,8 +194,28 @@ final class ContextFactory {
 
     /** For the product-page earn preview. */
     public static function from_product( \WC_Product $product, int $qty = 1, ?int $user_id = null ): Context {
-        $qty = max( 1, $qty );
+        return self::from_lines( [ self::product_line( $product, max( 1, $qty ) ) ], $user_id );
+    }
 
+    /**
+     * One of each product, bought together in one order: the birthday email's bonus.
+     *
+     * @param \WC_Product[] $products
+     */
+    public static function from_products( array $products, ?int $user_id = null ): Context {
+        return self::from_lines(
+            array_map(
+                static function ( \WC_Product $product ): ContextLineItem {
+                    return self::product_line( $product, 1 );
+                },
+                $products
+            ),
+            $user_id
+        );
+    }
+
+    /** A product that is not in a cart or an order yet, at its current price. */
+    private static function product_line( \WC_Product $product, int $qty ): ContextLineItem {
         /**
          * Filters the unit price the product-page estimate is worked out from, for a plugin that sets its price only in the cart.
          *
@@ -211,7 +231,7 @@ final class ContextFactory {
         $tax      = (float) wc_get_price_including_tax( $product, $args ) - $subtotal;
         $parent   = $product->get_parent_id() ? (int) $product->get_parent_id() : (int) $product->get_id();
 
-        $line = new ContextLineItem(
+        return new ContextLineItem(
             $parent,
             $product->get_parent_id() ? (int) $product->get_id() : null,
             self::category_ids( $parent ),
@@ -220,15 +240,23 @@ final class ContextFactory {
             $subtotal,
             max( 0.0, $tax )
         );
+    }
 
+    /** @param ContextLineItem[] $lines Products not ordered yet, scored now. */
+    private static function from_lines( array $lines, ?int $user_id ): Context {
         $currency = get_woocommerce_currency();
+        $subtotal = 0.0;
+
+        foreach ( $lines as $line ) {
+            $subtotal += $line->get_subtotal();
+        }
 
         return new Context(
             $user_id,
             Dates::now(),
             $currency,
             self::to_base_factor( $currency, null ),
-            [ $line ],
+            $lines,
             $subtotal,
             0.0,
             [],
