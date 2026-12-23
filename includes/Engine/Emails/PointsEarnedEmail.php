@@ -107,7 +107,7 @@ class PointsEarnedEmail extends LedgerEntryEmail {
             return null;
         }
 
-        $goal     = Clamp::next_goal( $reward, $balance );
+        $goal     = Clamp::next_goal( $reward, $balance, CurrencyRate::base_decimals() );
         $currency = (string) get_option( 'woocommerce_currency' );
         $result   = Clamp::apply( $reward, $goal, $goal, null, $currency, CurrencyRate::base_decimals() );
 

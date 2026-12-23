@@ -3,6 +3,7 @@ namespace YayLoyalty\Integrations\YayMail;
 
 use YayLoyalty\Engine\Emails\EmailParts;
 use YayLoyalty\Engine\Emails\LoyaltyEmail;
+use YayLoyalty\Engine\Emails\ProductPicks;
 use YayMail\Abstracts\BaseShortcode;
 use YayMail\Models\ProductModel;
 use YayMail\YayMailTemplate;
@@ -176,17 +177,29 @@ abstract class LoyaltyEmailShortcodes extends BaseShortcode {
     }
 
     /**
-     * The products YayMail's Featured Products element shows, [] for an on-sale one with a full-price product in it:
-     * with nothing on sale YayMail's query returns any product.
+     * The products a Featured Products element shows in a loyalty email. The newest and on-sale ones are ours:
+     * YayMail's own queries also return hidden and sold-out products, miss variable products on sale, and return
+     * full-price ones when nothing is on sale.
      *
      * @param array<string, mixed> $data The element's settings.
      * @return \WC_Product[]
      */
     public static function block_products( array $data ): array {
+        $count = (int) ( $data['number_of_products'] ?? ProductModel::DEFAULT_LIMIT );
+        $type  = $data['product_type'] ?? 'newest';
+
+        if ( 'newest' === $type ) {
+            return ProductPicks::newest( $count );
+        }
+
+        if ( 'on_sale' === $type ) {
+            return ProductPicks::on_sale( $count );
+        }
+
         $products = ProductModel::get_instance()->get_featured_products(
             [
-                'number_of_products' => $data['number_of_products'] ?? ProductModel::DEFAULT_LIMIT,
-                'product_type'       => $data['product_type'] ?? 'newest',
+                'number_of_products' => $count,
+                'product_type'       => $type,
                 'sorted_by'          => $data['sorted_by'] ?? 'none',
                 'category_ids'       => array_column( $data['categories'] ?? [], 'id' ),
                 'tag_ids'            => array_column( $data['tags'] ?? [], 'id' ),
@@ -194,19 +207,7 @@ abstract class LoyaltyEmailShortcodes extends BaseShortcode {
             ]
         );
 
-        $products = array_filter( array_map( 'wc_get_product', array_column( $products, 'id' ) ) );
-
-        if ( 'on_sale' !== ( $data['product_type'] ?? '' ) ) {
-            return $products;
-        }
-
-        foreach ( $products as $product ) {
-            if ( ! $product->is_on_sale() ) {
-                return [];
-            }
-        }
-
-        return $products;
+        return array_filter( array_map( 'wc_get_product', array_column( $products, 'id' ) ) );
     }
 
     /** The first available element of a type, columns included, or null. */

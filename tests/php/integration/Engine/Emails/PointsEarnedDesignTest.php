@@ -36,15 +36,17 @@ final class PointsEarnedDesignTest extends ReadyEmailTestCase {
             'between two steps'                => [ 100, 100, 150, 200, '2.00' ],
             'a small step counts whole units'  => [ 10, 10, 150, 200, '2.00' ],
             'a step of several units'          => [ 500, 500, 750, 1000, '10.00' ],
+            'a fractional rate'                => [ 1, 1, 301, 452, '3.00', 150.5 ],
         ];
     }
 
     /** @dataProvider balances */
-    public function test_the_next_reward_follows_the_discount( int $min, int $step, int $balance, int $goal, string $off ) {
+    public function test_the_next_reward_follows_the_discount( int $min, int $step, int $balance, int $goal, string $off, float $rate = 100 ) {
         $this->discount(
             [
-                'min_points' => $min,
-                'increment'  => $step,
+                'points_per_currency_unit' => $rate,
+                'min_points'               => $min,
+                'increment'                => $step,
             ]
         );
 
@@ -90,6 +92,22 @@ final class PointsEarnedDesignTest extends ReadyEmailTestCase {
         $this->discount( [], Status::PAUSED );
 
         $this->assertNull( $this->values( 150 )['next_reward'] );
+    }
+
+    public function test_a_cap_that_adds_nothing_counts_as_reached() {
+        $this->discount(
+            [
+                'points_per_currency_unit' => 1000,
+                'min_points'               => 1,
+                'increment'                => 1,
+                'max_points_per_order'     => 1005,
+            ]
+        );
+
+        $next = $this->values( 1001 )['next_reward'];
+
+        $this->assertSame( 1000, $next['goal'], '1,001 and 1,005 points both buy $1.00.' );
+        $this->assertStringContainsString( '1.00', wp_strip_all_tags( $next['off'] ) );
     }
 
     private function values( int $balance ): array {

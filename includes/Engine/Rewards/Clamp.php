@@ -182,25 +182,28 @@ final class Clamp {
     }
 
     /**
-     * The balance that takes more off than this one does, in the base currency: unlock_points() first, then each whole
-     * unit's worth on the step. Never above the most one order may take, so a balance at or past it has reached the goal.
+     * The balance that takes more off than this one does, in the base currency: unlock_points() first, then what pays
+     * for the next whole unit. Never above the fewest points that buy the most one order may take off, so a balance at
+     * or past that has reached the goal.
      */
-    public static function next_goal( Reward $reward, int $balance ): int {
+    public static function next_goal( Reward $reward, int $balance, int $decimals ): int {
         $goal   = self::unlock_points( $reward );
-        $level  = max( 1, self::points_for( 1.0, $reward ) );
+        $step   = self::step_of( $reward );
+        $rate   = self::effective_rate( $reward, 1.0 );
         $config = $reward->get_config();
 
-        if ( $balance >= $goal ) {
-            $goal = ( intdiv( $balance, $level ) + 1 ) * $level;
+        if ( $balance >= $goal && $rate > 0 ) {
+            $goal = self::points_for( self::value_of( $balance - $balance % $step, $rate, 0 ) + 1, $reward );
         }
 
-        if ( ! isset( $config['max_points_per_order'] ) ) {
+        if ( ! isset( $config['max_points_per_order'] ) || $rate <= 0 ) {
             return $goal;
         }
 
         $max = max( 0, (int) $config['max_points_per_order'] );
+        $max = $max - $max % $step;
 
-        return min( $goal, $max - $max % self::step_of( $reward ) );
+        return min( $goal, $max, self::points_for( self::value_of( $max, $rate, $decimals ), $reward ) );
     }
 
     /** What points buy, floored to the currency's smallest unit; snapped before flooring, as points_in() is. */

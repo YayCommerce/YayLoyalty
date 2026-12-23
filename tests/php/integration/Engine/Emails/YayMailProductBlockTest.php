@@ -3,7 +3,6 @@ namespace YayTests\Integration\Engine\Emails;
 
 use WP_UnitTestCase;
 use YayLoyalty\Integrations\YayMail\YayMailIntegration;
-use YayMail\Models\ProductModel;
 
 require_once __DIR__ . '/yaymail-stubs.php';
 
@@ -14,29 +13,45 @@ require_once __DIR__ . '/yaymail-stubs.php';
  */
 final class YayMailProductBlockTest extends WP_UnitTestCase {
 
-    public function test_an_on_sale_block_hides_when_yaymail_fills_it_with_full_price_products() {
-        $sale = $this->product( '8' );
-        $full = $this->product( '' );
+    public function test_on_sale_shows_only_what_is_on_sale_now() {
+        $sale = $this->product( [ 'sale_price' => '8' ] );
+        $this->product( [] );
+        $this->product(
+            [
+                'sale_price'        => '8',
+                'date_on_sale_from' => time() + WEEK_IN_SECONDS,
+            ]
+        );
+        $variable = $this->variable_on_sale();
 
-        ProductModel::$ids = [ $sale ];
-        $this->assertTrue( $this->is_shown( 'on_sale' ) );
-
-        ProductModel::$ids = [ $sale, $full ];
-        $this->assertFalse( $this->is_shown( 'on_sale' ) );
-
-        ProductModel::$ids = [];
-        $this->assertFalse( $this->is_shown( 'on_sale' ) );
+        $this->assertSame( [ $variable, $sale ], $this->shown( 'on_sale' ) );
     }
 
-    public function test_other_blocks_and_other_emails_are_left_alone() {
-        ProductModel::$ids = [ $this->product( '' ) ];
+    public function test_on_sale_prints_nothing_without_a_sale() {
+        $this->product( [] );
 
-        $this->assertTrue( $this->is_shown( 'newest' ) );
-        $this->assertTrue( $this->is_shown( 'on_sale', 'new_order' ) );
-        $this->assertFalse( $this->is_shown( 'newest', 'yayloyalty_birthday_points', false ) );
+        $this->assertSame( '', $this->render( 'on_sale' ) );
     }
 
-    private function is_shown( string $type, string $email = 'yayloyalty_birthday_points', bool $is_shown = true ): bool {
+    public function test_newest_leaves_out_what_a_customer_cannot_buy() {
+        $product = $this->product( [] );
+        $this->product( [ 'catalog_visibility' => 'hidden' ] );
+        $this->product( [ 'stock_status' => 'outofstock' ] );
+
+        $this->assertSame( [ $product ], $this->shown( 'newest' ) );
+    }
+
+    public function test_other_types_and_other_emails_are_left_alone() {
+        $this->assertSame( 'YayMail', $this->render( 'featured' ) );
+        $this->assertSame( 'YayMail', $this->render( 'on_sale', 'new_order' ) );
+    }
+
+    /** @return int[] */
+    private function shown( string $type ): array {
+        return array_map( 'intval', explode( ',', $this->render( $type ) ) );
+    }
+
+    private function render( string $type, string $email = 'yayloyalty_birthday_points' ): string {
         $integration = ( new \ReflectionClass( YayMailIntegration::class ) )->newInstanceWithoutConstructor();
         $template    = new class( $email ) {
 
@@ -52,21 +67,45 @@ final class YayMailProductBlockTest extends WP_UnitTestCase {
             }
         };
 
-        return $integration->hide_empty_sale(
-            $is_shown,
+        return $integration->show_own_products(
+            'YayMail',
             [
                 'type' => 'featured_products',
-                'data' => [ 'product_type' => $type ],
+                'data' => [
+                    'product_type'       => $type,
+                    'number_of_products' => '3',
+                ],
             ],
             [ 'template' => $template ]
         );
     }
 
-    private function product( string $sale_price ): int {
+    /** @param array<string, mixed> $props */
+    private function product( array $props ): int {
         $product = new \WC_Product_Simple();
-        $product->set_regular_price( '10' );
-        $product->set_sale_price( $sale_price );
+        $product->set_props( $props + [ 'regular_price' => '10' ] );
 
         return $product->save();
+    }
+
+    private function variable_on_sale(): int {
+        $attribute = new \WC_Product_Attribute();
+        $attribute->set_name( 'size' );
+        $attribute->set_options( [ 'S' ] );
+        $attribute->set_variation( true );
+
+        $product = new \WC_Product_Variable();
+        $product->set_attributes( [ $attribute ] );
+        $id = $product->save();
+
+        $variation = new \WC_Product_Variation();
+        $variation->set_parent_id( $id );
+        $variation->set_attributes( [ 'size' => 'S' ] );
+        $variation->set_regular_price( '10' );
+        $variation->set_sale_price( '8' );
+        $variation->save();
+        \WC_Product_Variable::sync( $id );
+
+        return $id;
     }
 }

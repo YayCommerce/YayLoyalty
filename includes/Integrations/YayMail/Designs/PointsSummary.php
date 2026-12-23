@@ -51,25 +51,20 @@ final class PointsSummary extends PointsEarnedDesign {
                     self::text( self::line( LoyaltyEmailShortcodes::tag( 'balance' ), 'font-size: 76px;line-height: 96px;', EmailParts::start() ), '#ffffff', self::spacing( 0, 0, 0, 0 ), self::SERIF ),
                     self::text(
                         self::line( $caption, 'font-size: 17px;line-height: 26px;', EmailParts::start() )
-                            . self::line( LoyaltyEmailShortcodes::tag( 'greeting' ) . ' ' . LoyaltyEmailShortcodes::tag( 'earned_message' ), 'padding: 6px 0 12px;font-size: 14px;line-height: 22px;color: #DCCDFB;', EmailParts::start() )
+                            . self::line( LoyaltyEmailShortcodes::tag( 'greeting' ) . '<br>' . LoyaltyEmailShortcodes::tag( 'earned_message' ), 'padding: 6px 0 12px;font-size: 14px;line-height: 22px;color: #DCCDFB;', EmailParts::start() )
                             . self::line( $pill, 'line-height: 30px;', EmailParts::start() ),
                         '#ffffff',
                         self::spacing( 0, 0, 0, 0 )
                     ),
                 ],
-                [
-                    self::picture( 'points-summary-coins.png', '', 220, self::spacing( 10, 0, 10, 0 ) ),
-                ],
             ],
             [
-                'padding'              => self::spacing( 36, 30, 36, 30 ),
-                'background_color'     => self::PANEL,
-                'background_image'     => self::background( 'smooth-ribbons.png' ),
-                'border_radius'        => self::corners( 36, 0 ),
-                'vertical_align'       => 'middle',
-                'responsive_on_mobile' => true,
-            ],
-            [ 56, 44 ]
+                // The picture's coins are on the right, in a right-to-left store too.
+                'padding'          => self::spacing( 36, 215, 36, 30 ),
+                'background_color' => self::PANEL,
+                'background_image' => self::background( 'loyalty-points-hero.png', 'cover', 'top_right' ),
+                'border_radius'    => self::corners( 36, 0 ),
+            ]
         );
     }
 }

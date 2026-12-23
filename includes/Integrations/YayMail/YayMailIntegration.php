@@ -7,6 +7,7 @@ use YayLoyalty\Integrations\YayMail\Designs\PointsSummary;
 use YayLoyalty\Integrations\YayMail\Designs\Transactional;
 use YayLoyalty\Utils\SingletonTrait;
 use YayMail\Abstracts\BaseTemplate;
+use YayMail\Elements\FeaturedProducts;
 use YayMail\Models\ProductModel;
 
 defined( 'ABSPATH' ) || exit;
@@ -36,7 +37,7 @@ class YayMailIntegration {
         add_action( 'yaymail_register_emails', [ $this, 'register_emails' ] );
         add_action( 'yaymail_register_shortcodes', [ $this, 'register_shortcodes' ] );
         add_action( 'yaymail_register_template_library', [ $this, 'register_library' ] );
-        add_filter( 'yaymail_validate_element_before_sending', [ $this, 'hide_empty_sale' ], 10, 3 );
+        add_filter( 'yaymail_featured_products_layout', [ $this, 'show_own_products' ], 10, 3 );
     }
 
     /** Whether this YayMail has the template library, which older ones lack. Asks for the class: 4.4.9 fires the register hook only once the library opens, too late for an email's starting layout. */
@@ -100,20 +101,34 @@ class YayMailIntegration {
     }
 
     /**
-     * Drops the on-sale Featured Products of a loyalty email when block_products() has none: YayMail then fills it with full-price products.
+     * Renders a loyalty email's newest or on-sale Featured Products again with block_products() handed to it, so it
+     * shows the products its heading and bonus bar speak about; '' when there are none.
      *
-     * @param bool                 $is_shown Whether YayMail prints the element.
+     * @param string               $html    YayMail's own rendering.
      * @param array<string, mixed> $element
-     * @param array<string, mixed> $args     YayMail's render arguments, `template` included.
+     * @param array<string, mixed> $args    YayMail's render arguments, `template` included.
      */
-    public function hide_empty_sale( $is_shown, $element, $args ): bool {
-        $is_sale = 'featured_products' === ( $element['type'] ?? '' ) && 'on_sale' === ( $element['data']['product_type'] ?? '' );
+    public function show_own_products( $html, $element, $args ): string {
+        $is_ours = in_array( $element['data']['product_type'] ?? '', [ 'newest', 'on_sale' ], true ) && str_starts_with( (string) $args['template']->get_name(), 'yayloyalty_' );
 
-        if ( ! $is_shown || ! $is_sale || ! str_starts_with( (string) $args['template']->get_name(), 'yayloyalty_' ) || ! self::has_products_block() ) {
-            return (bool) $is_shown;
+        if ( ! $is_ours || ! self::has_products_block() ) {
+            return (string) $html;
         }
 
-        return [] !== LoyaltyEmailShortcodes::block_products( $element['data'] );
+        $products = [];
+
+        foreach ( LoyaltyEmailShortcodes::block_products( $element['data'] ) as $product ) {
+            $products[] = [ 'id' => $product->get_id() ];
+        }
+
+        if ( ! $products ) {
+            return '';
+        }
+
+        $element['data']['product_type'] = 'product_selections';
+        $element['data']['products']     = $products;
+
+        return (string) FeaturedProducts::get_layout( $element, $args );
     }
 
     /** @param \YayMail\TemplateLibrary\TemplateLibraryService $library */

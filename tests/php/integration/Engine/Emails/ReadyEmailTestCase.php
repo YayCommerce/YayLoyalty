@@ -34,7 +34,7 @@ abstract class ReadyEmailTestCase extends WP_UnitTestCase {
         );
     }
 
-    protected function prepared( string $id, string $source, int $balance = 224 ): LoyaltyEmail {
+    protected function prepared( string $id, string $source, int $balance = 224, int $points = 50 ): LoyaltyEmail {
         $emails = EmailsHelper::registered_emails();
 
         if ( ! isset( $emails[ $id ] ) ) {
@@ -44,7 +44,7 @@ abstract class ReadyEmailTestCase extends WP_UnitTestCase {
         $email = clone $emails[ $id ];
         $send  = new \ReflectionMethod( $email, 'prepare' );
         $send->setAccessible( true );
-        $send->invoke( $email, new LedgerEntry( null, $this->customer, 50, $balance, LedgerType::EARN, $source ) );
+        $send->invoke( $email, new LedgerEntry( null, $this->customer, $points, $balance, LedgerType::EARN, $source ) );
 
         return $email;
     }

@@ -1,5 +1,5 @@
 <?php
-/** The two YayMail classes the loyalty product block reads; the integration site has no YayMail. */
+/** The YayMail classes the loyalty product block uses; the integration site has no YayMail. */
 namespace YayMail\Abstracts {
     if ( ! class_exists( BaseShortcode::class ) ) {
         abstract class BaseShortcode {}
@@ -12,19 +12,21 @@ namespace YayMail\Models {
 
             public const DEFAULT_LIMIT = 5;
 
-            /** @var int[] */
-            public static $ids = [];
-
-            public static function get_instance(): self {
-                return new self();
+            /** Marks YayMail Pro. */
+            private function get_product_response(): array {
+                return [];
             }
+        }
+    }
+}
 
-            public function get_featured_products(): array {
-                return array_map( [ $this, 'get_product_response' ], self::$ids );
-            }
+namespace YayMail\Elements {
+    if ( ! class_exists( FeaturedProducts::class ) ) {
+        class FeaturedProducts {
 
-            private function get_product_response( int $id ): array {
-                return [ 'id' => $id ];
+            /** The chosen products' ids, in place of YayMail's table. */
+            public static function get_layout( array $element ): string {
+                return 'product_selections' === $element['data']['product_type'] ? implode( ',', array_column( $element['data']['products'], 'id' ) ) : 'YayMail';
             }
         }
     }

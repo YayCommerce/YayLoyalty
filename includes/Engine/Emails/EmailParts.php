@@ -214,10 +214,10 @@ final class EmailParts {
 
         return sprintf(
             '<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="width:100%%;"><tr>'
-            . '<td style="width:44px;padding:' . ( is_rtl() ? '0 0 0 14px' : '0 14px 0 0' ) . ';vertical-align:middle;"><img src="%1$s" width="44" height="44" alt="" style="width:44px;height:44px;margin:0;"></td>'
+            . '<td style="width:44px;padding:0;vertical-align:middle;"><div style="display:inline-block;padding:11px;border-radius:22px;background-color:#EDE6FD;font-size:0;line-height:0;"><img src="%1$s" width="22" height="22" alt="" style="width:22px;height:22px;margin:0;"></div></td><td style="width:14px;padding:0;"></td>'
             . '<td style="padding:0;text-align:' . self::start() . ';vertical-align:middle;"><div style="font-size:12px;font-weight:600;line-height:18px;letter-spacing:1px;text-transform:uppercase;color:%2$s;">%3$s</div>'
             . '<div style="font-size:18px;font-weight:600;line-height:26px;color:%4$s;">%5$s</div></td></tr></table>',
-            esc_url( self::IMAGES_URL . 'points-summary-tag.png' ),
+            esc_url( self::IMAGES_URL . 'loyalty-tag.png' ),
             esc_attr( $options['label_color'] ),
             esc_html__( 'Next reward', 'yayloyalty' ),
             esc_attr( $options['text_color'] ),

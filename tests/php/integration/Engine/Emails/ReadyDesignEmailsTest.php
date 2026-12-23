@@ -79,6 +79,13 @@ final class ReadyDesignEmailsTest extends ReadyEmailTestCase {
         $this->assertMatchesRegularExpression( '/text-align:left;[^>]*>224 \/ /', $html );
     }
 
+    public function test_a_long_number_of_points_shrinks_to_fit_a_phone() {
+        $this->assertStringContainsString( 'font-size:72px;line-height:92px;">+50<', $this->html( PointsEarnedEmail::ID, LedgerSource::SIGNUP ) );
+
+        $email = $this->prepared( PointsEarnedEmail::ID, LedgerSource::SIGNUP, 1234567, 125000 );
+        $this->assertStringContainsString( 'font-size:55px;line-height:92px;">+125,000<', $email->get_content_html() );
+    }
+
     public function test_birthday_fills_every_section() {
         $this->products( 2, '15' );
         $this->products( 1 );

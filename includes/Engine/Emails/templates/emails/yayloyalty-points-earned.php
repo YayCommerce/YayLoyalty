@@ -56,6 +56,8 @@ do_action( 'woocommerce_email_header', $email_heading, $email );
     );
     $progress     = EmailParts::render( 'next_reward', $values );
     $products     = EmailParts::render( 'product_trio', $values );
+    // A long number can't wrap, so it shrinks to fit a 320px screen.
+    $points_size = min( 72, intdiv( 440, 1 + mb_strlen( $points ) ) );
     ?>
 <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="width:100%;margin:0 0 24px;"><tr>
 <td style="padding:32px 24px;border-radius:12px;background-color:#5D19E0;background-image:url(<?php echo esc_url( EmailParts::IMAGES_URL . 'hero-balance.png' ); ?>);background-position:center;background-size:cover;text-align:center;color:#ffffff;">
@@ -65,7 +67,7 @@ do_action( 'woocommerce_email_header', $email_heading, $email );
     echo esc_html( sprintf( __( '%s earned', 'yayloyalty' ), SettingsHelper::points_label_plural() ) );
     ?>
 </div>
-<div style="font-family:Georgia,serif;font-size:72px;line-height:92px;">+<?php echo esc_html( $points ); ?></div>
+<div style="font-family:Georgia,serif;font-size:<?php echo esc_attr( $points_size ); ?>px;line-height:92px;">+<?php echo esc_html( $points ); ?></div>
 <div style="font-size:18px;line-height:26px;"><?php echo wp_kses_post( $greeting ); ?></div>
     <?php if ( ! empty( $earned_text ) ) : ?>
 <div style="font-size:15px;line-height:24px;"><?php echo wp_kses_post( $earned_text ); ?></div>
