@@ -115,15 +115,25 @@ class EmailsHelper {
 
     /** One row of the Emails table; `edit_url` opens this email's own WooCommerce settings screen. A `manual` email has no switch. */
     private static function to_row( LoyaltyEmail $email ): array {
-        return [
-            'id'          => $email->id,
-            'title'       => $email->get_title(),
-            'description' => $email->get_description(),
-            'recipient'   => $email->is_customer_email() ? 'customer' : 'admin',
-            'enabled'     => $email->is_enabled(),
-            'manual'      => $email->is_manual(),
-            'edit_url'    => self::settings_url( $email->id ),
-        ];
+        /**
+         * Filters one row of the Emails settings page. The YayMatik integration adds `handover` to the emails a workflow can send.
+         *
+         * @param array<string, mixed> $row   The row.
+         * @param LoyaltyEmail         $email The email.
+         */
+        return (array) apply_filters(
+            'yayloyalty_email_row',
+            [
+                'id'          => $email->id,
+                'title'       => $email->get_title(),
+                'description' => $email->get_description(),
+                'recipient'   => $email->is_customer_email() ? 'customer' : 'admin',
+                'enabled'     => $email->is_enabled(),
+                'manual'      => $email->is_manual(),
+                'edit_url'    => self::settings_url( $email->id ),
+            ],
+            $email
+        );
     }
 
     /** WooCommerce's Emails settings list, or one email's screen when a section (its id) is given. */
