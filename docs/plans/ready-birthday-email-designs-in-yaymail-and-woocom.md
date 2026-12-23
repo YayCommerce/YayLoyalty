@@ -137,7 +137,7 @@ Small differences from Figma: no "10% OFF" or "New" badges on products; the link
 - [x] `./scripts/run.sh build lite` → exit 0 — proof: exit 0
 - [ ] Each of the 4 designs next to its Figma frame, in the editor and in a test send at 600px and 375px: same sections in the same order, nothing scrolls sideways, and the text reads with images blocked (manual) — partly checked: rendered at 640px and 375px and in the editor; YayMail keeps every email 605px wide, so its 4 designs are wider than a 375px screen
 - [ ] All 8 image URLs answer 200, and the lavender background is no longer squashed (manual, once BL-69 is done) — not yet: 3 answer 403 and `lavender-card.png` is still 562px high
-- [x] Both emails without YayMail, in WooCommerce > Settings > Emails preview, look mostly like their first design (manual) — proof: rendered the emails and viewed them at 640px and 375px; not opened through the settings screen
+- [x] Both emails without YayMail, in WooCommerce > Settings > Emails preview, look mostly like their first design (manual) — proof: opened both in the settings preview, and viewed them at 640px and 375px
 - [x] A YayMail without the library class keeps the old default layouts and logs no error (manual) — proof: default elements with the class file removed → logo, heading, text, button, footer; no fatal
 - [x] Lite with YayMail active: Points earned opens with Transactional and lists 2 designs, and no birthday design is listed (manual) — proof: a copy without `includes/Pro` → 2 designs, Transactional as the default, no birthday design
 
