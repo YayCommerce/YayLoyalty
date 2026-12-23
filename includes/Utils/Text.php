@@ -19,13 +19,12 @@ final class Text {
      * kept, where sanitize_text_field() cuts "10%de" and stores "&lt;". An unclosed `<b` loses only its `<`.
      */
     public static function name( string $value ): string {
-        // strip_tags() takes "<50 or >" for a tag, so a harmless `<` waits as a control character.
-        $value = (string) preg_replace( '/<(?![a-z\/!?])/i', "\x02", wp_check_invalid_utf8( $value ) );
-        $value = (string) preg_replace( '/<(?![^<]*>)/', '', $value );
+        // strip_tags() takes "<50 or >" for a tag and cuts the rest after "<b", so a `<` that opens no whole tag waits
+        // as a control character.
+        $value = (string) preg_replace( '/<(?![a-z\/!?][^<]*>)/i', "\x02", wp_check_invalid_utf8( $value ) );
         $value = str_replace( "\x02", '<', wp_strip_all_tags( $value, true ) );
 
-        // Removing a tag can put a kept `<` right before a letter.
-        return trim( (string) preg_replace( '/<+(?=[a-z\/!?])/i', '', $value ) );
+        return (string) preg_replace( '/<+(?=[a-z\/!?])/i', '', $value );
     }
 
     /** The site title as plain text, for copy shown to shoppers ("Adjustment by {store}"). */
