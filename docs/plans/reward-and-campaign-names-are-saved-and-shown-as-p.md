@@ -29,7 +29,7 @@ Reward and campaign names are saved as plain text, and a reward name always prin
 ## Decisions
 - **Clean on save, escape at the classic label** (BS-21, the user).
 - **Names keep `<` and `%` as typed** (BL-74, the user), so `sanitize_text_field()` isn't used. Tier names stay as they are.
-- **A `<` right before a letter, `/`, `!` or `?`, left once the tags are gone, is dropped** (developer): `a <b you` is saved as `a b you`. A browser can read it as the start of a tag, and keeping it as `&lt;` would show a code. This also covers a typed `&lt;b>` and an unclosed `<img …`.
+- **A `<` right before a letter, `/`, `!` or `?` that is no complete tag is dropped** (developer): `a <b you` is saved as `a b you`. A browser can read it as the start of a tag, and keeping it as `&lt;` would show a code. Any other `<` stays, also with a `>` later in the name (`Spend <50 or >100`). An entity typed by hand (`&lt;b>`) is stored as typed: it is no tag.
 - **`display_label()` stays unescaped** (BS-21). The brief's developer note escapes it too, but the block cart script reads it as text and would show `Jerry&#039;s`.
 
 **Keeps working:** names stored before the update are not rewritten; existing slugs; every other coupon's label; an update that sends no name.
