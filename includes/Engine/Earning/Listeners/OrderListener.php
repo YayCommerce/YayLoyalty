@@ -8,6 +8,7 @@ use YayLoyalty\Engine\Earning\GuestOrders;
 use YayLoyalty\Engine\Earning\Outcome;
 use YayLoyalty\Engine\Earning\PendingPoints;
 use YayLoyalty\Engine\Earning\ProgramGate;
+use YayLoyalty\Engine\Earning\Reversal;
 use YayLoyalty\Engine\Points\ContextFactory;
 use YayLoyalty\Engine\Points\Result;
 use YayLoyalty\Engine\Privacy\ErasedAccount;
@@ -208,7 +209,8 @@ final class OrderListener {
     }
 
     /**
-     * Calls award() once per order trigger and notes each outcome on the order.
+     * Calls award() once per order trigger and notes each outcome on the order. An order refunded in full has
+     * nothing left to score, so it is only noted.
      *
      * @throws \InvalidArgumentException When the order has no creation date (ListenerGuard::run() catches it).
      */
@@ -218,6 +220,17 @@ final class OrderListener {
         }
 
         $order_id = (int) $order->get_id();
+
+        if ( Reversal::is_all_refunded( $order ) ) {
+            $this->pending->release( $order_id );
+
+            // Silent for a guest, as note() is.
+            if ( $order->get_customer_id() > 0 ) {
+                $order->add_order_note( [] === $this->ledger->earn_rows_for_order( $order_id ) ? __( 'No points earned: the order was fully refunded.', 'yayloyalty' ) : self::reversed_note() );
+            }
+
+            return;
+        }
 
         /**
          * Triggers one completed order is awarded for, in order. Internal seam: Pro appends its order triggers.
@@ -256,10 +269,14 @@ final class OrderListener {
                 break;
             case Outcome::DUPLICATE:
                 if ( $this->ledger->sum_refunded_for( $outcome->get_entry() ) > 0 ) {
-                    $order->add_order_note( __( 'Points for this order were reversed earlier and are not awarded again (adjust manually if needed).', 'yayloyalty' ) );
+                    $order->add_order_note( self::reversed_note() );
                 }
                 break;
         }
+    }
+
+    private static function reversed_note(): string {
+        return __( 'Points for this order were reversed earlier and are not awarded again (adjust manually if needed).', 'yayloyalty' );
     }
 
     /** Why an order earned nothing. The order is scored as of its own date, so the two labels about today don't fit. */

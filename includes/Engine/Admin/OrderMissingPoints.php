@@ -293,7 +293,7 @@ final class OrderMissingPoints {
             return;
         }
 
-        if ( ! EarningService::is_awardable_order( $order ) ) {
+        if ( ! EarningService::is_awardable_order( $order ) || Reversal::is_all_refunded( $order ) ) {
             echo '<span aria-hidden="true">&ndash;</span>';
             return;
         }

@@ -1,0 +1,292 @@
+<?php
+namespace YayTests\Integration\Engine\Earning;
+
+use WP_UnitTestCase;
+use YayLoyalty\Engine\Admin\OrderMissingPoints;
+use YayLoyalty\Engine\Earning\EarningService;
+use YayLoyalty\Engine\Earning\PendingPoints;
+use YayLoyalty\Engine\Emails\Emails;
+use YayLoyalty\Engine\Emails\PointsEarnedEmail;
+use YayLoyalty\Helpers\SettingsHelper;
+use YayLoyalty\Repositories\CampaignRepository;
+use YayLoyalty\Repositories\CustomerRepository;
+use YayLoyalty\Repositories\LedgerRepository;
+
+/**
+ * An order refunded before it completes earns on what the shopper kept, in one row, and a later refund takes only its own share.
+ * The seeded purchase campaign pays 1 point per $1.
+ *
+ * @group P-30
+ */
+final class RefundBeforeAwardTest extends WP_UnitTestCase {
+
+	/** @var int */
+	private $user_id;
+
+	/** @var int[] Ledger rows the Points earned email was asked to report. */
+	private $emailed = [];
+
+	public function set_up() {
+		parent::set_up();
+		SettingsHelper::update_settings( [ 'enabled' => true, 'max_points_per_day' => null ] );
+		// As staff, so creating the customer earns no signup points.
+		wp_set_current_user( 1 );
+		$this->user_id = self::factory()->user->create( [ 'role' => 'customer' ] );
+		$this->emailed = [];
+		add_action(
+			Emails::POINTS_EARNED_ACTION,
+			function ( $entry_id ): void {
+				$this->emailed[] = (int) $entry_id;
+			}
+		);
+	}
+
+	public function test_a_refund_before_completion_leaves_one_row_note_and_email_of_what_was_kept() {
+		$order = $this->order( [ 60, 40 ] );
+		$this->refund( $order, [ 1 => 40 ] );
+		$this->complete( $order );
+
+		$this->assertSame( [ 60 ], $this->rows( $order ) );
+		$this->assertSame( 60, $this->balance() );
+		$this->assertSame( 60, (int) wc_get_order( $order->get_id() )->get_meta( PendingPoints::META_EARNED ) );
+		$this->assertCount( 1, preg_grep( '/^Earned 60 points/', $this->notes( $order ) ) );
+		$this->assertSame( [], preg_grep( '/^Reversed/', $this->notes( $order ) ) );
+		$this->assertCount( 1, $this->emailed );
+		$this->assertStringContainsString( 'You earned 60 ', $this->email_subject( $this->emailed[0] ) );
+	}
+
+	/** @dataProvider earlier_refunds */
+	public function test_the_kept_amount( array $lines, array $refunds, array $config, float $shipping, float $tax_rate, int $expected ) {
+		$this->configure( $config );
+		$order = $this->order( $lines, $shipping, $tax_rate );
+
+		foreach ( $refunds as list( $by_line, $amount ) ) {
+			$this->refund( $order, $by_line, $amount );
+		}
+
+		$this->complete( $order );
+
+		$this->assertSame( [ $expected ], $this->rows( $order ) );
+	}
+
+	/** Lines, refunds as [ line index => amount, whole amount or null for the lines' sum ], campaign config, shipping, tax rate, points. */
+	public static function earlier_refunds(): array {
+		return [
+			'part of a line'                          => [ [ 100 ], [ [ [ 0 => 40 ], null ] ], [], 0, 0, 60 ],
+			'an amount only'                          => [ [ 100 ], [ [ [], 40 ] ], [], 0, 0, 60 ],
+			'an amount only, over two lines'          => [ [ 70, 30 ], [ [ [], 40 ] ], [], 0, 0, 60 ],
+			'an amount only, shipping takes a share'  => [ [ 100 ], [ [ [], 44 ] ], [], 10, 0, 60 ],
+			'a line, then an amount off the rest'     => [ [ 60, 40 ], [ [ [ 1 => 40 ], null ], [ [], 30 ] ], [], 0, 0, 30 ],
+			'one refund naming a line and more'       => [ [ 60, 40 ], [ [ [ 1 => 40 ], 70 ] ], [], 0, 0, 30 ],
+			'an amount only, tax takes a share'       => [ [ 100 ], [ [ [], 44 ] ], [], 0, 10, 60 ],
+			'a campaign that earns on tax'            => [ [ 100 ], [ [ [], 44 ] ], [ 'include_tax' => true ], 0, 10, 66 ],
+			'under the minimum once refunded'         => [ [ 100 ], [ [ [ 0 => 40 ], null ] ], [ 'min_subtotal' => 80 ], 0, 0, 60 ],
+			'a cap reached by what is left'           => [ [ 100 ], [ [ [ 0 => 40 ], null ] ], [ 'max_points_per_order' => 50 ], 0, 0, 50 ],
+			'two refunds of one line'                 => [ [ 100 ], [ [ [ 0 => 25 ], null ], [ [ 0 => 15 ], null ] ], [], 0, 0, 60 ],
+		];
+	}
+
+	public function test_a_refund_of_an_excluded_product_takes_nothing_off() {
+		$order   = $this->order( [ 60, 40 ] );
+		$product = array_values( $order->get_items() )[1]->get_product_id();
+		$this->configure( [ 'excluded_product_ids' => [ $product ] ] );
+		$this->refund( $order, [ 1 => 40 ] );
+		$this->complete( $order );
+
+		$this->assertSame( [ 60 ], $this->rows( $order ) );
+	}
+
+	public function test_a_later_refund_takes_only_its_own_share() {
+		$order = $this->order( [ 100 ] );
+		$this->refund( $order, [ 0 => 40 ] );
+		$this->complete( $order );
+
+		$later = $this->refund( $order, [ 0 => 30 ] );
+		$this->assertSame( 30, $this->balance() );
+
+		$this->delete_refund( $later, $order );
+		$this->assertSame( 60, $this->balance() );
+
+		$this->refund( $order, [ 0 => 60 ] );
+		$this->assertSame( 0, $this->balance() );
+	}
+
+	public function test_a_later_refund_after_an_amount_only_takes_only_its_own_share() {
+		$order = $this->order( [ 70, 30 ] );
+		$this->refund( $order, [], 40 );
+		$this->complete( $order );
+		$this->assertSame( 60, $this->balance() );
+
+		// $30 named of the $60 left: half of the 60 points.
+		$this->refund( $order, [ 1 => 30 ] );
+		$this->assertSame( 30, $this->balance() );
+	}
+
+	public function test_deleting_a_refund_the_award_counted_gives_nothing_back() {
+		$order  = $this->order( [ 100 ] );
+		$refund = $this->refund( $order, [ 0 => 40 ] );
+		$this->complete( $order );
+
+		$this->delete_refund( $refund, $order );
+
+		$this->assertSame( 60, $this->balance() );
+	}
+
+	public function test_an_order_fully_refunded_before_completion_earns_nothing() {
+		$order = $this->order( [ 100 ] );
+		$this->refund( $order, [ 0 => 100 ] );
+		$this->complete( $order );
+
+		$this->assertSame( [], $this->rows( $order ) );
+		$this->assertSame( [], $this->emailed );
+		$this->assertSame( [ 'No points earned: the order was fully refunded.' ], array_values( preg_grep( '/points/', $this->notes( $order ) ) ) );
+		$this->assertStringNotContainsString( 'yayloyalty-missing-badge', $this->list_cell( $order ) );
+		$this->assertFalse( EarningService::is_missing_points( wc_get_order( $order->get_id() ), new LedgerRepository() ) );
+	}
+
+	public function test_an_order_refunded_after_it_earned_and_completed_again_says_it_was_reversed() {
+		$order = $this->order( [ 100 ] );
+		$this->complete( $order );
+		$this->refund( $order, [ 0 => 100 ] );
+		$this->complete( $order );
+
+		$this->assertSame( 0, $this->balance() );
+		$this->assertSame( [], preg_grep( '/fully refunded/', $this->notes( $order ) ) );
+		$this->assertCount( 1, preg_grep( '/reversed earlier/', $this->notes( $order ) ) );
+	}
+
+	public function test_a_free_order_nobody_refunded_is_not_fully_refunded() {
+		$order = $this->order( [ 0 ] );
+		$this->complete( $order );
+
+		$this->assertSame( [], preg_grep( '/fully refunded/', $this->notes( $order ) ) );
+		$this->assertStringContainsString( 'yayloyalty-missing-badge', $this->list_cell( $order ) );
+	}
+
+	/** An order that earned before the update has no record of the refunds it counted, as it counted none. */
+	public function test_a_row_with_nothing_remembered_reverses_every_refund() {
+		$order = $this->order( [ 100 ] );
+		$this->complete( $order );
+		$this->assertSame( '', wc_get_order( $order->get_id() )->get_meta( PendingPoints::META_COUNTED_REFUNDS ) );
+
+		$this->refund( $order, [ 0 => 40 ] );
+		$this->assertSame( 60, $this->balance() );
+
+		// Names no line, so after completion it takes nothing.
+		$this->refund( $order, [], 10 );
+		$this->assertSame( 60, $this->balance() );
+
+		$this->refund( $order, [ 0 => 30 ] );
+		$this->assertSame( 30, $this->balance() );
+	}
+
+	public function test_the_figure_suggested_for_a_grant_is_before_the_refunds() {
+		$order = $this->order( [ 100 ] );
+		$this->refund( $order, [ 0 => 40 ] );
+
+		$this->assertSame( 100, EarningService::build()->suggest_for_order( $order )->get_points() );
+	}
+
+	private function configure( array $config ): void {
+		$campaigns = new CampaignRepository();
+		$campaign  = $campaigns->find_default_purchase();
+		$campaigns->update( (int) $campaign->get_id(), [ 'config' => wp_json_encode( array_merge( $campaign->get_config(), $config ) ) ] );
+	}
+
+	/** A processing order of one product per price, taxed at $tax_rate percent. */
+	private function order( array $prices, float $shipping = 0, float $tax_rate = 0 ): \WC_Order {
+		$order = wc_create_order( [ 'customer_id' => $this->user_id ] );
+		$total = 0.0;
+
+		foreach ( $prices as $price ) {
+			$product = new \WC_Product_Simple();
+			$product->set_regular_price( (string) $price );
+			$product->save();
+
+			$item = $order->get_item( $order->add_product( $product ) );
+			$tax  = $price * $tax_rate / 100;
+			$item->set_taxes( [ 'total' => [ 1 => $tax ], 'subtotal' => [ 1 => $tax ] ] );
+			$item->save();
+			$total += $price + $tax;
+		}
+
+		if ( $shipping > 0 ) {
+			$line = new \WC_Order_Item_Shipping();
+			$line->set_total( (string) $shipping );
+			$order->add_item( $line );
+			$total += $shipping;
+		}
+
+		$order->set_date_created( time() - MINUTE_IN_SECONDS );
+		$order->set_total( (string) $total );
+		$order->set_status( 'processing' );
+		$order->save();
+
+		return wc_get_order( $order->get_id() );
+	}
+
+	/** @param array<int, float> $by_line Line index => refunded amount; $amount when the refund is more than its lines. */
+	private function refund( \WC_Order $order, array $by_line, ?float $amount = null ): \WC_Order_Refund {
+		$ids   = array_keys( $order->get_items() );
+		$items = [];
+
+		foreach ( $by_line as $index => $refunded ) {
+			$items[ $ids[ $index ] ] = [ 'qty' => 0, 'refund_total' => $refunded ];
+		}
+
+		$refund = wc_create_refund( [ 'order_id' => $order->get_id(), 'amount' => $amount ?? array_sum( $by_line ), 'line_items' => $items ] );
+		$this->assertInstanceOf( \WC_Order_Refund::class, $refund );
+
+		return $refund;
+	}
+
+	/** As WooCommerce's order screen deletes one. */
+	private function delete_refund( \WC_Order_Refund $refund, \WC_Order $order ): void {
+		$refund_id = $refund->get_id();
+		$refund->delete( true );
+		do_action( 'woocommerce_refund_deleted', $refund_id, $order->get_id() );
+	}
+
+	private function complete( \WC_Order $order ): void {
+		wc_get_order( $order->get_id() )->update_status( 'completed' );
+	}
+
+	/** @return int[] */
+	private function rows( \WC_Order $order ): array {
+		return array_map( static fn( $row ): int => $row->get_points(), array_values( ( new LedgerRepository() )->earn_rows_for_order( $order->get_id() ) ) );
+	}
+
+	private function balance(): int {
+		return ( new CustomerRepository() )->find_by_user_id( $this->user_id )->get_balance();
+	}
+
+	/** @return string[] */
+	private function notes( \WC_Order $order ): array {
+		return array_column( wc_get_order_notes( [ 'order_id' => $order->get_id() ] ), 'content' );
+	}
+
+	private function list_cell( \WC_Order $order ): string {
+		ob_start();
+		( new OrderMissingPoints( new LedgerRepository() ) )->render_hpos_column( 'yayloyalty_points', wc_get_order( $order->get_id() ) );
+
+		return (string) ob_get_clean();
+	}
+
+	private function email_subject( int $entry_id ): string {
+		$subject = '';
+		$capture = static function ( $sent, array $mail ) use ( &$subject ): bool {
+			$subject = (string) $mail['subject'];
+
+			return true;
+		};
+
+		WC()->mailer();
+		$email          = new PointsEarnedEmail();
+		$email->enabled = 'yes';
+		add_filter( 'pre_wp_mail', $capture, 10, 2 );
+		$email->trigger( $entry_id );
+		remove_filter( 'pre_wp_mail', $capture, 10 );
+
+		return $subject;
+	}
+}
