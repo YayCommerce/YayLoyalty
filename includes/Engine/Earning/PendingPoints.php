@@ -25,6 +25,9 @@ final class PendingPoints {
     public const META_EARNED   = '_yayloyalty_points_earned';
     public const META_CAMPAIGN = '_yayloyalty_campaign_id';
 
+    /** The refunds each earn row was scored without: ledger row id => refund ids. A row that isn't in it counted none. */
+    public const META_COUNTED_REFUNDS = '_yayloyalty_counted_refunds';
+
     private CustomerRepository $customers;
 
     public function __construct( CustomerRepository $customers ) {
@@ -94,8 +97,10 @@ final class PendingPoints {
      * Adds an awarded row to the order's projections: META_EARNED sums every
      * trigger's row, META_CAMPAIGN keeps the first row's campaign. Call once
      * per awarded row, never for a duplicate, or the sum double counts.
+     *
+     * @param int[] $counted_refunds The refunds $entry was scored without.
      */
-    public function mark_awarded( int $order_id, LedgerEntry $entry ): void {
+    public function mark_awarded( int $order_id, LedgerEntry $entry, array $counted_refunds = [] ): void {
         $order = wc_get_order( $order_id );
 
         if ( ! $order instanceof \WC_Order ) {
@@ -108,7 +113,26 @@ final class PendingPoints {
             $order->update_meta_data( self::META_CAMPAIGN, $entry->get_campaign_id() );
         }
 
+        if ( [] !== $counted_refunds ) {
+            $counted = $order->get_meta( self::META_COUNTED_REFUNDS );
+            $counted = is_array( $counted ) ? $counted : [];
+
+            $counted[ (int) $entry->get_id() ] = $counted_refunds;
+            $order->update_meta_data( self::META_COUNTED_REFUNDS, $counted );
+        }
+
         self::save_meta( $order );
+    }
+
+    /**
+     * The refunds an earn row was scored without, so they are not taken from it again.
+     *
+     * @return int[]
+     */
+    public static function counted_refunds( \WC_Order $order, int $entry_id ): array {
+        $counted = $order->get_meta( self::META_COUNTED_REFUNDS );
+
+        return is_array( $counted ) ? array_map( 'intval', (array) ( $counted[ $entry_id ] ?? [] ) ) : [];
     }
 
     /**
