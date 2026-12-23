@@ -42,6 +42,7 @@ class YayLoyalty {
         \YayLoyalty\Integrations\YayWholesale\YayWholesaleIntegration::get_instance();
         \YayLoyalty\Integrations\Subscriptions\SubscriptionsIntegration::get_instance();
         \YayLoyalty\Integrations\PageBuilders\PageBuildersIntegration::get_instance();
+        add_action( 'yaymatik_register', [ new \YayLoyalty\Integrations\YayMatik\Declarations( new \YayLoyalty\Integrations\YayMatik\Adapter() ), 'register' ] );
 
         // The only reference to Pro in the Lite tree. Lite strips includes/Pro/, so add a seam, never a second reference.
         // It runs before rest_api_init and any campaign read, so Pro's filters are attached first.

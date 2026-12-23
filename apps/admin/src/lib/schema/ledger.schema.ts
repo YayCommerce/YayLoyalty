@@ -22,6 +22,7 @@ export const LEDGER_SOURCES = [
   'expiry',
   'system',
   'tier_bonus',
+  'automation',
 ] as const;
 
 export const ledgerTypeSchema = z.enum(LEDGER_TYPES);
