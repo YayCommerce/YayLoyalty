@@ -6,7 +6,6 @@ use YayLoyalty\Controllers\Schemas\OrderPointsRouteArgs;
 use YayLoyalty\Engine\Admin\OrderMissingPoints;
 use YayLoyalty\Engine\Earning\EarningService;
 use YayLoyalty\Engine\Earning\Outcome;
-use YayLoyalty\Engine\Earning\Reversal;
 use YayLoyalty\Engine\Emails\Emails;
 use YayLoyalty\Helpers\SettingsHelper;
 use YayLoyalty\Repositories\LedgerRepository;
@@ -72,12 +71,6 @@ final class OrderPointsRestController extends AbstractRestController {
 
         $entry = $outcome->get_entry();
 
-        $clawed_back = 0;
-
-        foreach ( Reversal::build()->settle_earlier_refunds( $order ) as $reversal ) {
-            $clawed_back += $reversal->get_entry() && Outcome::AWARDED === $reversal->get_status() ? -$reversal->get_entry()->get_points() : 0;
-        }
-
         if ( (bool) $request['notify'] ) {
             Emails::relay_grant( $entry );
         }
@@ -85,7 +78,6 @@ final class OrderPointsRestController extends AbstractRestController {
         return [
             'points'      => $entry->get_points(),
             'points_text' => SettingsHelper::points_text( $entry->get_points() ),
-            'clawed_back' => $clawed_back,
             'entry_id'    => $entry->get_id(),
         ];
     }

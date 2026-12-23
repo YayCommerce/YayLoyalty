@@ -1,6 +1,7 @@
 <?php
 namespace YayLoyalty\Pro\Renewals;
 
+use YayLoyalty\Engine\Earning\ClawbackMath;
 use YayLoyalty\Engine\Points\Breakdown;
 use YayLoyalty\Engine\Points\Context;
 use YayLoyalty\Engine\Points\Triggers\TriggerHandler;
@@ -27,8 +28,12 @@ final class RenewalHandler implements TriggerHandler {
         return null !== $order_id && function_exists( 'wcs_order_contains_renewal' ) && wcs_order_contains_renewal( $order_id );
     }
 
+    /** The flat points less the share refunds already took of the order, rounded as a later refund's clawback is. */
     public function compute_points( Campaign $campaign, Context $ctx ): Breakdown {
-        return Breakdown::flat( $campaign->flat_points() );
+        $points   = $campaign->flat_points();
+        $refunded = 1.0 - (float) $ctx->get_extra( Context::EXTRA_KEPT_SHARE, 1.0 );
+
+        return Breakdown::flat( $points - ClawbackMath::owed( $points, $refunded, 1.0, false ) );
     }
 
     public function advertised_points( Campaign $campaign ): float {

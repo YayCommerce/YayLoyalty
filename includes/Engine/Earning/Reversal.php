@@ -61,16 +61,16 @@ final class Reversal {
      *
      * A refund with no line items (amount only) removes no base and claws back
      * nothing, unless it leaves nothing to refund: a fully refunded order owes
-     * every point back.
+     * every point back. A refund made before the award already lowered the row
+     * (PendingPoints::counted_refunds()), so it takes nothing more from it.
      *
      * @return Outcome[] One per earn row; with Pro, none for a milestone row until the order is fully refunded.
      */
     public function refund( \WC_Order $order, int $refund_id ): array {
         list( $refunds, , $is_fully_refunded ) = self::refund_state( $order );
 
-        $lines            = self::product_lines( $order );
-        $refunded_by_line = self::refunded_by_line( $refunds );
-        $outcomes         = [];
+        $lines    = self::product_lines( $order );
+        $outcomes = [];
 
         foreach ( $this->ledger->earn_rows_for_order( (int) $order->get_id() ) as $earn ) {
             // A milestone step is taken back whole by Pro's reconcile, not pro rata; without Pro, pro rata like any other row.
@@ -78,7 +78,7 @@ final class Reversal {
                 continue;
             }
 
-            list( $original, $refunded ) = $this->bases( $lines, $refunded_by_line, $earn );
+            list( $original, $refunded ) = $this->bases( $order, $lines, $refunds, $earn );
 
             $owed       = ClawbackMath::owed( $earn->get_points(), $refunded, $original, $is_fully_refunded );
             $outcomes[] = $this->writer->refund_earn( $earn, $owed, ReferenceType::REFUND, $refund_id );
@@ -95,18 +95,6 @@ final class Reversal {
          * @param bool $reconciled Default false; Pro answers true.
          */
         return (bool) apply_filters( 'yayloyalty_milestones_reconciled', false );
-    }
-
-    /**
-     * Refunds made before the order had an earn row wrote nothing: claws back their share now, as a refund does.
-     * Cumulative, so the latest refund settles every refund so far. For an order that earned late (an admin grant, a claimed guest order).
-     *
-     * @return Outcome[] One per earn row; none when the order has no refund.
-     */
-    public function settle_earlier_refunds( \WC_Order $order ): array {
-        $latest_refund = self::refunds( (int) $order->get_id(), 1 )[0] ?? null;
-
-        return $latest_refund instanceof \WC_Order_Refund ? $this->refund( $order, (int) $latest_refund->get_id() ) : [];
     }
 
     /**
@@ -185,17 +173,41 @@ final class Reversal {
         return [ $refunds, (float) $refunded_total, $is_fully_refunded ];
     }
 
+    /** Whether refunds took the whole order back. A free order isn't one, even with a $0 refund that restocks an item. */
+    public static function is_all_refunded( \WC_Order $order ): bool {
+        list( , $refunded_total, $is_fully_refunded ) = self::refund_state( $order );
+
+        return $refunded_total > 0 && $is_fully_refunded;
+    }
+
+    /** Whether refunds left nothing that earns: the whole order back, or every product with only shipping or fees kept. */
+    public static function left_nothing_to_earn( \WC_Order $order ): bool {
+        if ( self::is_all_refunded( $order ) ) {
+            return true;
+        }
+
+        $value = static function ( array $refunds ) use ( $order ): float {
+            // Line by line: a trade-in, a line below 0, doesn't cancel a product still kept.
+            $values = array_map( static fn( array $line ): float => max( 0.0, $line['total'] + $line['tax'] ), KeptLines::after( $order, $refunds ) );
+
+            return round( array_sum( $values ), wc_get_price_decimals() );
+        };
+
+        // Free products had nothing for a refund to take.
+        return $value( [] ) > 0 && $value( self::refunds( (int) $order->get_id() ) ) <= 0;
+    }
+
     /**
-     * The order's product lines with the campaign-facing view of each.
+     * The campaign-facing view of the order's product lines.
      *
-     * @return array<int, array{0: \WC_Order_Item_Product, 1: ContextLineItem}> item id => [ item, ContextFactory::line_item() ]
+     * @return array<int, ContextLineItem> item id => ContextFactory::line_item()
      */
     private static function product_lines( \WC_Order $order ): array {
         $lines = [];
 
         foreach ( $order->get_items() as $item_id => $item ) {
             if ( $item instanceof \WC_Order_Item_Product ) {
-                $lines[ (int) $item_id ] = [ $item, ContextFactory::line_item( $item ) ];
+                $lines[ (int) $item_id ] = ContextFactory::line_item( $item );
             }
         }
 
@@ -204,7 +216,8 @@ final class Reversal {
 
     /**
      * Amount refunded per original line, across every refund. Refund lines
-     * point at the original through `_refunded_item_id` and carry negative totals.
+     * point at the original through `_refunded_item_id` and carry negative totals;
+     * a refunded trade-in, a line below 0, carries a positive one and lowers what was refunded.
      *
      * @param \WC_Order_Refund[] $refunds
      * @return array<int, float> item id => refunded amount
@@ -215,7 +228,7 @@ final class Reversal {
         foreach ( $refunds as $refund ) {
             foreach ( $refund->get_items() as $line ) {
                 $item_id              = (int) $line->get_meta( '_refunded_item_id' );
-                $refunded[ $item_id ] = ( $refunded[ $item_id ] ?? 0.0 ) + abs( (float) $line->get_total() );
+                $refunded[ $item_id ] = ( $refunded[ $item_id ] ?? 0.0 ) - (float) $line->get_total();
             }
         }
 
@@ -226,29 +239,35 @@ final class Reversal {
      * The base an earn row was scored on and how much of it the order's
      * refunds removed, cumulatively. Only lines the earn's campaign counted
      * (BaseCalculator::includes_line()), so refunding an excluded product
-     * claws back nothing.
+     * claws back nothing. A row scored after some refunds loses only what the shopper no longer
+     * keeps of what it was scored on, so one of those refunds deleted and entered again takes nothing.
      *
-     * @param array<int, array{0: \WC_Order_Item_Product, 1: ContextLineItem}> $lines            product_lines()
-     * @param array<int, float>                                         $refunded_by_line refunded_by_line()
+     * @param array<int, ContextLineItem> $lines   product_lines()
+     * @param \WC_Order_Refund[]          $refunds Every refund of the order.
      * @return float[] [ original, refunded ]
      */
-    private function bases( array $lines, array $refunded_by_line, LedgerEntry $earn ): array {
+    private function bases( \WC_Order $order, array $lines, array $refunds, LedgerEntry $earn ): array {
         $campaign = null === $earn->get_campaign_id() ? null : $this->campaigns->find_campaign( (int) $earn->get_campaign_id() );
 
         if ( null === $campaign ) {
             Log::warning( 'Reversal', 'campaign of ledger row #' . $earn->get_id() . ' is gone; every line counts toward its refund share' );
         }
 
-        $original = 0.0;
-        $refunded = 0.0;
+        $counted    = PendingPoints::counted_refunds( $order, (int) $earn->get_id() );
+        $is_counted = static fn( \WC_Order_Refund $refund ): bool => null !== $counted && in_array( (int) $refund->get_id(), $counted['refunds'], true );
 
-        foreach ( $lines as $item_id => list( $item, $line_item ) ) {
+        $kept             = KeptLines::after( $order, array_filter( $refunds, $is_counted ) );
+        $refunded_by_line = self::refunded_by_line( array_filter( $refunds, static fn( \WC_Order_Refund $refund ): bool => ! $is_counted( $refund ) ) );
+        $original         = 0.0;
+        $left             = 0.0;
+
+        foreach ( $lines as $item_id => $line_item ) {
             if ( null === $campaign || BaseCalculator::includes_line( $campaign, $line_item ) ) {
-                $original += (float) $item->get_total();
-                $refunded += $refunded_by_line[ $item_id ] ?? 0.0;
+                $original += $counted['kept'][ $item_id ] ?? $kept[ $item_id ]['total'];
+                $left     += $kept[ $item_id ]['total'] - ( $refunded_by_line[ $item_id ] ?? 0.0 );
             }
         }
 
-        return [ $original, $refunded ];
+        return [ $original, max( 0.0, $original - $left ) ];
     }
 }

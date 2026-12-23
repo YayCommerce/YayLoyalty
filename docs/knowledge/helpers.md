@@ -1,7 +1,7 @@
 ---
 area: helpers
 updated: 2026-12-23
-updated_ref: e1c3cb11
+updated_ref: bd81292e
 covers: [includes/Utils/, includes/Helpers/, includes/Database/Transaction.php, includes/Access/, includes/Services/, includes/Controllers/AbstractRestController.php, includes/Engine/Earning/, includes/Engine/Expiry/ExpiryRunner.php, includes/Engine/Emails/Emails.php, includes/Engine/Storefront/, includes/Engine/Points/, apps/admin/src/lib/, apps/admin/src/hooks/, apps/admin/src/components/layout/]
 ---
 
@@ -24,6 +24,7 @@ covers: [includes/Utils/, includes/Helpers/, includes/Database/Transaction.php, 
 - `IdempotencyKey::next_review_qualifier($qualifier)`: `review_2`, `review_3`…, the earn qualifier of a review approved again (`Reversal::restore_review()`).
 - `Engine\Points\PointsEngine::evaluate_each($trigger, $ctx)`: every matching, eligible campaign scored as `evaluate()` scores its pick (caps, multiplier, zero points); for triggers that pay several campaigns per event.
 - `Engine\Earning\EarningService::award_step($trigger, $result, $ctx, $qualifier, $is_paid)`: writes one Result keyed on a qualifier through `award()`'s write path (gates, award filter, pending release); `$is_paid` runs under the lock and skips as `already_paid`.
+- `Engine\Earning\KeptLines::after($order, $refunds)` (`includes/Engine/Earning/KeptLines.php`): each product line's total and tax after some of the order's refunds. `Reversal::is_all_refunded($order)`: whether refunds took the whole order back (false for a free order nobody refunded). `Reversal::left_nothing_to_earn($order)`: that, or every product refunded with shipping or fees kept. Don't read `get_total_refunded()`: it is cached.
 - `Engine\Earning\Reversal::whole($earn, $reference_type, $reference_id)`: takes back what is left of one earn row, keyed on any reference.
 - `Repositories\LedgerRepository::earn_rows_by_source($user_id, $source)`: a user's earn rows from one source, oldest first.
 - `Repositories\CustomerReader` (`includes/Repositories/CustomerReader.php`): depend on this when code may read a customer but must never write one.

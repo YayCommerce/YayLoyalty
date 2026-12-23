@@ -445,6 +445,6 @@ final class GuestOrderClaimConfirmTest extends WP_UnitTestCase {
 		$reversal = Reversal::build();
 		$orders   = new OrderListener( EarningService::build(), $pending, $ledger, new OrderReversalListener( $pending, $reversal, RedemptionService::build( new SessionIntent() )->reversal() ) );
 
-		return new AccountClaimOrder( new GuestOrders( $orders, $reversal, $ledger ), $ledger );
+		return new AccountClaimOrder( new GuestOrders( $orders, $ledger ), $ledger );
 	}
 }

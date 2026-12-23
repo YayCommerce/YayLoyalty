@@ -10,7 +10,6 @@ use YayLoyalty\Engine\Earning\Reversal;
 use YayLoyalty\Engine\Redemption\RedemptionService;
 use YayLoyalty\Engine\Redemption\SessionIntent;
 use YayLoyalty\Engine\Storefront\AccountClaimOrder;
-use YayLoyalty\Enums\LedgerType;
 use YayLoyalty\Repositories\CustomerRepository;
 use YayLoyalty\Repositories\LedgerRepository;
 use YayLoyalty\Tests\Integration\IntegrationTestCase;
@@ -79,8 +78,8 @@ final class ClaimGuestOrderTest extends IntegrationTestCase {
         $this->assertSame( [], $this->ledger_points( $user_id ) );
     }
 
-    /** 60 + 40 with the 40 line refunded while it was a guest order: the claim earns 100, then claws back 40. */
-    public function test_a_refund_made_before_the_claim_is_clawed_back(): void {
+    /** 60 + 40 with the 40 line refunded while it was a guest order: the claim earns the 60 kept, in one row. */
+    public function test_a_refund_made_before_the_claim_lowers_what_it_earns(): void {
         $email   = 'yl_it_' . wp_generate_password( 8, false ) . '@example.com';
         $user_id = $this->create_customer( $email );
         $order   = $this->transition( $this->guest_order( $email, [ 60, 40 ] ), 'completed' );
@@ -90,8 +89,7 @@ final class ClaimGuestOrderTest extends IntegrationTestCase {
 
         $this->assertSame( 'success', $result['type'] );
         $this->assertStringContainsString( '60', $result['message'] );
-        $this->assertSame( [ 100, -40 ], $this->ledger_points( $user_id ) );
-        $this->assertSame( LedgerType::REFUND_EARN, $this->ledger_rows( $user_id )[1]['type'] );
+        $this->assertSame( [ 60 ], $this->ledger_points( $user_id ) );
         $this->assertSame( 60, (int) $this->customer_row( $user_id )['balance'] );
     }
 
@@ -143,6 +141,6 @@ final class ClaimGuestOrderTest extends IntegrationTestCase {
         $reversal  = Reversal::build();
         $reversals = new OrderReversalListener( $pending, $reversal, RedemptionService::build( new SessionIntent() )->reversal() );
 
-        return new AccountClaimOrder( new GuestOrders( new OrderListener( EarningService::build(), $pending, $ledger, $reversals ), $reversal, $ledger ), $ledger );
+        return new AccountClaimOrder( new GuestOrders( new OrderListener( EarningService::build(), $pending, $ledger, $reversals ), $ledger ), $ledger );
     }
 }

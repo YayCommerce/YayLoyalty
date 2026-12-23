@@ -1,6 +1,8 @@
 <?php
 namespace YayLoyalty\Engine\Points;
 
+use YayLoyalty\Engine\Earning\KeptLines;
+use YayLoyalty\Engine\Earning\Reversal;
 use YayLoyalty\Enums\ReferenceType;
 use YayLoyalty\Repositories\LedgerRepository;
 use YayLoyalty\Utils\CurrencyRate;
@@ -19,6 +21,8 @@ final class ContextFactory {
     /**
      * occurred_at is the order's creation date, so the order scores the same at creation and at award,
      * whatever campaigns changed in between. A caller scoring an old order against today's rules passes $occurred_at.
+     * The lines hold what the refunds made so far left of them; the subtotal, coupons and products stay as ordered,
+     * so a minimum or a condition the order met still holds.
      *
      * @param string|null $occurred_at UTC MySQL datetime to score at; null for the order's creation date.
      * @param bool        $as_member   Scores a guest's order as a new account's: role customer, no history (history conditions miss).
@@ -37,11 +41,15 @@ final class ContextFactory {
         $as_member   = $as_member && $user_id < 1;
         $occurred_at = $occurred_at ?? gmdate( Dates::MYSQL_FORMAT, $created->getTimestamp() );
         $order_id    = $order->get_id() > 0 ? (int) $order->get_id() : null;
+        $refunds     = null !== $order_id ? Reversal::refunds( $order_id ) : [];
+        $kept        = KeptLines::after( $order, $refunds );
         $line_items  = [];
+        $ordered     = 0.0;
 
-        foreach ( $order->get_items( 'line_item' ) as $item ) {
+        foreach ( $order->get_items( 'line_item' ) as $item_id => $item ) {
             if ( $item instanceof \WC_Order_Item_Product ) {
-                $line_items[] = self::line_item( $item );
+                $line_items[] = self::line_item( $item, $kept[ $item_id ] );
+                $ordered     += (float) $item->get_total();
             }
         }
 
@@ -61,6 +69,8 @@ final class ContextFactory {
                 Context::EXTRA_PAYMENT_METHOD   => (string) $order->get_payment_method(),
                 Context::EXTRA_BILLING_COUNTRY  => (string) $order->get_billing_country(),
                 Context::EXTRA_SHIPPING_COUNTRY => (string) $order->get_shipping_country(),
+                Context::EXTRA_COUNTED_REFUNDS  => self::counted_refunds( $refunds, $kept ),
+                Context::EXTRA_KEPT_SHARE       => $ordered > 0 ? array_sum( array_column( $kept, 'total' ) ) / $ordered : 1.0,
             ],
             static fn() => self::customer_facts( $user_id, $occurred_at, $order_id )
         );
@@ -132,16 +142,32 @@ final class ContextFactory {
         );
     }
 
-    /** One order line as the engine sees it; a refund line keeps its negative amounts. */
-    public static function line_item( \WC_Order_Item_Product $item ): ContextLineItem {
+    /**
+     * @param \WC_Order_Refund[]                                $refunds
+     * @param array<int|string, array{total: float, tax: float}> $kept    KeptLines::after() them.
+     * @return array{refunds: int[], kept: array<int|string, float>}|array{} Empty without a refund.
+     */
+    private static function counted_refunds( array $refunds, array $kept ): array {
+        return [] === $refunds ? [] : [
+            'refunds' => array_map( static fn( \WC_Order_Refund $refund ): int => (int) $refund->get_id(), array_values( $refunds ) ),
+            'kept'    => array_map( static fn( array $line ): float => $line['total'], $kept ),
+        ];
+    }
+
+    /**
+     * One order line as the engine sees it; a refund line keeps its negative amounts.
+     *
+     * @param array{total: float, tax: float}|null $kept What refunds left of the line; null for the line as ordered.
+     */
+    public static function line_item( \WC_Order_Item_Product $item, ?array $kept = null ): ContextLineItem {
         return new ContextLineItem(
             (int) $item->get_product_id(),
             $item->get_variation_id() ? (int) $item->get_variation_id() : null,
             self::category_ids( (int) $item->get_product_id() ),
             (int) $item->get_quantity(),
             (float) $item->get_subtotal(),
-            (float) $item->get_total(),
-            (float) $item->get_total_tax()
+            $kept['total'] ?? (float) $item->get_total(),
+            $kept['tax'] ?? (float) $item->get_total_tax()
         );
     }
 

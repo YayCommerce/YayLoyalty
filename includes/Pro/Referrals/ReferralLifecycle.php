@@ -3,6 +3,7 @@ namespace YayLoyalty\Pro\Referrals;
 
 use YayLoyalty\Engine\Earning\EarningService;
 use YayLoyalty\Engine\Earning\Listeners\ListenerGuard;
+use YayLoyalty\Engine\Earning\Reversal;
 use YayLoyalty\Enums\LedgerSource;
 use YayLoyalty\Enums\LedgerType;
 use YayLoyalty\Models\LedgerEntry;
@@ -140,7 +141,7 @@ final class ReferralLifecycle {
             return;
         }
 
-        if ( PauseGate::placed_while_paused( $order ) ) {
+        if ( PauseGate::placed_while_paused( $order ) || Reversal::is_all_refunded( $order ) ) {
             $this->referrals->reject( (int) $referral->get_id(), ReferralRejectReason::NOT_QUALIFYING );
 
             return;
