@@ -9,6 +9,7 @@ use YayLoyalty\Models\CampaignConditionSet;
 use YayLoyalty\Repositories\CampaignRepository;
 use YayLoyalty\Repositories\LedgerRepository;
 use YayLoyalty\Utils\Dates;
+use YayLoyalty\Utils\Text;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -161,7 +162,7 @@ final class CampaignRestController extends AbstractRestController {
             return $this->error_invalid_arguments( __( 'Unknown campaign trigger.', 'yayloyalty' ) );
         }
 
-        $name = trim( (string) $request['name'] );
+        $name = Text::name( (string) $request['name'] );
 
         if ( '' === $name ) {
             return $this->error_invalid_arguments( __( 'A campaign needs a name.', 'yayloyalty' ) );
@@ -279,7 +280,7 @@ final class CampaignRestController extends AbstractRestController {
             return $this->error_forbidden( __( 'Built-in campaigns cannot be archived.', 'yayloyalty' ) );
         }
 
-        if ( null !== $request['name'] && '' === trim( (string) $request['name'] ) ) {
+        if ( null !== $request['name'] && '' === Text::name( (string) $request['name'] ) ) {
             return $this->error_invalid_arguments( __( 'A campaign needs a name.', 'yayloyalty' ) );
         }
 
@@ -292,7 +293,7 @@ final class CampaignRestController extends AbstractRestController {
      */
     private static function apply_update( Campaign $campaign, \WP_REST_Request $request ): void {
         if ( null !== $request['name'] ) {
-            $campaign->set_name( trim( (string) $request['name'] ) );
+            $campaign->set_name( Text::name( (string) $request['name'] ) );
         }
 
         if ( null !== $request['status'] ) {

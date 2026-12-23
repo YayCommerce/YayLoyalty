@@ -1,7 +1,7 @@
 ---
 area: conventions
-updated: 2026-12-22
-updated_ref: 92f04188
+updated: 2026-12-23
+updated_ref: 711bd2be
 covers: [includes/Utils/, includes/Models/AbstractModel.php, includes/Helpers/SettingsHelper.php, includes/Controllers/BaseRestController.php, includes/Enums/]
 ---
 
@@ -38,7 +38,7 @@ covers: [includes/Utils/, includes/Models/AbstractModel.php, includes/Helpers/Se
 
 - Items and settings are snake_case on the wire; the paginated envelope is camelCase. Nothing converts casing.
 - A TypeScript copy of a PHP shape lives in `apps/admin/src/lib/schema/` or `src/types/` and starts with a "Mirrors `<PHP class/constant>`" docblock. Changing the PHP side means grepping for `Mirrors` and updating the copy.
-- Text sent to the SPA is plain (`Utils\Text::plain`); the SPA never renders server HTML.
+- Text sent to the SPA is plain (`Utils\Text::plain`); the SPA never renders server HTML. Reward and campaign names are cleaned on save (`Utils\Text::name`), but older rows can hold tags, so escape a name wherever it is printed as HTML.
 
 ## Code shape
 

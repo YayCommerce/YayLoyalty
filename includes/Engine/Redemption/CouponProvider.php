@@ -118,15 +118,15 @@ final class CouponProvider {
         return sprintf( __( '%s discount', 'yayloyalty' ), SettingsHelper::points_label_plural() );
     }
 
-    /** The classic totals row's label: the points discount's or the reward's name. Postcondition: $label unchanged for every other coupon. */
+    /** The classic totals row's label, which WooCommerce prints as HTML: the points discount's or the reward's name, escaped. Postcondition: $label unchanged for every other coupon. */
     public function label( string $label, \WC_Coupon $coupon ): string {
         $reward = $this->service->reward_for_code( (string) $coupon->get_code() );
 
         if ( RedemptionService::is_flexible_discount( $reward ) ) {
-            return self::display_label( $this->service->live_flexible_reward() );
+            return esc_html( self::display_label( $this->service->live_flexible_reward() ) );
         }
 
-        return null === $reward ? $label : $reward->get_name();
+        return null === $reward ? $label : esc_html( $reward->get_name() );
     }
 
     /** Tells the shopper a picked reward was taken off, by name, never by its code. Once per reward and request. */

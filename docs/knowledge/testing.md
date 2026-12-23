@@ -1,7 +1,7 @@
 ---
 area: testing
 updated: 2026-12-23
-updated_ref: bd81292e
+updated_ref: 711bd2be
 covers: [tests/php/, tests/js/, tests/unit/, tests/integration/, tests/bootstrap.php, phpunit.xml.dist, phpunit-integration.xml.dist, tests/e2e/.wp-env.json]
 ---
 
@@ -115,6 +115,8 @@ Run one test with `vendor/bin/phpunit -c tests/php/unit.xml.dist --filter <Name>
 | `fetchCustomersForExport` (every customer once, past 50,000) | js | important | `tests/js/pages/customers/customers-page.export.test.ts` @P-23 | `apps/admin/src/pages/customers/customers-page.export.ts` |
 | `csvField` (formulas written as text) | js | important | `tests/js/lib/helpers/csv.helper.test.ts` @BL-60 | `apps/admin/src/lib/helpers/csv.helper.ts` |
 | `CouponProvider::drop_stale_rewards` | integration | important | `tests/php/integration/Engine/Redemption/RewardShippingTest.php` @P-11 | `includes/Engine/Redemption/CouponProvider.php` |
+| `CouponProvider::label`: a stored script prints as text in the classic totals | integration | critical | `tests/php/integration/Engine/Redemption/CouponLabelTest.php` @P-31 | `includes/Engine/Redemption/CouponProvider.php` |
+| `Text::name` through the reward and campaign routes | integration | critical | `tests/php/integration/Controllers/RewardRestControllerTest.php`, `CampaignRestControllerTest.php` @P-31 | `includes/Utils/Text.php` |
 | `ToolsImportRestController` preview and apply | integration | critical | `tests/php/integration/Controllers/ToolsImportRestControllerTest.php` @P-8 | `includes/Controllers/ToolsImportRestController.php` |
 | `parseImportCsv`, `importIdForRows` | js | important | `tests/js/lib/tools-import.csv.test.ts` @P-8 | `apps/admin/src/pages/tools/tools-import.csv.ts` |
 | `LedgerService::refund_earn`, `expire`, `restore_refund` | integration | critical | candidate | `includes/Services/LedgerService.php` |
