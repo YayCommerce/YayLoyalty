@@ -68,7 +68,7 @@ Run from the repo root on Node 22 (`nvm use`). pnpm only; `apps/admin` rejects n
 ## Hard rules
 1. Lite names Pro in exactly one place, the guarded `YayLoyaltyPro::boot()` in `includes/YayLoyalty.php`; Pro attaches only through filters. `scripts/validate-build.php` fails a Lite zip that names Pro elsewhere.
 2. SPA Pro code lives in `apps/admin/src/pro/`, is imported only through `src/pro/index.ts`, and renders only behind the build-time `IS_PRO_BUILD` with a ternary. `<ProGate>` alone ships Pro code into Lite and the validator misses it.
-3. Only `LedgerService` writes ledger rows, balances and lots, inside `Transaction::run`, with a key from `IdempotencyKey`. Construct it only in the five places its docblock lists. Money is a string; dates are stored UTC.
+3. Only `LedgerService` writes ledger rows, balances and lots, inside `Transaction::run`, with a key from `IdempotencyKey`. Construct it only in the places its docblock lists. Money is a string; dates are stored UTC.
 4. Hook a Pro gate or handler before `RedemptionService::build()` / `EarningService::build()` run, or it is never applied.
 5. Migrations in `Installer::run_migrations()` must be idempotent: every version bump re-runs install.
 6. Keep Pro values recognisable in Lite (`all_known()`), so a downgraded site doesn't reject stored Pro rows.

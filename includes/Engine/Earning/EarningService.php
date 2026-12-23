@@ -356,6 +356,32 @@ final class EarningService {
         return Transaction::run( fn(): Outcome => $this->ledger->earn( $draft ) );
     }
 
+    /**
+     * Awards the points of one automation step, once. The step's row is looked up before the gates, so a retry
+     * answers with the first award even after the customer opted out or the program was paused.
+     *
+     * @param int $reference_id The step's id, the same on every retry and replay.
+     * @return Outcome awarded, duplicate, or skipped( gate reason ).
+     * @throws \InvalidArgumentException When the user or reference id is not positive, or $points < 1.
+     * @throws \YayLoyalty\Database\QueryException When a write other than a duplicate fails (rolled back).
+     */
+    public function award_automation( int $user_id, int $points, int $reference_id ): Outcome {
+        $existing = $this->ledger->find_by_key( IdempotencyKey::for_automation( $user_id, $reference_id ) );
+
+        if ( null !== $existing ) {
+            return Outcome::duplicate( $existing );
+        }
+
+        return $this->award_flat(
+            IdempotencyKey::AUTOMATION,
+            ContextFactory::from_user( $user_id, Dates::now() ),
+            $points,
+            LedgerSource::AUTOMATION,
+            ReferenceType::AUTOMATION,
+            $reference_id
+        );
+    }
+
     /** Announces, after commit, an award an earning limit cut: awarded below its evaluation, or skipped( REASON_LIMIT_REACHED ). */
     private static function announce_limited( Outcome $outcome, string $trigger, Context $ctx ): void {
         Transaction::after_commit(
