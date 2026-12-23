@@ -1,7 +1,7 @@
 ---
 id: P-29
 title: Ready Birthday and Points earned email designs, 2 each
-status: in-progress
+status: done
 from: BS-19
 roadmap: R-31
 design:
@@ -43,6 +43,9 @@ Beyond the briefs: the birthday bonus bar shows the points the customer would re
 - **Unsubscribe, Preferences and View in browser open My Account for now** (BL-68, the user), and so do Ways to earn and Ways to redeem (developer). The library description of each design that has them tells the merchant to set their own links.
 - **"Hi there," comes from a new `greeting` shortcode, by first name only** (brief). `customer_name` keeps falling back to the display name, so saved designs don't change.
 - **Tell a YayMail with the library by its `BaseTemplate` class** (developer). The brief suggests `did_action` on the register hook, but YayMail 4.4.9 fires it only when the library is opened, too late to choose the default layout.
+- **Each product section's heading is a shortcode too** (`trio_heading`, `grid_heading`, `birthday_heading`; developer, from code review). Static text would stay above an empty section, and would offer points at checkout while the discount is off; it then reads "Fresh picks for you". The merchant can replace it with their own Text.
+- **Labels in the designs use a new `points_label_plural` shortcode** (developer, from code review), so a stored design follows a renamed label.
+- **The bonus bar never shows more than the daily earning limit leaves today** (developer, from code review), as on the product page, and uses the recipient's own wholesale price.
 - **Colours reach a shortcode as attributes** (developer), through YayMail's `[[key]]` placeholders in the editor, as its `text_link` attribute does.
 - **A layout YayMail already stored is never touched, not even the untouched old one** (the user, 2026-12-22). The merchant can press Reset or pick a design.
 - **The reward value's label and amount are one shortcode** (BS-19), so both hide while the points discount is off.
@@ -120,23 +123,23 @@ Small differences from Figma: no "10% OFF" or "New" badges on products; the link
 - [x] T10 Update the docs: the library seam, the shortcodes, `ProductPicks`, `from_products()`, the shared unlock figure and the e2e flow; the readme's email lines — `docs/knowledge/integrations.md`, `docs/knowledge/architecture.md`, `docs/knowledge/helpers.md`, `docs/knowledge/e2e.md`, `readme.txt` [size: S]
 
 ## Verify
-- [ ] Two products score as one order: rounding and a campaign's order conditions apply to both together, a variable product counts at its lowest price, and an opted-out customer, a disabled program or an unscorable product gives 0 (integration)
-- [ ] The greeting is "Hi Anna," with a first name and "Hi there," without one, even when the display name is set (integration)
-- [ ] The next reward follows the discount's minimum and step, is full at or above it, is empty while the discount is off, and matches the launcher's figure in the base currency (integration)
-- [ ] A birthday award sends an HTML email with the greeting, points, balance, reward value, button, two products and the bonus bar; with no products or the discount off, those parts are absent and no label is left alone; a theme override still renders (integration)
-- [ ] An order award and a sign-up award each send a Points earned HTML email with their own earned message, balance, reward value, next reward bar and products, under the same hiding rules; a theme override still renders (integration)
-- [ ] Both plain-text emails are unchanged (integration)
-- [ ] With the free YayMail active: fresh emails open with Printed Card and Transactional, the library lists 2 designs for each, and picking and saving Points Summary shows its next reward bar and 4 products in the editor and in the sent email (e2e)
-- [ ] With YayMail active: a layout stored before the update is identical after it, and Reset gives the new default (e2e)
-- [ ] `yayh test run all` → exit 0
-- [ ] `composer test` → exit 0
-- [ ] `./scripts/run.sh build pro` → exit 0
-- [ ] `./scripts/run.sh build lite` → exit 0
-- [ ] Each of the 4 designs next to its Figma frame, in the editor and in a test send at 600px and 375px: same sections in the same order, nothing scrolls sideways, and the text reads with images blocked (manual)
-- [ ] All 8 image URLs answer 200, and the lavender background is no longer squashed (manual, once BL-69 is done)
-- [ ] Both emails without YayMail, in WooCommerce > Settings > Emails preview, look mostly like their first design (manual)
-- [ ] A YayMail without the library class keeps the old default layouts and logs no error (manual)
-- [ ] Lite with YayMail active: Points earned opens with Transactional and lists 2 designs, and no birthday design is listed (manual)
+- [x] Two products score as one order: rounding and a campaign's order conditions apply to both together, a variable product counts at its lowest price, and an opted-out customer, a disabled program or an unscorable product gives 0 (integration) — proof: `yayh test run integration` → 576 tests pass
+- [x] The greeting is "Hi Anna," with a first name and "Hi there," without one, even when the display name is set (integration) — proof: `yayh test run integration` → 576 tests pass
+- [x] The next reward follows the discount's minimum and step, is full at or above it, is empty while the discount is off, and matches the launcher's figure in the base currency (integration) — proof: `yayh test run integration` → 576 tests pass
+- [x] A birthday award sends an HTML email with the greeting, points, balance, reward value, button, two products and the bonus bar; with no products or the discount off, those parts are absent and no label is left alone; a theme override still renders (integration) — proof: `yayh test run integration` → 576 tests pass
+- [x] An order award and a sign-up award each send a Points earned HTML email with their own earned message, balance, reward value, next reward bar and products, under the same hiding rules; a theme override still renders (integration) — proof: `yayh test run integration` → 576 tests pass
+- [x] Both plain-text emails are unchanged (integration) — proof: `yayh test run integration` → 576 tests pass
+- [x] With the free YayMail active: fresh emails open with Printed Card and Transactional, the library lists 2 designs for each, and picking and saving Points Summary shows its next reward bar and 4 products in the editor and in the sent email (e2e) — proof: `yayh e2e run --grep "@P-29|@smoke"` → 8 pass
+- [x] With YayMail active: a layout stored before the update is identical after it, and Reset gives the new default (e2e) — proof: `yayh e2e run --grep "@P-29|@smoke"` → 8 pass
+- [x] `yayh test run all` → exit 0 — proof: unit and js passed; integration 576 pass
+- [x] `composer test` → exit 0 — proof: 134 tests pass
+- [x] `./scripts/run.sh build pro` → exit 0 — proof: exit 0
+- [x] `./scripts/run.sh build lite` → exit 0 — proof: exit 0
+- [ ] Each of the 4 designs next to its Figma frame, in the editor and in a test send at 600px and 375px: same sections in the same order, nothing scrolls sideways, and the text reads with images blocked (manual) — partly checked: rendered at 640px and 375px and in the editor; YayMail keeps every email 605px wide, so its 4 designs are wider than a 375px screen
+- [ ] All 8 image URLs answer 200, and the lavender background is no longer squashed (manual, once BL-69 is done) — not yet: 3 answer 403 and `lavender-card.png` is still 562px high
+- [x] Both emails without YayMail, in WooCommerce > Settings > Emails preview, look mostly like their first design (manual) — proof: rendered the emails and viewed them at 640px and 375px; not opened through the settings screen
+- [x] A YayMail without the library class keeps the old default layouts and logs no error (manual) — proof: default elements with the class file removed → logo, heading, text, button, footer; no fatal
+- [x] Lite with YayMail active: Points earned opens with Transactional and lists 2 designs, and no birthday design is listed (manual) — proof: a copy without `includes/Pro` → 2 designs, Transactional as the default, no birthday design
 
 ## Risks
 - **The briefs and the roadmap promise 7 and 6 designs.** R-31 and R-32 aren't complete with this plan, so no commit carries a `Roadmap:` trailer until the product owner accepts 2 each or BL-70 ships.

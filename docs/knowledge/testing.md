@@ -1,7 +1,7 @@
 ---
 area: testing
-updated: 2026-12-22
-updated_ref: 92f04188
+updated: 2026-12-23
+updated_ref: 7fbc3f7f
 covers: [tests/php/, tests/js/, tests/unit/, tests/integration/, tests/bootstrap.php, phpunit.xml.dist, phpunit-integration.xml.dist, tests/e2e/.wp-env.json]
 ---
 
