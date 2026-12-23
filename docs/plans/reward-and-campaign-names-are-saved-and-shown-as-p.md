@@ -9,7 +9,7 @@ picture: confirmed 2026-12-23
 mockup:
 type: fix
 branch: fix/p-31-reward-and-campaign-names-are-saved-and-shown
-pr:
+pr: 337
 editions: [pro, lite]
 created: 2026-12-23
 ---
