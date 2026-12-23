@@ -1,7 +1,7 @@
 ---
 id: P-32
 title: Saved settings and design stay in memory for the whole visit
-status: in-progress
+status: done
 from: BS-22
 roadmap: R-40
 design:
@@ -39,14 +39,14 @@ After a merchant saves Settings or Design, coming back later in the same browser
 - [x] T2 Say in the docs that both queries are kept for the whole visit and why, and list the new test — `docs/knowledge/admin-spa.md` (the `QueryClient` line), `docs/knowledge/testing.md` (the test table) [size: S]
 
 ## Verify
-- Settings saved, no screen using them for 10 and 60 minutes: the next visit shows the saved values at once and sends no request; the same for a Design save and for a Design reset (js)
-- Settings marked out of date by another screen (as saving Emails or tier settings does), then unused for 10 minutes: the next visit fetches and shows the new values (js)
-- General settings still save and reload: `yayh e2e run --grep "@flow-settings-general"` (e2e)
-- `./scripts/run.sh build lite` → exit 0
-- `./scripts/run.sh build pro` → exit 0
-- In the browser, on a Pro and on a Lite build: in Settings › Design change Brand colour and save, stay on Rewards for 10 minutes (or move the browser clock forward) without reloading, return: the saved colour shows. Change Corner radius, save and reload: both are kept
-- Same site: turn Expiry on and save, 10 minutes on Rewards, change a General setting and save: Settings › Expiry is still on, also after a reload
-- Same site: Reset on Design, 10 minutes on Rewards, return: Design shows the defaults
+- ✅ Settings saved, no screen using them for 10 and 60 minutes: the next visit shows the saved values at once and sends no request; the same for a Design save and for a Design reset (js) — proof: `yayh test run js --id=P-32` → 4 tests pass; all 4 fail without the fix
+- ✅ Settings marked out of date by another screen (as saving Emails or tier settings does), then unused for 10 minutes: the next visit fetches and shows the new values (js) — proof: same run
+- ✅ General settings still save and reload: `yayh e2e run --grep "@flow-settings-general"` (e2e) — proof: `yayh e2e run --grep "@flow-settings-general|@smoke"` → 8 passed
+- ✅ `./scripts/run.sh build lite` → exit 0
+- ✅ `./scripts/run.sh build pro` → exit 0
+- ✅ In the browser, on a Pro and on a Lite build: in Settings › Design change Brand colour and save, stay on Rewards for 10 minutes (or move the browser clock forward) without reloading, return: the saved colour shows. Change Corner radius, save and reload: both are kept — proof: temporary Playwright run on the e2e site, clock moved 10 minutes, Pro and Lite → colour `#cc2200` after 10 minutes, and `#cc2200` with radius 20 after the second save and a reload; without the fix it was back to `#3858e9`, also after the reload
+- ✅ Same site: turn Expiry on and save, 10 minutes on Rewards, change a General setting and save: Settings › Expiry is still on, also after a reload — proof: same run → Expiry on after 10 minutes, after the General save and after a reload; without the fix Expiry showed off after 10 minutes
+- ✅ Same site: Reset on Design, 10 minutes on Rewards, return: Design shows the defaults — proof: same run → `#3858e9`, radius 8; without the fix radius 20 came back
 
 ## Risks
 - **A test that can't fail.** Without `window` when TanStack Query loads, the library assumes a server and never drops data. The js tests must fail with the change removed.

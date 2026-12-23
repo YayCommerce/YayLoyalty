@@ -40,7 +40,7 @@ The last row is a second way in, which the review didn't list. Saving Emails (`e
 ## Direction
 **Keep both in memory for the whole visit.** Size S.
 
-Set `gcTime: Infinity` on `SETTINGS_QUERIES.main` and `DESIGN_QUERIES.main`. The page-load copy is then used once, at the first read, and every save, reset and out-of-date mark holds until the browser reloads. Both editions share these files; no PHP changes.
+Set `gcTime: Infinity` on `SETTINGS_QUERIES.main` and `DESIGN_QUERIES.main`. The page-load copy is then used once, at the first read, and every save and reset holds until the browser reloads. An out-of-date mark holds too, once a screen has read the settings in that visit. Both editions share these files; no PHP changes.
 
 Why: it removes the cause instead of keeping two copies in step, it is the only option that covers every row above without a wrong value after a save, and new save paths need nothing extra. The cost is two small objects kept in memory.
 
