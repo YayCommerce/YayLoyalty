@@ -11,6 +11,7 @@ use YayLoyalty\Repositories\RedemptionRepository;
 use YayLoyalty\Repositories\RewardRepository;
 use YayLoyalty\Repositories\TierRepository;
 use YayLoyalty\Utils\Dates;
+use YayLoyalty\Utils\Text;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -159,7 +160,7 @@ final class RewardRestController extends AbstractRestController {
         }
 
         $fields    = [
-            'name'        => trim( (string) $request['name'] ),
+            'name'        => Text::name( (string) $request['name'] ),
             'cost_points' => self::nullable_int( $request['cost_points'] ),
             'config'      => (array) ( $request['config'] ?? [] ),
             'conditions'  => (array) ( $request['conditions'] ?? [] ),
@@ -307,7 +308,7 @@ final class RewardRestController extends AbstractRestController {
         $changes = [];
 
         if ( null !== $request['name'] ) {
-            $changes['name'] = trim( (string) $request['name'] );
+            $changes['name'] = Text::name( (string) $request['name'] );
         }
 
         if ( null !== $request['status'] ) {

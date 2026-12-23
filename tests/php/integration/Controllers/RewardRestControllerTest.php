@@ -4,11 +4,15 @@ namespace YayTests\Integration\Controllers;
 use WP_REST_Request;
 use WP_UnitTestCase;
 use YayLoyalty\Access\Capabilities;
+use YayLoyalty\Models\Reward;
+use YayLoyalty\Repositories\RewardRepository;
 
 /**
- * Creating a reward with each status the editor offers, as Duplicate does with its source's status.
+ * Creating a reward with each status the editor offers, as Duplicate does with its source's status, and the plain-text
+ * name every write stores.
  *
  * @group B-6
+ * @group P-31
  */
 final class RewardRestControllerTest extends WP_UnitTestCase {
 
@@ -31,12 +35,72 @@ final class RewardRestControllerTest extends WP_UnitTestCase {
         $this->assertSame( 400, $this->create( 'archived' )->get_status() );
     }
 
-    private function create( string $status ): \WP_REST_Response {
+    /** @return array<string, array{string, string}> The typed name and the stored one. */
+    public function names(): array {
+        return [
+            'tags and a script' => [ '<b>Big</b> <img src=x onerror=alert(1)> deal', 'Big deal' ],
+            'ampersand, quotes' => [ 'Tom & Jerry\'s "deal"', 'Tom & Jerry\'s "deal"' ],
+            'a lone <'          => [ 'Spend < 50', 'Spend < 50' ],
+            'a heart'           => [ 'a <3 you', 'a <3 you' ],
+            'a percent code'    => [ '10%de descuento', '10%de descuento' ],
+            'accents'           => [ 'Giảm 10% điểm', 'Giảm 10% điểm' ],
+            '< before a letter' => [ 'a <b you', 'a b you' ],
+            'an encoded tag'    => [ '&lt;b>x', 'b>x' ],
+            'nested encoding'   => [ '&lt;&lt;b>x', 'b>x' ],
+            'an unclosed tag'   => [ 'x <img src=x onerror=alert(1) ', 'x img src=x onerror=alert(1)' ],
+            'a line break'      => [ "Two\nlines", 'Two lines' ],
+        ];
+    }
+
+    /** @dataProvider names */
+    public function test_a_created_reward_stores_its_name_as_plain_text( string $typed, string $stored ) {
+        $response = $this->create( 'active', $typed );
+
+        $this->assertLessThan( 300, $response->get_status(), (string) wp_json_encode( $response->get_data() ) );
+        $this->assertSame( $stored, $response->get_data()['name'] );
+        $this->assertSame( $stored, ( new RewardRepository() )->find_reward( (int) $response->get_data()['id'] )->get_name() );
+    }
+
+    /** @dataProvider names */
+    public function test_renaming_the_points_discount_stores_plain_text( string $typed, string $stored ) {
+        $this->assertSame( 200, $this->rename_points_discount( $typed )->get_status() );
+        $this->assertSame( $stored, $this->points_discount()->get_name() );
+    }
+
+    public function test_an_administrators_name_is_cleaned_too() {
+        $admin_id = self::factory()->user->create( [ 'role' => 'administrator' ] );
+        get_userdata( $admin_id )->add_cap( Capabilities::MANAGE_REWARDS );
+        wp_set_current_user( $admin_id );
+
+        $this->assertTrue( current_user_can( 'unfiltered_html' ) );
+        $this->assertSame( 'Big', $this->create( 'active', '<b>Big</b><script>alert(1)</script>' )->get_data()['name'] );
+    }
+
+    public function test_a_name_of_only_tags_is_refused_and_changes_nothing() {
+        $before = $this->points_discount()->get_name();
+
+        $this->assertSame( 400, $this->create( 'active', '<b></b><script>alert(1)</script>' )->get_status() );
+        $this->assertSame( 400, $this->rename_points_discount( '<b></b>' )->get_status() );
+        $this->assertSame( $before, $this->points_discount()->get_name() );
+    }
+
+    private function points_discount(): Reward {
+        return ( new RewardRepository() )->find_by_slug( RewardRepository::FLEXIBLE_DISCOUNT_SLUG );
+    }
+
+    private function rename_points_discount( string $name ): \WP_REST_Response {
+        $request = new WP_REST_Request( 'PUT', '/yayloyalty/v1/rewards/' . $this->points_discount()->get_id() );
+        $request->set_body_params( [ 'name' => $name ] );
+
+        return rest_do_request( $request );
+    }
+
+    private function create( string $status, string $name = '£5 off (copy)' ): \WP_REST_Response {
         $request = new WP_REST_Request( 'POST', '/yayloyalty/v1/rewards' );
         $request->set_body_params(
             [
                 'type'        => 'fixed_coupon',
-                'name'        => '£5 off (copy)',
+                'name'        => $name,
                 'cost_points' => 500,
                 'config'      => [
                     'currency' => get_woocommerce_currency(),
