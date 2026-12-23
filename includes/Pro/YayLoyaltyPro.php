@@ -157,6 +157,7 @@ final class YayLoyaltyPro {
         add_action( 'woocommerce_order_status_changed', [ ProEmails::class, 'send_receipt' ], 20, 4 );
         add_action( 'yayloyalty_yaymail_register_emails', [ ProYayMail::class, 'register_emails' ] );
         add_action( 'yayloyalty_yaymail_register_shortcodes', [ ProYayMail::class, 'register_shortcodes' ] );
+        add_action( 'yayloyalty_yaymail_register_library', [ ProYayMail::class, 'register_library' ] );
 
         $daily_limit = new DailyEarningLimit( new LedgerRepository() );
         add_filter( EarningService::AWARD_POINTS_FILTER, [ $daily_limit, 'clamp' ], 10, 3 );

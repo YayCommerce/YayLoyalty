@@ -15,7 +15,7 @@ defined( 'ABSPATH' ) || exit;
  * The expiry emails only while expiry is on, as WooCommerce only knows them then.
  * The adapter classes extend YayMail's own, so they are first named inside
  * YayMail's register hooks: autoloading them earlier, or without YayMail, is a fatal. Other editions' emails
- * register through the yayloyalty_yaymail_register_emails and yayloyalty_yaymail_register_shortcodes actions.
+ * register through the yayloyalty_yaymail_register_emails, yayloyalty_yaymail_register_shortcodes and yayloyalty_yaymail_register_library actions.
  */
 class YayMailIntegration {
 
@@ -96,5 +96,13 @@ class YayMailIntegration {
     public function register_library( $library ): void {
         $library->register( new Transactional() );
         $library->register( new PointsSummary() );
+
+        /**
+         * Fires inside YayMail's yaymail_register_template_library, only while YayMail is active, at least 4.4.7 and
+         * licensed, so a subscriber may name YayMail's classes here to register its loyalty emails' ready designs.
+         *
+         * @param \YayMail\TemplateLibrary\TemplateLibraryService $library YayMail's template library.
+         */
+        do_action( 'yayloyalty_yaymail_register_library', $library );
     }
 }
