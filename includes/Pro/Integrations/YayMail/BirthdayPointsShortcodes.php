@@ -34,6 +34,15 @@ class BirthdayPointsShortcodes extends LoyaltyEmailShortcodes {
         return [
             'birthday_message' => __( 'Birthday Points Message', 'yayloyalty' ),
             'points'           => __( 'Birthday Points', 'yayloyalty' ),
-        ] + self::shared_descriptions( 'points_label', 'balance', 'balance_points', 'balance_value', 'balance_value_text' );
+        ] + self::shared_descriptions( 'greeting', 'points_label', 'balance', 'balance_points', 'balance_value', 'balance_value_text' );
+    }
+
+    protected function parts(): array {
+        return [
+            'reward_value'  => __( 'Reward Value With Label', 'yayloyalty' ),
+            'bundle_points' => __( 'Points For Buying Both Products', 'yayloyalty' ),
+            'product_rows'  => __( '2 Newest Products, Stacked', 'yayloyalty' ),
+            'product_pair'  => __( '2 Newest Products, Side By Side', 'yayloyalty' ),
+        ];
     }
 }
