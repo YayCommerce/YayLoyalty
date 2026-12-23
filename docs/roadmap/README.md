@@ -14,5 +14,5 @@ One file per version (`v<x.y.z>.md`) with its missions and items, and `later.md`
 
 | Version | Missions | Items | Dev-days left |
 |---|---|---|---|
-| [1.1.2](v1.1.2.md) | Guests earn, Show it anywhere, Ready-made emails, Fixes from the 1.1.1 review | 34 items: 26 open, 8 in progress, 0 shipped, 0 dropped | 40.5 |
+| [1.1.2](v1.1.2.md) | Guests earn, Show it anywhere, Ready-made emails, Fixes from the 1.1.1 review | 34 items: 25 open, 9 in progress, 0 shipped, 0 dropped | 40.5 |
 <!-- yay:roadmap-index:end -->
