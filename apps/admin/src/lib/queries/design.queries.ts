@@ -22,6 +22,8 @@ export const DESIGN_QUERIES = {
     },
     initialData: () => window.yayLoyaltyAdmin.design,
     staleTime: Infinity,
+    // Dropped, the data would start again from the page-load copy, which a save doesn't update.
+    gcTime: Infinity,
     // POST is a whole blob, not a patch; a tab left open would otherwise clobber a
     // second admin's save without either noticing. This narrows, not closes, that window.
     refetchOnWindowFocus: true,
