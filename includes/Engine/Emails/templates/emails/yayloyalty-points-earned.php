@@ -10,6 +10,7 @@
  * @var string    $additional_content
  * @var \WC_Email $email
  * @var string    $greeting_name The customer's first name, else display name; '' for none. Absent when there is no award to show.
+ * @var string    $greeting      Escaped HTML by first name only: "Hi Anna," or "Hi there,". Absent when there is no award to show.
  * @var string    $greeting_text Escaped HTML, e.g. "Hi Anna,"; '' when $greeting_name is ''. Absent when there is no award to show.
  * @var string    $earned_text   Escaped HTML, e.g. "You earned <strong>50 Points</strong> for order #123."; '' when a filter hides it. Absent when there is no award to show.
  * @var string    $balance_text  The balance after this award, e.g. "120 Points". Absent when there is no award to show.
@@ -20,14 +21,15 @@
  * @var string    $points_label "Point" or "Points", from the merchant's labels. Absent when there is no award to show.
  * @var string    $balance      The balance after this award, formatted, e.g. "120". Absent when there is no award to show.
  * @var string    $order_number The order the points were earned for; '' unless earned from an order. Absent when there is no award to show.
+ * @var array|null $next_reward The balance, the smallest balance the points discount takes and what it takes off; null while the discount is off. Absent when there is no award to show.
  * @var \YayLoyalty\Models\LedgerEntry $entry The awarded row, for overrides. Absent when there is no award to show.
  * @var string    $cta_text  The button's text, e.g. "View your Points". Absent when there is no award to show.
  * @var string    $cta_url   Where the button links. Absent when there is no award to show.
  */
 
 use Automattic\WooCommerce\Utilities\FeaturesUtil;
+use YayLoyalty\Engine\Emails\EmailParts;
 use YayLoyalty\Helpers\SettingsHelper;
-use YayLoyalty\Utils\Kses;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -42,20 +44,52 @@ do_action( 'woocommerce_email_header', $email_heading, $email );
 <div class="email-introduction">
 <?php endif; ?>
 <?php if ( ! empty( $entry ) ) : ?>
-    <?php if ( ! empty( $greeting_text ) ) : ?>
-<p><?php echo wp_kses_post( $greeting_text ); ?></p>
-    <?php endif; ?>
+    <?php
+    $values       = compact( 'entry', 'balance_value', 'next_reward' );
+    $reward_value = EmailParts::render(
+        'reward_value',
+        $values,
+        [
+            'label'       => __( 'Worth in rewards', 'yayloyalty' ),
+            'value_color' => '#5D19E0',
+        ]
+    );
+    $progress     = EmailParts::render( 'next_reward', $values );
+    $products     = EmailParts::render( 'product_trio', $values );
+    $label        = SettingsHelper::points_label_plural();
+    ?>
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="width:100%;margin:0 0 24px;"><tr>
+<td style="padding:32px 24px;border-radius:12px;background-color:#5D19E0;background-image:url(<?php echo esc_url( EmailParts::IMAGES_URL . 'hero-balance.png' ); ?>);background-position:center;background-size:cover;text-align:center;color:#ffffff;">
+<div style="font-size:12px;font-weight:600;letter-spacing:2px;line-height:18px;text-transform:uppercase;">
+    <?php
+    /* translators: %s: the store's plural points label, e.g. "Points". */
+    echo esc_html( sprintf( __( '%s earned', 'yayloyalty' ), $label ) );
+    ?>
+</div>
+<div style="font-family:Georgia,serif;font-size:72px;line-height:92px;">+<?php echo esc_html( $points ); ?></div>
+<div style="font-size:18px;line-height:26px;"><?php echo wp_kses_post( $greeting ); ?></div>
     <?php if ( ! empty( $earned_text ) ) : ?>
-<p><?php echo wp_kses_post( $earned_text ); ?></p>
+<div style="font-size:15px;line-height:24px;"><?php echo wp_kses_post( $earned_text ); ?></div>
     <?php endif; ?>
-<p><?php echo wp_kses_post( $balance_sentence ); ?></p>
-    <?php if ( ! empty( $balance_value_text ) ) : ?>
-<p>
+</td>
+</tr></table>
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="width:100%;margin:0 0 16px;"><tr>
+<td style="width:50%;padding:0 10px 0 0;text-align:left;vertical-align:top;">
+    <?php
+    echo EmailParts::figure( __( 'Your balance', 'yayloyalty' ), esc_html( $balance_text ), '#6F6785', '#170B33' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped when built; see EmailParts.
+    ?>
+</td>
+    <?php if ( '' !== $reward_value ) : ?>
+<td style="width:50%;padding:0 0 0 10px;text-align:left;vertical-align:top;">
         <?php
-        echo wp_kses( $balance_value_text, Kses::inline() );
+        echo $reward_value; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped when built; see EmailParts.
         ?>
-</p>
+</td>
     <?php endif; ?>
+</tr></table>
+    <?php
+    echo $progress; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped when built; see EmailParts.
+    ?>
 <?php else : ?>
 <p>
     <?php
@@ -65,7 +99,20 @@ do_action( 'woocommerce_email_header', $email_heading, $email );
 </p>
 <?php endif; ?>
 <?php if ( ! empty( $cta_url ) ) : ?>
-<p><a class="button" href="<?php echo esc_url( $cta_url ); ?>" style="display:inline-block;padding:12px 24px;text-decoration:none;font-weight:bold;"><?php echo esc_html( $cta_text ); ?></a></p>
+<p style="margin:20px 0;"><a class="button" href="<?php echo esc_url( $cta_url ); ?>" style="display:inline-block;padding:12px 24px;border-radius:30px;background-color:#5D19E0;color:#ffffff;text-decoration:none;font-weight:bold;"><?php echo esc_html( $cta_text ); ?></a></p>
+<?php endif; ?>
+<?php if ( ! empty( $products ) ) : ?>
+<h2 style="margin:32px 0 4px;text-align:center;">
+    <?php
+    /* translators: %s: the store's plural points label, e.g. "Points". */
+    echo esc_html( sprintf( __( 'Spend your %s on something new', 'yayloyalty' ), $label ) );
+    ?>
+</h2>
+<p style="margin:0 0 16px;text-align:center;"><?php esc_html_e( 'Fresh picks you can redeem at checkout.', 'yayloyalty' ); ?></p>
+    <?php
+    echo $products; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped when built; see EmailParts.
+    ?>
+<p style="margin:16px 0 24px;text-align:center;"><a href="<?php echo esc_url( wc_get_page_permalink( 'shop' ) ); ?>" style="display:inline-block;padding:12px 24px;border:1px solid #170B33;border-radius:30px;color:#170B33;text-decoration:none;font-weight:bold;"><?php esc_html_e( 'Shop new arrivals', 'yayloyalty' ); ?></a></p>
 <?php endif; ?>
 <?php if ( $is_email_improvements_enabled ) : ?>
 </div>
