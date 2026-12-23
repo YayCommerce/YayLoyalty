@@ -27,7 +27,8 @@
     "development": {
       "plugins": [
         "https://downloads.wordpress.org/plugin/woocommerce.11.2.1.zip",
-        "https://downloads.wordpress.org/plugin/elementor.4.4.0.zip"
+        "https://downloads.wordpress.org/plugin/elementor.4.4.0.zip",
+        "https://downloads.wordpress.org/plugin/yaymail.4.4.9.zip"
       ]
     }
   }
