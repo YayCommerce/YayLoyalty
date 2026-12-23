@@ -14,7 +14,7 @@ final class Transactional extends PointsEarnedDesign {
 
         $this->id          = 'yayloyalty_points_earned_transactional';
         $this->name        = __( 'Transactional', 'yayloyalty' );
-        $this->description = self::describe( __( 'The points just earned on a purple panel, then the balance, the next reward and 3 products.', 'yayloyalty' ) );
+        $this->description = self::describe( __( 'The points just earned on a purple panel, then the balance, the next reward and, with YayMail Pro, the 3 newest products.', 'yayloyalty' ) );
     }
 
     protected function build(): array {
@@ -28,7 +28,7 @@ final class Transactional extends PointsEarnedDesign {
                 $this->figures(),
                 self::card_bottom( esc_html__( 'Explore rewards', 'yayloyalty' ), LoyaltyEmailShortcodes::tag( 'cta_url' ), self::INK ),
             ],
-            self::products( 'trio_heading', 'product_trio', __( 'Shop new arrivals', 'yayloyalty' ) ),
+            self::products( 'trio_heading', 3, 3, __( 'Shop new arrivals', 'yayloyalty' ) ),
             [
                 self::dark_footer( __( 'You\'re receiving this email because you\'re a member of our rewards program.', 'yayloyalty' ), self::line( $ways, 'padding: 8px 0 0;font-size: 12px;line-height: 18px;' ) ),
             ]
@@ -50,9 +50,9 @@ final class Transactional extends PointsEarnedDesign {
                 ],
             ],
             [
-                'padding'          => self::spacing( 66, 0, 76, 0 ),
+                'padding'          => self::spacing( 66, 0, 48, 0 ),
                 'background_color' => self::ACCENT,
-                'background_image' => self::background( 'hero-balance.png' ),
+                'background_image' => self::background( 'hero-balance.png', 'cover', 'top_center' ),
             ]
         );
     }
@@ -75,7 +75,8 @@ final class Transactional extends PointsEarnedDesign {
             ],
             is_rtl()
                 ? [ self::edges( self::EDGE, 1, 1, 0, 0 ), self::edges( self::EDGE, 1, 0, 0, 1 ) ]
-                : [ self::edges( self::EDGE, 1, 0, 0, 1 ), self::edges( self::EDGE, 1, 1, 0, 0 ) ]
+                : [ self::edges( self::EDGE, 1, 0, 0, 1 ), self::edges( self::EDGE, 1, 1, 0, 0 ) ],
+            self::ACCENT
         );
     }
 }

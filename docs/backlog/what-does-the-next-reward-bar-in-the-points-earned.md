@@ -6,7 +6,7 @@ status: decided
 from: R-32
 affects: []
 default: The smallest balance the points discount takes, as the launcher's points card does; full once reached, hidden while the discount is off
-decision: The smallest balance the points discount takes, as the launcher's points card does; full once reached, hidden while the discount is off (user, 2026-12-23)
+decision: The next, larger points discount; first the smallest balance it takes, as the launcher's points card does, then each further step; full only at the most an order may take, hidden while the discount is off (user, 2026-12-23, replaces counting to the smallest balance only)
 created: 2026-12-23
 settled: 2026-12-23
 ---

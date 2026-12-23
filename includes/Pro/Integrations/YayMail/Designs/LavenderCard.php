@@ -27,7 +27,7 @@ final class LavenderCard extends BirthdayDesign {
 
         $this->id          = 'yayloyalty_birthday_points_lavender_card';
         $this->name        = __( 'Lavender Card', 'yayloyalty' );
-        $this->description = __( 'A lavender birthday card with a handwritten title and a cake, then the balance and 2 products.', 'yayloyalty' );
+        $this->description = __( 'A lavender birthday card with a handwritten title and a cake, then the balance and, with YayMail Pro, 2 products on sale.', 'yayloyalty' );
     }
 
     protected function build(): array {
@@ -37,7 +37,7 @@ final class LavenderCard extends BirthdayDesign {
                 $this->hero(),
             ],
             self::balance( self::PAGE, '#F3EBF8' ),
-            self::products( 'product_pair', self::PAGE, self::PAGE ),
+            self::products( self::PAGE ),
             [ self::card_footer( self::MUTED, self::PURPLE, self::BAR ) ]
         );
     }

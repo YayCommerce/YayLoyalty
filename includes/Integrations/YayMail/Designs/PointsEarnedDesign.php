@@ -5,6 +5,7 @@ use YayLoyalty\Engine\Emails\EmailParts;
 use YayLoyalty\Engine\Emails\PointsEarnedEmail;
 use YayLoyalty\Integrations\YayMail\LoyaltyEmailShortcodes;
 use YayLoyalty\Integrations\YayMail\LoyaltyLibraryTemplate;
+use YayLoyalty\Integrations\YayMail\YayMailIntegration;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -37,13 +38,16 @@ abstract class PointsEarnedDesign extends LoyaltyLibraryTemplate {
         return self::line( '<span style="display: inline-block;padding: 4px 12px;border-radius: 20px;background-color: ' . $background . ';font-size: 12px;font-weight: 600;letter-spacing: 2px;line-height: 18px;text-transform: uppercase;">' . $label . '</span>', 'line-height: 26px;', $align );
     }
 
-    /** The top of the white card, which card_bottom() closes. */
-    protected static function card_top( array $columns, array $borders ): array {
+    /**
+     * The top of the white card, which card_bottom() closes. With the hero's color behind it, the card looks laid over
+     * the hero's edge; emails can't really overlap.
+     */
+    protected static function card_top( array $columns, array $borders, string $hero_color ): array {
         return self::section(
             $columns,
             [
-                'padding'                => self::spacing( 24, 30, 0, 30 ),
-                'background_color'       => self::PAGE,
+                'padding'                => self::spacing( 0, 30, 0, 30 ),
+                'background_color'       => $hero_color,
                 'inner_background_color' => '#ffffff',
                 'inner_border_radius'    => self::corners( 16, 0 ),
             ],
@@ -88,13 +92,21 @@ abstract class PointsEarnedDesign extends LoyaltyLibraryTemplate {
         );
     }
 
-    /** Heading, products and an outlined button to the shop. */
-    protected static function products( string $heading_part, string $part, string $button_text ): array {
-        $products = LoyaltyEmailShortcodes::tag(
-            $part,
+    /** Heading, the newest products and an outlined button to the shop; [] when YayMail can't show products. */
+    protected static function products( string $heading_part, int $count, int $per_row, string $button_text ): array {
+        if ( ! YayMailIntegration::has_products_block() ) {
+            return [];
+        }
+
+        $products = self::products_block(
+            'newest',
+            $count,
+            $per_row,
             [
-                'text_color'   => self::INK,
-                'border_color' => self::PAGE,
+                'background_color'    => self::PAGE,
+                'text_color'          => self::INK,
+                'sale_price_color'    => self::MUTED,
+                'regular_price_color' => self::MUTED,
             ]
         );
 
@@ -113,7 +125,7 @@ abstract class PointsEarnedDesign extends LoyaltyLibraryTemplate {
                 self::SANS,
                 self::PAGE
             ),
-            self::text( $products, self::INK, self::spacing( 0, 18, 10, 18 ), self::SANS, self::PAGE ),
+            $products,
             self::button(
                 esc_html( $button_text ),
                 wc_get_page_permalink( 'shop' ),

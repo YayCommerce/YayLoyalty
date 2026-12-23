@@ -6,6 +6,7 @@ use YayMail\Abstracts\BaseTemplate;
 use YayMail\Elements\Button;
 use YayMail\Elements\Column;
 use YayMail\Elements\ColumnLayout;
+use YayMail\Elements\FeaturedProducts;
 use YayMail\Elements\Footer;
 use YayMail\Elements\Image;
 use YayMail\Elements\Text;
@@ -13,8 +14,8 @@ use YayMail\Elements\Text;
 defined( 'ABSPATH' ) || exit;
 
 /**
- * A ready design in YayMail's template library, built only from elements the free YayMail prints. A subclass sets
- * its id, email type, name and description, and builds its elements.
+ * A ready design in YayMail's template library, built from elements the free YayMail prints, plus Featured
+ * Products where YayMailIntegration::has_products_block() says so. A subclass sets its id, email type, name and description, and builds its elements.
  */
 abstract class LoyaltyLibraryTemplate extends BaseTemplate {
 
@@ -35,6 +36,25 @@ abstract class LoyaltyLibraryTemplate extends BaseTemplate {
     /** The elements as YayMail stores a new email's layout. */
     public function default_elements(): array {
         return $this->get_template_data()['elements'];
+    }
+
+    /**
+     * YayMail's Featured Products element, without its own title and buy buttons.
+     *
+     * @param string                $type   'newest' or 'on_sale'.
+     * @param array<string, string> $colors The element's own color attributes.
+     */
+    protected static function products_block( string $type, int $count, int $per_row, array $colors ): array {
+        return FeaturedProducts::get_object_data(
+            $colors + [
+                'product_type'       => $type,
+                'number_of_products' => (string) $count,
+                'products_per_row'   => (string) $per_row,
+                'showing_items'      => [ 'product_image', 'product_name', 'product_price', 'product_original_price' ],
+                'font_family'        => self::SANS,
+                'padding'            => self::spacing( 0, 20, 0, 20 ),
+            ]
+        );
     }
 
     /** @return array{top: string, right: string, bottom: string, left: string} */
@@ -98,11 +118,12 @@ abstract class LoyaltyLibraryTemplate extends BaseTemplate {
      * A section's background image, filling it.
      *
      * @param string $size A CSS background-size; '100% 100%' stretches a picture saved out of proportion back into shape.
+     * @param string $position The part 'cover' keeps in view, as YayMail names it.
      */
-    protected static function background( string $file, string $size = 'cover' ): array {
+    protected static function background( string $file, string $size = 'cover', string $position = 'center_center' ): array {
         return [
             'url'        => EmailParts::IMAGES_URL . $file,
-            'position'   => 'center_center',
+            'position'   => $position,
             'x_position' => 0,
             'y_position' => 0,
             'repeat'     => 'no-repeat',
@@ -168,7 +189,8 @@ abstract class LoyaltyLibraryTemplate extends BaseTemplate {
         );
     }
 
+    /** The span keeps the color: YayMail's editor recolors every <a> to the design's one link color, unreadable on a dark footer. */
     protected static function link( string $text, string $url, string $color ): string {
-        return '<a href="' . esc_url( $url ) . '" style="color: ' . $color . ';text-decoration: underline;">' . esc_html( $text ) . '</a>';
+        return '<a href="' . esc_url( $url ) . '" style="color: ' . $color . ';text-decoration: none;"><span style="color: ' . $color . ';text-decoration: underline;">' . esc_html( $text ) . '</span></a>';
     }
 }

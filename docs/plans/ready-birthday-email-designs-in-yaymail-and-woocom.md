@@ -33,13 +33,16 @@ Beyond the briefs: the birthday bonus bar shows the points the customer would re
 ## Decisions
 - **Two designs per email, not 7 and 6, and R-32 joins this plan** (the user, 2026-12-23). Narrower than both briefs, so the product owner must be told. The other 9 wait in BL-70.
 - **Stock YayMail elements, with shortcodes for the gaps** (BS-19, the user). No new element, no script in YayMail's editor.
-- **Only elements the free YayMail can print** (developer): Text, Heading, Image, Button, Column Layout, Space and Footer. Its Featured Products and Container are Pro only: the free plugin ships no Featured Products template, so that grid would be blank. Four shortcodes print the product lists instead: `product_rows`, `product_pair`, `product_trio` and `product_grid`. The layout is in the name because YayMail's editor renders each shortcode once and swaps only its `[[key]]` text, so a count or column attribute would do nothing there. In YayMail Pro the merchant can swap in Featured Products.
+- **The products are YayMail's own Featured Products element, so the section needs YayMail Pro** (the user, 2026-12-23): on-sale products in both birthday designs, the newest in both Points earned designs. The free YayMail can't print that element, so there a design is built without the whole section (heading, bonus bar, products, shop link). Everything else uses only elements the free YayMail prints. A design stored on the free YayMail gets the section once the merchant picks it again on YayMail Pro.
+- **With nothing on sale the birthday products hide** (developer). YayMail's on-sale query then returns full-price products, so `yaymail_validate_element_before_sending` drops the element in our emails when any product in it isn't on sale now, a sale that is only scheduled included. The static shop link stays.
+- **The birthday email without YayMail shows products on sale too** (developer), so both ways of sending it follow one rule. Points earned keeps the newest.
+- **The white card looks laid over the purple hero** (the user, 2026-12-23) in both Points earned designs. Emails can't overlap elements, so the card's first row has the hero's color behind it and the rest the page's.
 - **The shop name is a Text element, as in Figma** (the user, 2026-12-23). The Logo element would show WooCommerce's logo until the merchant sets one.
 - **Column Layouts are never nested** (developer). A card is one Column Layout, or several stacked with only the outer corners rounded.
 - **Follow Figma and drop no section** (the user, 2026-12-22). The Figma file is the design, so there is no `/yay:design` step.
 - **Wording that would be untrue changes, its place stays** (the user, 2026-12-23). Points earned is sent once per award, also for sign-ups and reviews, so "Weekly summary" becomes "Points earned", "+50 earned this week" becomes "+50 earned", and "Thanks for shopping with us, Alex" becomes the greeting and the email's own earned message.
-- **The next reward bar counts to the smallest balance the points discount takes** (BL-71, the user): the same figure as "Earn N more to unlock $X off" in the launcher's points card. Full once reached, hidden while the discount is off.
-- **The bonus bar shows the points for buying the products in the email together** (BL-67, the user), in both birthday designs. A variable product counts at its lowest price. The bar hides when any product shown can't be scored (grouped, external, no price), when the grid is sorted at random, or at 0 points (developer).
+- **The next reward bar counts to the next, larger discount** (BL-71, the user, changed 2026-12-23): first the smallest balance the points discount takes, as in the launcher's points card, then each further step worth at least one currency unit. At 100 points per $1, a balance of 150 shows "150 / 200" and "$2.00 off". It is full only at the most one order may take, and hidden while the discount is off.
+- **The bonus bar shows the points for buying the products in the email together** (BL-67, the user), in both birthday designs. A variable product counts at its lowest price. The bar hides when any product shown can't be scored (grouped, external, no price), when the grid is sorted at random, with fewer than two products, or at 0 points (developer).
 - **Unsubscribe, Preferences and View in browser open My Account for now** (BL-68, the user), and so do Ways to earn and Ways to redeem (developer). The library description of each design that has them tells the merchant to set their own links.
 - **"Hi there," comes from a new `greeting` shortcode, by first name only** (brief). `customer_name` keeps falling back to the display name, so saved designs don't change.
 - **Tell a YayMail with the library by its `BaseTemplate` class** (developer). The brief suggests `did_action` on the register hook, but YayMail 4.4.9 fires it only when the library is opened, too late to choose the default layout.
@@ -61,7 +64,7 @@ Beyond the briefs: the birthday bonus bar shows the points the customer would re
 
 **Keeps working:** designs already saved, and every existing shortcode; the other YayLoyalty emails' layouts; the plain-text emails; theme overrides of both HTML templates, which still get today's variables; a YayMail without the library, which keeps today's layouts; the product page's earn message; the launcher's points card.
 
-**Not in this plan:** the other 9 designs (BL-70), with the number tiles and expiry sentence only they need; real unsubscribe or preferences pages; a weekly summary email; choosing the products a design shows (YayMail Pro's Featured Products does that).
+**Not in this plan:** the other 9 designs (BL-70), with the number tiles and expiry sentence only they need; real unsubscribe or preferences pages; a weekly summary email; choosing the products of an email sent without YayMail.
 
 ## Picture
 From BS-19, narrowed to 2 birthday designs, plus the Points earned designs. Confirmed by the user on 2026-12-23.
@@ -70,6 +73,7 @@ From BS-19, narrowed to 2 birthday designs, plus the Points earned designs. Conf
 Preview: Birthday points and Points earned emails, 2 ready designs each (nothing built)
 Changed: 2 birthday designs instead of 7
 Changed: Points earned joins, with 2 designs instead of 6
+Changed: products come from YayMail Pro's own block, on sale for Birthday and newest for Points earned; hidden in the free YayMail
 
 Birthday points (Pro)
 Design 1 "Printed Card" (the default):
@@ -80,11 +84,11 @@ Design 1 "Printed Card" (the default):
   [ Spend your Points -> ]
   The birthday edit
   [ Buy both styles in one order.   Earn 45 Points ]   (the store's real points for these 2 products)
-  [image] Product name            price / original price   (2 rows)
+  2 products on sale (YayMail Pro only: with the free YayMail, no section from the heading to the shop link)
   Shop the birthday edit ->
   Purple footer:  You're receiving this as a rewards member.   Contact us
 Design 2 "Lavender Card": the same sections; lavender hero with a handwritten title and a cake,
-  products side by side.
+  the same products.
 
 Points earned (Lite and Pro)
 Design 1 "Transactional" (the default):
@@ -93,27 +97,28 @@ Design 1 "Transactional" (the default):
   | YOUR BALANCE 150 Points | WORTH IN REWARDS $2 |
   [======----]  50 more Points to your next reward          150 / 200
   [ Explore rewards ]
-  Spend your Points on something new  +  3 products  +  [ Shop new arrivals ]
+  Spend your Points on something new  +  3 newest products (YayMail Pro)  +  [ Shop new arrivals ]
   Dark footer:  Ways to earn . Ways to redeem / Unsubscribe . Preferences . View in browser
 Design 2 "Points Summary":
   Purple hero with coins:  POINTS EARNED  /  224 Points in your account  /  +50 earned
   NEXT REWARD  $6 off your next order    224 / 300   [=======---]   [ Shop to earn more Points ]
-  Treat yourself with your Points  +  4 products  +  [ Shop all rewards ]  +  dark footer
+  Treat yourself with your Points  +  4 newest products (YayMail Pro)  +  [ Shop all rewards ]  +  dark footer
 
 Rules:
-  - The next reward bar is full once reached, and hides while the points discount is off.
+  - The next reward bar counts to the next, larger discount, is full at the most an order may take, and hides
+    while the points discount is off.
   - A store where YayMail already stored the old plain layout keeps it until Reset or a library pick.
   - Without YayMail: WooCommerce's own header and footer, with design 1's sections between them.
 Data: nothing new stored.
 Small differences from Figma: no "10% OFF" or "New" badges on products; the link under each product
-  has one shared text; the white card sits under the purple hero, not over its edge, with a thin border
-  instead of a shadow; the "+50 earned" pill is one flat colour.
+  has one shared text; the white card has a thin border instead of a shadow, and the hero's
+  edge meets it below its first row; the "+50 earned" pill is one flat colour.
 ```
 
 ## Tasks
 - [x] T1 Score several products as one order: add `ContextFactory::from_products( array $products, ?int $user_id )`, and make `from_product()` build its line the same way. Add `ProductPicks`, with the newest visible, purchasable products (up to a given number, queried once per request) and the points a customer would earn for a list of products, through `EarningService::preview()`; 0 on any failure or unscorable product — `includes/Engine/Points/ContextFactory.php`, `includes/Engine/Emails/ProductPicks.php` (new) [size: M]
 - [x] T2 Give every ledger email the values the designs need: the greeting by first name with its "Hi there," fallback, and the next reward (points needed, what it takes off, share reached). Move the unlock figure out of `LauncherPayload::redeem_rule()` into one shared method, which the launcher keeps calling and the email calls in the store's base currency — `includes/Engine/Emails/LoyaltyEmail.php`, `includes/Engine/Emails/LedgerEntryEmail.php`, `includes/Engine/Rewards/Clamp.php`, `includes/Engine/Storefront/LauncherPayload.php` [size: M]
-- [x] T3 Add the shortcodes `greeting`, `reward_value`, `next_reward`, `next_reward_offer` (its label, icon and discount, so all three hide together), `product_rows`, `product_pair`, `product_trio`, `product_grid` and `bundle_points`, with colour attributes. One class, `EmailParts`, builds their inline-styled HTML, and T7 and T8 reuse it. `bundle_points` prints the whole bar and scores the products of a Featured Products element the merchant swapped in, else the 2 newest. Birthday points offers `greeting`, `reward_value`, `product_rows`, `product_pair` and `bundle_points`; Points earned offers `greeting`, `reward_value`, `next_reward`, `next_reward_offer`, `product_trio` and `product_grid` — `includes/Integrations/YayMail/LoyaltyEmailShortcodes.php`, `includes/Integrations/YayMail/PointsEarnedShortcodes.php`, `includes/Engine/Emails/EmailParts.php` (new), `includes/Pro/Integrations/YayMail/BirthdayPointsShortcodes.php` [size: M]
+- [x] T3 Add the shortcodes `greeting`, `reward_value`, `next_reward`, `next_reward_offer` (its label, icon and discount, so all three hide together), and `bundle_points`, with colour attributes. One class, `EmailParts`, builds their inline-styled HTML, and T7 and T8 reuse it. `bundle_points` prints the whole bar and scores the products of the design's Featured Products element. Birthday points offers `greeting`, `reward_value` and `bundle_points`; Points earned offers `greeting`, `reward_value`, `next_reward` and `next_reward_offer` — `includes/Integrations/YayMail/LoyaltyEmailShortcodes.php`, `includes/Integrations/YayMail/PointsEarnedShortcodes.php`, `includes/Engine/Emails/EmailParts.php` (new), `includes/Pro/Integrations/YayMail/BirthdayPointsShortcodes.php` [size: M]
 - [x] T4 Register the library and build Transactional, the first Points earned design. `YayMailIntegration` listens to `yaymail_register_template_library` behind its version and licence check. `LoyaltyLibraryTemplate` extends YayMail's `BaseTemplate` and holds the shared pieces, and `PointsEarnedDesign` what both Points earned designs share. `PointsEarnedYayMailEmail::get_default_elements()` returns Transactional when YayMail has the library, else today's layout — `includes/Integrations/YayMail/YayMailIntegration.php`, `includes/Integrations/YayMail/LoyaltyLibraryTemplate.php` (new), `includes/Integrations/YayMail/Designs/PointsEarnedDesign.php` (new), `includes/Integrations/YayMail/Designs/Transactional.php` (new), `includes/Integrations/YayMail/PointsEarnedYayMailEmail.php` [size: M]
 - [x] T5 Add Points Summary — `includes/Integrations/YayMail/Designs/PointsSummary.php` (new), `includes/Integrations/YayMail/YayMailIntegration.php` [size: S]
 - [x] T6 Add the birthday designs, Printed Card (the default) and Lavender Card, through a new `yayloyalty_yaymail_register_library` action that `YayMailIntegration` fires and Pro answers — `includes/Integrations/YayMail/YayMailIntegration.php`, `includes/Pro/Integrations/YayMail/Designs/BirthdayDesign.php` (new), `includes/Pro/Integrations/YayMail/Designs/PrintedCard.php` (new), `includes/Pro/Integrations/YayMail/Designs/LavenderCard.php` (new), `includes/Pro/Integrations/YayMail/ProYayMail.php`, `includes/Pro/Integrations/YayMail/BirthdayPointsYayMailEmail.php`, `includes/Pro/YayLoyaltyPro.php` [size: M]
@@ -123,13 +128,15 @@ Small differences from Figma: no "10% OFF" or "New" badges on products; the link
 - [x] T10 Update the docs: the library seam, the shortcodes, `ProductPicks`, `from_products()`, the shared unlock figure and the e2e flow; the readme's email lines — `docs/knowledge/integrations.md`, `docs/knowledge/architecture.md`, `docs/knowledge/helpers.md`, `docs/knowledge/e2e.md`, `readme.txt` [size: S]
 
 ## Verify
-- [x] Two products score as one order: rounding and a campaign's order conditions apply to both together, a variable product counts at its lowest price, and an opted-out customer, a disabled program or an unscorable product gives 0 (integration) — proof: `yayh test run integration` → 576 tests pass
-- [x] The greeting is "Hi Anna," with a first name and "Hi there," without one, even when the display name is set (integration) — proof: `yayh test run integration` → 576 tests pass
-- [x] The next reward follows the discount's minimum and step, is full at or above it, is empty while the discount is off, and matches the launcher's figure in the base currency (integration) — proof: `yayh test run integration` → 576 tests pass
-- [x] A birthday award sends an HTML email with the greeting, points, balance, reward value, button, two products and the bonus bar; with no products or the discount off, those parts are absent and no label is left alone; a theme override still renders (integration) — proof: `yayh test run integration` → 576 tests pass
-- [x] An order award and a sign-up award each send a Points earned HTML email with their own earned message, balance, reward value, next reward bar and products, under the same hiding rules; a theme override still renders (integration) — proof: `yayh test run integration` → 576 tests pass
-- [x] Both plain-text emails are unchanged (integration) — proof: `yayh test run integration` → 576 tests pass
-- [x] With the free YayMail active: fresh emails open with Printed Card and Transactional, the library lists 2 designs for each, and picking and saving Points Summary shows its next reward bar and 4 products in the editor and in the sent email (e2e) — proof: `yayh e2e run --grep "@P-29|@smoke"` → 8 pass
+- [x] Two products score as one order: rounding and a campaign's order conditions apply to both together, a variable product counts at its lowest price, and an opted-out customer, a disabled program or an unscorable product gives 0 (integration) — proof: `yayh test run integration` → 584 tests pass
+- [x] The greeting is "Hi Anna," with a first name and "Hi there," without one, even when the display name is set (integration) — proof: `yayh test run integration` → 584 tests pass
+- [x] The next reward follows the discount's minimum and step, moves to the next step once reached, is full at the most an order may take, is empty while the discount is off, and until the first discount matches the launcher's figure in the base currency (integration) — proof: `yayh test run integration` → 584 tests pass
+- [x] A birthday award sends an HTML email with the greeting, points, balance, reward value, button, two products on sale and the bonus bar; with none on sale or the discount off, those parts are absent and no label is left alone; a theme override still renders (integration) — proof: `yayh test run integration` → 584 tests pass
+- [x] An order award and a sign-up award each send a Points earned HTML email with their own earned message, balance, reward value, next reward bar and products, under the same hiding rules; a theme override still renders (integration) — proof: `yayh test run integration` → 584 tests pass
+- [x] Both plain-text emails are unchanged (integration) — proof: `yayh test run integration` → 584 tests pass
+- [x] With the free YayMail active: fresh emails open with Printed Card and Transactional, the library lists 2 designs for each, and picking and saving Points Summary shows its next reward bar and no products in the editor and in the sent email (e2e) — proof: `yayh e2e run --grep "@P-29"` → 5 pass
+- [x] An on-sale product block in a loyalty email hides when YayMail fills it with full-price products, and other blocks and emails are left alone (integration, with stand-ins for YayMail's classes) — proof: `yayh test run integration` → 584 tests pass
+- [ ] With a licensed YayMail Pro: each design shows its products, Birthday on sale and Points earned newest, in the editor and the sent email (manual, needs a licence)
 - [x] With YayMail active: a layout stored before the update is identical after it, and Reset gives the new default (e2e) — proof: `yayh e2e run --grep "@P-29|@smoke"` → 8 pass
 - [x] `yayh test run all` → exit 0 — proof: unit and js passed; integration 576 pass
 - [x] `composer test` → exit 0 — proof: 134 tests pass

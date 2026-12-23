@@ -1,7 +1,7 @@
 ---
 area: architecture
 updated: 2026-12-23
-updated_ref: 7fbc3f7f
+updated_ref: e1c3cb11
 covers: [yayloyalty.php, YayLoyaltyPluginAdapter.php, includes/YayLoyalty.php, includes/Access/, includes/Database/, includes/Models/, includes/Repositories/, includes/Services/, includes/Controllers/, includes/Engine/, includes/Enums/, includes/Pro/YayLoyaltyPro.php, includes/Pro/Referrals/, includes/Pro/Social/, includes/Pro/Repositories/, includes/Pro/Database/, includes/Pro/Controllers/, includes/Pro/Enums/, includes/Pro/Models/, includes/Pro/Birthday/, includes/Pro/Milestones/, includes/Pro/Helpers/, includes/Pro/Emails/, includes/Pro/Services/, includes/Pro/Storefront/, includes/Pro/Privacy/, assets/storefront/]
 ---
 
@@ -148,7 +148,7 @@ Daily Action Scheduler action `yayloyalty_expiry_run` (group `yayloyalty`, batch
 
 `WC_Email` subclasses of `Engine/Emails/LoyaltyEmail.php`: points earned, points adjusted, confirm a guest order, and (only while expiry is on) points expired and expiring soon. Pro adds birthday points and reward claimed. Triggers are custom actions whose only argument is the ledger row id (the order id for confirm a guest order), because deferred WooCommerce emails serialize their arguments. Templates are in `includes/Engine/Emails/templates/emails/` (theme overrides still work). `EmailThrottle` caps sends per customer per week; confirm a guest order is neither stopped by it nor counted (`$is_capped`, `$is_counted`).
 
-- **Ready designs:** the Points earned and Birthday points HTML templates and their YayMail designs get their live parts (reward value, next reward bar, products, bonus bar) from `Emails/EmailParts.php`, each '' when it has nothing to show. The pictures are hosted at `EmailParts::IMAGES_URL`.
+- **Ready designs:** the Points earned and Birthday points HTML templates and their YayMail designs get their live parts (reward value, next reward bar, product headings, bonus bar) from `Emails/EmailParts.php`, each '' when it has nothing to show. Its product lists are for the HTML templates; the YayMail designs use YayMail Pro's Featured Products. The pictures are hosted at `EmailParts::IMAGES_URL`.
 
 ## Storefront
 

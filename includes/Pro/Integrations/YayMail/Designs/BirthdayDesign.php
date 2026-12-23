@@ -4,6 +4,7 @@ namespace YayLoyalty\Pro\Integrations\YayMail\Designs;
 use YayLoyalty\Engine\Emails\EmailParts;
 use YayLoyalty\Integrations\YayMail\LoyaltyEmailShortcodes;
 use YayLoyalty\Integrations\YayMail\LoyaltyLibraryTemplate;
+use YayLoyalty\Integrations\YayMail\YayMailIntegration;
 use YayLoyalty\Pro\Emails\BirthdayPointsEmail;
 
 defined( 'ABSPATH' ) || exit;
@@ -93,16 +94,21 @@ abstract class BirthdayDesign extends LoyaltyLibraryTemplate {
         ];
     }
 
-    /** Heading, bonus bar, products and the shop link. */
-    protected static function products( string $part, string $background, string $tile ): array {
-        $products = LoyaltyEmailShortcodes::tag(
-            $part,
+    /** Heading, bonus bar, products on sale and the shop link; [] when YayMail can't show products. */
+    protected static function products( string $background ): array {
+        if ( ! YayMailIntegration::has_products_block() ) {
+            return [];
+        }
+
+        $products = self::products_block(
+            'on_sale',
+            2,
+            2,
             [
-                'text_color'      => static::INK,
-                'price_color'     => static::PURPLE,
-                'old_price_color' => static::MUTED,
-                'tile_color'      => $tile,
-                'border_color'    => static::EDGE,
+                'background_color'    => $background,
+                'text_color'          => static::INK,
+                'sale_price_color'    => static::PURPLE,
+                'regular_price_color' => static::MUTED,
             ]
         );
         $bonus    = LoyaltyEmailShortcodes::tag(
@@ -130,7 +136,7 @@ abstract class BirthdayDesign extends LoyaltyLibraryTemplate {
                 $background
             ),
             self::text( $bonus, static::INK, self::spacing( 0, 30, 14, 30 ), self::SANS, $background ),
-            self::text( $products, static::INK, self::spacing( 0, 30, 0, 30 ), self::SANS, $background ),
+            $products,
             self::text( self::line( $link, 'font-size: 14px;font-weight: 600;line-height: 20px;' ), static::PURPLE, self::spacing( 10, 30, 34, 30 ), self::SANS, $background ),
         ];
     }

@@ -41,9 +41,7 @@ class PointsEarnedShortcodes extends LoyaltyEmailShortcodes {
             'next_reward'       => __( 'Next Reward Progress', 'yayloyalty' ),
             'next_reward_offer' => __( 'Next Reward Discount', 'yayloyalty' ),
             'trio_heading'      => __( 'Heading For 3 Products', 'yayloyalty' ),
-            'product_trio'      => __( '3 Newest Products', 'yayloyalty' ),
             'grid_heading'      => __( 'Heading For 4 Products', 'yayloyalty' ),
-            'product_grid'      => __( '4 Newest Products', 'yayloyalty' ),
         ];
     }
 }

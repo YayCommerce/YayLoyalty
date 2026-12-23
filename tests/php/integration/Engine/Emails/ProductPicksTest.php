@@ -106,6 +106,11 @@ final class ProductPicksTest extends WP_UnitTestCase {
 
         $this->assertSame( [ $new->get_id(), $old->get_id() ], $ids( ProductPicks::newest( 4 ) ) );
         $this->assertSame( [ $new->get_id() ], $ids( ProductPicks::newest( 1 ) ) );
+
+        $this->assertSame( [], ProductPicks::on_sale( 4 ), 'Nothing is on sale yet.' );
+        $old->set_sale_price( '8' );
+        $old->save();
+        $this->assertSame( [ $old->get_id() ], $ids( ProductPicks::on_sale( 4 ) ) );
     }
 
     private function simple( string $price, string $date = '2026-01-01' ): \WC_Product {

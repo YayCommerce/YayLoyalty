@@ -19,10 +19,11 @@ final class EmailParts {
     /** Product parts: how many products, and how many in a row; 0 lists them under each other. */
     private const PRODUCT_LAYOUTS = [
         'product_rows' => [ 2, 0 ],
-        'product_pair' => [ 2, 2 ],
         'product_trio' => [ 3, 3 ],
-        'product_grid' => [ 4, 2 ],
     ];
+
+    /** The parts that speak about the products under them, and are '' without any. */
+    public const PRODUCT_TEXTS = [ 'trio_heading', 'grid_heading', 'birthday_heading', 'bundle_points' ];
 
     /**
      * What a design may change on a part, with the defaults; [] for a name that isn't a part. Names ending in _color are hex colors.
@@ -78,7 +79,7 @@ final class EmailParts {
     /**
      * @param array<string, mixed>  $values   The email's template values (LoyaltyEmail::get_template_values()).
      * @param array<string, string> $options  Overrides of options().
-     * @param \WC_Product[]|null    $products What `bundle_points` counts; null for the products the parts show.
+     * @param \WC_Product[]|null    $products The products a PRODUCT_TEXTS part speaks about; null for the ones the parts show.
      */
     public static function render( string $part, array $values, array $options = [], ?array $products = null ): string {
         if ( ! ( $values['entry'] ?? null ) instanceof LedgerEntry ) {
@@ -90,7 +91,7 @@ final class EmailParts {
         if ( isset( self::PRODUCT_LAYOUTS[ $part ] ) ) {
             [ $count, $columns ] = self::PRODUCT_LAYOUTS[ $part ];
 
-            return self::products( ProductPicks::newest( $count ), $columns, $options );
+            return self::products( self::picks( $part, $count ), $columns, $options );
         }
 
         switch ( $part ) {
@@ -106,13 +107,18 @@ final class EmailParts {
             case 'trio_heading':
             case 'grid_heading':
             case 'birthday_heading':
-                return self::heading( $part, isset( $values['next_reward'] ), $options );
+                return self::heading( $part, $products ?? self::picks( $part, 1 ), isset( $values['next_reward'] ), $options );
 
             case 'bundle_points':
-                return self::bundle_points( $products ?? ProductPicks::newest( self::PRODUCT_LAYOUTS['product_rows'][0] ), $values['entry']->get_user_id(), $options );
+                return self::bundle_points( $products ?? self::picks( $part, self::PRODUCT_LAYOUTS['product_rows'][0] ), $values['entry']->get_user_id(), $options );
         }
 
         return '';
+    }
+
+    /** @return \WC_Product[] The birthday parts show products on sale, the others the newest. */
+    private static function picks( string $part, int $count ): array {
+        return in_array( $part, [ 'product_rows', 'birthday_heading', 'bundle_points' ], true ) ? ProductPicks::on_sale( $count ) : ProductPicks::newest( $count );
     }
 
     /** The side text starts from: designs and parts write it inline, where nothing flips it for a right-to-left store. */
@@ -124,9 +130,13 @@ final class EmailParts {
         return is_rtl() ? 'left' : 'right';
     }
 
-    /** The title over a product part, '' with no product to show. It offers the points as payment only while they are one. */
-    private static function heading( string $part, bool $is_redeemable, array $options ): string {
-        if ( ! ProductPicks::newest( 1 ) ) {
+    /**
+     * The title over a product part, '' with no product to show. It offers the points as payment only while they are one.
+     *
+     * @param \WC_Product[] $products
+     */
+    private static function heading( string $part, array $products, bool $is_redeemable, array $options ): string {
+        if ( ! $products ) {
             return '';
         }
 
@@ -192,7 +202,7 @@ final class EmailParts {
             esc_attr( $options['text_color'] ),
             esc_html( $text ),
             esc_attr( $options['count_color'] ),
-            esc_html( SettingsHelper::format_number( $next['balance'] ) . ' / ' . SettingsHelper::format_number( $next['goal'] ) )
+            esc_html( SettingsHelper::format_number( min( $next['balance'], $next['goal'] ) ) . ' / ' . SettingsHelper::format_number( $next['goal'] ) )
         );
     }
 
@@ -218,7 +228,7 @@ final class EmailParts {
 
     /** @param \WC_Product[] $products */
     private static function bundle_points( array $products, int $user_id, array $options ): string {
-        $points = ProductPicks::bundle_points( $products, $user_id );
+        $points = count( $products ) > 1 ? ProductPicks::bundle_points( $products, $user_id ) : 0;
 
         if ( $points <= 0 ) {
             return '';

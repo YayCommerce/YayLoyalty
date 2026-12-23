@@ -16,7 +16,7 @@ final class PointsSummary extends PointsEarnedDesign {
 
         $this->id          = 'yayloyalty_points_earned_points_summary';
         $this->name        = __( 'Points Summary', 'yayloyalty' );
-        $this->description = self::describe( __( 'The balance on a purple panel with coins, then the next reward and 4 products.', 'yayloyalty' ) );
+        $this->description = self::describe( __( 'The balance on a purple panel with coins, then the next reward and, with YayMail Pro, the 4 newest products.', 'yayloyalty' ) );
     }
 
     protected function build(): array {
@@ -27,10 +27,10 @@ final class PointsSummary extends PointsEarnedDesign {
             [
                 self::masthead(),
                 $this->hero(),
-                self::card_top( [ [ self::text( LoyaltyEmailShortcodes::tag( 'next_reward_offer' ), self::INK, self::spacing( 24, 24, 8, 24 ) ) ] ], [ self::edges( self::EDGE, 1, 1, 0, 1 ) ] ),
+                self::card_top( [ [ self::text( LoyaltyEmailShortcodes::tag( 'next_reward_offer' ), self::INK, self::spacing( 24, 24, 8, 24 ) ) ] ], [ self::edges( self::EDGE, 1, 1, 0, 1 ) ], self::PANEL ),
                 self::card_bottom( $button, wc_get_page_permalink( 'shop' ), self::ACCENT ),
             ],
-            self::products( 'grid_heading', 'product_grid', __( 'Shop all rewards', 'yayloyalty' ) ),
+            self::products( 'grid_heading', 4, 2, __( 'Shop all rewards', 'yayloyalty' ) ),
             [
                 self::dark_footer( __( 'You\'re receiving this as a rewards member.', 'yayloyalty' ) ),
             ]

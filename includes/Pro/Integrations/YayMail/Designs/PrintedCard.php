@@ -24,7 +24,7 @@ final class PrintedCard extends BirthdayDesign {
 
         $this->id          = 'yayloyalty_birthday_points_printed_card';
         $this->name        = __( 'Printed Card', 'yayloyalty' );
-        $this->description = __( 'A cream birthday card with gift boxes, then the balance and 2 products.', 'yayloyalty' );
+        $this->description = __( 'A cream birthday card with gift boxes, then the balance and, with YayMail Pro, 2 products on sale.', 'yayloyalty' );
     }
 
     protected function build(): array {
@@ -34,7 +34,7 @@ final class PrintedCard extends BirthdayDesign {
                 $this->hero(),
             ],
             self::balance( '#F7F1FC', '#ffffff' ),
-            self::products( 'product_rows', '#ffffff', '#F7F1FC' ),
+            self::products( '#ffffff' ),
             [ self::card_footer( '#9A90A6', '#C2BCCA', self::BUTTON ) ]
         );
     }

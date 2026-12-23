@@ -55,8 +55,8 @@ test.describe( 'Ready email designs in YayMail', { tag: [ '@flow-yaymail-designs
 
 	test( 'fresh emails open with their first design and the library lists two for each', async ( { page } ) => {
 		for ( const [ email, text, designs ] of [
-			[ EARNED, 'Fresh picks you can redeem at checkout.', [ 'Transactional', 'Points Summary' ] ],
-			[ BIRTHDAY, 'The birthday edit', [ 'Printed Card', 'Lavender Card' ] ],
+			[ EARNED, 'Explore rewards', [ 'Transactional', 'Points Summary' ] ],
+			[ BIRTHDAY, 'Happy birthday!', [ 'Printed Card', 'Lavender Card' ] ],
 		] as const ) {
 			await openEditor( page, email );
 			await expect( page.getByText( text ).first() ).toBeVisible( { timeout: 30_000 } );
@@ -69,9 +69,9 @@ test.describe( 'Ready email designs in YayMail', { tag: [ '@flow-yaymail-designs
 		}
 	} );
 
-	test( 'a picked and saved Points Summary shows its next reward and four products in the editor and the email', async ( { page } ) => {
+	test( 'a picked and saved Points Summary shows its next reward in the editor and the email, and no products in the free YayMail', async ( { page } ) => {
 		await openEditor( page, EARNED );
-		await expect( page.getByText( 'Fresh picks you can redeem at checkout.' ).first() ).toBeVisible( { timeout: 30_000 } );
+		await expect( page.getByText( 'Explore rewards' ).first() ).toBeVisible( { timeout: 30_000 } );
 
 		await page.locator( 'button:visible', { hasText: 'Templates' } ).first().click();
 		const dialog = page.getByRole( 'dialog' );
@@ -87,12 +87,12 @@ test.describe( 'Ready email designs in YayMail', { tag: [ '@flow-yaymail-designs
 		await apply.click();
 		await expect( dialog ).toBeHidden();
 
-		await expect( page.getByText( 'Your next reward is ready' ).first() ).toBeVisible();
-		const bar = page.getByText( 'Your next reward is ready' ).first().locator( 'xpath=ancestor::table[1]/preceding-sibling::table[1]//td[1]' );
+		await expect( page.getByText( '50 more points to your next reward' ).first() ).toBeVisible();
+		const bar = page.getByText( '50 more points to your next reward' ).first().locator( 'xpath=ancestor::table[1]/preceding-sibling::table[1]//td[1]' );
 		await expect( bar ).toHaveCSS( 'background-color', 'rgb(93, 25, 224)' );
-		for ( let i = 1; i <= 4; i++ ) {
-			await expect( page.getByText( `E2E pick ${ i }`, { exact: true } ).first() ).toBeVisible();
-		}
+		await expect( page.getByText( /E2E pick|Shop all rewards/ ) ).toHaveCount( 0 );
+		// YayMail recolors every link when a design is applied; the footer's must stay light on dark.
+		await expect( page.getByText( 'Unsubscribe', { exact: true } ).first() ).toHaveCSS( 'color', 'rgb(248, 246, 255)' );
 
 		const saved = page.waitForResponse( ( r ) => r.request().method() !== 'GET' && decodeURIComponent( r.url() ).includes( '/yaymail/v1/templates' ) && r.ok() );
 		await page.getByRole( 'button', { name: 'Save', exact: true } ).click();
@@ -103,20 +103,21 @@ test.describe( 'Ready email designs in YayMail', { tag: [ '@flow-yaymail-designs
 		wp( 'eval', "YayLoyalty\\Helpers\\SettingsHelper::update_settings( [ 'points_label_plural' => 'Coins' ] );" );
 		const renamed = earnedEmail();
 		wp( 'eval', "YayLoyalty\\Helpers\\SettingsHelper::update_settings( [ 'points_label_plural' => 'points' ] );" );
-		expect( renamed ).toContain( 'Treat yourself with your Coins' );
 		expect( renamed ).toContain( 'Coins in your account' );
 		expect( renamed ).not.toContain( 'points in your account' );
 
 		const html = earnedEmail();
-		for ( const text of [ 'Treat yourself with your', 'Your next reward is ready', '224 / 100', '+50 earned', 'Hi Jane,', 'E2E pick 1', 'E2E pick 4' ] ) {
+		for ( const text of [ '76 more points to your next reward', '224 / 300', '+50 earned', 'Hi Jane,' ] ) {
 			expect( html ).toContain( text );
 		}
-		expect( html ).not.toContain( '[yaymail_' );
+		for ( const text of [ '[yaymail_', 'Treat yourself with your', 'E2E pick', 'Shop all rewards' ] ) {
+			expect( html ).not.toContain( text );
+		}
 	} );
 
 	test( 'a layout stored before the update stays, and Reset gives the new default', async ( { page } ) => {
 		await openEditor( page, EARNED );
-		await expect( page.getByText( 'Fresh picks you can redeem at checkout.' ).first() ).toBeVisible( { timeout: 30_000 } );
+		await expect( page.getByText( 'Explore rewards' ).first() ).toBeVisible( { timeout: 30_000 } );
 		const [ id ] = storedLayouts( EARNED );
 		wp(
 			'eval',
@@ -132,7 +133,7 @@ test.describe( 'Ready email designs in YayMail', { tag: [ '@flow-yaymail-designs
 		await page.getByText( 'Reset', { exact: true } ).click();
 		await page.getByRole( 'dialog' ).getByRole( 'button', { name: /reset|ok|yes/i } ).last().click();
 
-		await expect( page.getByText( 'Fresh picks you can redeem at checkout.' ).first() ).toBeVisible( { timeout: 20_000 } );
+		await expect( page.getByText( 'Explore rewards' ).first() ).toBeVisible( { timeout: 20_000 } );
 		await expect( page.getByText( 'Our own old layout' ) ).toHaveCount( 0 );
 	} );
 } );

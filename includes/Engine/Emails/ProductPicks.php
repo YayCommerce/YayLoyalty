@@ -16,9 +16,24 @@ final class ProductPicks {
 
     /** @return \WC_Product[] The newest products a customer can buy, up to $count. */
     public static function newest( int $count ): array {
+        return self::pick( $count );
+    }
+
+    /** @return \WC_Product[] The newest products on sale that a customer can buy, up to $count. */
+    public static function on_sale( int $count ): array {
+        $ids = wc_get_product_ids_on_sale();
+
+        return $ids ? self::pick( $count, [ 'include' => $ids ] ) : [];
+    }
+
+    /**
+     * @param array<string, mixed> $query wc_get_products() arguments that narrow the choice.
+     * @return \WC_Product[]
+     */
+    private static function pick( int $count, array $query = [] ): array {
         $picks = [];
         $ids   = wc_get_products(
-            [
+            $query + [
                 'return'       => 'ids',
                 'status'       => 'publish',
                 'visibility'   => 'catalog',
@@ -32,7 +47,7 @@ final class ProductPicks {
             ]
         );
 
-        // Built one by one: this runs for every Points earned email.
+        // Built one by one: this runs for every email.
         foreach ( $ids as $id ) {
             $product = wc_get_product( $id );
 

@@ -21,7 +21,7 @@
  * @var string    $points_label "Point" or "Points", from the merchant's labels. Absent when there is no award to show.
  * @var string    $balance      The balance after this award, formatted, e.g. "120". Absent when there is no award to show.
  * @var string    $order_number The order the points were earned for; '' unless earned from an order. Absent when there is no award to show.
- * @var array|null $next_reward The balance, the smallest balance the points discount takes and what it takes off; null while the discount is off. Absent when there is no award to show.
+ * @var array|null $next_reward The balance, the balance that takes the next, larger discount and what that takes off; null while the discount is off. Absent when there is no award to show.
  * @var \YayLoyalty\Models\LedgerEntry $entry The awarded row, for overrides. Absent when there is no award to show.
  * @var string    $cta_text  The button's text, e.g. "View your Points". Absent when there is no award to show.
  * @var string    $cta_url   Where the button links. Absent when there is no award to show.

@@ -181,6 +181,28 @@ final class Clamp {
         return max( (int) ( ceil( self::min_of( $reward ) / $step ) * $step ), self::points_for( 1.0, $reward, $currency_rate ) );
     }
 
+    /**
+     * The balance that takes more off than this one does, in the base currency: unlock_points() first, then each whole
+     * unit's worth on the step. Never above the most one order may take, so a balance at or past it has reached the goal.
+     */
+    public static function next_goal( Reward $reward, int $balance ): int {
+        $goal   = self::unlock_points( $reward );
+        $level  = max( 1, self::points_for( 1.0, $reward ) );
+        $config = $reward->get_config();
+
+        if ( $balance >= $goal ) {
+            $goal = ( intdiv( $balance, $level ) + 1 ) * $level;
+        }
+
+        if ( ! isset( $config['max_points_per_order'] ) ) {
+            return $goal;
+        }
+
+        $max = max( 0, (int) $config['max_points_per_order'] );
+
+        return min( $goal, $max - $max % self::step_of( $reward ) );
+    }
+
     /** What points buy, floored to the currency's smallest unit; snapped before flooring, as points_in() is. */
     private static function value_of( int $points, float $rate, int $decimals ): float {
         return PointsMath::floor_to_decimals( $points / $rate, $decimals );

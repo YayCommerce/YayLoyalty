@@ -80,13 +80,34 @@ final class ReadyDesignEmailsTest extends ReadyEmailTestCase {
     }
 
     public function test_birthday_fills_every_section() {
+        $this->products( 2, '15' );
+        $this->products( 1 );
+
+        $html = $this->html( BirthdayPointsEmail::ID, LedgerSource::BIRTHDAY );
+
+        foreach ( [ '+50<', 'Hi Anna,', 'To celebrate your birthday', 'Current balance', '224 Points', 'Reward value', '2.24', 'Spend your points', 'The birthday edit', 'Buy both styles in one order.', 'Sale Product 1', 'Sale Product 2' ] as $text ) {
+            $this->assertStringContainsStringIgnoringCase( $text, $html );
+        }
+        $this->assertStringNotContainsString( '>Product 1<', $html );
+    }
+
+    public function test_birthday_shows_no_products_while_none_is_on_sale() {
         $this->products( 2 );
 
         $html = $this->html( BirthdayPointsEmail::ID, LedgerSource::BIRTHDAY );
 
-        foreach ( [ '+50<', 'Hi Anna,', 'To celebrate your birthday', 'Current balance', '224 Points', 'Reward value', '2.24', 'Spend your points', 'The birthday edit', 'Buy both styles in one order.', 'Product 1', 'Product 2' ] as $text ) {
-            $this->assertStringContainsStringIgnoringCase( $text, $html );
+        foreach ( [ 'The birthday edit', 'in one order', 'Product 1' ] as $text ) {
+            $this->assertStringNotContainsStringIgnoringCase( $text, $html );
         }
+    }
+
+    public function test_the_birthday_bonus_needs_two_products() {
+        $this->products( 1, '15' );
+
+        $html = $this->html( BirthdayPointsEmail::ID, LedgerSource::BIRTHDAY );
+
+        $this->assertStringContainsString( 'Product 1', $html );
+        $this->assertStringNotContainsString( 'in one order', $html );
     }
 
     public function test_birthday_hides_what_it_cannot_show() {
@@ -142,11 +163,12 @@ final class ReadyDesignEmailsTest extends ReadyEmailTestCase {
         return $this->prepared( $id, $source )->get_content_html();
     }
 
-    private function products( int $count ): void {
+    private function products( int $count, string $sale_price = '' ): void {
         for ( $i = 1; $i <= $count; $i++ ) {
             $product = new \WC_Product_Simple();
-            $product->set_name( "Product $i" );
+            $product->set_name( '' === $sale_price ? "Product $i" : "Sale Product $i" );
             $product->set_regular_price( '20' );
+            $product->set_sale_price( $sale_price );
             $product->save();
         }
     }

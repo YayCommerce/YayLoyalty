@@ -155,31 +155,34 @@ abstract class LoyaltyEmailShortcodes extends BaseShortcode {
             $options[ $name ] = $value;
         }
 
-        return EmailParts::render( $part, $this->values( $data['render_data'] ?? [] ), $options, 'bundle_points' === $part ? self::chosen_products( $data['template'] ?? null ) : null );
+        $products = null;
+
+        if ( in_array( $part, EmailParts::PRODUCT_TEXTS, true ) ) {
+            if ( ! YayMailIntegration::has_products_block() ) {
+                return '';
+            }
+
+            $template = $data['template'] ?? null;
+            $block    = $template instanceof YayMailTemplate ? self::find_element( (array) $template->get_elements(), 'featured_products' ) : null;
+            $products = null === $block ? null : self::block_products( $block['data'] ?? [] );
+
+            // Without the block, or while it picks at random, nothing says which products to count. The editor renders a design before its block is stored.
+            if ( 'bundle_points' === $part && ( null === $block ? empty( $data['is_placeholder'] ) : 'random' === ( $block['data']['sorted_by'] ?? '' ) ) ) {
+                return '';
+            }
+        }
+
+        return EmailParts::render( $part, $this->values( $data['render_data'] ?? [] ), $options, $products );
     }
 
     /**
-     * The products of the Featured Products element (YayMail Pro) a merchant put in the design, or null without
-     * one. [] when it picks them at random, since each render shows others.
+     * The products YayMail's Featured Products element shows, [] for an on-sale one with a full-price product in it:
+     * with nothing on sale YayMail's query returns any product.
      *
-     * @param mixed $template YayMail's template.
-     * @return \WC_Product[]|null
+     * @param array<string, mixed> $data The element's settings.
+     * @return \WC_Product[]
      */
-    private static function chosen_products( $template ): ?array {
-        // YayMail's free build keeps the element's classes but not the method that reads its products, nor its template.
-        $has_element = $template instanceof YayMailTemplate && method_exists( ProductModel::class, 'get_product_response' );
-        $element     = $has_element ? self::find_element( (array) $template->get_elements(), 'featured_products' ) : null;
-
-        if ( null === $element ) {
-            return null;
-        }
-
-        $data = $element['data'] ?? [];
-
-        if ( 'random' === ( $data['sorted_by'] ?? '' ) ) {
-            return [];
-        }
-
+    public static function block_products( array $data ): array {
         $products = ProductModel::get_instance()->get_featured_products(
             [
                 'number_of_products' => $data['number_of_products'] ?? ProductModel::DEFAULT_LIMIT,
@@ -191,7 +194,19 @@ abstract class LoyaltyEmailShortcodes extends BaseShortcode {
             ]
         );
 
-        return array_filter( array_map( 'wc_get_product', array_column( $products, 'id' ) ) );
+        $products = array_filter( array_map( 'wc_get_product', array_column( $products, 'id' ) ) );
+
+        if ( 'on_sale' !== ( $data['product_type'] ?? '' ) ) {
+            return $products;
+        }
+
+        foreach ( $products as $product ) {
+            if ( ! $product->is_on_sale() ) {
+                return [];
+            }
+        }
+
+        return $products;
     }
 
     /** The first available element of a type, columns included, or null. */

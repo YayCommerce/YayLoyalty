@@ -94,11 +94,11 @@ class PointsEarnedEmail extends LedgerEntryEmail {
     }
 
     /**
-     * How far a balance is from the points discount, as the launcher's points card counts it but in the store's base currency.
+     * How far a balance is from the next, larger points discount, in the store's base currency.
      * Null while the discount is off, or when it takes nothing off.
      *
-     * @return array{balance: int, goal: int, off: string}|null `goal` the smallest balance the discount takes, `off` what
-     *         it takes off then, or at the balance once that is higher, as wc_price() HTML.
+     * @return array{balance: int, goal: int, off: string}|null `goal` from Clamp::next_goal(), `off` what it takes
+     *         off, as wc_price() HTML.
      */
     private static function next_reward( int $balance ): ?array {
         $reward = ( new RewardRepository() )->find_live_flexible_discount( Dates::now() );
@@ -107,10 +107,9 @@ class PointsEarnedEmail extends LedgerEntryEmail {
             return null;
         }
 
-        $goal     = Clamp::unlock_points( $reward );
-        $points   = max( $goal, $balance );
+        $goal     = Clamp::next_goal( $reward, $balance );
         $currency = (string) get_option( 'woocommerce_currency' );
-        $result   = Clamp::apply( $reward, $points, $points, null, $currency, CurrencyRate::base_decimals() );
+        $result   = Clamp::apply( $reward, $goal, $goal, null, $currency, CurrencyRate::base_decimals() );
 
         if ( ! $result->is_allowed() || $result->get_value() <= 0 ) {
             return null;

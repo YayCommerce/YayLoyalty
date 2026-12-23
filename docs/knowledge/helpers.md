@@ -1,7 +1,7 @@
 ---
 area: helpers
 updated: 2026-12-23
-updated_ref: 7fbc3f7f
+updated_ref: e1c3cb11
 covers: [includes/Utils/, includes/Helpers/, includes/Database/Transaction.php, includes/Access/, includes/Services/, includes/Controllers/AbstractRestController.php, includes/Engine/Earning/, includes/Engine/Expiry/ExpiryRunner.php, includes/Engine/Emails/Emails.php, includes/Engine/Storefront/, includes/Engine/Points/, apps/admin/src/lib/, apps/admin/src/hooks/, apps/admin/src/components/layout/]
 ---
 
@@ -72,7 +72,7 @@ covers: [includes/Utils/, includes/Helpers/, includes/Database/Transaction.php, 
 - `Engine\Emails\EmailQueue::queue($action, $entry_id)` (`includes/Engine/Emails/EmailQueue.php`): send a loyalty email from an Action Scheduler run that deactivation and a Pro pause hold back.
 - `Pro\Licence\PauseLog::is_paused|covers($utc)` (`includes/Pro/Licence/PauseLog.php`): whether Pro is paused now, or was at a time.
 - `Engine\Emails\EmailParts::render($part, $values, $options)` and `figure()` (`includes/Engine/Emails/EmailParts.php`): the live pieces of the ready email designs, as inline-styled HTML. `start()`/`end()` give the text side for a left-to-right or right-to-left store.
-- `Engine\Emails\ProductPicks::newest($count)|bundle_points($products, $user_id)` (`includes/Engine/Emails/ProductPicks.php`): the newest buyable products, and what buying some together would earn.
+- `Engine\Emails\ProductPicks::newest($count)|on_sale($count)|bundle_points($products, $user_id)` (`includes/Engine/Emails/ProductPicks.php`): the newest buyable products, all or only those on sale, and what buying some together would earn.
 - `Engine\Rewards\Clamp::unlock_points($reward, $currency_rate)` (`includes/Engine/Rewards/Clamp.php`): the smallest balance the points discount takes.
 - `Engine\Emails\Emails::relay_*` (`includes/Engine/Emails/Emails.php`) and subclassing `Engine\Emails\LoyaltyEmail` (override `cta()`, `extra_template_args()`): send or add a loyalty email.
 - `Engine\Storefront\AccountMyPoints::url()` (`includes/Engine/Storefront/AccountMyPoints.php`): link to the My Points tab.

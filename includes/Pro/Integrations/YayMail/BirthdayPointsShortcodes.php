@@ -42,8 +42,6 @@ class BirthdayPointsShortcodes extends LoyaltyEmailShortcodes {
             'reward_value'     => __( 'Reward Value With Label', 'yayloyalty' ),
             'birthday_heading' => __( 'Birthday Products Heading', 'yayloyalty' ),
             'bundle_points'    => __( 'Points For Buying Both Products', 'yayloyalty' ),
-            'product_rows'     => __( '2 Newest Products, Stacked', 'yayloyalty' ),
-            'product_pair'     => __( '2 Newest Products, Side By Side', 'yayloyalty' ),
         ];
     }
 }
