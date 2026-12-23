@@ -61,7 +61,7 @@ async function openPage(useData: () => { data: unknown }, useAction?: () => { mu
 
   return {
     shown,
-    submit: (value?: string) =>
+    submit: (value: string) =>
       act(async () => {
         await run({ value } as never);
         await vi.advanceTimersByTimeAsync(10);
