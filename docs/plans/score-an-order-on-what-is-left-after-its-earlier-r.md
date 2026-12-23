@@ -1,7 +1,7 @@
 ---
 id: P-30
 title: Score an order on what is left after its earlier refunds
-status: in-progress
+status: done
 from: BS-20
 roadmap: R-36
 design:
@@ -72,18 +72,18 @@ Assumption: deleting a refund the award already counted gives no points back; th
 - [x] T6 Update the knowledge docs — `docs/knowledge/architecture.md`, `docs/knowledge/helpers.md`, `docs/knowledge/decisions.md`, `docs/knowledge/testing.md` [size: S]
 
 ## Verify
-- $40 of $100 refunded, then Completed: one row of 60, the order note and the Points earned email say 60 (integration)
-- The kept amount is right for a picked line, an amount only, both together, tax and shipping, and an excluded product (integration)
-- After that award, another $30 refunded leaves 30, refunding the rest leaves 0, and deleting the later refund restores its points (integration)
-- Fully refunded, then Completed: no row, no email, the note says why, no Missing badge, and a $0 order with no refund isn't taken for one (integration)
-- $60 kept with an $80 minimum still earns 60 (integration)
-- A row with nothing remembered, and refunds made only after completion, reverse as before (integration)
-- An order awarded after a licence pause, and a guest order joining an account, each earn one row of 60 (integration)
-- A fully refunded order pays no milestone and rejects its referral; a renewal's flat points shrink by the refunded share (integration)
-- `yayh test run all` → exit 0
-- `composer test` → exit 0
-- `./scripts/run.sh build pro` → exit 0
-- `./scripts/run.sh build lite` → exit 0
+- ✅ $40 of $100 refunded, then Completed: one row of 60, the order note and the Points earned email say 60 (integration) — proof: yayh test run integration → 617 tests pass, 28 of them P-30's
+- ✅ The kept amount is right for a picked line, an amount only, both together, tax and shipping, and an excluded product (integration) — proof: yayh test run integration → 617 tests pass, 28 of them P-30's
+- ✅ After that award, another $30 refunded leaves 30, refunding the rest leaves 0, and deleting the later refund restores its points (integration) — proof: yayh test run integration → 617 tests pass, 28 of them P-30's
+- ✅ Fully refunded, then Completed: no row, no email, the note says why, no Missing badge, and a $0 order with no refund isn't taken for one (integration) — proof: yayh test run integration → 617 tests pass, 28 of them P-30's
+- ✅ $60 kept with an $80 minimum still earns 60 (integration) — proof: yayh test run integration → 617 tests pass, 28 of them P-30's
+- ✅ A row with nothing remembered, and refunds made only after completion, reverse as before (integration) — proof: yayh test run integration → 617 tests pass, 28 of them P-30's
+- ✅ An order awarded after a licence pause, and a guest order joining an account, each earn one row of 60 (integration) — proof: yayh test run integration → 617 tests pass, 28 of them P-30's
+- ✅ A fully refunded order pays no milestone and rejects its referral; a renewal's flat points shrink by the refunded share (integration) — proof: yayh test run integration → 617 tests pass, 28 of them P-30's
+- ✅ `yayh test run all` → exit 0
+- ✅ `composer test` → exit 0
+- ✅ `./scripts/run.sh build pro` → exit 0
+- ✅ `./scripts/run.sh build lite` → exit 0
 
 ## Risks
 - **Taking one refund twice** is the worst failure: the shopper would lose points they earned. T2 ships before T3, in the same PR, and the tests mix refunds before and after completion.
