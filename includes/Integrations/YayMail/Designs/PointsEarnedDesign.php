@@ -1,0 +1,130 @@
+<?php
+namespace YayLoyalty\Integrations\YayMail\Designs;
+
+use YayLoyalty\Engine\Emails\PointsEarnedEmail;
+use YayLoyalty\Helpers\SettingsHelper;
+use YayLoyalty\Integrations\YayMail\LoyaltyEmailShortcodes;
+use YayLoyalty\Integrations\YayMail\LoyaltyLibraryTemplate;
+
+defined( 'ABSPATH' ) || exit;
+
+/** What the Points earned designs share: the purple palette, the shop's name on top, the product section and the dark footer. */
+abstract class PointsEarnedDesign extends LoyaltyLibraryTemplate {
+
+    protected const PAGE   = '#F8F6FF';
+    protected const INK    = '#170B33';
+    protected const MUTED  = '#6F6785';
+    protected const ACCENT = '#5D19E0';
+    protected const EDGE   = '#E6E0F5';
+
+    public function __construct() {
+        parent::__construct();
+
+        $this->email_type        = PointsEarnedEmail::ID;
+        $this->template_settings = [ 'text_link_color' => self::ACCENT ];
+        $this->modified_date     = '2026-12-23';
+    }
+
+    protected static function masthead(): array {
+        return self::text( self::line( '[yaymail_site_name]', 'font-size: 20px;font-weight: 600;letter-spacing: 2px;line-height: 28px;' ), self::INK, self::spacing( 24, 30, 24, 30 ), self::SERIF, self::PAGE );
+    }
+
+    /** The label pill on the purple hero. */
+    protected static function badge( string $align ): string {
+        /* translators: %s: the store's plural points label, e.g. "Points". */
+        $label = sprintf( __( '%s earned', 'yayloyalty' ), SettingsHelper::points_label_plural() );
+
+        return self::line( '<span style="display: inline-block;padding: 4px 12px;border-radius: 20px;background-color: #7E48E8;font-size: 12px;font-weight: 600;letter-spacing: 2px;line-height: 18px;text-transform: uppercase;">' . esc_html( $label ) . '</span>', 'line-height: 26px;', $align );
+    }
+
+    /** The bottom of the white card: the way to the next reward and the button. */
+    protected static function card_bottom( string $button_text, string $button_url ): array {
+        return self::section(
+            [
+                [
+                    self::text( LoyaltyEmailShortcodes::tag( 'next_reward' ), self::MUTED, self::spacing( 10, 24, 0, 24 ) ),
+                    self::button(
+                        esc_html( $button_text ),
+                        $button_url,
+                        [
+                            'align'                   => 'left',
+                            'padding'                 => self::spacing( 18, 24, 24, 24 ),
+                            'button_padding'          => self::spacing( 13, 28, 13, 28 ),
+                            'button_background_color' => self::ACCENT,
+                            'text_color'              => '#ffffff',
+                            'border_radius'           => self::corners( 30, 30 ),
+                        ]
+                    ),
+                ],
+            ],
+            [
+                'padding'                => self::spacing( 0, 30, 30, 30 ),
+                'background_color'       => self::PAGE,
+                'inner_background_color' => '#ffffff',
+                'inner_border_radius'    => self::corners( 0, 16 ),
+            ],
+            [],
+            [ self::edges( self::EDGE, 0, 1, 1, 1 ) ]
+        );
+    }
+
+    /** Heading, sentence, products and an outlined button to the shop. */
+    protected static function products( string $heading, string $sentence, string $part, string $button_text ): array {
+        $products = LoyaltyEmailShortcodes::tag(
+            $part,
+            [
+                'text_color'   => self::INK,
+                'border_color' => self::PAGE,
+            ]
+        );
+
+        return [
+            self::text( self::line( esc_html( $heading ), 'font-size: 26px;line-height: 34px;' ), self::INK, self::spacing( 14, 30, 6, 30 ), self::SERIF, self::PAGE ),
+            self::text( self::line( esc_html( $sentence ), 'font-size: 14px;line-height: 20px;' ), self::MUTED, self::spacing( 0, 30, 18, 30 ), self::SANS, self::PAGE ),
+            self::text( $products, self::INK, self::spacing( 0, 18, 10, 18 ), self::SANS, self::PAGE ),
+            self::button(
+                esc_html( $button_text ),
+                wc_get_page_permalink( 'shop' ),
+                [
+                    'padding'                 => self::spacing( 10, 30, 40, 30 ),
+                    'button_padding'          => self::spacing( 13, 28, 13, 28 ),
+                    'background_color'        => self::PAGE,
+                    'button_background_color' => self::PAGE,
+                    'text_color'              => self::INK,
+                    'border'                  => [
+                        'side'  => 'all',
+                        'width' => '1',
+                        'style' => 'solid',
+                        'color' => self::INK,
+                    ],
+                    'border_radius'           => self::corners( 30, 30 ),
+                ]
+            ),
+        ];
+    }
+
+    /** @param string $extra Escaped HTML between the shop's name and the reason. */
+    protected static function dark_footer( string $reason, string $extra = '' ): array {
+        $account = wc_get_page_permalink( 'myaccount' );
+        $links   = [
+            self::link( __( 'Unsubscribe', 'yayloyalty' ), $account, '#ffffff' ),
+            self::link( __( 'Preferences', 'yayloyalty' ), $account, '#ffffff' ),
+            self::link( __( 'View in browser', 'yayloyalty' ), $account, '#ffffff' ),
+        ];
+
+        return self::footer(
+            self::line( '[yaymail_site_name]', 'font-family: ' . self::SERIF . ';font-size: 18px;font-weight: 600;letter-spacing: 2px;line-height: 26px;' )
+                . $extra
+                . self::line( esc_html( $reason ), 'padding: 12px 0;font-size: 12px;line-height: 18px;color: #A79FBC;' )
+                . self::line( implode( ' &middot; ', $links ), 'font-size: 12px;line-height: 18px;' ),
+            '#ffffff',
+            self::INK,
+            self::spacing( 32, 30, 32, 30 )
+        );
+    }
+
+    /** The library card's text. */
+    protected static function describe( string $sentence ): string {
+        return $sentence . ' ' . __( 'The footer links open My Account: set your own unsubscribe, preferences and browser links before you use it.', 'yayloyalty' );
+    }
+}

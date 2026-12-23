@@ -3,7 +3,9 @@ namespace YayLoyalty\Integrations\YayMail;
 
 use YayLoyalty\Engine\Emails\Emails;
 use YayLoyalty\Engine\Storefront\GuestOrderInvite;
+use YayLoyalty\Integrations\YayMail\Designs\Transactional;
 use YayLoyalty\Utils\SingletonTrait;
+use YayMail\Abstracts\BaseTemplate;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -31,6 +33,12 @@ class YayMailIntegration {
 
         add_action( 'yaymail_register_emails', [ $this, 'register_emails' ] );
         add_action( 'yaymail_register_shortcodes', [ $this, 'register_shortcodes' ] );
+        add_action( 'yaymail_register_template_library', [ $this, 'register_library' ] );
+    }
+
+    /** Whether this YayMail has the template library, which older ones lack. Its register hook fires only once the library opens, too late for an email's starting layout to ask. */
+    public static function has_library(): bool {
+        return class_exists( BaseTemplate::class );
     }
 
     /** Whether YayMail is loaded, at least MIN_YAYMAIL_VERSION and, for a build that checks licences, licensed. */
@@ -81,5 +89,10 @@ class YayMailIntegration {
          * licensed, so a subscriber may name YayMail's classes here to register its loyalty emails' shortcodes.
          */
         do_action( 'yayloyalty_yaymail_register_shortcodes' );
+    }
+
+    /** @param \YayMail\TemplateLibrary\TemplateLibraryService $library */
+    public function register_library( $library ): void {
+        $library->register( new Transactional() );
     }
 }

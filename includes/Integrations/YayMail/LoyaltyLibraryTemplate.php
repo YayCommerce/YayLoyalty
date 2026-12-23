@@ -1,0 +1,149 @@
+<?php
+namespace YayLoyalty\Integrations\YayMail;
+
+use YayLoyalty\Engine\Emails\EmailParts;
+use YayMail\Abstracts\BaseTemplate;
+use YayMail\Elements\Button;
+use YayMail\Elements\Column;
+use YayMail\Elements\ColumnLayout;
+use YayMail\Elements\Footer;
+use YayMail\Elements\Text;
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * A ready design in YayMail's template library, built only from elements the free YayMail prints. A subclass sets
+ * its id, email type, name and description, and builds its elements.
+ */
+abstract class LoyaltyLibraryTemplate extends BaseTemplate {
+
+    protected const SANS  = 'Inter, Helvetica, Arial, sans-serif';
+    protected const SERIF = 'Playfair Display, Georgia, serif';
+
+    /** Lets a nested element show the panel behind it. */
+    protected const CLEAR = '#ffffff00';
+
+    /** @return array[] YayMail elements, top to bottom. */
+    abstract protected function build(): array;
+
+    /** Built when read, so registering a design costs nothing. */
+    public function get_elements() {
+        return $this->build();
+    }
+
+    /** The elements as YayMail stores a new email's layout. */
+    public function default_elements(): array {
+        return $this->get_template_data()['elements'];
+    }
+
+    /** @return array{top: string, right: string, bottom: string, left: string} */
+    protected static function spacing( int $top, int $right, int $bottom, int $left ): array {
+        return array_map( 'strval', compact( 'top', 'right', 'bottom', 'left' ) );
+    }
+
+    /** @return array{top_left: string, top_right: string, bottom_right: string, bottom_left: string} */
+    protected static function corners( int $top, int $bottom ): array {
+        return [
+            'top_left'     => (string) $top,
+            'top_right'    => (string) $top,
+            'bottom_right' => (string) $bottom,
+            'bottom_left'  => (string) $bottom,
+        ];
+    }
+
+    /** @param string $html Escaped HTML, shortcodes included. */
+    protected static function text( string $html, string $color, array $padding, string $font = self::SANS, string $background = self::CLEAR ): array {
+        return Text::get_object_data(
+            [
+                'rich_text'        => $html,
+                'text_color'       => $color,
+                'padding'          => $padding,
+                'font_family'      => $font,
+                'background_color' => $background,
+            ]
+        );
+    }
+
+    /** A centred, one-line paragraph. */
+    protected static function line( string $html, string $style, string $align = 'center' ): string {
+        return '<p style="margin: 0;text-align: ' . $align . ';' . $style . '">' . $html . '</p>';
+    }
+
+    /**
+     * A full-width section.
+     *
+     * @param array[]              $columns  One list of elements per column.
+     * @param array<string, mixed> $settings ColumnLayout's own attributes.
+     * @param int[]                $widths   Percent per column; equal when [].
+     * @param array[]              $borders  YayMail border per column; none when [].
+     */
+    protected static function section( array $columns, array $settings, array $widths = [], array $borders = [] ): array {
+        $children = [];
+
+        foreach ( $columns as $index => $elements ) {
+            $attributes = [ 'children' => $elements ];
+
+            if ( isset( $borders[ $index ] ) ) {
+                $attributes['border'] = $borders[ $index ];
+            }
+
+            $children[] = Column::get_object_data( $widths[ $index ] ?? 100 / count( $columns ), $attributes );
+        }
+
+        return ColumnLayout::get_object_data( count( $columns ), $settings + [ 'children' => $children ] );
+    }
+
+    /** A section's background image, filling it. */
+    protected static function background( string $file ): array {
+        return [
+            'url'        => EmailParts::IMAGES_URL . $file,
+            'position'   => 'center_center',
+            'x_position' => 0,
+            'y_position' => 0,
+            'repeat'     => 'no-repeat',
+            'size'       => 'cover',
+        ];
+    }
+
+    /** A border on some sides, in pixels: a card made of several columns or sections has only its outer edges. */
+    protected static function edges( string $color, int $top, int $right, int $bottom, int $left ): array {
+        return [
+            'side'   => 'custom',
+            'width'  => '1',
+            'style'  => 'solid',
+            'color'  => $color,
+            'custom' => self::spacing( $top, $right, $bottom, $left ),
+        ];
+    }
+
+    /** @param array<string, mixed> $settings Button's own attributes. */
+    protected static function button( string $text, string $url, array $settings ): array {
+        return Button::get_object_data(
+            $settings + [
+                'text'             => $text,
+                'url'              => $url,
+                'align'            => 'center',
+                'background_color' => self::CLEAR,
+                'font_family'      => self::SANS,
+                'font_size'        => '16',
+                'weight'           => '600',
+            ]
+        );
+    }
+
+    protected static function footer( string $html, string $color, string $background, array $padding ): array {
+        return Footer::get_object_data(
+            [
+                'rich_text'        => $html,
+                'text_color'       => $color,
+                'background_color' => $background,
+                'padding'          => $padding,
+                'font_family'      => self::SANS,
+            ]
+        );
+    }
+
+    protected static function link( string $text, string $url, string $color ): string {
+        return '<a href="' . esc_url( $url ) . '" style="color: ' . $color . ';text-decoration: underline;">' . esc_html( $text ) . '</a>';
+    }
+}
