@@ -3,6 +3,7 @@ namespace YayLoyalty\Integrations\YayMail;
 
 use YayLoyalty\Engine\Emails\Emails;
 use YayLoyalty\Engine\Storefront\GuestOrderInvite;
+use YayLoyalty\Integrations\YayMail\Designs\PointsSummary;
 use YayLoyalty\Integrations\YayMail\Designs\Transactional;
 use YayLoyalty\Utils\SingletonTrait;
 use YayMail\Abstracts\BaseTemplate;
@@ -94,5 +95,6 @@ class YayMailIntegration {
     /** @param \YayMail\TemplateLibrary\TemplateLibraryService $library */
     public function register_library( $library ): void {
         $library->register( new Transactional() );
+        $library->register( new PointsSummary() );
     }
 }
