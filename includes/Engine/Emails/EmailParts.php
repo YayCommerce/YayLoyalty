@@ -25,7 +25,7 @@ final class EmailParts {
     ];
 
     /**
-     * What a design may change on a part, with the defaults. Names ending in _color are hex colors.
+     * What a design may change on a part, with the defaults; [] for a name that isn't a part. Names ending in _color are hex colors.
      *
      * @return array<string, string>
      */
@@ -64,7 +64,7 @@ final class EmailParts {
             'product_grid'      => $product_colors,
         ];
 
-        return $options[ $part ];
+        return $options[ $part ] ?? [];
     }
 
     /**

@@ -93,10 +93,9 @@ abstract class LoyaltyEmailShortcodes extends BaseShortcode {
      */
     public static function tag( string $key, array $options = [] ): string {
         $attributes = '';
-        $options    = $options ? $options + EmailParts::options( $key ) : [];
 
         // YayMail's editor fills only the attributes it finds written out.
-        foreach ( $options as $name => $value ) {
+        foreach ( $options + EmailParts::options( $key ) as $name => $value ) {
             $attributes .= ' ' . $name . '="' . esc_attr( $value ) . '"';
         }
 

@@ -37,7 +37,7 @@ class YayMailIntegration {
         add_action( 'yaymail_register_template_library', [ $this, 'register_library' ] );
     }
 
-    /** Whether this YayMail has the template library, which older ones lack. Its register hook fires only once the library opens, too late for an email's starting layout to ask. */
+    /** Whether this YayMail has the template library, which older ones lack. Asks for the class: 4.4.9 fires the register hook only once the library opens, too late for an email's starting layout. */
     public static function has_library(): bool {
         return class_exists( BaseTemplate::class );
     }

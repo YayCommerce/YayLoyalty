@@ -21,8 +21,11 @@ final class ProductPicks {
                 'status'       => 'publish',
                 'visibility'   => 'catalog',
                 'stock_status' => 'instock',
-                'orderby'      => 'date',
-                'order'        => 'DESC',
+                // The id breaks ties: imported products share a date, and every read must pick the same ones.
+                'orderby'      => [
+                    'date' => 'DESC',
+                    'ID'   => 'DESC',
+                ],
                 'limit'        => $count + self::SPARE,
             ]
         );
