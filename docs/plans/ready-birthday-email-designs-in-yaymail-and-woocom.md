@@ -9,7 +9,7 @@ picture: confirmed 2026-12-23
 mockup:
 type: feat
 branch: feat/p-29-ready-birthday-and-points-earned-email-design
-pr:
+pr: 332
 editions: [pro, lite]
 created: 2026-12-22
 ---
