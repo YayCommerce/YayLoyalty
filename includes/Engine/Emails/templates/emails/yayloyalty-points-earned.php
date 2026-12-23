@@ -56,14 +56,13 @@ do_action( 'woocommerce_email_header', $email_heading, $email );
     );
     $progress     = EmailParts::render( 'next_reward', $values );
     $products     = EmailParts::render( 'product_trio', $values );
-    $label        = SettingsHelper::points_label_plural();
     ?>
 <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="width:100%;margin:0 0 24px;"><tr>
 <td style="padding:32px 24px;border-radius:12px;background-color:#5D19E0;background-image:url(<?php echo esc_url( EmailParts::IMAGES_URL . 'hero-balance.png' ); ?>);background-position:center;background-size:cover;text-align:center;color:#ffffff;">
 <div style="font-size:12px;font-weight:600;letter-spacing:2px;line-height:18px;text-transform:uppercase;">
     <?php
     /* translators: %s: the store's plural points label, e.g. "Points". */
-    echo esc_html( sprintf( __( '%s earned', 'yayloyalty' ), $label ) );
+    echo esc_html( sprintf( __( '%s earned', 'yayloyalty' ), SettingsHelper::points_label_plural() ) );
     ?>
 </div>
 <div style="font-family:Georgia,serif;font-size:72px;line-height:92px;">+<?php echo esc_html( $points ); ?></div>
@@ -74,13 +73,13 @@ do_action( 'woocommerce_email_header', $email_heading, $email );
 </td>
 </tr></table>
 <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="width:100%;margin:0 0 16px;"><tr>
-<td style="width:50%;padding:0 10px 0 0;text-align:left;vertical-align:top;">
+<td style="width:50%;padding:0;text-align:<?php echo esc_attr( EmailParts::start() ); ?>;vertical-align:top;">
     <?php
     echo EmailParts::figure( __( 'Your balance', 'yayloyalty' ), esc_html( $balance_text ), '#6F6785', '#170B33' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped when built; see EmailParts.
     ?>
 </td>
     <?php if ( '' !== $reward_value ) : ?>
-<td style="width:50%;padding:0 0 0 10px;text-align:left;vertical-align:top;">
+<td style="width:50%;padding:0;text-align:<?php echo esc_attr( EmailParts::start() ); ?>;vertical-align:top;">
         <?php
         echo $reward_value; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped when built; see EmailParts.
         ?>
@@ -102,13 +101,11 @@ do_action( 'woocommerce_email_header', $email_heading, $email );
 <p style="margin:20px 0;"><a class="button" href="<?php echo esc_url( $cta_url ); ?>" style="display:inline-block;padding:12px 24px;border-radius:30px;background-color:#5D19E0;color:#ffffff;text-decoration:none;font-weight:bold;"><?php echo esc_html( $cta_text ); ?></a></p>
 <?php endif; ?>
 <?php if ( ! empty( $products ) ) : ?>
-<h2 style="margin:32px 0 4px;text-align:center;">
+<div style="margin:32px 0 16px;">
     <?php
-    /* translators: %s: the store's plural points label, e.g. "Points". */
-    echo esc_html( sprintf( __( 'Spend your %s on something new', 'yayloyalty' ), $label ) );
+    echo EmailParts::render( 'trio_heading', $values ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped when built; see EmailParts.
     ?>
-</h2>
-<p style="margin:0 0 16px;text-align:center;"><?php esc_html_e( 'Fresh picks you can redeem at checkout.', 'yayloyalty' ); ?></p>
+</div>
     <?php
     echo $products; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped when built; see EmailParts.
     ?>

@@ -28,6 +28,9 @@ final class WholesaleEstimateTest extends WP_UnitTestCase {
 
 		wp_set_current_user( self::factory()->user->create( [ 'role' => 'customer' ] ) );
 		$this->assertSame( 100.0, $this->subtotal( $product ) );
+
+		// An email is sent with someone else, or nobody, logged in.
+		$this->assertSame( 60.0, ContextFactory::from_products( [ $product ], $wholesaler )->get_line_items()[0]->get_subtotal() );
 	}
 
 	private function subtotal( \WC_Product $product ): float {

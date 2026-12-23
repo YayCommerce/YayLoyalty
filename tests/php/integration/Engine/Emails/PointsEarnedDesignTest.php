@@ -1,39 +1,20 @@
 <?php
 namespace YayTests\Integration\Engine\Emails;
 
-use WP_UnitTestCase;
 use YayLoyalty\Engine\Emails\PointsEarnedEmail;
 use YayLoyalty\Engine\Storefront\LauncherPayload;
 use YayLoyalty\Enums\LedgerSource;
-use YayLoyalty\Enums\LedgerType;
 use YayLoyalty\Enums\Status;
 use YayLoyalty\Helpers\DesignHelper;
-use YayLoyalty\Helpers\EmailsHelper;
-use YayLoyalty\Helpers\SettingsHelper;
-use YayLoyalty\Models\LedgerEntry;
-use YayLoyalty\Repositories\RewardRepository;
+
+require_once __DIR__ . '/ReadyEmailTestCase.php';
 
 /**
  * What the Points earned email tells a customer.
  *
  * @group P-29
  */
-final class PointsEarnedDesignTest extends WP_UnitTestCase {
-
-    /** @var int */
-    private $customer;
-
-    public function set_up() {
-        parent::set_up();
-        SettingsHelper::update_settings( [ 'enabled' => true ] );
-        $this->customer = self::factory()->user->create(
-            [
-                'role'         => 'customer',
-                'first_name'   => 'Anna',
-                'display_name' => 'anna-login',
-            ]
-        );
-    }
+final class PointsEarnedDesignTest extends ReadyEmailTestCase {
 
     public function test_the_greeting_uses_the_first_name_only() {
         $this->assertSame( 'Hi Anna,', $this->values( 150 )['greeting'] );
@@ -79,26 +60,6 @@ final class PointsEarnedDesignTest extends WP_UnitTestCase {
     }
 
     private function values( int $balance ): array {
-        $email = clone EmailsHelper::registered_emails()[ PointsEarnedEmail::ID ];
-        $entry = new LedgerEntry( null, $this->customer, 50, $balance, LedgerType::EARN, LedgerSource::ORDER );
-        $send  = new \ReflectionMethod( $email, 'prepare' );
-        $send->setAccessible( true );
-        $send->invoke( $email, $entry );
-
-        return $email->get_template_values();
-    }
-
-    /** The built-in points discount, at 100 points per 1.00. */
-    private function discount( array $config, string $status = Status::ACTIVE ): void {
-        $rewards = new RewardRepository();
-        $reward  = $rewards->find_by_slug( RewardRepository::FLEXIBLE_DISCOUNT_SLUG );
-        $rewards->update(
-            (int) $reward->get_id(),
-            [
-                'config' => wp_json_encode( array_merge( $reward->get_config(), $config ) ),
-                'status' => $status,
-            ],
-            [ '%s', '%s' ]
-        );
+        return $this->prepared( PointsEarnedEmail::ID, LedgerSource::ORDER, $balance )->get_template_values();
     }
 }

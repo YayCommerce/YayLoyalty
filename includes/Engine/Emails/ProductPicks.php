@@ -16,8 +16,10 @@ final class ProductPicks {
 
     /** @return \WC_Product[] The newest products a customer can buy, up to $count. */
     public static function newest( int $count ): array {
-        $products = wc_get_products(
+        $picks = [];
+        $ids   = wc_get_products(
             [
+                'return'       => 'ids',
                 'status'       => 'publish',
                 'visibility'   => 'catalog',
                 'stock_status' => 'instock',
@@ -29,19 +31,26 @@ final class ProductPicks {
                 'limit'        => $count + self::SPARE,
             ]
         );
-        $buyable  = array_filter(
-            $products,
-            static function ( \WC_Product $product ): bool {
-                return $product->is_purchasable();
-            }
-        );
 
-        return array_slice( $buyable, 0, $count );
+        // Built one by one: this runs for every Points earned email.
+        foreach ( $ids as $id ) {
+            $product = wc_get_product( $id );
+
+            if ( $product && $product->is_purchasable() ) {
+                $picks[] = $product;
+            }
+
+            if ( count( $picks ) === $count ) {
+                break;
+            }
+        }
+
+        return $picks;
     }
 
     /**
      * The points the customer would earn by buying one of each product in one order. A variable product counts at
-     * its cheapest variation. 0 when one can't be scored, or on failure.
+     * its cheapest variation, and never more than the daily limit leaves today. 0 when one can't be scored, or on failure.
      *
      * @param \WC_Product[] $products
      */
@@ -59,7 +68,15 @@ final class ProductPicks {
                 $lines[] = $line;
             }
 
-            return $lines ? EarningService::build()->preview( CampaignTrigger::PURCHASE, ContextFactory::from_products( $lines, $user_id ) )->get_points() : 0;
+            $left_today = EarningService::points_left_today( $user_id );
+
+            if ( ! $lines || 0 === $left_today ) {
+                return 0;
+            }
+
+            $points = EarningService::build()->preview( CampaignTrigger::PURCHASE, ContextFactory::from_products( $lines, $user_id ) )->get_points();
+
+            return null === $left_today ? $points : min( $points, $left_today );
         } catch ( \Throwable $e ) {
             // A broken estimate must never stop the email.
             Log::warning( 'ProductPicks', 'bundle estimate failed: ' . $e->getMessage() );

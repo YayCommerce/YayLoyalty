@@ -21,8 +21,8 @@ class PointsEarnedYayMailEmail extends LoyaltyYayMailEmail {
         return PointsEarnedEmail::ID;
     }
 
-    public function get_default_elements() {
-        return YayMailIntegration::has_library() ? ( new Transactional() )->default_elements() : parent::get_default_elements();
+    protected function default_design(): ?string {
+        return Transactional::class;
     }
 
     /**

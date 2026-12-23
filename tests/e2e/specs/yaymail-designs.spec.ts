@@ -99,6 +99,14 @@ test.describe( 'Ready email designs in YayMail', { tag: [ '@flow-yaymail-designs
 		await saved;
 		wp( 'post', 'meta', 'update', storedLayouts( EARNED )[ 0 ], '_yaymail_status', 'active' );
 
+		// The label follows the setting after the design is stored.
+		wp( 'eval', "YayLoyalty\\Helpers\\SettingsHelper::update_settings( [ 'points_label_plural' => 'Coins' ] );" );
+		const renamed = earnedEmail();
+		wp( 'eval', "YayLoyalty\\Helpers\\SettingsHelper::update_settings( [ 'points_label_plural' => 'points' ] );" );
+		expect( renamed ).toContain( 'Treat yourself with your Coins' );
+		expect( renamed ).toContain( 'Coins in your account' );
+		expect( renamed ).not.toContain( 'points in your account' );
+
 		const html = earnedEmail();
 		for ( const text of [ 'Treat yourself with your', 'Your next reward is ready', '224 / 100', '+50 earned', 'Hi Jane,', 'E2E pick 1', 'E2E pick 4' ] ) {
 			expect( html ).toContain( text );

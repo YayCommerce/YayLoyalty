@@ -1,48 +1,22 @@
 <?php
 namespace YayTests\Integration\Engine\Emails;
 
-use WP_UnitTestCase;
-use YayLoyalty\Engine\Emails\LoyaltyEmail;
 use YayLoyalty\Engine\Emails\PointsEarnedEmail;
 use YayLoyalty\Enums\LedgerSource;
-use YayLoyalty\Enums\LedgerType;
 use YayLoyalty\Enums\Status;
-use YayLoyalty\Helpers\EmailsHelper;
-use YayLoyalty\Helpers\SettingsHelper;
-use YayLoyalty\Models\LedgerEntry;
 use YayLoyalty\Pro\Emails\BirthdayPointsEmail;
-use YayLoyalty\Repositories\RewardRepository;
+
+require_once __DIR__ . '/ReadyEmailTestCase.php';
 
 /**
  * The two emails with a ready design, as WooCommerce sends them without YayMail.
  *
  * @group P-29
  */
-final class ReadyDesignEmailsTest extends WP_UnitTestCase {
-
-    /** @var int */
-    private $customer;
+final class ReadyDesignEmailsTest extends ReadyEmailTestCase {
 
     /** @var string */
     private $override = '';
-
-    public function set_up() {
-        parent::set_up();
-        SettingsHelper::update_settings(
-            [
-                'enabled'               => true,
-                'points_label_singular' => 'Point',
-                'points_label_plural'   => 'Points',
-            ]
-        );
-        $this->customer = self::factory()->user->create(
-            [
-                'role'         => 'customer',
-                'first_name'   => 'Anna',
-                'display_name' => 'anna-login',
-            ]
-        );
-    }
 
     public function tear_down() {
         if ( '' !== $this->override ) {
@@ -72,7 +46,7 @@ final class ReadyDesignEmailsTest extends WP_UnitTestCase {
     }
 
     public function test_points_earned_hides_what_it_cannot_show() {
-        $this->pause_discount();
+        $this->discount( [], Status::PAUSED );
 
         $html = $this->html( PointsEarnedEmail::ID, LedgerSource::SIGNUP );
 
@@ -80,6 +54,29 @@ final class ReadyDesignEmailsTest extends WP_UnitTestCase {
             $this->assertStringNotContainsStringIgnoringCase( $text, $html );
         }
         $this->assertStringContainsString( '224 Points', $html );
+    }
+
+    public function test_points_earned_never_offers_points_a_store_does_not_take() {
+        $this->products( 3 );
+        $this->discount( [], Status::PAUSED );
+
+        $html = $this->html( PointsEarnedEmail::ID, LedgerSource::SIGNUP );
+
+        $this->assertStringContainsString( 'Fresh picks for you', $html );
+        $this->assertStringContainsString( 'Product 1', $html );
+        $this->assertStringNotContainsString( 'redeem at checkout', $html );
+        $this->assertStringNotContainsString( 'Spend your', $html );
+    }
+
+    public function test_text_starts_from_the_right_in_a_right_to_left_store() {
+        $this->products( 3 );
+        $html = $this->html( PointsEarnedEmail::ID, LedgerSource::SIGNUP );
+        $this->assertMatchesRegularExpression( '/text-align:right;[^>]*>224 \/ /', $html );
+
+        $GLOBALS['wp_locale']->text_direction = 'rtl';
+        $html                                 = $this->html( PointsEarnedEmail::ID, LedgerSource::SIGNUP );
+        $GLOBALS['wp_locale']->text_direction = 'ltr';
+        $this->assertMatchesRegularExpression( '/text-align:left;[^>]*>224 \/ /', $html );
     }
 
     public function test_birthday_fills_every_section() {
@@ -93,7 +90,7 @@ final class ReadyDesignEmailsTest extends WP_UnitTestCase {
     }
 
     public function test_birthday_hides_what_it_cannot_show() {
-        $this->pause_discount();
+        $this->discount( [], Status::PAUSED );
 
         $html = $this->html( BirthdayPointsEmail::ID, LedgerSource::BIRTHDAY );
 
@@ -145,21 +142,6 @@ final class ReadyDesignEmailsTest extends WP_UnitTestCase {
         return $this->prepared( $id, $source )->get_content_html();
     }
 
-    private function prepared( string $id, string $source ): LoyaltyEmail {
-        $emails = EmailsHelper::registered_emails();
-
-        if ( ! isset( $emails[ $id ] ) ) {
-            $this->markTestSkipped( "$id is not registered: Pro is off." );
-        }
-
-        $email = clone $emails[ $id ];
-        $send  = new \ReflectionMethod( $email, 'prepare' );
-        $send->setAccessible( true );
-        $send->invoke( $email, new LedgerEntry( null, $this->customer, 50, 224, LedgerType::EARN, $source ) );
-
-        return $email;
-    }
-
     private function products( int $count ): void {
         for ( $i = 1; $i <= $count; $i++ ) {
             $product = new \WC_Product_Simple();
@@ -167,10 +149,5 @@ final class ReadyDesignEmailsTest extends WP_UnitTestCase {
             $product->set_regular_price( '20' );
             $product->save();
         }
-    }
-
-    private function pause_discount(): void {
-        $rewards = new RewardRepository();
-        $rewards->update( (int) $rewards->find_by_slug( RewardRepository::FLEXIBLE_DISCOUNT_SLUG )->get_id(), [ 'status' => Status::PAUSED ], [ '%s' ] );
     }
 }

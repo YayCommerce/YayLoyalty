@@ -194,7 +194,7 @@ final class ContextFactory {
 
     /** For the product-page earn preview. */
     public static function from_product( \WC_Product $product, int $qty = 1, ?int $user_id = null ): Context {
-        return self::from_lines( [ self::product_line( $product, max( 1, $qty ) ) ], $user_id );
+        return self::from_lines( [ self::product_line( $product, max( 1, $qty ), $user_id ) ], $user_id );
     }
 
     /**
@@ -205,8 +205,8 @@ final class ContextFactory {
     public static function from_products( array $products, ?int $user_id = null ): Context {
         return self::from_lines(
             array_map(
-                static function ( \WC_Product $product ): ContextLineItem {
-                    return self::product_line( $product, 1 );
+                static function ( \WC_Product $product ) use ( $user_id ): ContextLineItem {
+                    return self::product_line( $product, 1, $user_id );
                 },
                 $products
             ),
@@ -215,14 +215,15 @@ final class ContextFactory {
     }
 
     /** A product that is not in a cart or an order yet, at its current price. */
-    private static function product_line( \WC_Product $product, int $qty ): ContextLineItem {
+    private static function product_line( \WC_Product $product, int $qty, ?int $user_id ): ContextLineItem {
         /**
-         * Filters the unit price the product-page estimate is worked out from, for a plugin that sets its price only in the cart.
+         * Filters the unit price a product's points estimate is worked out from, for a plugin that sets its price only in the cart.
          *
          * @param float|string $price   '' (the default) reads the product's own price.
          * @param \WC_Product  $product
+         * @param int          $user_id The buyer, who isn't the current user when an email is sent; 0 for a guest.
          */
-        $price    = apply_filters( self::ESTIMATE_PRICE_FILTER, '', $product ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.DynamicHooknameFound -- the constant holds the prefixed name; the sniff cannot read it.
+        $price    = apply_filters( self::ESTIMATE_PRICE_FILTER, '', $product, $user_id ?? get_current_user_id() ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.DynamicHooknameFound -- the constant holds the prefixed name; the sniff cannot read it.
         $args     = [
             'qty'   => $qty,
             'price' => $price,

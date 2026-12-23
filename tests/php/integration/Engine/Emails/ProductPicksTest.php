@@ -2,6 +2,7 @@
 namespace YayTests\Integration\Engine\Emails;
 
 use WP_UnitTestCase;
+use YayLoyalty\Engine\Earning\EarningService;
 use YayLoyalty\Engine\Earning\ProgramGate;
 use YayLoyalty\Engine\Emails\ProductPicks;
 use YayLoyalty\Helpers\SettingsHelper;
@@ -68,6 +69,19 @@ final class ProductPicksTest extends WP_UnitTestCase {
 
         update_user_meta( $this->customer, ProgramGate::META_OPTED_OUT, 1 );
         $this->assertSame( 0, ProductPicks::bundle_points( $products, $this->customer ) );
+    }
+
+    public function test_the_daily_limit_caps_the_points() {
+        $products = [ $this->simple( '10' ), $this->simple( '10' ) ];
+
+        foreach ( [ 5, 0 ] as $left ) {
+            $limit = static function () use ( $left ): int {
+                return $left;
+            };
+            add_filter( EarningService::POINTS_LEFT_TODAY_FILTER, $limit, 99 );
+            $this->assertSame( $left, ProductPicks::bundle_points( $products, $this->customer ) );
+            remove_filter( EarningService::POINTS_LEFT_TODAY_FILTER, $limit, 99 );
+        }
     }
 
     public function test_the_newest_buyable_products_come_first() {

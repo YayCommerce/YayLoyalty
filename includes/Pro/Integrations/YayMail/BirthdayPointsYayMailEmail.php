@@ -4,7 +4,6 @@ namespace YayLoyalty\Pro\Integrations\YayMail;
 use YayLoyalty\Engine\Emails\LoyaltyEmail;
 use YayLoyalty\Integrations\YayMail\LoyaltyEmailShortcodes;
 use YayLoyalty\Integrations\YayMail\LoyaltyYayMailEmail;
-use YayLoyalty\Integrations\YayMail\YayMailIntegration;
 use YayLoyalty\Pro\Emails\BirthdayPointsEmail;
 use YayLoyalty\Pro\Integrations\YayMail\Designs\PrintedCard;
 use YayMail\Utils\SingletonTrait;
@@ -24,8 +23,8 @@ class BirthdayPointsYayMailEmail extends LoyaltyYayMailEmail {
         return BirthdayPointsEmail::ID;
     }
 
-    public function get_default_elements() {
-        return YayMailIntegration::has_library() ? ( new PrintedCard() )->default_elements() : parent::get_default_elements();
+    protected function default_design(): ?string {
+        return PrintedCard::class;
     }
 
     /**

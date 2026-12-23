@@ -64,13 +64,14 @@ abstract class LoyaltyEmailShortcodes extends BaseShortcode {
      */
     protected static function shared_descriptions( string ...$keys ): array {
         $labels = [
-            'greeting'           => __( 'Greeting By First Name', 'yayloyalty' ),
-            'points_label'       => __( 'Points Label', 'yayloyalty' ),
-            'balance'            => __( 'Balance', 'yayloyalty' ),
-            'balance_points'     => __( 'Balance With Label', 'yayloyalty' ),
-            'balance_value'      => __( 'Balance Value', 'yayloyalty' ),
-            'balance_value_text' => __( 'Balance Value Message', 'yayloyalty' ),
-            'order_number'       => __( 'Order Number', 'yayloyalty' ),
+            'greeting'            => __( 'Greeting By First Name', 'yayloyalty' ),
+            'points_label'        => __( 'Points Label', 'yayloyalty' ),
+            'points_label_plural' => __( 'Points Label, Plural', 'yayloyalty' ),
+            'balance'             => __( 'Balance', 'yayloyalty' ),
+            'balance_points'      => __( 'Balance With Label', 'yayloyalty' ),
+            'balance_value'       => __( 'Balance Value', 'yayloyalty' ),
+            'balance_value_text'  => __( 'Balance Value Message', 'yayloyalty' ),
+            'order_number'        => __( 'Order Number', 'yayloyalty' ),
         ];
         $picked = [];
 

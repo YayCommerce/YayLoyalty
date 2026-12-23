@@ -1,9 +1,7 @@
 <?php
 namespace YayLoyalty\Pro\Integrations\YayMail\Designs;
 
-use YayLoyalty\Engine\Emails\EmailParts;
 use YayLoyalty\Integrations\YayMail\LoyaltyEmailShortcodes;
-use YayMail\Elements\Image;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -41,8 +39,8 @@ final class LavenderCard extends BirthdayDesign {
         return self::section(
             [
                 [
-                    $this->picture( 'birthday-lavender-card-title.png', __( 'Happy birthday!', 'yayloyalty' ), 250 ),
-                    $this->picture( 'birthday-cake.png', '', 110 ),
+                    self::picture( 'birthday-lavender-card-title.png', __( 'Happy birthday!', 'yayloyalty' ), 250, self::spacing( 0, 20, 0, 20 ) ),
+                    self::picture( 'birthday-cake.png', '', 110, self::spacing( 0, 20, 0, 20 ) ),
                     self::text( self::line( $points, 'line-height: 60px;' ), self::PURPLE, self::spacing( 12, 20, 0, 20 ) ),
                     self::message( self::PLUM ),
                 ],
@@ -51,20 +49,6 @@ final class LavenderCard extends BirthdayDesign {
                 'padding'          => self::spacing( 26, 0, 26, 0 ),
                 'background_color' => self::LAVENDER,
                 'background_image' => self::background( 'lavender-card.png' ),
-            ]
-        );
-    }
-
-    private function picture( string $file, string $alt, int $width ): array {
-        return Image::get_object_data(
-            [
-                'src'              => EmailParts::IMAGES_URL . $file,
-                'alt'              => $alt,
-                'url'              => LoyaltyEmailShortcodes::tag( 'cta_url' ),
-                'width'            => (string) $width,
-                'align'            => 'center',
-                'background_color' => self::CLEAR,
-                'padding'          => self::spacing( 0, 20, 0, 20 ),
             ]
         );
     }

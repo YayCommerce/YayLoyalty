@@ -1,7 +1,7 @@
 <?php
 namespace YayLoyalty\Pro\Integrations\YayMail\Designs;
 
-use YayLoyalty\Helpers\SettingsHelper;
+use YayLoyalty\Engine\Emails\EmailParts;
 use YayLoyalty\Integrations\YayMail\LoyaltyEmailShortcodes;
 use YayLoyalty\Integrations\YayMail\LoyaltyLibraryTemplate;
 use YayLoyalty\Pro\Emails\BirthdayPointsEmail;
@@ -31,7 +31,7 @@ abstract class BirthdayDesign extends LoyaltyLibraryTemplate {
     /** The label under or beside the points. */
     protected static function points_caption(): string {
         /* translators: %s: the store's plural points label, e.g. "Points". */
-        return esc_html( sprintf( __( 'Birthday %s', 'yayloyalty' ), SettingsHelper::points_label_plural() ) );
+        return self::labelled( __( 'Birthday %s', 'yayloyalty' ) );
     }
 
     /** The greeting and the email's own message, closing the hero. */
@@ -46,8 +46,7 @@ abstract class BirthdayDesign extends LoyaltyLibraryTemplate {
 
     /** The two-cell balance card and the button under it. */
     protected static function balance( string $background, string $button_color ): array {
-        $balance = '<div style="text-align: center;"><div style="font-size: 12px;font-weight: 600;line-height: 18px;letter-spacing: 1px;text-transform: uppercase;color: ' . self::PLUM . ';">' . esc_html__( 'Current balance', 'yayloyalty' ) . '</div>'
-            . '<div style="font-size: 24px;font-weight: 600;line-height: 34px;color: ' . self::INK . ';">' . LoyaltyEmailShortcodes::tag( 'balance_points' ) . '</div></div>';
+        $balance = '<div style="text-align: center;">' . EmailParts::figure( __( 'Current balance', 'yayloyalty' ), LoyaltyEmailShortcodes::tag( 'balance_points' ), self::PLUM, self::INK ) . '</div>';
         $value   = LoyaltyEmailShortcodes::tag(
             'reward_value',
             [
@@ -69,7 +68,9 @@ abstract class BirthdayDesign extends LoyaltyLibraryTemplate {
                     'inner_border_radius'    => self::corners( 8, 8 ),
                 ],
                 [],
-                [ self::edges( self::EDGE, 1, 0, 1, 1 ), self::edges( self::EDGE, 1, 1, 1, 0 ) ]
+                is_rtl()
+                    ? [ self::edges( self::EDGE, 1, 1, 1, 0 ), self::edges( self::EDGE, 1, 0, 1, 1 ) ]
+                    : [ self::edges( self::EDGE, 1, 0, 1, 1 ), self::edges( self::EDGE, 1, 1, 1, 0 ) ]
             ),
             self::button(
                 LoyaltyEmailShortcodes::tag( 'cta_text' ) . ' &rarr;',
@@ -101,21 +102,33 @@ abstract class BirthdayDesign extends LoyaltyLibraryTemplate {
         $link     = '<a href="' . LoyaltyEmailShortcodes::tag( 'cta_url' ) . '" style="color: ' . self::PURPLE . ';text-decoration: underline;">' . esc_html__( 'Shop the birthday edit', 'yayloyalty' ) . ' &rarr;</a>';
 
         return [
-            self::text( self::line( esc_html__( 'The birthday edit', 'yayloyalty' ), 'font-size: 30px;line-height: 40px;' ), self::INK, self::spacing( 34, 30, 10, 30 ), self::SERIF, $background ),
+            self::text(
+                LoyaltyEmailShortcodes::tag(
+                    'birthday_heading',
+                    [
+                        'heading_color' => self::INK,
+                        'font'          => self::SERIF,
+                    ]
+                ),
+                self::INK,
+                self::spacing( 34, 30, 10, 30 ),
+                self::SANS,
+                $background
+            ),
             self::text( LoyaltyEmailShortcodes::tag( 'bundle_points' ), self::PLUM, self::spacing( 0, 30, 14, 30 ), self::SANS, $background ),
             self::text( $products, self::INK, self::spacing( 0, 30, 0, 30 ), self::SANS, $background ),
             self::text( self::line( $link, 'font-size: 14px;font-weight: 600;line-height: 20px;' ), self::PURPLE, self::spacing( 10, 30, 34, 30 ), self::SANS, $background ),
         ];
     }
 
-    /** The reason on the left and the store's address for replies on the right. */
+    /** The reason, then the store's address for replies. */
     protected static function card_footer( string $color, string $background ): array {
         $contact = self::link( __( 'Contact us', 'yayloyalty' ), 'mailto:' . get_option( 'woocommerce_email_from_address' ), $color );
 
         return self::footer(
             '<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="width: 100%;"><tr>'
-                . '<td style="padding: 0;text-align: left;font-size: 12px;line-height: 18px;">' . esc_html__( 'You\'re receiving this as a rewards member.', 'yayloyalty' ) . '</td>'
-                . '<td style="padding: 0;text-align: right;font-size: 12px;line-height: 18px;">' . $contact . '</td></tr></table>',
+                . '<td style="padding: 0;text-align: ' . EmailParts::start() . ';font-size: 12px;line-height: 18px;">' . esc_html__( 'You\'re receiving this as a rewards member.', 'yayloyalty' ) . '</td>'
+                . '<td style="padding: 0;text-align: ' . EmailParts::end() . ';font-size: 12px;line-height: 18px;">' . $contact . '</td></tr></table>',
             $color,
             $background,
             self::spacing( 18, 30, 18, 30 )

@@ -81,14 +81,15 @@ abstract class LedgerEntryEmail extends LoyaltyEmail {
         $balance_value = self::points_worth_html( $entry->get_balance_after() );
 
         return $this->placeholder_values( $entry ) + [
-            'entry'              => $entry,
-            'greeting'           => self::greeting( $entry->get_user_id() ),
-            'greeting_name'      => $greeting_name,
-            'greeting_text'      => self::greeting_text( esc_html( $greeting_name ) ),
-            'balance_text'       => $balance_text,
-            'balance_sentence'   => self::balance_sentence( esc_html( $balance_text ) ),
-            'balance_value'      => $balance_value,
-            'balance_value_text' => self::balance_value_text( $balance_value ),
+            'entry'               => $entry,
+            'points_label_plural' => SettingsHelper::points_label_plural(),
+            'greeting'            => self::greeting( $entry->get_user_id() ),
+            'greeting_name'       => $greeting_name,
+            'greeting_text'       => self::greeting_text( esc_html( $greeting_name ) ),
+            'balance_text'        => $balance_text,
+            'balance_sentence'    => self::balance_sentence( esc_html( $balance_text ) ),
+            'balance_value'       => $balance_value,
+            'balance_value_text'  => self::balance_value_text( $balance_value ),
         ] + $this->cta();
     }
 

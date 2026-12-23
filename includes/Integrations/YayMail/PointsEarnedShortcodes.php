@@ -32,7 +32,7 @@ class PointsEarnedShortcodes extends LoyaltyEmailShortcodes {
         return [
             'earned_message' => __( 'Points Earned Message', 'yayloyalty' ),
             'points'         => __( 'Points Earned', 'yayloyalty' ),
-        ] + self::shared_descriptions( 'greeting', 'points_label', 'balance', 'balance_points', 'balance_value', 'balance_value_text', 'order_number' );
+        ] + self::shared_descriptions( 'greeting', 'points_label', 'points_label_plural', 'balance', 'balance_points', 'balance_value', 'balance_value_text', 'order_number' );
     }
 
     protected function parts(): array {
@@ -40,7 +40,9 @@ class PointsEarnedShortcodes extends LoyaltyEmailShortcodes {
             'reward_value'      => __( 'Reward Value With Label', 'yayloyalty' ),
             'next_reward'       => __( 'Next Reward Progress', 'yayloyalty' ),
             'next_reward_offer' => __( 'Next Reward Discount', 'yayloyalty' ),
+            'trio_heading'      => __( 'Heading For 3 Products', 'yayloyalty' ),
             'product_trio'      => __( '3 Newest Products', 'yayloyalty' ),
+            'grid_heading'      => __( 'Heading For 4 Products', 'yayloyalty' ),
             'product_grid'      => __( '4 Newest Products', 'yayloyalty' ),
         ];
     }

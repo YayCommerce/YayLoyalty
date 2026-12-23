@@ -101,7 +101,11 @@ do_action( 'woocommerce_email_header', $email_heading, $email );
 <p style="margin:16px 0;text-align:center;"><a class="button" href="<?php echo esc_url( $cta_url ); ?>" style="display:inline-block;padding:12px 24px;border-radius:5px;background-color:#331F4D;color:#ffffff;text-decoration:none;font-weight:bold;"><?php echo esc_html( $cta_text ); ?></a></p>
 <?php endif; ?>
 <?php if ( ! empty( $products ) ) : ?>
-<h2 style="margin:32px 0 12px;text-align:center;"><?php esc_html_e( 'The birthday edit', 'yayloyalty' ); ?></h2>
+<div style="margin:32px 0 12px;">
+    <?php
+    echo EmailParts::render( 'birthday_heading', $values, [ 'heading_color' => '#331F4D' ] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped when built; see EmailParts.
+    ?>
+</div>
 <div style="margin:0 0 14px;">
     <?php
     echo EmailParts::render( 'bundle_points', $values ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped when built; see EmailParts.

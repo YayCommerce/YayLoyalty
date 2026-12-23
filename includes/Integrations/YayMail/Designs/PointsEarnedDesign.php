@@ -1,8 +1,8 @@
 <?php
 namespace YayLoyalty\Integrations\YayMail\Designs;
 
+use YayLoyalty\Engine\Emails\EmailParts;
 use YayLoyalty\Engine\Emails\PointsEarnedEmail;
-use YayLoyalty\Helpers\SettingsHelper;
 use YayLoyalty\Integrations\YayMail\LoyaltyEmailShortcodes;
 use YayLoyalty\Integrations\YayMail\LoyaltyLibraryTemplate;
 
@@ -32,22 +32,41 @@ abstract class PointsEarnedDesign extends LoyaltyLibraryTemplate {
     /** The label pill on the purple hero. */
     protected static function badge( string $align ): string {
         /* translators: %s: the store's plural points label, e.g. "Points". */
-        $label = sprintf( __( '%s earned', 'yayloyalty' ), SettingsHelper::points_label_plural() );
+        $label = self::labelled( __( '%s earned', 'yayloyalty' ) );
 
-        return self::line( '<span style="display: inline-block;padding: 4px 12px;border-radius: 20px;background-color: #7E48E8;font-size: 12px;font-weight: 600;letter-spacing: 2px;line-height: 18px;text-transform: uppercase;">' . esc_html( $label ) . '</span>', 'line-height: 26px;', $align );
+        return self::line( '<span style="display: inline-block;padding: 4px 12px;border-radius: 20px;background-color: #7E48E8;font-size: 12px;font-weight: 600;letter-spacing: 2px;line-height: 18px;text-transform: uppercase;">' . $label . '</span>', 'line-height: 26px;', $align );
     }
 
-    /** The bottom of the white card: the way to the next reward and the button. */
+    /** The top of the white card, which card_bottom() closes. */
+    protected static function card_top( array $columns, array $borders ): array {
+        return self::section(
+            $columns,
+            [
+                'padding'                => self::spacing( 24, 30, 0, 30 ),
+                'background_color'       => self::PAGE,
+                'inner_background_color' => '#ffffff',
+                'inner_border_radius'    => self::corners( 16, 0 ),
+            ],
+            [],
+            $borders
+        );
+    }
+
+    /**
+     * The bottom of the white card: the way to the next reward and the button.
+     *
+     * @param string $button_text Escaped.
+     */
     protected static function card_bottom( string $button_text, string $button_url ): array {
         return self::section(
             [
                 [
                     self::text( LoyaltyEmailShortcodes::tag( 'next_reward' ), self::MUTED, self::spacing( 10, 24, 0, 24 ) ),
                     self::button(
-                        esc_html( $button_text ),
+                        $button_text,
                         $button_url,
                         [
-                            'align'                   => 'left',
+                            'align'                   => EmailParts::start(),
                             'padding'                 => self::spacing( 18, 24, 24, 24 ),
                             'button_padding'          => self::spacing( 13, 28, 13, 28 ),
                             'button_background_color' => self::ACCENT,
@@ -68,8 +87,8 @@ abstract class PointsEarnedDesign extends LoyaltyLibraryTemplate {
         );
     }
 
-    /** Heading, sentence, products and an outlined button to the shop. */
-    protected static function products( string $heading, string $sentence, string $part, string $button_text ): array {
+    /** Heading, products and an outlined button to the shop. */
+    protected static function products( string $heading_part, string $part, string $button_text ): array {
         $products = LoyaltyEmailShortcodes::tag(
             $part,
             [
@@ -79,8 +98,20 @@ abstract class PointsEarnedDesign extends LoyaltyLibraryTemplate {
         );
 
         return [
-            self::text( self::line( esc_html( $heading ), 'font-size: 26px;line-height: 34px;' ), self::INK, self::spacing( 14, 30, 6, 30 ), self::SERIF, self::PAGE ),
-            self::text( self::line( esc_html( $sentence ), 'font-size: 14px;line-height: 20px;' ), self::MUTED, self::spacing( 0, 30, 18, 30 ), self::SANS, self::PAGE ),
+            self::text(
+                LoyaltyEmailShortcodes::tag(
+                    $heading_part,
+                    [
+                        'heading_color' => self::INK,
+                        'text_color'    => self::MUTED,
+                        'font'          => self::SERIF,
+                    ]
+                ),
+                self::INK,
+                self::spacing( 14, 30, 18, 30 ),
+                self::SANS,
+                self::PAGE
+            ),
             self::text( $products, self::INK, self::spacing( 0, 18, 10, 18 ), self::SANS, self::PAGE ),
             self::button(
                 esc_html( $button_text ),

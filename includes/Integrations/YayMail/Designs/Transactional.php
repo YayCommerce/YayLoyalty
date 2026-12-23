@@ -1,7 +1,7 @@
 <?php
 namespace YayLoyalty\Integrations\YayMail\Designs;
 
-use YayLoyalty\Helpers\SettingsHelper;
+use YayLoyalty\Engine\Emails\EmailParts;
 use YayLoyalty\Integrations\YayMail\LoyaltyEmailShortcodes;
 
 defined( 'ABSPATH' ) || exit;
@@ -18,21 +18,17 @@ final class Transactional extends PointsEarnedDesign {
     }
 
     protected function build(): array {
-        $label   = SettingsHelper::points_label_plural();
         $account = wc_get_page_permalink( 'myaccount' );
         $ways    = self::link( __( 'Ways to earn', 'yayloyalty' ), $account, '#ffffff' ) . ' &middot; ' . self::link( __( 'Ways to redeem', 'yayloyalty' ), $account, '#ffffff' );
-
-        /* translators: %s: the store's plural points label, e.g. "Points". */
-        $heading = sprintf( __( 'Spend your %s on something new', 'yayloyalty' ), $label );
 
         return array_merge(
             [
                 self::masthead(),
                 $this->hero(),
-                $this->card_top(),
-                self::card_bottom( __( 'Explore rewards', 'yayloyalty' ), LoyaltyEmailShortcodes::tag( 'cta_url' ) ),
+                $this->figures(),
+                self::card_bottom( esc_html__( 'Explore rewards', 'yayloyalty' ), LoyaltyEmailShortcodes::tag( 'cta_url' ) ),
             ],
-            self::products( $heading, __( 'Fresh picks you can redeem at checkout.', 'yayloyalty' ), 'product_trio', __( 'Shop new arrivals', 'yayloyalty' ) ),
+            self::products( 'trio_heading', 'product_trio', __( 'Shop new arrivals', 'yayloyalty' ) ),
             [
                 self::dark_footer( __( 'You\'re receiving this email because you\'re a member of our rewards program.', 'yayloyalty' ), self::line( $ways, 'padding: 8px 0 0;font-size: 12px;line-height: 18px;' ) ),
             ]
@@ -61,9 +57,8 @@ final class Transactional extends PointsEarnedDesign {
         );
     }
 
-    private function card_top(): array {
-        $balance = '<div style="font-size: 12px;font-weight: 600;line-height: 18px;letter-spacing: 1px;text-transform: uppercase;color: ' . self::MUTED . ';">' . esc_html__( 'Your balance', 'yayloyalty' ) . '</div>'
-            . '<div style="font-family: ' . self::SERIF . ';font-size: 24px;font-weight: 600;line-height: 34px;color: ' . self::INK . ';">' . LoyaltyEmailShortcodes::tag( 'balance_points' ) . '</div>';
+    private function figures(): array {
+        $balance = EmailParts::figure( __( 'Your balance', 'yayloyalty' ), LoyaltyEmailShortcodes::tag( 'balance_points' ), self::MUTED, self::INK, self::SERIF );
         $value   = LoyaltyEmailShortcodes::tag(
             'reward_value',
             [
@@ -73,19 +68,14 @@ final class Transactional extends PointsEarnedDesign {
             ]
         );
 
-        return self::section(
+        return self::card_top(
             [
-                [ self::text( $balance, self::INK, self::spacing( 24, 10, 10, 24 ) ) ],
-                [ self::text( $value, self::INK, self::spacing( 24, 24, 10, 10 ) ) ],
+                [ self::text( $balance, self::INK, self::spacing( 24, 24, 10, 24 ) ) ],
+                [ self::text( $value, self::INK, self::spacing( 24, 24, 10, 24 ) ) ],
             ],
-            [
-                'padding'                => self::spacing( 24, 30, 0, 30 ),
-                'background_color'       => self::PAGE,
-                'inner_background_color' => '#ffffff',
-                'inner_border_radius'    => self::corners( 16, 0 ),
-            ],
-            [],
-            [ self::edges( self::EDGE, 1, 0, 0, 1 ), self::edges( self::EDGE, 1, 1, 0, 0 ) ]
+            is_rtl()
+                ? [ self::edges( self::EDGE, 1, 1, 0, 0 ), self::edges( self::EDGE, 1, 0, 0, 1 ) ]
+                : [ self::edges( self::EDGE, 1, 0, 0, 1 ), self::edges( self::EDGE, 1, 1, 0, 0 ) ]
         );
     }
 }

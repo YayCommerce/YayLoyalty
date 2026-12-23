@@ -7,6 +7,7 @@ use YayMail\Elements\Button;
 use YayMail\Elements\Column;
 use YayMail\Elements\ColumnLayout;
 use YayMail\Elements\Footer;
+use YayMail\Elements\Image;
 use YayMail\Elements\Text;
 
 defined( 'ABSPATH' ) || exit;
@@ -114,6 +115,26 @@ abstract class LoyaltyLibraryTemplate extends BaseTemplate {
             'color'  => $color,
             'custom' => self::spacing( $top, $right, $bottom, $left ),
         ];
+    }
+
+    /** A hosted picture that opens the email's button link. */
+    protected static function picture( string $file, string $alt, int $width, array $padding ): array {
+        return Image::get_object_data(
+            [
+                'src'              => EmailParts::IMAGES_URL . $file,
+                'alt'              => $alt,
+                'url'              => LoyaltyEmailShortcodes::tag( 'cta_url' ),
+                'width'            => (string) $width,
+                'align'            => 'center',
+                'background_color' => self::CLEAR,
+                'padding'          => $padding,
+            ]
+        );
+    }
+
+    /** Text with the store's plural points label in place of %s, which follows the setting after YayMail stores the design. */
+    protected static function labelled( string $text ): string {
+        return sprintf( esc_html( $text ), LoyaltyEmailShortcodes::tag( 'points_label_plural' ) );
     }
 
     /** @param array<string, mixed> $settings Button's own attributes. */

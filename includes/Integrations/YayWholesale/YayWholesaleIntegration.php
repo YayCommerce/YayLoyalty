@@ -17,22 +17,22 @@ final class YayWholesaleIntegration {
     use SingletonTrait;
 
     protected function __construct() {
-        add_filter( ContextFactory::ESTIMATE_PRICE_FILTER, [ $this, 'estimate_price' ], 10, 2 );
+        add_filter( ContextFactory::ESTIMATE_PRICE_FILTER, [ $this, 'estimate_price' ], 10, 3 );
     }
 
     /**
-     * The wholesale price for the viewer's role, in the shopper's currency; $price for anyone else.
+     * The wholesale price for the buyer's role, in the shopper's currency; $price for anyone else.
      *
      * @param float|string $price
      * @return float|string
      */
-    public function estimate_price( $price, \WC_Product $product ) {
+    public function estimate_price( $price, \WC_Product $product, int $user_id ) {
         // Checked when the price is asked for: YayWholesale may boot after YayLoyalty.
-        if ( ! is_callable( [ CustomerHelper::class, 'get_current_user_wholesale_role' ] ) || ! is_callable( [ ShopPricingHelper::class, 'get_wholesale_price_for_display' ] ) ) {
+        if ( ! is_callable( [ CustomerHelper::class, 'get_wholesale_role' ] ) || ! is_callable( [ ShopPricingHelper::class, 'get_wholesale_price_for_display' ] ) ) {
             return $price;
         }
 
-        $role = CustomerHelper::get_current_user_wholesale_role();
+        $role = CustomerHelper::get_wholesale_role( get_userdata( $user_id ) );
 
         return null === $role ? $price : (float) ShopPricingHelper::get_wholesale_price_for_display( $product, $role );
     }

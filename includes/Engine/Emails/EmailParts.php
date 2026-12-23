@@ -30,13 +30,21 @@ final class EmailParts {
      * @return array<string, string>
      */
     public static function options( string $part ): array {
-        $product_colors = [
-            'text_color'   => '#170B33',
-            'price_color'  => '#6F6785',
-            'tile_color'   => '#EDE7FD',
-            'border_color' => '#E9E0F5',
+        if ( isset( self::PRODUCT_LAYOUTS[ $part ] ) ) {
+            return [
+                'text_color'   => '#170B33',
+                'price_color'  => '#6F6785',
+                'tile_color'   => '#EDE7FD',
+                'border_color' => '#E9E0F5',
+            ];
+        }
+
+        $heading = [
+            'heading_color' => '#170B33',
+            'text_color'    => '#6F6785',
+            'font'          => 'inherit',
         ];
-        $options        = [
+        $options = [
             'reward_value'      => [
                 'label'       => __( 'Reward value', 'yayloyalty' ),
                 'label_color' => '#6F6785',
@@ -58,10 +66,9 @@ final class EmailParts {
                 'text_color'       => '#4F255F',
                 'points_color'     => '#5C3580',
             ],
-            'product_rows'      => $product_colors,
-            'product_pair'      => $product_colors,
-            'product_trio'      => $product_colors,
-            'product_grid'      => $product_colors,
+            'trio_heading'      => $heading,
+            'grid_heading'      => $heading,
+            'birthday_heading'  => $heading,
         ];
 
         return $options[ $part ] ?? [];
@@ -95,11 +102,51 @@ final class EmailParts {
             case 'next_reward_offer':
                 return self::next_reward_offer( $values['next_reward'] ?? null, $options );
 
+            case 'trio_heading':
+            case 'grid_heading':
+            case 'birthday_heading':
+                return self::heading( $part, isset( $values['next_reward'] ), $options );
+
             case 'bundle_points':
                 return self::bundle_points( $products ?? ProductPicks::newest( self::PRODUCT_LAYOUTS['product_rows'][0] ), $values['entry']->get_user_id(), $options );
         }
 
         return '';
+    }
+
+    /** The side text starts from: designs and parts write it inline, where nothing flips it for a right-to-left store. */
+    public static function start(): string {
+        return is_rtl() ? 'right' : 'left';
+    }
+
+    public static function end(): string {
+        return is_rtl() ? 'left' : 'right';
+    }
+
+    /** The title over a product part, '' with no product to show. It offers the points as payment only while they are one. */
+    private static function heading( string $part, bool $is_redeemable, array $options ): string {
+        if ( ! ProductPicks::newest( 1 ) ) {
+            return '';
+        }
+
+        $label = SettingsHelper::points_label_plural();
+        $title = __( 'Fresh picks for you', 'yayloyalty' );
+        $text  = '';
+
+        if ( 'birthday_heading' === $part ) {
+            $title = __( 'The birthday edit', 'yayloyalty' );
+        } elseif ( $is_redeemable && 'trio_heading' === $part ) {
+            /* translators: %s: the store's plural points label, e.g. "Points". */
+            $title = sprintf( __( 'Spend your %s on something new', 'yayloyalty' ), $label );
+            $text  = __( 'Fresh picks you can redeem at checkout.', 'yayloyalty' );
+        } elseif ( $is_redeemable ) {
+            /* translators: %s: the store's plural points label, e.g. "Points". */
+            $title = sprintf( __( 'Treat yourself with your %s', 'yayloyalty' ), $label );
+            $text  = __( 'Hand-picked pieces you can redeem right now.', 'yayloyalty' );
+        }
+
+        return sprintf( '<h2 style="margin:0;text-align:center;font-family:%1$s;font-size:26px;font-weight:400;line-height:34px;color:%2$s;">%3$s</h2>', esc_attr( $options['font'] ), esc_attr( $options['heading_color'] ), esc_html( $title ) )
+            . ( '' === $text ? '' : sprintf( '<div style="padding:6px 0 0;text-align:center;font-size:14px;line-height:20px;color:%1$s;">%2$s</div>', esc_attr( $options['text_color'] ), esc_html( $text ) ) );
     }
 
     /** One cell of the balance card: a small label over a big figure. */
@@ -137,8 +184,8 @@ final class EmailParts {
         return sprintf(
             '<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%%" style="width:100%%;border-radius:4px;background-color:%1$s;"><tr>%2$s</tr></table>'
             . '<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%%" style="width:100%%;"><tr>'
-            . '<td style="padding:10px 0 0;text-align:left;font-size:14px;line-height:20px;color:%3$s;">%4$s</td>'
-            . '<td style="padding:10px 0 0 10px;text-align:right;white-space:nowrap;font-size:14px;font-weight:600;line-height:20px;color:%5$s;">%6$s</td></tr></table>',
+            . '<td style="padding:10px 0 0;text-align:' . self::start() . ';font-size:14px;line-height:20px;color:%3$s;">%4$s</td>'
+            . '<td style="padding:10px ' . ( is_rtl() ? '10px 0 0' : '0 0 10px' ) . ';text-align:' . self::end() . ';white-space:nowrap;font-size:14px;font-weight:600;line-height:20px;color:%5$s;">%6$s</td></tr></table>',
             esc_attr( $options['track_color'] ),
             $bar,
             esc_attr( $options['text_color'] ),
@@ -156,8 +203,8 @@ final class EmailParts {
 
         return sprintf(
             '<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="width:100%%;"><tr>'
-            . '<td style="width:44px;padding:0 14px 0 0;vertical-align:middle;"><img src="%1$s" width="44" height="44" alt="" style="width:44px;height:44px;margin:0;"></td>'
-            . '<td style="padding:0;text-align:left;vertical-align:middle;"><div style="font-size:12px;font-weight:600;line-height:18px;letter-spacing:1px;text-transform:uppercase;color:%2$s;">%3$s</div>'
+            . '<td style="width:44px;padding:' . ( is_rtl() ? '0 0 0 14px' : '0 14px 0 0' ) . ';vertical-align:middle;"><img src="%1$s" width="44" height="44" alt="" style="width:44px;height:44px;margin:0;"></td>'
+            . '<td style="padding:0;text-align:' . self::start() . ';vertical-align:middle;"><div style="font-size:12px;font-weight:600;line-height:18px;letter-spacing:1px;text-transform:uppercase;color:%2$s;">%3$s</div>'
             . '<div style="font-size:18px;font-weight:600;line-height:26px;color:%4$s;">%5$s</div></td></tr></table>',
             esc_url( self::IMAGES_URL . 'points-summary-tag.png' ),
             esc_attr( $options['label_color'] ),
@@ -180,8 +227,8 @@ final class EmailParts {
 
         return sprintf(
             '<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%%" style="width:100%%;border-radius:8px;background-color:%1$s;"><tr>'
-            . '<td style="padding:12px 14px;text-align:left;font-size:14px;line-height:20px;color:%2$s;">%3$s</td>'
-            . '<td style="padding:12px 14px;text-align:right;font-size:14px;font-weight:600;line-height:20px;color:%4$s;">%5$s</td></tr></table>',
+            . '<td style="padding:12px 14px;text-align:' . self::start() . ';font-size:14px;line-height:20px;color:%2$s;">%3$s</td>'
+            . '<td style="padding:12px 14px;text-align:' . self::end() . ';font-size:14px;font-weight:600;line-height:20px;color:%4$s;">%5$s</td></tr></table>',
             esc_attr( $options['background_color'] ),
             esc_attr( $options['text_color'] ),
             esc_html( $text ),
@@ -231,8 +278,8 @@ final class EmailParts {
         return sprintf(
             '<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%%" style="width:100%%;margin:0 0 12px;border:1px solid %1$s;border-radius:8px;"><tr>'
             . '<td style="width:96px;padding:10px;vertical-align:middle;">%2$s</td>'
-            . '<td style="padding:10px;text-align:left;vertical-align:middle;font-size:14px;font-weight:600;line-height:20px;">%3$s</td>'
-            . '<td style="padding:10px;text-align:right;vertical-align:middle;font-size:14px;line-height:20px;color:%4$s;">%5$s</td></tr></table>',
+            . '<td style="padding:10px;text-align:' . self::start() . ';vertical-align:middle;font-size:14px;font-weight:600;line-height:20px;">%3$s</td>'
+            . '<td style="padding:10px;text-align:' . self::end() . ';vertical-align:middle;font-size:14px;line-height:20px;color:%4$s;">%5$s</td></tr></table>',
             esc_attr( $options['border_color'] ),
             self::product_image( $product, $options, 96 ),
             self::product_name( $product, $options ),
@@ -244,7 +291,7 @@ final class EmailParts {
     /** Image, name and price under each other. */
     private static function product_cell( \WC_Product $product, array $options ): string {
         return sprintf(
-            '<div style="padding:6px;border:1px solid %1$s;border-radius:8px;text-align:left;">%2$s<div style="padding:10px 0 2px;font-size:14px;font-weight:600;line-height:20px;">%3$s</div><div style="font-size:14px;line-height:20px;color:%4$s;">%5$s</div></div>',
+            '<div style="padding:6px;border:1px solid %1$s;border-radius:8px;text-align:' . self::start() . ';">%2$s<div style="padding:10px 0 2px;font-size:14px;font-weight:600;line-height:20px;">%3$s</div><div style="font-size:14px;line-height:20px;color:%4$s;">%5$s</div></div>',
             esc_attr( $options['border_color'] ),
             self::product_image( $product, $options, 260 ),
             self::product_name( $product, $options ),
