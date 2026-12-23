@@ -7,6 +7,7 @@ const workflow = (name: string, active: boolean) => ({ name, url: `https://examp
 
 const handover = (overrides: Partial<EmailHandover>): EmailHandover => ({
   replaced: false,
+  trigger_active: false,
   workflows: [],
   upgrade_url: 'https://example.test/upgrade',
   ...overrides,
@@ -44,6 +45,18 @@ describe('toHandoverStatus @P-14', () => {
       name: 'b',
       url: 'https://example.test/wf/b',
     });
+  });
+
+  test('switched off while another active workflow uses the trigger: never "no one sends it"', () => {
+    expect(toHandoverStatus(handover({ trigger_active: true }), false)).toEqual({
+      kind: 'other_workflow',
+      name: '',
+      url: '',
+    });
+    expect(
+      toHandoverStatus(handover({ trigger_active: true, workflows: [workflow('a', false), workflow('b', true)] }), false),
+    ).toEqual({ kind: 'other_workflow', name: 'b', url: 'https://example.test/wf/b' });
+    expect(toHandoverStatus(handover({ trigger_active: true }), true).kind).toBe('own');
   });
 
   test('switched off with no workflow sending it: nobody sends it', () => {

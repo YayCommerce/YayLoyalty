@@ -79,18 +79,25 @@ final class HandoverTest extends TestCase {
 
 		$this->assertSame(
 			[
-				'replaced'    => true,
-				'workflows'   => [
+				'replaced'       => true,
+				'trigger_active' => false,
+				'workflows'      => [
 					[
 						'name'   => 'Expiry reminder',
 						'url'    => 'https://example.test/wf/4',
 						'active' => true,
 					],
 				],
-				'upgrade_url' => 'https://example.test/upgrade/' . Handover::FEATURE,
+				'upgrade_url'    => 'https://example.test/upgrade/' . Handover::FEATURE,
 			],
 			Handover::state()
 		);
+
+		\YayMatik\Extension\YayMatik::$replaced  = [];
+		\YayMatik\Extension\YayMatik::$workflows = [];
+		\YayMatik\Extension\YayMatik::$active    = [ 'yayloyalty_points_expiring' ];
+
+		$this->assertTrue( Handover::state()['trigger_active'], 'A workflow that was not handed the email still uses the trigger.' );
 	}
 
 	public function test_without_yaymatik_the_row_is_unchanged() {

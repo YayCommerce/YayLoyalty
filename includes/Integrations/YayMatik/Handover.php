@@ -81,11 +81,14 @@ final class Handover {
     /**
      * Who sends the email, for the Emails page; null without a YayMatik that can take it over, or when it fails.
      *
-     * @return array{replaced: bool, workflows: array<int, array{name: string, url: string, active: bool}>, upgrade_url: string}|null
+     * `trigger_active`: an active workflow uses the trigger, handed over or not, so it may email customers too.
+     *
+     * @return array{replaced: bool, trigger_active: bool, workflows: array<int, array{name: string, url: string, active: bool}>, upgrade_url: string}|null
      */
     public static function state(): ?array {
         $handover = [ 'YayMatik\\Extension\\YayMatik', 'handover' ];
         $upgrade  = [ 'YayMatik\\Extension\\YayMatik', 'upgrade_url' ];
+        $trigger  = [ 'YayMatik\\Extension\\YayMatik', 'is_trigger_active' ];
 
         if ( ! is_callable( $handover ) || ! is_callable( $upgrade ) ) {
             return null;
@@ -94,6 +97,7 @@ final class Handover {
         try {
             $state   = (array) call_user_func( $handover, self::FEATURE );
             $upgrade = (string) call_user_func( $upgrade, self::FEATURE );
+            $trigger = is_callable( $trigger ) && true === call_user_func( $trigger, 'yayloyalty_points_expiring' );
         } catch ( \Throwable $e ) {
             return null;
         }
@@ -109,9 +113,10 @@ final class Handover {
         }
 
         return [
-            'replaced'    => true === ( $state['replaced'] ?? false ),
-            'workflows'   => $workflows,
-            'upgrade_url' => esc_url_raw( $upgrade ),
+            'replaced'       => true === ( $state['replaced'] ?? false ),
+            'trigger_active' => $trigger,
+            'workflows'      => $workflows,
+            'upgrade_url'    => esc_url_raw( $upgrade ),
         ];
     }
 

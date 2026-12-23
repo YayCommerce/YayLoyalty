@@ -42,6 +42,8 @@ export type EmailItem = {
 /** Mirrors Handover::state(): who sends an email a YayMatik workflow can take over. Absent without YayMatik. */
 export type EmailHandover = {
   replaced: boolean;
+  /** An active workflow uses the trigger, handed over or not. */
+  trigger_active: boolean;
   workflows: { name: string; url: string; active: boolean }[];
   upgrade_url: string;
 };
