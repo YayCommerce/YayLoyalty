@@ -23,8 +23,9 @@ final class KeptLines {
             $named = 0.0;
 
             foreach ( $refund->get_items( [ 'line_item', 'shipping', 'fee' ] ) as $line ) {
-                $total   = abs( (float) $line->get_total() );
-                $tax     = abs( (float) $line->get_total_tax() );
+                // Refund lines carry negative amounts; a refunded discount fee carries a positive one, and lowers the sum.
+                $total   = - (float) $line->get_total();
+                $tax     = - (float) $line->get_total_tax();
                 $named  += $total + $tax;
                 $item_id = (int) $line->get_meta( '_refunded_item_id' );
 

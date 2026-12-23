@@ -185,11 +185,11 @@ final class Reversal {
         return [ $refunds, (float) $refunded_total, $is_fully_refunded ];
     }
 
-    /** Whether refunds took the whole order back. A free order nobody refunded isn't one. */
+    /** Whether refunds took the whole order back. A free order isn't one, even with a $0 refund that restocks an item. */
     public static function is_all_refunded( \WC_Order $order ): bool {
-        list( $refunds, , $is_fully_refunded ) = self::refund_state( $order );
+        list( , $refunded_total, $is_fully_refunded ) = self::refund_state( $order );
 
-        return [] !== $refunds && $is_fully_refunded;
+        return $refunded_total > 0 && $is_fully_refunded;
     }
 
     /**
@@ -233,7 +233,8 @@ final class Reversal {
      * The base an earn row was scored on and how much of it the order's
      * refunds removed, cumulatively. Only lines the earn's campaign counted
      * (BaseCalculator::includes_line()), so refunding an excluded product
-     * claws back nothing. The refunds the row was scored without count in neither.
+     * claws back nothing. A row scored after some refunds loses only what the shopper no longer
+     * keeps of what it was scored on, so one of those refunds deleted and entered again takes nothing.
      *
      * @param array<int, ContextLineItem> $lines   product_lines()
      * @param \WC_Order_Refund[]          $refunds Every refund of the order.
@@ -246,21 +247,21 @@ final class Reversal {
             Log::warning( 'Reversal', 'campaign of ledger row #' . $earn->get_id() . ' is gone; every line counts toward its refund share' );
         }
 
-        $counted_ids = PendingPoints::counted_refunds( $order, (int) $earn->get_id() );
-        $is_counted  = static fn( \WC_Order_Refund $refund ): bool => in_array( (int) $refund->get_id(), $counted_ids, true );
+        $counted    = PendingPoints::counted_refunds( $order, (int) $earn->get_id() );
+        $is_counted = static fn( \WC_Order_Refund $refund ): bool => null !== $counted && in_array( (int) $refund->get_id(), $counted['refunds'], true );
 
         $kept             = KeptLines::after( $order, array_filter( $refunds, $is_counted ) );
         $refunded_by_line = self::refunded_by_line( array_filter( $refunds, static fn( \WC_Order_Refund $refund ): bool => ! $is_counted( $refund ) ) );
         $original         = 0.0;
-        $refunded         = 0.0;
+        $left             = 0.0;
 
         foreach ( $lines as $item_id => $line_item ) {
             if ( null === $campaign || BaseCalculator::includes_line( $campaign, $line_item ) ) {
-                $original += $kept[ $item_id ]['total'];
-                $refunded += $refunded_by_line[ $item_id ] ?? 0.0;
+                $original += $counted['kept'][ $item_id ] ?? $kept[ $item_id ]['total'];
+                $left     += $kept[ $item_id ]['total'] - ( $refunded_by_line[ $item_id ] ?? 0.0 );
             }
         }
 
-        return [ $original, $refunded ];
+        return [ $original, max( 0.0, $original - $left ) ];
     }
 }

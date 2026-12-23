@@ -70,7 +70,7 @@ final class ContextFactory {
                 Context::EXTRA_PAYMENT_METHOD   => (string) $order->get_payment_method(),
                 Context::EXTRA_BILLING_COUNTRY  => (string) $order->get_billing_country(),
                 Context::EXTRA_SHIPPING_COUNTRY => (string) $order->get_shipping_country(),
-                Context::EXTRA_COUNTED_REFUNDS  => array_map( static fn( \WC_Order_Refund $refund ): int => (int) $refund->get_id(), array_values( $refunds ) ),
+                Context::EXTRA_COUNTED_REFUNDS  => self::counted_refunds( $refunds, $kept ),
                 Context::EXTRA_KEPT_SHARE       => $ordered > 0 ? array_sum( array_column( $kept, 'total' ) ) / $ordered : 1.0,
             ],
             static fn() => self::customer_facts( $user_id, $occurred_at, $order_id )
@@ -141,6 +141,18 @@ final class ContextFactory {
             ],
             static fn() => self::customer_facts( $user_id, $occurred_at )
         );
+    }
+
+    /**
+     * @param \WC_Order_Refund[]                                $refunds
+     * @param array<int|string, array{total: float, tax: float}> $kept    KeptLines::after() them.
+     * @return array{refunds: int[], kept: array<int|string, float>}|array{} Empty without a refund.
+     */
+    private static function counted_refunds( array $refunds, array $kept ): array {
+        return [] === $refunds ? [] : [
+            'refunds' => array_map( static fn( \WC_Order_Refund $refund ): int => (int) $refund->get_id(), array_values( $refunds ) ),
+            'kept'    => array_map( static fn( array $line ): float => $line['total'], $kept ),
+        ];
     }
 
     /**

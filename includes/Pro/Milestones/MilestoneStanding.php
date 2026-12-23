@@ -43,13 +43,16 @@ final class MilestoneStanding {
         // TODO(customer-facts-query): count and sum in SQL if long histories get slow.
         $orders = self::orders( $user_id, OrderStatus::paid(), $exclude, -1 );
         $spend  = 0.0;
+        $count  = 0;
 
         foreach ( $orders as $order ) {
             $spend += self::spend_of( $order );
+            // One refunded in full and still completed pays no step, so it must not use one up either.
+            $count += (float) $order->get_total_refunded() > 0 && Reversal::is_all_refunded( $order ) ? 0 : 1;
         }
 
         return [
-            'count'             => count( $orders ),
+            'count'             => $count,
             'spend'             => $spend,
             'has_earlier_order' => [] !== $orders || [] !== self::orders( $user_id, [ 'refunded' ], $exclude, 1 ),
         ];

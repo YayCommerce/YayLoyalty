@@ -96,6 +96,33 @@ final class RefundBeforeAwardTest extends WP_UnitTestCase {
 		$this->assertSame( [ 60 ], $this->rows( $order ) );
 	}
 
+	/** A $100 line with a $10 discount fee: $36 refunded as $40 of the line less $4 of the fee, then $27 of the $54 left. */
+	public function test_a_refunded_discount_fee_is_not_read_as_more_refunded() {
+		$order = $this->order( [ 100 ] );
+		$fee   = new \WC_Order_Item_Fee();
+		$fee->set_total( '-10' );
+		$order->add_item( $fee );
+		$order->set_total( '90' );
+		$order->save();
+
+		$line = (int) key( $order->get_items() );
+		$fees = (int) key( $order->get_items( 'fee' ) );
+		wc_create_refund(
+			[
+				'order_id'   => $order->get_id(),
+				'amount'     => 36,
+				'line_items' => [
+					$line => [ 'qty' => 0, 'refund_total' => 40 ],
+					$fees => [ 'qty' => 0, 'refund_total' => -4 ],
+				],
+			]
+		);
+		$this->refund( $order, [], 27 );
+		$this->complete( $order );
+
+		$this->assertSame( [ 30 ], $this->rows( $order ) );
+	}
+
 	public function test_a_later_refund_takes_only_its_own_share() {
 		$order = $this->order( [ 100 ] );
 		$this->refund( $order, [ 0 => 40 ] );
@@ -128,8 +155,14 @@ final class RefundBeforeAwardTest extends WP_UnitTestCase {
 		$this->complete( $order );
 
 		$this->delete_refund( $refund, $order );
-
 		$this->assertSame( 60, $this->balance() );
+
+		// Entered again: the shopper keeps the $60 the points were worked out on.
+		$this->refund( $order, [ 0 => 40 ] );
+		$this->assertSame( 60, $this->balance() );
+
+		$this->refund( $order, [ 0 => 30 ] );
+		$this->assertSame( 30, $this->balance() );
 	}
 
 	public function test_an_order_fully_refunded_before_completion_earns_nothing() {
@@ -155,12 +188,22 @@ final class RefundBeforeAwardTest extends WP_UnitTestCase {
 		$this->assertCount( 1, preg_grep( '/reversed earlier/', $this->notes( $order ) ) );
 	}
 
-	public function test_a_free_order_nobody_refunded_is_not_fully_refunded() {
+	/** @dataProvider free_orders */
+	public function test_a_free_order_is_not_fully_refunded( bool $restocked ) {
 		$order = $this->order( [ 0 ] );
+
+		if ( $restocked ) {
+			$this->refund( $order, [ 0 => 0 ] );
+		}
+
 		$this->complete( $order );
 
 		$this->assertSame( [], preg_grep( '/fully refunded/', $this->notes( $order ) ) );
 		$this->assertStringContainsString( 'yayloyalty-missing-badge', $this->list_cell( $order ) );
+	}
+
+	public static function free_orders(): array {
+		return [ 'never refunded' => [ false ], 'a $0 refund to restock' => [ true ] ];
 	}
 
 	/** An order that earned before the update has no record of the refunds it counted, as it counted none. */

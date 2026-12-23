@@ -24,9 +24,11 @@ final class Context {
     public const EXTRA_BILLING_COUNTRY  = 'billing_country';
     public const EXTRA_SHIPPING_COUNTRY = 'shipping_country';
 
-    /** The ids of the refunds the order's lines are already net of, int[]; and the share of its lines' total they left, 0.0 to 1.0. */
+    /** The refunds the order's lines are already net of, as PendingPoints::META_COUNTED_REFUNDS stores them; [] without any. */
     public const EXTRA_COUNTED_REFUNDS = 'counted_refunds';
-    public const EXTRA_KEPT_SHARE      = 'kept_share';
+
+    /** The share of the lines' total those refunds left, 0.0 to 1.0. */
+    public const EXTRA_KEPT_SHARE = 'kept_share';
 
     /** @var int|null Null for a guest. */
     private $user_id;
