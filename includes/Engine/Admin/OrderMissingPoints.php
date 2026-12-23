@@ -293,7 +293,7 @@ final class OrderMissingPoints {
             return;
         }
 
-        if ( ! EarningService::is_awardable_order( $order ) || Reversal::is_all_refunded( $order ) ) {
+        if ( ! EarningService::is_awardable_order( $order ) || Reversal::left_nothing_to_earn( $order ) ) {
             echo '<span aria-hidden="true">&ndash;</span>';
             return;
         }
@@ -359,7 +359,7 @@ final class OrderMissingPoints {
                     <?php endif; ?>
                 </p>
                 <?php if ( [] !== Reversal::refunds( (int) $order->get_id(), 1 ) ) : ?>
-                    <p class="description"><?php esc_html_e( 'This order has refunds. Their share of the points is taken back right after the grant, as for any refund.', 'yayloyalty' ); ?></p>
+                    <p class="description"><?php esc_html_e( 'This order has refunds. The suggestion already leaves them out, and nothing more is taken back for them after the grant.', 'yayloyalty' ); ?></p>
                 <?php endif; ?>
                 <p>
                     <label for="yayloyalty-grant-points"><?php esc_html_e( 'Points to grant', 'yayloyalty' ); ?></label>

@@ -94,8 +94,8 @@ final class OrderPointsGrantTest extends IntegrationTestCase {
         $this->assertSame( 0, ( new LedgerRepository() )->points_earned_on_site_day( $user_id, Dates::now(), null ) );
     }
 
-    /** 60 + 40 with the 40 line refunded before the grant: the grant's 1000 keeps 600. */
-    public function test_a_refund_made_before_the_grant_is_clawed_back_by_the_route(): void {
+    /** 60 + 40 with the 40 line refunded before the grant: the admin's figure is net, so it stays whole. */
+    public function test_a_refund_made_before_the_grant_takes_nothing_from_it(): void {
         $user_id = $this->create_customer();
         $order   = $this->transition( $this->create_order( $user_id, [ 60, 40 ] ), 'completed' );
         $this->refund_lines( $order, [ 1 ] );
@@ -104,10 +104,8 @@ final class OrderPointsGrantTest extends IntegrationTestCase {
         $response = $this->send( 'POST', '/yayloyalty/v1/orders/' . $order->get_id() . '/grant-points', [ 'points' => 1000 ] );
 
         $this->assertSame( 200, $response->get_status() );
-        $this->assertSame( 400, $response->get_data()['clawed_back'] );
-        $this->assertSame( [ 1000, -400 ], $this->ledger_points( $user_id ) );
-        $this->assertSame( LedgerType::REFUND_EARN, $this->ledger_rows( $user_id )[1]['type'] );
-        $this->assertSame( 600, (int) $this->customer_row( $user_id )['balance'] );
+        $this->assertSame( [ 1000 ], $this->ledger_points( $user_id ) );
+        $this->assertSame( 1000, (int) $this->customer_row( $user_id )['balance'] );
     }
 
     public function test_an_opted_out_customer_is_refused_and_nothing_is_written(): void {

@@ -32,7 +32,8 @@ A refund made before an order completes lowers the points the order earns ([R-36
 - **The campaign's minimum and conditions read the order as placed** (BL-73, the user).
 - **The order remembers, per earn row, which refunds that row already counted** (developer). A later refund then takes only its own share, and a row written before the update has nothing remembered and reverses as today.
 - **A campaign's cap applies after the refund** (the user): with a cap of 50, $60 kept still earns 50.
-- **A manual grant keeps working as today** (the user): the full figure, then the refunds' share off, as its screen says. Its suggested figure stays on the full order.
+- **A manual grant is net too** (the user, 2026-12-23, after review; it first kept the full figure and took the share off after). The suggestion leaves the refunds out, and what staff enter is not reduced: a refund of an amount only was never taken off, so a grant gave 100 where an award gives 60.
+- **An order whose products are all refunded, shipping kept, isn't missing points** (the user, 2026-12-23): its note says so, and the badge and grant box go.
 - **A renewal campaign's flat points shrink by the refunded share** (developer), rounded as a refund after completion does.
 - **Milestones and referrals check for a fully refunded order themselves** (developer). BS-20 held back `yayloyalty_order_awarded`, but the claimed-order hook and the daily referral job would miss that.
 - **Deleting a refund the award counted gives no points back** (BS-20); the merchant adjusts by hand.
@@ -66,9 +67,10 @@ Assumption: deleting a refund the award already counted gives no points back; th
 ## Tasks
 - [x] T1 Add `KeptLines`: from an order and its refunds, each product line's total and tax left, the unpicked amounts spread over the rest, and the share of all lines kept — `includes/Engine/Earning/KeptLines.php` (new) [size: S]
 - [x] T2 `Reversal::refund()` leaves the refunds an earn row counted out of its base and of what was refunded. They are read from the new order meta `_yayloyalty_counted_refunds` (earn row id to the refund ids and the line totals they left), which Subscriptions doesn't copy to a renewal — `includes/Engine/Earning/Reversal.php`, `includes/Engine/Earning/PendingPoints.php`, `includes/Integrations/Subscriptions/SubscriptionsIntegration.php` [size: M]
-- [x] T3 `ContextFactory::from_order()` scores the kept lines and names the refunds counted; the award saves them with its row. The manual grant's suggestion stays on the full order. `GuestOrders::settle()` drops its clawback, since its award is already net — `includes/Engine/Points/ContextFactory.php`, `includes/Engine/Points/Context.php`, `includes/Engine/Earning/EarningService.php`, `includes/Engine/Earning/PendingPoints.php`, `includes/Engine/Earning/GuestOrders.php`, `includes/YayLoyalty.php` [size: M]
+- [x] T3 `ContextFactory::from_order()` scores the kept lines and names the refunds counted; the award saves them with its row. `GuestOrders::settle()` drops its clawback, since its award is already net — `includes/Engine/Points/ContextFactory.php`, `includes/Engine/Points/Context.php`, `includes/Engine/Earning/EarningService.php`, `includes/Engine/Earning/PendingPoints.php`, `includes/Engine/Earning/GuestOrders.php`, `includes/YayLoyalty.php` [size: M]
 - [x] T4 An order its refunds leave empty isn't awarded: a note says why, pending points are released, and the orders list badge, the grant box and the catch-up leave it alone — `includes/Engine/Earning/Listeners/OrderListener.php`, `includes/Engine/Earning/EarningService.php`, `includes/Engine/Earning/Reversal.php`, `includes/Engine/Admin/OrderMissingPoints.php` [size: S]
 - [x] T5 Pro: a fully refunded order pays no milestone and rejects its referral as not qualifying, and doesn't count toward an order-count milestone; renewal flat points shrink by the refunded share — `includes/Pro/Milestones/MilestoneAwards.php`, `includes/Pro/Milestones/MilestoneStanding.php`, `includes/Pro/Referrals/ReferralLifecycle.php`, `includes/Pro/Renewals/RenewalHandler.php` [size: S]
+- [x] T7 The manual grant suggests the net figure and saves the refunds it counted, so `settle_earlier_refunds()` goes; `Reversal::left_nothing_to_earn()` covers an order that keeps only shipping or fees — `includes/Engine/Earning/EarningService.php`, `includes/Engine/Earning/Reversal.php`, `includes/Engine/Earning/Listeners/OrderListener.php`, `includes/Engine/Admin/OrderMissingPoints.php`, `includes/Controllers/OrderPointsRestController.php` [size: S]
 - [x] T6 Update the knowledge docs — `docs/knowledge/architecture.md`, `docs/knowledge/helpers.md`, `docs/knowledge/decisions.md`, `docs/knowledge/testing.md` [size: S]
 
 ## Verify
@@ -80,6 +82,8 @@ Assumption: deleting a refund the award already counted gives no points back; th
 - ✅ A row with nothing remembered, and refunds made only after completion, reverse as before (integration) — proof: yayh test run integration → 617 tests pass, 28 of them P-30's
 - ✅ An order awarded after a licence pause, and a guest order joining an account, each earn one row of 60 (integration) — proof: yayh test run integration → 617 tests pass, 28 of them P-30's
 - ✅ A fully refunded order pays no milestone and rejects its referral; a renewal's flat points shrink by the refunded share (integration) — proof: yayh test run integration → 617 tests pass, 28 of them P-30's
+- ✅ A manual grant after a refund, of a line or an amount only, suggests and keeps 60; a later refund takes only its own share (integration) — proof: yayh test run integration → 621 tests pass
+- ✅ Every product refunded with shipping kept: the note says so, no Missing badge or grant box, and deleting the refund brings them back (integration) — proof: yayh test run integration → 621 tests pass
 - ✅ `yayh test run all` → exit 0
 - ✅ `composer test` → exit 0
 - ✅ `./scripts/run.sh build pro` → exit 0

@@ -26,10 +26,9 @@ final class ContextFactory {
      *
      * @param string|null $occurred_at UTC MySQL datetime to score at; null for the order's creation date.
      * @param bool        $as_member   Scores a guest's order as a new account's: role customer, no history (history conditions miss).
-     * @param bool        $net_of_refunds False scores the lines as ordered, for a caller that takes the refunds' share off itself.
      * @throws \InvalidArgumentException When the order carries no creation date; the caller decides, never now().
      */
-    public static function from_order( \WC_Order $order, ?string $occurred_at = null, bool $as_member = false, bool $net_of_refunds = true ): Context {
+    public static function from_order( \WC_Order $order, ?string $occurred_at = null, bool $as_member = false ): Context {
         $created = $order->get_date_created();
 
         if ( ! $created && null === $occurred_at ) {
@@ -42,7 +41,7 @@ final class ContextFactory {
         $as_member   = $as_member && $user_id < 1;
         $occurred_at = $occurred_at ?? gmdate( Dates::MYSQL_FORMAT, $created->getTimestamp() );
         $order_id    = $order->get_id() > 0 ? (int) $order->get_id() : null;
-        $refunds     = $net_of_refunds && null !== $order_id ? Reversal::refunds( $order_id ) : [];
+        $refunds     = null !== $order_id ? Reversal::refunds( $order_id ) : [];
         $kept        = KeptLines::after( $order, $refunds );
         $line_items  = [];
         $ordered     = 0.0;

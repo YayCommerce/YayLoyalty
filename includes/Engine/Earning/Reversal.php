@@ -98,18 +98,6 @@ final class Reversal {
     }
 
     /**
-     * Refunds made before the order had an earn row wrote nothing: claws back their share now, as a refund does.
-     * Cumulative, so the latest refund settles every refund so far. For an order granted by hand, whose figure is the admin's: an award is already net of them.
-     *
-     * @return Outcome[] One per earn row; none when the order has no refund.
-     */
-    public function settle_earlier_refunds( \WC_Order $order ): array {
-        $latest_refund = self::refunds( (int) $order->get_id(), 1 )[0] ?? null;
-
-        return $latest_refund instanceof \WC_Order_Refund ? $this->refund( $order, (int) $latest_refund->get_id() ) : [];
-    }
-
-    /**
      * The `refunded` status. Reverses in full, keyed on the order, only when no refund object exists:
      * then the order was marked refunded outside WooCommerce's refunds. Otherwise the refunds drive it.
      *
@@ -190,6 +178,22 @@ final class Reversal {
         list( , $refunded_total, $is_fully_refunded ) = self::refund_state( $order );
 
         return $refunded_total > 0 && $is_fully_refunded;
+    }
+
+    /** Whether refunds left nothing that earns: the whole order back, or every product with only shipping or fees kept. */
+    public static function left_nothing_to_earn( \WC_Order $order ): bool {
+        if ( self::is_all_refunded( $order ) ) {
+            return true;
+        }
+
+        $value = static function ( array $refunds ) use ( $order ): float {
+            $lines = KeptLines::after( $order, $refunds );
+
+            return round( array_sum( array_column( $lines, 'total' ) ) + array_sum( array_column( $lines, 'tax' ) ), wc_get_price_decimals() );
+        };
+
+        // Free products had nothing for a refund to take.
+        return $value( [] ) > 0 && $value( self::refunds( (int) $order->get_id() ) ) <= 0;
     }
 
     /**

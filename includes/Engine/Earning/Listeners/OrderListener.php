@@ -262,7 +262,9 @@ final class OrderListener {
 
         switch ( $outcome->get_status() ) {
             case Outcome::SKIPPED:
-                if ( ProgramGate::REASON_NO_CUSTOMER !== $outcome->get_reason() ) {
+                if ( Result::REASON_ZERO_POINTS === $outcome->get_reason() && Reversal::left_nothing_to_earn( $order ) ) {
+                    $order->add_order_note( __( 'No points earned: every product in the order was refunded.', 'yayloyalty' ) );
+                } elseif ( ProgramGate::REASON_NO_CUSTOMER !== $outcome->get_reason() ) {
                     /* translators: %s: the reason, as a sentence */
                     $order->add_order_note( sprintf( __( 'No points earned: %s', 'yayloyalty' ), self::reason_text( (string) $outcome->get_reason() ) ) );
                 }

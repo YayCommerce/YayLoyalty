@@ -223,11 +223,81 @@ final class RefundBeforeAwardTest extends WP_UnitTestCase {
 		$this->assertSame( 30, $this->balance() );
 	}
 
-	public function test_the_figure_suggested_for_a_grant_is_before_the_refunds() {
-		$order = $this->order( [ 100 ] );
-		$this->refund( $order, [ 0 => 40 ] );
+	/** @dataProvider refunds_before_a_grant */
+	public function test_a_grant_suggests_and_keeps_what_is_left( array $by_line, ?float $amount ) {
+		$order = $this->missed_order( [ 100 ], $by_line, $amount );
 
-		$this->assertSame( 100, EarningService::build()->suggest_for_order( $order )->get_points() );
+		$suggested = EarningService::build()->suggest_for_order( $order )->get_points();
+		$this->assertSame( 60, $suggested );
+
+		$this->grant( $order, $suggested );
+		$this->assertSame( [ 60 ], $this->rows( $order ) );
+		$this->assertSame( 60, $this->balance() );
+
+		$later = $this->refund( $order, [ 0 => 30 ] );
+		$this->assertSame( 30, $this->balance() );
+
+		$this->delete_refund( $later, $order );
+		$this->assertSame( 60, $this->balance() );
+	}
+
+	public static function refunds_before_a_grant(): array {
+		return [ 'a named line' => [ [ 0 => 40 ], null ], 'an amount only' => [ [], 40 ] ];
+	}
+
+	public function test_a_refund_after_a_grant_takes_its_share() {
+		$order = $this->missed_order( [ 100 ], [], null );
+		$this->grant( $order, 100 );
+
+		$this->refund( $order, [ 0 => 40 ] );
+		$this->assertSame( 60, $this->balance() );
+	}
+
+	public function test_every_product_refunded_with_shipping_kept_is_not_missing_points() {
+		$order  = $this->order( [ 60, 40 ], 10 );
+		$refund = $this->refund( $order, [ 0 => 60, 1 => 40 ] );
+		$this->complete( $order );
+
+		$this->assertSame( [], $this->rows( $order ) );
+		$this->assertSame( [ 'No points earned: every product in the order was refunded.' ], array_values( preg_grep( '/points/', $this->notes( $order ) ) ) );
+		$this->assertStringNotContainsString( 'yayloyalty-missing-badge', $this->list_cell( $order ) );
+		$this->assertFalse( EarningService::is_missing_points( wc_get_order( $order->get_id() ), new LedgerRepository() ) );
+
+		// Without the refund the products are kept again, so staff can grant their points.
+		$this->delete_refund( $refund, $order );
+		$this->assertTrue( EarningService::is_missing_points( wc_get_order( $order->get_id() ), new LedgerRepository() ) );
+	}
+
+	public function test_an_order_with_a_product_left_still_shows_as_missing() {
+		$order = $this->missed_order( [ 60, 40 ], [ 1 => 40 ], null );
+
+		$this->assertStringContainsString( 'yayloyalty-missing-badge', $this->list_cell( $order ) );
+		$this->assertTrue( EarningService::is_missing_points( $order, new LedgerRepository() ) );
+	}
+
+	/** A completed order that earned nothing because the program was paused, refunded before it completed when a refund is given. */
+	private function missed_order( array $prices, array $by_line, ?float $amount ): \WC_Order {
+		$order = $this->order( $prices );
+
+		if ( [] !== $by_line || null !== $amount ) {
+			$this->refund( $order, $by_line, $amount );
+		}
+
+		SettingsHelper::update_settings( [ 'enabled' => false ] );
+		$this->complete( $order );
+		SettingsHelper::update_settings( [ 'enabled' => true ] );
+		$this->assertSame( [], $this->rows( $order ) );
+
+		return wc_get_order( $order->get_id() );
+	}
+
+	/** As the order screen's Grant points button does. */
+	private function grant( \WC_Order $order, int $points ): void {
+		$request = new \WP_REST_Request( 'POST', '/yayloyalty/v1/orders/' . $order->get_id() . '/grant-points' );
+		$request->set_param( 'points', $points );
+		$response = rest_do_request( $request );
+
+		$this->assertSame( 200, $response->get_status(), wp_json_encode( $response->get_data() ) );
 	}
 
 	private function configure( array $config ): void {

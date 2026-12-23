@@ -52,7 +52,7 @@ covers: [includes/YayLoyalty.php, includes/Services/LedgerService.php, includes/
 
 ### 2026-12-23 An order refunded before it completes is scored on what is left
 **Why:** the order note, My Points, the Customers drawer and the Points earned email must all state the points the shopper keeps, so the award writes one net row. The order remembers which refunds each row counted, so a later refund doesn't take them again; a row without that record reverses as before. An amount that names no items counts before completion (BL-72) although it takes nothing back after it, and the campaign minimum reads the order as placed (BL-73).
-**Rejected:** awarding in full and clawing back at once with `settle_earlier_refunds()`: the history shows two rows, and the note and email state the full figure (BS-20). A manual grant still works that way, as its box says.
+**Rejected:** awarding in full and clawing back at once with `settle_earlier_refunds()`: the history shows two rows, and the note and email state the full figure (BS-20). A manual grant worked that way at first; it is net too since review, because a refund of an amount only was never taken off it.
 **Evidence:** `includes/Engine/Earning/KeptLines.php`, `Reversal.php` (`bases()`), `PendingPoints.php` (`counted_refunds()`), P-30.
 
 ### Only `completed` orders award points
