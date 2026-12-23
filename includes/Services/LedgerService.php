@@ -212,6 +212,11 @@ final class LedgerService {
         return $this->write_keyed( $draft, $points_under_lock, $skip_reason );
     }
 
+    /** The row written under this idempotency key, or null. Takes no lock. */
+    public function find_by_key( string $key ): ?LedgerEntry {
+        return $this->ledger->find_by_idempotency_key( $key );
+    }
+
     /**
      * Pays again what reversals took from an earn row, as a new EARN row of the same event keyed on $qualifier.
      *

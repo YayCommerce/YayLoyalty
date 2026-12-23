@@ -97,6 +97,10 @@ final class IdempotencyKeyTest extends TestCase {
 		$this->assertSame( 'refund_earn:7:refund:88:ms_12_10', IdempotencyKey::compose( 'refund_earn', 7, 'refund', 88, $qualifier ) );
 	}
 
+	public function test_for_automation_composes_an_earn_key_within_the_column() {
+		$this->assertSame( 'earn:7:automation:9007199254740991:automation', IdempotencyKey::for_automation( 7, 9007199254740991 ) );
+	}
+
 	/**
 	 * @group P-13
 	 */
@@ -110,6 +114,28 @@ final class IdempotencyKeyTest extends TestCase {
 		);
 		$this->assertNull( IdempotencyKey::parse_milestone( 'purchase' ) );
 		$this->assertNull( IdempotencyKey::parse_milestone( "ms_12_10\n" ) );
+	}
+
+	/**
+	 * @group P-13
+	 * @dataProvider invalid_automation_parts
+	 */
+	public function test_refuses_automation_outside_an_earn_key_with_its_own_reference( string $type, string $reference_type, string $qualifier ) {
+		$this->expectException( \InvalidArgumentException::class );
+
+		IdempotencyKey::compose( $type, 7, $reference_type, 1, $qualifier );
+	}
+
+	public function invalid_automation_parts(): array {
+		return [
+			'qualifier on an order'         => [ 'earn', 'order', 'automation' ],
+			'qualifier on a tier'           => [ 'earn', 'tier', 'automation' ],
+			'qualifier on a clawback'       => [ 'refund_earn', 'automation', 'automation' ],
+			'trigger on the reference'      => [ 'earn', 'automation', 'purchase' ],
+			'tier bonus on the reference'   => [ 'earn', 'automation', 'tier_bonus' ],
+			'reward type on the reference'  => [ 'redeem', 'automation', 'flexible_discount' ],
+			'expire day on the reference'   => [ 'expire', 'automation', '20261112' ],
+		];
 	}
 
 	public function test_reads_the_qualifier_back_from_a_key() {
