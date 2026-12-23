@@ -176,7 +176,7 @@ final class PointsEarnedEmailTest extends IntegrationTestCase {
         $this->seed_discount_reward();
         $email = $this->preview_as( $this->customer_with_email() );
 
-        $this->assertStringContainsString( 'worth', $email->get_content_html() );
+        $this->assertStringContainsString( 'Worth in rewards', $email->get_content_html() );
         $this->assertStringContainsString( 'worth', $email->get_content_plain() );
         $this->assertStringContainsString( '1.50', $email->get_template_values()['balance_value'] );
     }
@@ -188,7 +188,7 @@ final class PointsEarnedEmailTest extends IntegrationTestCase {
 
         $this->assertStringContainsString( 'You earned 50 Points', $email->get_subject() );
         $this->assertStringContainsString( 'You earned <strong>50 Points</strong>.', $html );
-        $this->assertStringContainsString( 'Your balance is now <strong>150 Points</strong>.', $html );
+        $this->assertStringContainsString( '>150 Points<', $html );
         $this->assertSame( get_userdata( $user_id )->display_name, $email->get_template_values()['greeting_name'] );
     }
 
