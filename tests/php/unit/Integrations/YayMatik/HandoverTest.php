@@ -14,6 +14,8 @@ final class HandoverTest extends TestCase {
 
 	protected function set_up() {
 		parent::set_up();
+		Functions\when( 'home_url' )->justReturn( 'https://example.test/store' );
+		Functions\when( 'wp_parse_url' )->alias( 'parse_url' );
 		Functions\when( 'wpautop' )->alias(
 			static function ( $text ) {
 				return '<p>' . $text . '</p>';
@@ -141,15 +143,15 @@ final class HandoverTest extends TestCase {
 		$config = $this->draft(
 			[
 				'subject'            => '{site_title}: {points} {points_label} go {expiry_date}',
-				'heading'            => 'Hurry, {site_url}',
-				'additional_content' => 'Thanks from {site_address}',
+				'heading'            => 'Hurry, https://{site_url}/shop',
+				'additional_content' => 'Thanks from {site_address}, {store_email}',
 			]
 		)[1]['config'];
 
 		$this->assertSame( '{{ site.name }}: {{ trigger.points }} Stars go in {{ trigger.days_left }} days', $config['subject'] );
-		$this->assertSame( 'Hurry, {{ site.url }}', $config['heading'] );
+		$this->assertSame( 'Hurry, https://example.test/shop', $config['heading'] );
 		$this->assertStringContainsString( '<strong>{{ trigger.points }} Stars</strong>', $config['message'] );
-		$this->assertStringEndsWith( '<p>{{ site.shop_button }}</p><p>Thanks from {{ site.url }}</p>', $config['message'] );
+		$this->assertStringEndsWith( '<p>{{ site.shop_button }}</p><p>Thanks from example.test, store@example.test</p>', $config['message'] );
 	}
 
 	public function test_batch_mode_has_no_keep_sentence() {
@@ -204,6 +206,10 @@ final class HandoverTest extends TestCase {
 				$value = $this->saved[ $key ] ?? '';
 
 				return '' === $value && null !== $empty_value ? $empty_value : $value;
+			}
+
+			public function get_from_address() {
+				return 'store@example.test';
 			}
 
 			public function get_default_subject() {

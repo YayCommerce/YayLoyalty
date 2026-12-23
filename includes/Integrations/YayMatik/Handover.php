@@ -128,7 +128,7 @@ final class Handover {
             return [];
         }
 
-        $additional = self::merge_tags( (string) $email->get_option( 'additional_content' ) );
+        $additional = self::merge_tags( (string) $email->get_option( 'additional_content' ), $email );
 
         return [
             [
@@ -140,8 +140,8 @@ final class Handover {
                 'step'   => 'send_email',
                 'config' => [
                     'to'      => '{{ customer.email }}',
-                    'subject' => self::merge_tags( (string) $email->get_option( 'subject', $email->get_default_subject() ) ),
-                    'heading' => self::merge_tags( (string) $email->get_option( 'heading', $email->get_default_heading() ) ),
+                    'subject' => self::merge_tags( (string) $email->get_option( 'subject', $email->get_default_subject() ), $email ),
+                    'heading' => self::merge_tags( (string) $email->get_option( 'heading', $email->get_default_heading() ), $email ),
                     'message' => self::message() . ( '' === trim( $additional ) ? '' : wpautop( $additional ) ),
                 ],
             ],
@@ -166,14 +166,22 @@ final class Handover {
         return '<p>' . $greeting . '</p><p>' . $expiring . '</p><p>{{ site.shop_button }}</p>';
     }
 
-    /** WooCommerce's placeholders as YayMatik merge tags; {points_label} becomes the store's label as it is now. */
-    private static function merge_tags( string $text ): string {
+    /**
+     * WooCommerce's placeholders as YayMatik merge tags. Those with no matching tag become their value as it is now:
+     * {site_url} and {site_address} are the host alone, while {{ site.url }} is the full URL.
+     *
+     * @param \WC_Email $email
+     */
+    private static function merge_tags( string $text, $email ): string {
+        $host = (string) wp_parse_url( home_url(), PHP_URL_HOST );
+
         return strtr(
             $text,
             [
                 '{site_title}'   => '{{ site.name }}',
-                '{site_address}' => '{{ site.url }}',
-                '{site_url}'     => '{{ site.url }}',
+                '{site_address}' => $host,
+                '{site_url}'     => $host,
+                '{store_email}'  => (string) $email->get_from_address(),
                 '{points}'       => '{{ trigger.points }}',
                 '{points_label}' => SettingsHelper::points_label_plural(),
                 /* translators: %s: a merge tag for the days left before points expire; keep {{ … }} as it is. */
