@@ -9,14 +9,14 @@ picture: confirmed 2026-12-23
 mockup:
 type: fix
 branch: fix/p-30-score-an-order-on-what-is-left-after-its-earl
-pr:
+pr: 334
 editions: [pro, lite]
 created: 2026-12-23
 ---
 # P-30 Score an order on what is left after its earlier refunds
 
 <!-- yay:links -->
-[BS-20](../brainstorms/2026-12-23-score-an-order-on-what-is-left-after-its-earlier-r.md) · [R-36](../roadmap/v1.1.2.md#r-36-refunds-made-before-an-order-completes-still-earn-points) · [R-36 brief](../briefs/R-36-refunds-made-before-an-order-completes-still-earn.md)
+[PR #334](https://github.com/YayCommerce/YayLoyalty/pull/334) · [BS-20](../brainstorms/2026-12-23-score-an-order-on-what-is-left-after-its-earlier-r.md) · [R-36](../roadmap/v1.1.2.md#r-36-refunds-made-before-an-order-completes-still-earn-points) · [R-36 brief](../briefs/R-36-refunds-made-before-an-order-completes-still-earn.md)
 <!-- /yay:links -->
 
 ## Goal
