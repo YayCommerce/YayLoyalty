@@ -32,6 +32,21 @@ final class ReferralReversalTest extends ReferralTestCase {
 		$this->assertSame( [], $this->referral_rows( $order_id ) );
 	}
 
+	/** @group P-30 */
+	public function test_a_first_order_fully_refunded_before_completion_does_not_qualify() {
+		$order_id = $this->complete_order( 60.0, 'friend@example.test', 'processing' );
+		wc_create_refund(
+			[
+				'order_id' => $order_id,
+				'amount'   => 60,
+			]
+		);
+		wc_get_order( $order_id )->update_status( 'completed' );
+
+		$this->assertSame( ReferralStatus::REJECTED, $this->referral()->get_status() );
+		$this->assertSame( ReferralRejectReason::NOT_QUALIFYING, $this->referral()->to_array()['reject_reason'] );
+	}
+
 	public function test_a_cancel_during_the_hold_rejects() {
 		$order_id = $this->complete_order( 60.0, 'friend@example.test' );
 

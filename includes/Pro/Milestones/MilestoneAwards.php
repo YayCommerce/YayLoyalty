@@ -6,6 +6,7 @@ use YayLoyalty\Engine\Earning\IdempotencyKey;
 use YayLoyalty\Engine\Earning\Listeners\ListenerGuard;
 use YayLoyalty\Engine\Earning\Listeners\OrderListener;
 use YayLoyalty\Engine\Earning\Outcome;
+use YayLoyalty\Engine\Earning\Reversal;
 use YayLoyalty\Engine\Emails\Emails;
 use YayLoyalty\Engine\Points\Context;
 use YayLoyalty\Engine\Points\ContextFactory;
@@ -81,7 +82,7 @@ final class MilestoneAwards {
     private function award( \WC_Order $order ): void {
         $user_id = (int) $order->get_customer_id();
 
-        if ( $user_id <= 0 ) {
+        if ( $user_id <= 0 || Reversal::is_all_refunded( $order ) ) {
             return;
         }
 

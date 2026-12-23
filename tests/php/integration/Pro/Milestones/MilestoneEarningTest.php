@@ -54,6 +54,17 @@ final class MilestoneEarningTest extends WP_UnitTestCase {
 		$this->assertSame( [ 'ms_' . $campaign . '_1' => 100 ], $this->paid() );
 	}
 
+	/** @group P-30 */
+	public function test_an_order_fully_refunded_before_completion_pays_no_milestone() {
+		$this->campaign( CampaignTrigger::FIRST_ORDER, [ 'points' => 100 ] );
+		$order = $this->open_order( 60 );
+		$this->refund( $order->get_id(), 60 );
+
+		wc_get_order( $order->get_id() )->update_status( 'completed' );
+
+		$this->assertSame( [], $this->paid() );
+	}
+
 	public function test_an_earlier_refunded_order_counts_as_the_first() {
 		wc_get_order( $this->order( 60 ) )->update_status( 'refunded' );
 		$this->campaign( CampaignTrigger::FIRST_ORDER, [ 'points' => 100 ] );

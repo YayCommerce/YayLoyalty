@@ -95,6 +95,23 @@ final class RenewalEarningTest extends WP_UnitTestCase {
 		$this->assertSame( 25, $ledger->sum_refunded_for( $this->row( $order_id, LedgerSource::RENEWAL ), false ) );
 	}
 
+	/** @group P-30 */
+	public function test_a_refund_before_completion_lowers_the_flat_points_too() {
+		$this->campaign( 50, false );
+		$order_id = $this->order( true, 'processing' );
+		$this->refund( $order_id, 24.0 );
+		wc_get_order( $order_id )->update_status( 'completed' );
+
+		$this->assertSame( 30, $this->row( $order_id, LedgerSource::RENEWAL )->get_points() );
+		$this->assertSame( 36, $this->row( $order_id, LedgerSource::ORDER )->get_points() );
+
+		// Half of what was left: each row loses half, not its share of both refunds.
+		$this->refund( $order_id, 18.0 );
+		$ledger = new LedgerRepository();
+		$this->assertSame( 15, $ledger->sum_refunded_for( $this->row( $order_id, LedgerSource::RENEWAL ), false ) );
+		$this->assertSame( 18, $ledger->sum_refunded_for( $this->row( $order_id, LedgerSource::ORDER ), false ) );
+	}
+
 	/** @group P-16 */
 	public function test_a_replacing_campaign_whose_conditions_miss_earns_order_points_with_a_note() {
 		$this->campaign( 50, true, Status::ACTIVE, [ [ 'type' => 'user_role', 'operator' => 'in', 'value' => [ 'wholesale' ] ] ] );
