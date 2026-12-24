@@ -452,6 +452,11 @@ final class LedgerService {
                 // Under the lock a concurrent write for this user has finished, so this sees its row.
                 $existing = $this->ledger->find_by_idempotency_key( $key );
 
+                // An order pays one customer, even after it moves to another.
+                if ( null === $existing && null !== IdempotencyKey::order_claim_of( $key ) ) {
+                    $existing = $this->ledger->earn_row_of_another_customer( (int) $draft->get_reference_id(), $draft->get_user_id() );
+                }
+
                 if ( null !== $existing ) {
                     return Outcome::duplicate( $existing );
                 }
@@ -472,7 +477,7 @@ final class LedgerService {
 
                 $persisted = $this->append( $draft, $customer, true, $source_ledger_id );
 
-                return null === $persisted ? Outcome::duplicate( $this->existing_for( $key ) ) : Outcome::awarded( $persisted );
+                return null === $persisted ? Outcome::duplicate( $this->existing_for( $draft ) ) : Outcome::awarded( $persisted );
             }
         );
     }
@@ -560,13 +565,13 @@ final class LedgerService {
      *
      * @throws \RuntimeException When the key that collided matches no row.
      */
-    private function existing_for( string $key ): LedgerEntry {
-        $existing = $this->ledger->find_by_idempotency_key( $key );
+    private function existing_for( LedgerEntry $draft ): LedgerEntry {
+        $existing = $this->ledger->find_collision( $draft );
 
         if ( null === $existing ) {
             throw new \RuntimeException(
                 esc_html(
-                    sprintf( 'YayLoyalty: idempotency key "%s" collided but matches no ledger row.', $key )
+                    sprintf( 'YayLoyalty: idempotency key "%s" collided but matches no ledger row.', $draft->get_idempotency_key() )
                 )
             );
         }

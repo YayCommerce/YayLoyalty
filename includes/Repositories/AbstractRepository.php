@@ -67,10 +67,16 @@ abstract class AbstractRepository {
      * @throws QueryException When the write fails.
      */
     public function insert( AbstractModel $model ): int {
-        global $wpdb;
+        return $this->insert_row( $model->to_row(), $model->get_format() );
+    }
 
-        $data   = $model->to_row();
-        $format = $model->get_format();
+    /**
+     * @param array<string, mixed> $data
+     * @param string[]             $format Placeholders matching $data's order.
+     * @throws QueryException When the write fails.
+     */
+    protected function insert_row( array $data, array $format ): int {
+        global $wpdb;
 
         $result = $wpdb->insert( $this->table(), $data, $format ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- a direct query: the plugin's own table has no WordPress API.
 

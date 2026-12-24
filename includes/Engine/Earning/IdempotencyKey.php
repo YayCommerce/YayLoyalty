@@ -172,6 +172,20 @@ final class IdempotencyKey {
     }
 
     /**
+     * What an order's earn key claims without its customer, as "order:1234:purchase", for the ledger's order_claim column.
+     * Null for any other key.
+     */
+    public static function order_claim_of( ?string $key ): ?string {
+        $parts = explode( self::SEPARATOR, (string) $key );
+
+        if ( 5 !== count( $parts ) || LedgerType::EARN !== $parts[0] || ReferenceType::ORDER !== $parts[2] ) {
+            return null;
+        }
+
+        return implode( self::SEPARATOR, array_slice( $parts, 2 ) );
+    }
+
+    /**
      * The qualifier compose() put last: the trigger of an earn key, so a
      * reversal of that earn composes its own key with the same qualifier.
      *
