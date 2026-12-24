@@ -107,6 +107,16 @@ final class OrderListener {
         }
 
         $this->route( $order_id, $to, $order );
+
+        // The failed payment took the pending points back, and `processing` stages none of its own.
+        if ( 'failed' === $from && 'processing' === $to ) {
+            // Read again: an earlier hook may have completed or cancelled the order, and nothing would release it after that.
+            $current = wc_get_order( $order_id );
+
+            if ( $current instanceof \WC_Order && 'processing' === $current->get_status() ) {
+                ListenerGuard::for_order( 'OrderListener', 'stage', $order_id, fn() => $this->on_stageable( $current ) );
+            }
+        }
     }
 
     /** `untrashed_post` adapter; anything that is not an order, or an order restored to a status that is not live, is ignored. */
@@ -178,8 +188,9 @@ final class OrderListener {
     }
 
     /**
-     * Previews the purchase and stages its points. Scores the hook's own object, never a re-read:
-     * `woocommerce_new_order` fires before WooCommerce saves the line items, so a fresh read has none.
+     * Previews the purchase and stages its points, unless the order already earned: it never earns twice.
+     * Scores the hook's own object, never a re-read: `woocommerce_new_order` fires before WooCommerce saves the
+     * line items, so a fresh read has none.
      *
      * @throws \InvalidArgumentException When the order has no creation date (ListenerGuard::run() catches it).
      */
@@ -202,7 +213,7 @@ final class OrderListener {
          */
         $points = (int) apply_filters( 'yayloyalty_order_pending_points', $result->is_awarded() ? $result->get_points() : 0, $order );
 
-        if ( $points > 0 ) {
+        if ( $points > 0 && [] === $this->ledger->earn_rows_for_order( $order_id ) ) {
             $user_id = (int) $order->get_customer_id();
             $this->pending->stage( $order_id, $user_id > 0 ? $user_id : null, $points );
         }

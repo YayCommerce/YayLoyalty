@@ -133,10 +133,12 @@ final class OrderReversalListener {
     }
 
     /**
-     * A declined payment: returns the points the order redeemed. It can still be paid, so its pending and earned points stay.
+     * A declined payment: returns the points the order redeemed, then takes back its pending points, a display figure that
+     * must not stop the return. It can still be paid, so they may be staged again, and its earned points stay.
      */
     public function on_failed( \WC_Order $order ): void {
         self::note_restored( $order, $this->redemptions->cancelled( $order ), __( 'payment failed', 'yayloyalty' ) );
+        $this->pending->unstage( (int) $order->get_id() );
     }
 
     /**

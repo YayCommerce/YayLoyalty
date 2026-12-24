@@ -1,7 +1,7 @@
 ---
 area: testing
 updated: 2026-12-24
-updated_ref: 0f9467ec
+updated_ref: 4ff01d1b
 covers: [tests/php/, tests/js/, tests/unit/, tests/integration/, tests/bootstrap.php, phpunit.xml.dist, phpunit-integration.xml.dist, tests/e2e/.wp-env.json]
 ---
 
@@ -109,6 +109,7 @@ Run one test with `vendor/bin/phpunit -c tests/php/unit.xml.dist --filter <Name>
 | The Reward claimed email waits for payment | integration | important | `tests/php/integration/Pro/Emails/RewardClaimedReceiptTest.php` @P-26 | `includes/Pro/Emails/ProEmails.php` |
 | `FreeProductRewardHandler::quote` | integration | important | `tests/php/integration/Pro/Services/FreeProductRewardHandlerTest.php` @P-10 @P-11 (stock counting the shopper's copies, sold individually) | `includes/Pro/Services/FreeProductRewardHandler.php` |
 | Flexible discount base with free rewards picked | integration | critical | `tests/php/integration/Engine/Redemption/FlexibleQuoteWithFreeRewardsTest.php` @B-3 | `includes/Engine/Redemption/RedemptionService.php` |
+| A failed order gives its pending points back, stages them again on return, never once it earned | integration | important | `tests/php/integration/Engine/Earning/FailedOrderPendingTest.php` @P-35 | `includes/Engine/Earning/PendingPoints.php`, `Listeners/OrderListener.php` |
 | Refunds before the award: kept lines, one net row, later refunds, a full refund | integration | critical | `tests/php/integration/Engine/Earning/RefundBeforeAwardTest.php` @P-30 (Pro cases in the renewal, milestone, referral and resume tests) | `includes/Engine/Earning/KeptLines.php`, `Reversal.php` |
 | `Reversal::gift_target` (free reward refunds) | integration | critical | `tests/php/integration/Engine/Redemption/FreeRewardRefundTest.php` @P-11 | `includes/Engine/Redemption/Reversal.php` |
 | `Reward::config_conflict` (free product targets) | integration | important | `tests/php/integration/Models/RewardFreeProductValidationTest.php` @P-11 @P-22 | `includes/Models/Reward.php` |

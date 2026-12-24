@@ -2,7 +2,9 @@
 namespace YayTests\Integration\Engine\Redemption;
 
 use YayLoyalty\Engine\Earning\Outcome;
+use YayLoyalty\Engine\Earning\PendingPoints;
 use YayLoyalty\Models\Redemption;
+use YayLoyalty\Repositories\CustomerRepository;
 use YayLoyalty\Repositories\DashboardRepository;
 use YayLoyalty\Utils\Dates;
 
@@ -49,6 +51,33 @@ final class DeclinedPaymentLedgerTest extends DeclinedPaymentTestCase {
             $this->assertSame( Redemption::STATUS_APPLIED, $row->get_status() );
             $this->assertSame( 0, $row->get_restored_points() );
         }
+    }
+
+    /**
+     * The pending total can't be updated: the redeemed points still come back, and the order keeps its figure for a later release.
+     *
+     * @group P-35
+     */
+    public function test_a_pending_total_that_fails_to_update_does_not_stop_the_return() {
+        global $wpdb;
+
+        $order = $this->order_for( true, false );
+        $this->attempt( $order );
+        ( new CustomerRepository() )->ensure_row( (int) $order->get_customer_id() );
+        ( new PendingPoints( new CustomerRepository() ) )->stage( $order->get_id(), (int) $order->get_customer_id(), 50 );
+        $staged = PendingPoints::unreleased( wc_get_order( $order->get_id() ) );
+        $this->assertGreaterThan( 0, $staged );
+
+        $break    = static fn( $query ) => false !== strpos( $query, 'SET pending_points = GREATEST' ) ? 'UPDATE yl_missing_table SET a = 1' : $query;
+        $suppress = $wpdb->suppress_errors( true );
+        add_filter( 'query', $break );
+        $this->move( $order, 'failed' );
+        remove_filter( 'query', $break );
+        $wpdb->suppress_errors( $suppress );
+        wp_cache_flush();
+
+        $this->assertSame( 1000, $this->balance() );
+        $this->assertSame( $staged, PendingPoints::unreleased( wc_get_order( $order->get_id() ) ) );
     }
 
     public function test_a_hook_that_fires_twice_for_one_attempt_debits_once() {
