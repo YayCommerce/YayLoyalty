@@ -668,6 +668,7 @@ final class TierEvaluatorTest extends IntegrationTestCase {
                 $evaluator->assign_floor( $user, $this->tier_id( 'Gold' ), 30, 1 );
                 $this->assertSame( [ null, null ], $this->hold_of( $user ) );
 
+                $this->set_customer( $user, [ 'tier_manual_until' => $this->months_ago( 1 ) ] );
                 $evaluator->clear_floor( $user, null );
                 $this->assertSame( 'Silver', $this->tier_of( $user ) );
                 $this->assertSame( [ 'manual_end' ], $this->last_change( $user, [ 'reason' ] ) );
