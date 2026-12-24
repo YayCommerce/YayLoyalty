@@ -1,0 +1,78 @@
+---
+id: P-39
+title: Points discount matches what WooCommerce allows on tax-inclusive prices
+status: in-progress
+from: BS-29
+roadmap: R-48
+design:
+picture: confirmed 2026-12-24
+mockup:
+type: fix
+branch: fix/p-39-points-discount-matches-what-woocommerce-allo
+pr:
+editions: [pro, lite]
+created: 2026-12-24
+---
+# P-39 Points discount matches what WooCommerce allows on tax-inclusive prices
+
+<!-- yay:links -->
+[BS-29](../brainstorms/2026-12-24-points-discount-matches-what-woocommerce-allows-on.md) · [R-48](../roadmap/v1.1.2.md#r-48-vat-exempt-shoppers-cant-check-out-with-the-auto-max-points-discount) · [R-48 brief](../briefs/R-48-vat-exempt-shoppers-can-t-check-out-with-the-auto.md)
+<!-- /yay:links -->
+
+## Goal
+On a store that enters prices with tax, the points discount offered in the cart is one the order accepts, for every shopper ([R-48 brief](../briefs/R-48-vat-exempt-shoppers-can-t-check-out-with-the-auto.md)). Done means:
+- A VAT-exempt shopper places the order with the auto-max points discount, on classic and block checkout.
+- A shopper abroad whose tax rate differs from the store's places it too, with the most their own order allows.
+- The points and discount on the card match the discount on the order and the points taken from the balance.
+- With "Customers enter an amount", "You can use up to ..." is an amount the order accepts.
+- A shopper with the store's own tax rate gets the same discount as in 1.1.1, and is no longer refused when the tax rounds down.
+
+## Decisions
+- **Quote from the amounts WooCommerce discounts** (BS-29, direction A). Each cart item's price is adjusted with WooCommerce's own arithmetic and unrounded taxes. `wc_get_price_including_tax()` is not used: it rounds each tax and was a cent off in a quarter or more of the prices tried with two rates.
+- **Shoppers abroad are fixed too, not only exempt ones** (the user, 2026-12-24).
+- **The home shopper refused by tax rounding is fixed here** (the user, 2026-12-24). Found while planning: at 20% VAT, a cart of 86.00 covered by points is refused on both checkouts, because `items_subtotal()` adds the line's rounded tax (71.666667 + 14.33 = 85.996667). A shopper abroad with a tax rate needs the same line: with the cart side alone, 5 of 32 prices tried were still refused.
+- **The commit's check stays as strict as it is** (developer): both sides get exact amounts, so no tolerance is added.
+- **The reward quote memo keys on the adjusted prices** (developer), so an address or exemption changed during the request is quoted again.
+
+**Keeps working:** stores that enter prices without tax, `woocommerce_adjust_non_base_location_prices` returning false, `woocommerce_cart_totals_get_item_tax_rates` filters, other currencies, merchant coupons, free product and free shipping rewards.
+
+**Not in this plan:** who is VAT exempt; the Total discount cap (both out of scope in the brief).
+
+## Picture
+From BS-29, with the last line changed on 2026-12-24.
+- **Shopper, VAT exempt** (50.00 with 22% tax, 40.98 without, increment 100): the card shows 4,000 points = 40.00 off, the total shows the same, Place order works and 4,000 points are spent.
+- **Shopper abroad with another tax rate:** the most the points can take is what their own order allows (40.00 with no tax, 45.00 at 10%, 53.00 at 30%).
+- **"Customers enter an amount":** "You can use up to ..." shows the same limit.
+- **Free:** the points discount. **Pro:** also the fixed and percent coupon rewards, alone or with the points discount.
+- **Data:** nothing stored. No new setting or text.
+- **Shopper with the store's own tax rate:** the same discount as today; the order that was refused when the tax rounds down (86.00 at 20%) goes through. Stores that enter prices without tax: no change.
+
+## Tasks
+- [ ] T1 Quote the cart from WooCommerce's adjusted prices: a new public static `ContextFactory::cart_discounts( \WC_Cart $cart ): \WC_Discounts`, next to `in_cart_order()`. It returns the cart's `WC_Discounts`; when `wc_prices_include_tax()`, each taxable item's price is first adjusted as `WC_Cart_Totals::remove_item_base_taxes()` (exempt) and `adjust_non_base_location_price()` (other rate) do, in cents with unrounded taxes, honouring the two WooCommerce filters above; the item handed to the rates filter carries `tax_class`, `taxable` and `price_includes_tax` as WooCommerce's does. `discountable_amount()` sums those items and dry-runs the merchant coupons on them; `RewardCoupons::probe()` uses it too — `includes/Engine/Rewards/ContextFactory.php`, `includes/Engine/Redemption/RewardCoupons.php`, `tests/php/integration/Engine/Redemption/TaxInclusiveCheckoutTest.php` (new) [size: M]
+- [ ] T2 Take the order's ceiling from unrounded taxes: `ContextFactory::items_subtotal()` adds the sum of the line's `get_taxes()['subtotal']` instead of `get_subtotal_tax()` when prices include tax — `includes/Engine/Rewards/ContextFactory.php`, `tests/php/integration/Engine/Redemption/TaxInclusiveCheckoutTest.php` [size: S]
+- [ ] T3 Key the reward quotes on the adjusted prices: `RedemptionService::cart_key()` reads key, quantity and price from `ContextFactory::cart_discounts()`'s items instead of `get_price()` — `includes/Engine/Redemption/RedemptionService.php`, `tests/php/integration/Engine/Redemption/TaxInclusiveCheckoutTest.php` [size: S]
+- [ ] T4 Update the docs: `cart_discounts()` in helpers (use it for any coupon dry run on the cart), the quote base and memo key in architecture, the new test's Coverage row in testing — `docs/knowledge/helpers.md`, `docs/knowledge/architecture.md`, `docs/knowledge/testing.md` [size: S]
+
+## Verify
+Every checkout below runs WooCommerce's real classic (`process_checkout()`) or block (Store API) checkout, on a store in GB with prices entered with tax.
+- VAT exempt, 50.00 at 22%, auto max, increment 100: the order is placed on both checkouts with 40.00 off; card, order and points spent (4,000) agree (integration)
+- Abroad with no tax, 10% and 30%: placed on both checkouts with 40.00, 45.00 and 53.00 off, points to match (integration)
+- "Customers enter an amount": the "You can use up to ..." amount, typed as is, is placed for each of those shoppers; a larger amount is lowered to it; 2,000 stays 2,000 (integration)
+- Home shopper: 50.00 at 22% still gets 50.00 off; 86.00 at 20% gets 86.00 off and is placed; without the change the second is refused (integration)
+- For each kind of shopper, tax rounded per line and at subtotal, one and two tax rates, one and two lines with quantities above 1, and a non-taxable product in the cart: the quote's base equals the cart's own subtotal plus unrounded tax, and the commit takes the quoted points (integration)
+- A fixed coupon, a capped percent coupon and a merchant percent coupon beside the points discount: the order is placed and the discounts match the card, for exempt and abroad shoppers (integration)
+- With `woocommerce_adjust_non_base_location_prices` false, a shopper abroad is quoted on the entered price and the order is placed (integration)
+- Prices entered without tax: the same quote with and without the exemption (integration)
+- The shopper becomes exempt, then moves abroad, within one request: the picked rewards and the points are quoted again each time (integration)
+- `yayh test run integration` → exit 0
+- `yayh test run unit` → exit 0
+- Redeeming at block cart and checkout, and at classic, still works: `specs/redeem-block-checkout.spec.ts`, `specs/redeem-classic-checkout.spec.ts` (e2e)
+- In the browser, prices with 22% GB tax and no US rate: tick the points discount at block checkout, change the country from GB to US → the card drops from 50.00 to 40.00 off with the total and the order places; the same at classic checkout.
+- The Lite build: the VAT-exempt order above places with the points discount, and `./scripts/run.sh release lite <version> --no-prompt` passes its zip checks when a build is asked for.
+
+## Risks
+- The price adjustment copies WooCommerce's arithmetic. If WooCommerce changes it, quotes drift and orders are refused again; the test against the cart's own totals fails first.
+- Quotes run many times a request, and each now reads tax rates. WooCommerce caches them, so no query is expected per quote.
+- With increment 1 and a merchant percent coupon, 1 of 256 combined prices tried was placed with one point and one cent less than the card (home shopper, 21.00 at 20%, 15% off). The order isn't refused. Not fixed here: the rounding is in the order's own coupon line.
+- An order whose lines have a tax total but no per-rate taxes would lose its tax from the ceiling. WooCommerce's checkouts always store both; the integration suite's hand-built orders cover the rest.
+- Roll back by reverting the PR: nothing is stored.
