@@ -69,7 +69,13 @@ final class TaxInclusiveCheckoutTest extends FreeRewardTestCase {
 
     /** @dataProvider shoppers */
     public function test_the_auto_max_discount_on_the_card_is_the_one_on_the_order( string $checkout, string $country, bool $exempt, float $most ) {
-        $this->rates( [ 'GB' => 22, 'FR' => 10, 'DE' => 30 ] );
+        $this->rates(
+            [
+                'GB' => 22,
+                'FR' => 10,
+                'DE' => 30,
+            ]
+        );
         $this->shopper( $country, $exempt );
         WC()->cart->add_to_cart( $this->virtual( 50 )->get_id() );
         $this->ask_for( 100 );
@@ -80,7 +86,13 @@ final class TaxInclusiveCheckoutTest extends FreeRewardTestCase {
     /** @dataProvider shoppers */
     public function test_the_order_takes_a_typed_amount_up_to_the_one_the_card_names( string $checkout, string $country, bool $exempt, float $most ) {
         $this->points_discount( [ 'redemption_mode' => Reward::REDEMPTION_MODE_FREE_INPUT ] );
-        $this->rates( [ 'GB' => 22, 'FR' => 10, 'DE' => 30 ] );
+        $this->rates(
+            [
+                'GB' => 22,
+                'FR' => 10,
+                'DE' => 30,
+            ]
+        );
         $this->shopper( $country, $exempt );
         $product = $this->virtual( 50 );
 
@@ -117,7 +129,10 @@ final class TaxInclusiveCheckoutTest extends FreeRewardTestCase {
     public function tax_settings(): array {
         $cases = [];
 
-        foreach ( [ 'no' => 'tax rounded per line', 'yes' => 'tax rounded at subtotal' ] as $round => $name ) {
+        foreach ( [
+            'no'  => 'tax rounded per line',
+            'yes' => 'tax rounded at subtotal',
+        ] as $round => $name ) {
             $cases[ "home, $name" ]          = [ 'GB', false, $round ];
             $cases[ "VAT exempt, $name" ]    = [ 'GB', true, $round ];
             $cases[ "abroad no tax, $name" ] = [ 'US', false, $round ];
@@ -138,7 +153,29 @@ final class TaxInclusiveCheckoutTest extends FreeRewardTestCase {
         $this->shopper( $country, $exempt );
         $contexts = new ContextFactory( new CustomerRepository() );
 
-        foreach ( [ [ [ 'GB' => 20, 'FR' => 5.5 ], 1 ], [ [ 'GB' => 7.7, 'FR' => 21 ], 1 ], [ [ 'GB' => 2.35, 'FR' => 3.3 ], 2 ] ] as list( $rates, $priority ) ) {
+        foreach ( [
+            [
+                [
+                    'GB' => 20,
+                    'FR' => 5.5,
+                ],
+                1,
+            ],
+            [
+                [
+                    'GB' => 7.7,
+                    'FR' => 21,
+                ],
+                1,
+            ],
+            [
+                [
+                    'GB' => 2.35,
+                    'FR' => 3.3,
+                ],
+                2,
+            ],
+        ] as list( $rates, $priority ) ) {
             $this->rates( $rates, $priority );
 
             // 86.00 and 102.37 (a whole 90.00 at 5.5%) are prices whose tax rounds down.
@@ -165,7 +202,14 @@ final class TaxInclusiveCheckoutTest extends FreeRewardTestCase {
 
                 $this->ask_for( 100 );
                 $card  = $this->service()->quote( WC()->cart, $this->user_id );
-                $order = wc_get_order( WC()->checkout()->create_order( [ 'billing_country' => $country, 'payment_method' => 'cod' ] ) );
+                $order = wc_get_order(
+                    WC()->checkout()->create_order(
+                        [
+                            'billing_country' => $country,
+                            'payment_method'  => 'cod',
+                        ]
+                    )
+                );
                 $this->assertGreaterThan( 0, $card->get_points(), $label );
                 $this->assertSame( Outcome::REDEEMED, $this->service()->commit( $order )->get_status(), $label );
                 $this->assertSame( $card->get_points(), (int) $order->get_meta( '_yayloyalty_points_redeemed' ), $label );
@@ -184,7 +228,12 @@ final class TaxInclusiveCheckoutTest extends FreeRewardTestCase {
 
     /** @dataProvider shoppers_with_another_price */
     public function test_rewards_and_a_merchant_coupon_beside_the_points_discount( string $country, bool $exempt ) {
-        $this->rates( [ 'GB' => 22, 'FR' => 10 ] );
+        $this->rates(
+            [
+                'GB' => 22,
+                'FR' => 10,
+            ]
+        );
         $this->shopper( $country, $exempt );
         $merchant = new \WC_Coupon();
         $merchant->set_code( 'p39-shop' );
@@ -193,7 +242,13 @@ final class TaxInclusiveCheckoutTest extends FreeRewardTestCase {
         $merchant->save();
         $rewards = [
             $this->reward( RewardType::FIXED_COUPON, [ 'amount' => 3 ] ),
-            $this->reward( RewardType::PERCENT_COUPON, [ 'percent' => 22, 'max_discount' => 7 ] ),
+            $this->reward(
+                RewardType::PERCENT_COUPON,
+                [
+                    'percent'      => 22,
+                    'max_discount' => 7,
+                ]
+            ),
         ];
         WC()->cart->add_to_cart( $this->virtual( 50 )->get_id() );
         WC()->cart->apply_coupon( 'p39-shop' );
@@ -216,7 +271,12 @@ final class TaxInclusiveCheckoutTest extends FreeRewardTestCase {
 
     public function test_a_store_that_charges_everyone_the_entered_price_is_quoted_on_it() {
         add_filter( 'woocommerce_adjust_non_base_location_prices', '__return_false' );
-        $this->rates( [ 'GB' => 22, 'FR' => 10 ] );
+        $this->rates(
+            [
+                'GB' => 22,
+                'FR' => 10,
+            ]
+        );
         $this->shopper( 'FR', false );
         WC()->cart->add_to_cart( $this->virtual( 50 )->get_id() );
         $this->ask_for( 100 );
@@ -237,7 +297,12 @@ final class TaxInclusiveCheckoutTest extends FreeRewardTestCase {
     }
 
     public function test_a_picked_reward_is_quoted_again_when_the_shoppers_tax_changes() {
-        $this->rates( [ 'GB' => 22, 'FR' => 10 ] );
+        $this->rates(
+            [
+                'GB' => 22,
+                'FR' => 10,
+            ]
+        );
         $reward = $this->reward( RewardType::PERCENT_COUPON, [ 'percent' => 50 ] );
         WC()->cart->add_to_cart( $this->virtual( 50 )->get_id() );
         $this->intent->set_rewards( [ (int) $reward->get_id() ] );
