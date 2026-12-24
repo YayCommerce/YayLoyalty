@@ -1,6 +1,7 @@
 <?php
 namespace YayLoyalty\Pro\Services;
 
+use YayLoyalty\Database\QueryException;
 use YayLoyalty\Database\Transaction;
 use YayLoyalty\Engine\Earning\IdempotencyKey;
 use YayLoyalty\Engine\Earning\Outcome;
@@ -21,6 +22,7 @@ use YayLoyalty\Repositories\TierRepository;
 use YayLoyalty\Services\CustomerActivityService;
 use YayLoyalty\Services\LedgerService;
 use YayLoyalty\Utils\Dates;
+use YayLoyalty\Utils\Log;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -36,7 +38,8 @@ defined( 'ABSPATH' ) || exit;
  * Calendar qualifies on the better of the current and previous calendar period (TierCalendar), holding a
  * tier through the period after the one that earned it.
  *
- * Every entry point does nothing while tiers are off or when the user no longer exists.
+ * Every entry point does nothing while tiers are off. When the user no longer exists, the two daily end steps,
+ * end_hold() and clear_floor() without an actor, empty the tier columns once due; every other entry point does nothing.
  */
 final class TierEvaluator {
 
@@ -229,6 +232,7 @@ final class TierEvaluator {
                 return self::plan( TierDecision::MOVE_TO_TARGET, TierChangeReason::HOLD_END, TierDecision::KIND_TO_TARGET );
             },
             null,
+            true,
             true
         );
     }
@@ -265,14 +269,21 @@ final class TierEvaluator {
 
     /**
      * Ends a manual floor, at its end date or by staff, and moves the customer to the tier their points
-     * qualify for, which may be lower.
+     * qualify for, which may be lower. The daily end step does nothing when, under the lock, the floor is gone
+     * or no longer ends by now (staff changed it since the job read the id).
      *
      * @param int|null $actor_id The staff member who removed it; null for the daily end step.
      */
     public function clear_floor( int $user_id, ?int $actor_id ): void {
         $this->apply(
             $user_id,
-            static function (): array {
+            static function ( Customer $customer ) use ( $actor_id ): ?array {
+                $until = $customer->get_tier_manual_until();
+
+                if ( null === $actor_id && ( null === $customer->get_tier_manual_id() || null === $until || $until > Dates::now() ) ) {
+                    return null;
+                }
+
                 $plan = self::plan( TierDecision::MOVE_TO_TARGET, TierChangeReason::MANUAL_END, TierDecision::KIND_TO_TARGET );
 
                 $plan['floor'] = 'clear';
@@ -280,7 +291,8 @@ final class TierEvaluator {
                 return $plan;
             },
             $actor_id,
-            true
+            true,
+            null === $actor_id
         );
     }
 
@@ -312,9 +324,18 @@ final class TierEvaluator {
      *
      * @param callable $plan_for ( Customer $customer, array<int, Tier> $live ): ?array, plan()'s shape, or null
      *                           to leave the customer untouched.
+     * @param bool     $clears_gone Whether a customer whose account is gone loses their tier instead of being skipped.
      */
-    private function apply( int $user_id, callable $plan_for, ?int $actor_id, bool $pays_bonus ): void {
-        if ( ! self::is_enabled() || false === get_userdata( $user_id ) ) {
+    private function apply( int $user_id, callable $plan_for, ?int $actor_id, bool $pays_bonus, bool $clears_gone = false ): void {
+        if ( ! self::is_enabled() ) {
+            return;
+        }
+
+        if ( false === get_userdata( $user_id ) ) {
+            if ( $clears_gone ) {
+                $this->clear_gone( $user_id, $plan_for );
+            }
+
             return;
         }
 
@@ -431,6 +452,49 @@ final class TierEvaluator {
                 $columns['tier_progress_value'] = (string) $total;
 
                 $this->customers->set_tier_state( $user_id, $columns );
+            }
+        );
+    }
+
+    /**
+     * Empties the tier, hold and floor of a customer whose account is gone, once $plan_for says they are due. No
+     * activity row, bonus or `yayloyalty_tier_changed`; the old values go to the log, since nothing else keeps them.
+     *
+     * @param callable $plan_for apply()'s.
+     * @throws QueryException When the account lookup itself failed, which get_userdata() also answers with false.
+     */
+    private function clear_gone( int $user_id, callable $plan_for ): void {
+        global $wpdb;
+
+        // Looked up again, since nothing restores a cleared tier: a missing user is never cached, so last_error is this query's.
+        if ( false !== get_userdata( $user_id ) || '' !== $wpdb->last_error ) {
+            throw new QueryException( 'select', esc_html( '' !== $wpdb->last_error ? $wpdb->last_error : 'the first account lookup failed' ), esc_html( $wpdb->users . ' (clear_gone)' ) );
+        }
+
+        Transaction::run(
+            function () use ( $user_id, $plan_for ): void {
+                $customer = $this->customers->find_for_update( $user_id );
+
+                if ( null === $customer || null === $plan_for( $customer, [] ) ) {
+                    return;
+                }
+
+                $old = [
+                    'tier_id'           => $customer->get_tier_id(),
+                    'tier_achieved_at'  => $customer->get_tier_achieved_at(),
+                    'tier_held_from'    => $customer->get_tier_held_from(),
+                    'tier_held_until'   => $customer->get_tier_held_until(),
+                    'tier_manual_id'    => $customer->get_tier_manual_id(),
+                    'tier_manual_until' => $customer->get_tier_manual_until(),
+                ];
+
+                $this->customers->set_tier_state( $user_id, array_fill_keys( array_keys( $old ), null ) + [ 'tier_evaluated_at' => Dates::now() ] );
+
+                Transaction::after_commit(
+                    static function () use ( $user_id, $old ): void {
+                        Log::warning( 'TierEvaluator', sprintf( 'cleared the tier of user #%d, whose account is gone; it was %s', $user_id, wp_json_encode( $old ) ) );
+                    }
+                );
             }
         );
     }
