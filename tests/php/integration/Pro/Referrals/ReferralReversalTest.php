@@ -1,6 +1,7 @@
 <?php
 namespace YayTests\Integration\Pro\Referrals;
 
+use YayLoyalty\Engine\Earning\PendingPoints;
 use YayLoyalty\Enums\LedgerSource;
 use YayLoyalty\Pro\Enums\ReferralRejectReason;
 use YayLoyalty\Pro\Enums\ReferralStatus;
@@ -184,6 +185,34 @@ final class ReferralReversalTest extends ReferralTestCase {
 
 		$this->refund( $order_id, [ 0 => 2 ] );
 		$this->assert_rejected( ReferralRejectReason::REFUNDED_DURING_HOLD );
+	}
+
+	/** @group P-37 */
+	public function test_a_refund_after_the_payout_takes_back_only_its_own_share() {
+		$order_id = $this->held_order( [ 200 ] );
+		$before   = $this->balance( $this->advocate_id );
+		$this->refund( $order_id, [ 0 => 50 ] );
+		$earned = wc_get_order( $order_id )->get_meta( PendingPoints::META_EARNED );
+		$this->pay();
+
+		$this->refund( $order_id, [ 0 => 10 ] );
+
+		$this->assertSame( $before + 1000 - 66, $this->balance( $this->advocate_id ), '$10 of the $150 left at the payout.' );
+		$this->assertSame( $earned, wc_get_order( $order_id )->get_meta( PendingPoints::META_EARNED ) );
+
+		$this->refund( $order_id, [ 0 => 140 ] );
+
+		$this->assertSame( $before, $this->balance( $this->advocate_id ) );
+		$this->assertSame( ReferralStatus::REVERSED, $this->referral()->get_status() );
+	}
+
+	/** @group P-37 */
+	public function test_a_payout_with_no_refund_before_it_stores_nothing() {
+		$order_id = $this->held_order( [ 60 ] );
+
+		$this->pay();
+
+		$this->assertSame( '', wc_get_order( $order_id )->get_meta( PendingPoints::META_COUNTED_REFUNDS ) );
 	}
 
 	private function assert_rejected( string $reason ): void {

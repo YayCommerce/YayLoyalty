@@ -226,15 +226,25 @@ final class PendingPoints {
             $order->update_meta_data( self::META_CAMPAIGN, $entry->get_campaign_id() );
         }
 
-        if ( [] !== $counted_refunds ) {
-            $counted = $order->get_meta( self::META_COUNTED_REFUNDS );
-            $counted = is_array( $counted ) ? $counted : [];
+        self::set_counted_refunds( $order, (int) $entry->get_id(), $counted_refunds );
+        self::save_meta( $order );
+    }
 
-            $counted[ (int) $entry->get_id() ] = $counted_refunds;
-            $order->update_meta_data( self::META_COUNTED_REFUNDS, $counted );
+    /**
+     * Stores the refunds an earn row came after on its order, unsaved, for counted_refunds() to read.
+     *
+     * @param array{refunds?: int[], kept?: array<int, float>} $counted_refunds Context::EXTRA_COUNTED_REFUNDS; [] stores nothing.
+     */
+    public static function set_counted_refunds( \WC_Order $order, int $entry_id, array $counted_refunds ): void {
+        if ( [] === $counted_refunds ) {
+            return;
         }
 
-        self::save_meta( $order );
+        $counted = $order->get_meta( self::META_COUNTED_REFUNDS );
+        $counted = is_array( $counted ) ? $counted : [];
+
+        $counted[ $entry_id ] = $counted_refunds;
+        $order->update_meta_data( self::META_COUNTED_REFUNDS, $counted );
     }
 
     /**

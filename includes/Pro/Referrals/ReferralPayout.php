@@ -5,8 +5,10 @@ use YayLoyalty\Database\Transaction;
 use YayLoyalty\Engine\Earning\EarningService;
 use YayLoyalty\Engine\Earning\Listeners\PreviewLog;
 use YayLoyalty\Engine\Earning\Outcome;
+use YayLoyalty\Engine\Earning\PendingPoints;
 use YayLoyalty\Engine\Earning\ProgramGate;
 use YayLoyalty\Engine\Emails\Emails;
+use YayLoyalty\Engine\Points\Context;
 use YayLoyalty\Engine\Points\ContextFactory;
 use YayLoyalty\Enums\CampaignTrigger;
 use YayLoyalty\Enums\LedgerSource;
@@ -72,7 +74,7 @@ final class ReferralPayout {
 
         try {
             return Transaction::run(
-                function () use ( $referral, $id ): string {
+                function () use ( $referral, $id, $order ): string {
                     // The referral, then its advocate: the order every payout locks in. The advocate's lock stops two
                     // payouts from both taking the last reward.
                     $this->referrals->find_for_update( $id );
@@ -104,7 +106,14 @@ final class ReferralPayout {
                     }
 
                     if ( Outcome::AWARDED === $outcome->get_status() ) {
-                        $entry = $outcome->get_entry();
+                        $entry   = $outcome->get_entry();
+                        $counted = (array) ContextFactory::from_order( $order )->get_extra( Context::EXTRA_COUNTED_REFUNDS, [] );
+
+                        // Paid in full whatever was refunded during the hold, so a later refund takes only its own share.
+                        if ( [] !== $counted ) {
+                            PendingPoints::set_counted_refunds( $order, (int) $entry->get_id(), $counted );
+                            PendingPoints::save_meta( $order );
+                        }
 
                         Transaction::after_commit(
                             static function () use ( $entry ): void {
