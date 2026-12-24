@@ -9,7 +9,7 @@ picture: skipped brief R-60 covers it
 mockup:
 type: fix
 branch: fix/p-36-pending-points-change-once-per-order-when-req
-pr:
+pr: 344
 editions: [pro, lite]
 created: 2026-12-24
 ---
