@@ -79,5 +79,6 @@ Assumption: an order brought back from Cancelled still shows no pending, as in 1
 ## Risks
 - **Orders that failed before the update** keep their pending points until they are cancelled, trashed, refunded or completed.
 - **Two requests at once** can still move pending twice, on Failed too; that is R-60, in the same file, and it must cover `PendingPoints::unstage()`.
+- **An old order given to another customer** can lower the new owner's pending total by a figure staged for the old one, as cancelling it already did; that belongs with R-47.
 - **A custom status between Failed and Processing** leaves pending at 0 until the order completes; it still earns in full.
 - Pending is a display figure: balances and the ledger are not written by this change. Roll back by reverting the PR.

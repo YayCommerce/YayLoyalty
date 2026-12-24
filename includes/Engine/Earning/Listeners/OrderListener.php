@@ -110,7 +110,12 @@ final class OrderListener {
 
         // The failed payment took the pending points back, and `processing` stages none of its own.
         if ( 'failed' === $from && 'processing' === $to ) {
-            ListenerGuard::for_order( 'OrderListener', 'stage', $order_id, fn() => $this->on_stageable( $order ) );
+            // Read again: an earlier hook may have completed or cancelled the order, and nothing would release it after that.
+            $current = wc_get_order( $order_id );
+
+            if ( $current instanceof \WC_Order && 'processing' === $current->get_status() ) {
+                ListenerGuard::for_order( 'OrderListener', 'stage', $order_id, fn() => $this->on_stageable( $current ) );
+            }
         }
     }
 

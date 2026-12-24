@@ -124,6 +124,26 @@ final class FailedOrderPendingTest extends WP_UnitTestCase {
 		];
 	}
 
+	/**
+	 * A fraud check or an auto-complete plugin moves the order on before OrderListener hears of `processing`.
+	 *
+	 * @testWith ["cancelled"]
+	 *           ["completed"]
+	 */
+	public function test_an_order_another_plugin_moves_on_at_processing_keeps_no_pending( string $status ) {
+		$order = $this->order( 50 );
+		$this->move( $order, 'failed' );
+		// Nothing is awarded, so no earn row stops the staging either.
+		add_filter( 'yayloyalty_award_points', '__return_zero' );
+		add_action( 'woocommerce_order_status_processing', static fn( $id ) => wc_get_order( $id )->update_status( $status ) );
+
+		$this->move( $order, 'processing' );
+
+		$this->assertSame( $status, wc_get_order( $order->get_id() )->get_status() );
+		$this->assertSame( [], $this->rows( $order ) );
+		$this->assertSame( 0, $this->pending() );
+	}
+
 	/** A guest order stages nothing until it has an account. */
 	public function test_a_failed_guest_order_is_pending_once_its_new_owner_pays() {
 		$order = $this->order( 50, 0 );
