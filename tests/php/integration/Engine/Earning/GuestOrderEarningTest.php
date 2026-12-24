@@ -360,6 +360,21 @@ final class GuestOrderEarningTest extends WP_UnitTestCase {
 		$this->assertSame( [], $this->earned( $left ) );
 	}
 
+	/**
+	 * @group P-35
+	 * @testWith ["processing"]
+	 *           ["on-hold"]
+	 */
+	public function test_an_old_failed_order_staff_give_a_customer_and_reopen_leaves_no_pending( string $status ) {
+		SettingsHelper::update_settings( [ 'guest_order_days' => 30 ] );
+		$old = $this->guest_order( 40, 'failed', 40 );
+
+		$this->staff_save( $old, $this->user_id, $status );
+
+		$this->assertTrue( GuestOrders::never_earns( wc_get_order( $old->get_id() ) ) );
+		$this->assertSame( 0, ( new CustomerRepository() )->find_by_user_id( $this->user_id )->get_pending_points() );
+	}
+
 	public function test_a_new_order_staff_create_for_a_customer_is_no_guest_order() {
 		$order = $this->guest_order( 40, 'pending' );
 		$order->set_status( 'auto-draft' );

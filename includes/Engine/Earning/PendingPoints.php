@@ -1,6 +1,7 @@
 <?php
 namespace YayLoyalty\Engine\Earning;
 
+use YayLoyalty\Database\Transaction;
 use YayLoyalty\Engine\Privacy\ErasedAccount;
 use YayLoyalty\Models\LedgerEntry;
 use YayLoyalty\Repositories\CustomerRepository;
@@ -86,7 +87,8 @@ final class PendingPoints {
 
     /**
      * Takes back the staged figure of an order whose payment failed, and forgets it, so stage() can run again if the
-     * order comes back. A released order keeps its flag and its figure.
+     * order comes back. A released order keeps its flag and its figure. Both writes stand or fall together: with the
+     * figure gone, nothing else knows what the customer's total still holds.
      */
     public function unstage( int $order_id ): void {
         $order   = wc_get_order( $order_id );
@@ -96,9 +98,13 @@ final class PendingPoints {
             return;
         }
 
-        $order->delete_meta_data( self::META_PENDING );
-        self::save_meta( $order );
-        $this->take_off( $order, $pending );
+        Transaction::run(
+            function () use ( $order, $pending ): void {
+                $order->delete_meta_data( self::META_PENDING );
+                self::save_meta( $order );
+                $this->take_off( $order, $pending );
+            }
+        );
     }
 
     /** Lowers the pending total of the order's customer by a figure the order no longer holds. */

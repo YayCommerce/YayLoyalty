@@ -70,10 +70,13 @@ Assumption: an order brought back from Cancelled still shows no pending, as in 1
 - Pending, Completed, Failed, Processing: 0 pending (integration)
 - Cancelled, refunded and trashed release the figure, and an order restored from Cancelled stages nothing, as in 1.1.1 (integration)
 - A guest order that failed, joins an account and is then paid shows its points as pending (integration)
+- The pending total can't be updated when the payment fails: the redeemed points still come back, and the order keeps its figure (integration)
+- An old failed guest order that staff give a customer and reopen in one save leaves no pending points (integration)
 - `yayh test run integration` → exit 0
 - `vendor/bin/phpcs includes/Engine/Earning` → exit 0
 
 ## Risks
 - **Orders that failed before the update** keep their pending points until they are cancelled, trashed, refunded or completed.
-- **Two requests at once** can still move pending twice; that is R-60, in the same file.
+- **Two requests at once** can still move pending twice, on Failed too; that is R-60, in the same file, and it must cover `PendingPoints::unstage()`.
+- **A custom status between Failed and Processing** leaves pending at 0 until the order completes; it still earns in full.
 - Pending is a display figure: balances and the ledger are not written by this change. Roll back by reverting the PR.
