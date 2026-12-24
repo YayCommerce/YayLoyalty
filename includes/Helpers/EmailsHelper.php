@@ -128,7 +128,7 @@ class EmailsHelper {
                 'title'       => $email->get_title(),
                 'description' => $email->get_description(),
                 'recipient'   => $email->is_customer_email() ? 'customer' : 'admin',
-                'enabled'     => $email->is_enabled(),
+                'enabled'     => $email->is_manual() || 'yes' === $email->enabled,
                 'manual'      => $email->is_manual(),
                 'edit_url'    => self::settings_url( $email->id ),
             ],
