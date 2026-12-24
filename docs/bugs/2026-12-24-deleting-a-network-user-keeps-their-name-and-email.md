@@ -42,7 +42,7 @@ Confidence: high, reproduced. WordPress fires `wpmu_delete_user` once, on the cu
 [integration] `CustomerActivityListenerTest` — a network deletion is kept on every site with a record, also one the user had already left. Runs with `WP_MULTISITE=1`, and is skipped in the normal single-site run.
 
 ## Fix
-`on_wpmu_delete_user()` runs the capture on every site that holds a record for the user (`CustomerRepository::site_ids_with()`) and where the plugin is active. Finding them takes one indexed query per site, with no switch, so a large network stays usable.
+`on_wpmu_delete_user()` runs the capture on every site that holds a record for the user (`CustomerRepository::site_ids_with()`) and where the plugin is active, on that site's own network; the site the deletion runs on is always captured, as before. Finding them takes one indexed query per site, with no switch, so a large network stays usable.
 
 Verified: the test fails without the fix and passes with it; the full integration suite passes. In a browser, before: "?" on site 2, and the record stayed after the erase. After: name and email shown, and the erase moved the record to an anonymous id, also for a user removed from site 2 before the deletion.
 

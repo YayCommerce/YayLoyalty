@@ -19,7 +19,7 @@ final class CustomerActivityListenerTest extends WP_UnitTestCase {
 
     public function test_a_network_deletion_is_kept_on_every_active_site_with_a_record() {
         $this->skipWithoutMultisite();
-        $user_id = self::factory()->user->create(
+        $user_id  = self::factory()->user->create(
             [
                 'user_email'   => self::EMAIL,
                 'display_name' => 'Network Gone',
@@ -27,9 +27,23 @@ final class CustomerActivityListenerTest extends WP_UnitTestCase {
         );
         $active   = $this->site_with_record( $user_id );
         $inactive = $this->site_with_record( $user_id );
+        $network  = self::factory()->network->create(
+            [
+                'domain' => 'other.test',
+                'path'   => '/',
+            ]
+        );
+        $foreign  = $this->site_with_record(
+            $user_id,
+            [
+                'domain'     => 'other.test',
+                'path'       => '/',
+                'network_id' => $network,
+            ]
+        );
+        update_network_option( $network, 'active_sitewide_plugins', [ YAYLOYALTY_BASE_NAME => time() ] );
         self::factory()->blog->create();
         ( new CustomerRepository() )->ensure_row( $user_id );
-        update_blog_option( get_current_blog_id(), 'active_plugins', [ YAYLOYALTY_BASE_NAME ] );
         update_blog_option( $active, 'active_plugins', [ YAYLOYALTY_BASE_NAME ] );
         $this->assertFalse( is_user_member_of_blog( $user_id, $active ) );
         $here = get_current_blog_id();
@@ -45,6 +59,10 @@ final class CustomerActivityListenerTest extends WP_UnitTestCase {
         $this->assertSame( [], $meta->user_ids_by_deleted_email( self::EMAIL ) );
         restore_current_blog();
 
+        switch_to_blog( $foreign );
+        $this->assertSame( $expected, $meta->user_ids_by_deleted_email( self::EMAIL ) );
+        restore_current_blog();
+
         switch_to_blog( $active );
         $this->assertSame( $expected, $meta->user_ids_by_deleted_email( self::EMAIL ) );
         $erased = PersonalDataEraser::erase( self::EMAIL );
@@ -53,8 +71,8 @@ final class CustomerActivityListenerTest extends WP_UnitTestCase {
         restore_current_blog();
     }
 
-    private function site_with_record( int $user_id ): int {
-        $blog_id = self::factory()->blog->create();
+    private function site_with_record( int $user_id, array $site = [] ): int {
+        $blog_id = self::factory()->blog->create( $site );
         switch_to_blog( $blog_id );
         Installer::install();
         ( new CustomerRepository() )->ensure_row( $user_id );
