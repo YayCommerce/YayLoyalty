@@ -7,6 +7,7 @@ use YayLoyalty\Engine\Storefront\AccountClaimOrder;
 use YayLoyalty\Enums\CampaignTrigger;
 use YayLoyalty\Enums\OrderStatus;
 use YayLoyalty\Integrations\YayCurrency\OrderRateSnapshot;
+use YayLoyalty\Repositories\LedgerRepository;
 use YayLoyalty\Utils\CurrencyRate;
 use YayLoyalty\Utils\Dates;
 
@@ -18,6 +19,7 @@ defined( 'ABSPATH' ) || exit;
  * record), or one placed at this store's checkout as a guest and paid before the account existed (assigned to it later).
  * An imported or admin-made order counts whenever it was paid, so a store moved from another platform keeps its history.
  * A guest order the shopper claimed from My Points is their own, whenever it was paid.
+ * An order that paid its points to another customer before staff moved it here doesn't count: it can pay this one no step.
  */
 final class MilestoneStanding {
 
@@ -150,7 +152,7 @@ final class MilestoneStanding {
         for ( $page = 1; ; $page++ ) {
             $batch = (array) wc_get_orders( $query + [ 'paged' => $page ] );
 
-            foreach ( $batch as $order ) {
+            foreach ( self::without_paid_to_another( $user_id, $batch ) as $order ) {
                 if ( ! self::assigned_later( $order, $joined ) ) {
                     $orders[] = $order;
                 }
@@ -174,10 +176,20 @@ final class MilestoneStanding {
             $order = wc_get_order( $order_id );
 
             if ( $order instanceof \WC_Order && (int) $order->get_customer_id() === $user_id && in_array( $order->get_status(), $statuses, true ) && ! ErasedAccount::predates_erase( $order ) ) {
-                $orders[] = $order;
+                $orders = array_merge( $orders, self::without_paid_to_another( $user_id, [ $order ] ) );
             }
         }
 
         return $orders;
+    }
+
+    /**
+     * @param \WC_Order[] $orders
+     * @return \WC_Order[]
+     */
+    private static function without_paid_to_another( int $user_id, array $orders ): array {
+        $paid = ( new LedgerRepository() )->orders_paid_to_another( array_map( static fn( \WC_Order $order ) => (int) $order->get_id(), $orders ), $user_id );
+
+        return array_filter( $orders, static fn( \WC_Order $order ) => ! in_array( (int) $order->get_id(), $paid, true ) );
     }
 }

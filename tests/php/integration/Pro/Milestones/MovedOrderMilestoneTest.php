@@ -124,6 +124,72 @@ final class MovedOrderMilestoneTest extends WP_UnitTestCase {
 		$this->assertSame( [ 200, 0 ], $this->balances() );
 	}
 
+	/**
+	 * BL-83. B's third own order is the third, not the fourth, so the step is paid.
+	 *
+	 * @testWith [false]
+	 *           [true]
+	 */
+	public function test_an_order_that_paid_another_uses_up_no_step_of_its_new_customer( bool $is_completed_again ) {
+		$this->campaign( CampaignTrigger::ORDER_COUNT, [ 'points' => 500, 'order_count' => 3, 'repeat' => false ] );
+		$moved = $this->paid_order( 100 );
+		$this->paid_order( 100, $this->b );
+		$this->paid_order( 100, $this->b );
+		$this->move( $moved, $this->b );
+
+		if ( $is_completed_again ) {
+			wc_get_order( $moved )->update_status( 'processing' );
+			wc_get_order( $moved )->update_status( 'completed' );
+		}
+
+		$this->assertSame( [ 100, 200 ], $this->balances() );
+
+		$this->paid_order( 100, $this->b );
+		$this->assertSame( [ 100, 800 ], $this->balances() );
+
+		$this->paid_order( 100, $this->b );
+		$this->assertSame( [ 100, 900 ], $this->balances(), 'The step is paid once.' );
+	}
+
+	/** BL-83. */
+	public function test_an_order_that_paid_another_adds_no_spend_and_is_no_first_order() {
+		$this->campaign( CampaignTrigger::SPEND_MILESTONE, [ 'points' => 500, 'spend_amount' => 100, 'repeat' => false ] );
+		$this->campaign( CampaignTrigger::FIRST_ORDER, [ 'points' => 50 ] );
+		$moved = $this->paid_order( 60 );
+		$this->move( $moved, $this->b );
+
+		$this->paid_order( 50, $this->b );
+		$this->assertSame( [ 110, 100 ], $this->balances(), 'Its own first order, and spend 50.' );
+
+		$this->paid_order( 50, $this->b );
+		$this->assertSame( [ 110, 650 ], $this->balances(), 'Spend 100.' );
+	}
+
+	/** BL-83. */
+	public function test_a_moved_order_that_paid_nobody_still_counts_for_its_new_customer() {
+		SettingsHelper::update_settings( [ 'enabled' => false ] );
+		$moved = $this->paid_order( 100 );
+		SettingsHelper::update_settings( [ 'enabled' => true ] );
+		$this->campaign( CampaignTrigger::ORDER_COUNT, [ 'points' => 500, 'order_count' => 2, 'repeat' => false ] );
+		$this->move( $moved, $this->b );
+
+		$this->paid_order( 100, $this->b );
+
+		$this->assertSame( [ 0, 600 ], $this->balances() );
+	}
+
+	/** BL-83. */
+	public function test_an_order_moved_back_counts_for_who_earned_it() {
+		$this->campaign( CampaignTrigger::ORDER_COUNT, [ 'points' => 500, 'order_count' => 2, 'repeat' => false ] );
+		$moved = $this->paid_order( 100 );
+		$this->move( $moved, $this->b );
+		$this->move( $moved, $this->a );
+
+		$this->paid_order( 100 );
+
+		$this->assertSame( [ 700, 0 ], $this->balances() );
+	}
+
 	/** @return LedgerEntry[] The milestone rows of the order that were taken back. */
 	private function reversed_milestones( int $order_id ): array {
 		$ledger = new LedgerRepository();
@@ -141,13 +207,13 @@ final class MovedOrderMilestoneTest extends WP_UnitTestCase {
 		);
 	}
 
-	/** A completed order of A with one $total line, placed a minute ago. */
-	private function paid_order( int $total ): int {
+	/** A completed order of A, or of $user_id, with one $total line. */
+	private function paid_order( int $total, ?int $user_id = null ): int {
 		$product = new \WC_Product_Simple();
 		$product->set_regular_price( (string) $total );
 		$product->save();
 
-		$order = wc_create_order( [ 'customer_id' => $this->a ] );
+		$order = wc_create_order( [ 'customer_id' => $user_id ?? $this->a ] );
 		$order->add_product( $product );
 		$order->calculate_totals();
 		$order->set_date_created( time() );
