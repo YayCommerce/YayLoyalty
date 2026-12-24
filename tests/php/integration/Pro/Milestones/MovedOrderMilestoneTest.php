@@ -1,0 +1,147 @@
+<?php
+namespace YayTests\Integration\Pro\Milestones;
+
+use WP_UnitTestCase;
+use YayLoyalty\Enums\CampaignTrigger;
+use YayLoyalty\Enums\Status;
+use YayLoyalty\Helpers\SettingsHelper;
+use YayLoyalty\Models\Campaign;
+use YayLoyalty\Repositories\CampaignRepository;
+use YayLoyalty\Repositories\CustomerRepository;
+use YayLoyalty\Repositories\LedgerRepository;
+use YayLoyalty\Utils\Dates;
+
+/**
+ * Milestones of an order that staff move from customer A to customer B after it earned. The seeded purchase campaign pays 1 point per $1.
+ *
+ * @group P-38
+ */
+final class MovedOrderMilestoneTest extends WP_UnitTestCase {
+
+	/** @var int */
+	private $a;
+
+	/** @var int */
+	private $b;
+
+	public function set_up() {
+		parent::set_up();
+		SettingsHelper::update_settings( [ 'enabled' => true, 'max_points_per_day' => null ] );
+		// As staff, so creating the customers earns no signup points.
+		wp_set_current_user( 1 );
+		$this->a = self::factory()->user->create( [ 'role' => 'customer' ] );
+		$this->b = self::factory()->user->create( [ 'role' => 'customer' ] );
+	}
+
+	public function test_one_order_pays_order_points_and_a_milestone() {
+		$this->campaign( CampaignTrigger::FIRST_ORDER, [ 'points' => 500 ] );
+
+		$order = $this->paid_order( 100 );
+
+		$this->assertCount( 2, ( new LedgerRepository() )->earn_rows_for_order( $order ) );
+		$this->assertSame( [ 600, 0 ], $this->balances() );
+	}
+
+	public function test_a_milestone_the_first_customer_never_got_is_not_paid_to_the_new_one() {
+		$order = $this->paid_order( 100 );
+		$this->campaign( CampaignTrigger::FIRST_ORDER, [ 'points' => 500 ] );
+
+		$this->move( $order, $this->b );
+		wc_get_order( $order )->update_status( 'processing' );
+		wc_get_order( $order )->update_status( 'completed' );
+
+		$this->assertSame( [ 100, 0 ], $this->balances() );
+	}
+
+	/** @dataProvider new_customers */
+	public function test_a_refund_checks_the_milestone_of_the_customer_who_earned_it( bool $is_guest ) {
+		$this->campaign( CampaignTrigger::SPEND_MILESTONE, [ 'points' => 500, 'spend_amount' => 100, 'repeat' => false ] );
+		$order = $this->paid_order( 120 );
+		$this->assertSame( [ 620, 0 ], $this->balances() );
+		$this->move( $order, $is_guest ? 0 : $this->b );
+
+		$this->refund( $order, 12 );
+		$this->assertSame( [ 608, 0 ], $this->balances(), 'Spend 108 still reaches the step.' );
+
+		$this->refund( $order, 12 );
+		$this->assertSame( [ 96, 0 ], $this->balances(), 'Spend 96 does not.' );
+
+		$this->refund( $order, 96 );
+		$this->assertSame( [ 0, 0 ], $this->balances() );
+	}
+
+	public static function new_customers(): array {
+		return [
+			'another customer' => [ false ],
+			'a guest'          => [ true ],
+		];
+	}
+
+	public function test_cancelling_the_moved_order_takes_everything_from_the_customer_who_earned() {
+		$this->campaign( CampaignTrigger::SPEND_MILESTONE, [ 'points' => 500, 'spend_amount' => 100, 'repeat' => false ] );
+		$order = $this->paid_order( 120 );
+		$this->move( $order, $this->b );
+
+		wc_get_order( $order )->update_status( 'cancelled' );
+
+		$this->assertSame( [ 0, 0 ], $this->balances() );
+	}
+
+	private function campaign( string $trigger, array $config ): void {
+		$now = Dates::now();
+
+		( new CampaignRepository() )->insert(
+			new Campaign( null, $trigger, $trigger . '-' . wp_rand(), $trigger, Status::ACTIVE, 0, $config, [], null, null, false, null, $now, $now )
+		);
+	}
+
+	/** A completed order of A with one $total line, placed a minute ago. */
+	private function paid_order( int $total ): int {
+		$product = new \WC_Product_Simple();
+		$product->set_regular_price( (string) $total );
+		$product->save();
+
+		$order = wc_create_order( [ 'customer_id' => $this->a ] );
+		$order->add_product( $product );
+		$order->calculate_totals();
+		$order->set_date_created( time() );
+		$order->save();
+		$order->update_status( 'completed' );
+
+		return $order->get_id();
+	}
+
+	private function move( int $order_id, int $user_id ): void {
+		$order = wc_get_order( $order_id );
+		$order->set_customer_id( $user_id );
+		$order->save();
+	}
+
+	private function refund( int $order_id, float $amount ): void {
+		$items = wc_get_order( $order_id )->get_items();
+
+		wc_create_refund(
+			[
+				'order_id'   => $order_id,
+				'amount'     => $amount,
+				'line_items' => [
+					(int) key( $items ) => [
+						'qty'          => 0,
+						'refund_total' => $amount,
+					],
+				],
+			]
+		);
+	}
+
+	/** @return int[] A's balance and B's. */
+	private function balances(): array {
+		$balance = static function ( int $user_id ): int {
+			$customer = ( new CustomerRepository() )->find_by_user_id( $user_id );
+
+			return null === $customer ? 0 : $customer->get_balance();
+		};
+
+		return [ $balance( $this->a ), $balance( $this->b ) ];
+	}
+}

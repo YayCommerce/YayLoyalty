@@ -8,6 +8,7 @@ use YayLoyalty\Engine\Earning\Outcome;
 use YayLoyalty\Engine\Earning\Reversal;
 use YayLoyalty\Enums\CampaignTrigger;
 use YayLoyalty\Enums\LedgerSource;
+use YayLoyalty\Enums\OrderStatus;
 use YayLoyalty\Enums\ReferenceType;
 use YayLoyalty\Repositories\CampaignRepository;
 use YayLoyalty\Repositories\LedgerRepository;
@@ -56,23 +57,36 @@ final class MilestoneReconcile {
         }
     }
 
+    /** For the order's customer, and for the one it earned for before it moved to them. */
     private function reconcile( \WC_Order $order ): void {
-        $user_id = (int) $order->get_customer_id();
+        $customer_id = (int) $order->get_customer_id();
+        $earner      = $this->ledger->earn_row_of_another_customer( (int) $order->get_id(), $customer_id );
+        $outcomes    = $this->reconcile_customer( $order, $customer_id );
 
-        if ( $user_id <= 0 ) {
-            return;
+        if ( null !== $earner ) {
+            $outcomes = array_merge( $outcomes, $this->reconcile_customer( $order, $earner->get_user_id() ) );
         }
 
-        $rows = $this->ledger->earn_rows_by_source( $user_id, LedgerSource::MILESTONE );
+        OrderReversalListener::note_reversed( $order, $outcomes, self::reference( $order )[2] );
+    }
+
+    /** @return Outcome[] */
+    private function reconcile_customer( \WC_Order $order, int $user_id ): array {
+        $rows = $user_id > 0 ? $this->ledger->earn_rows_by_source( $user_id, LedgerSource::MILESTONE ) : [];
 
         if ( [] === $rows ) {
-            return;
+            return [];
         }
 
         $standing = MilestoneStanding::for_user( $user_id, null );
         $outcomes = [];
 
-        list( $reference_type, $reference_id, $reason ) = self::reference( $order );
+        // An order keeps counting for the customer it earned for, or a small refund after it moved would take their whole step.
+        if ( (int) $order->get_customer_id() !== $user_id && in_array( $order->get_status(), OrderStatus::paid(), true ) ) {
+            $standing = MilestoneStanding::with_order( $standing, $order );
+        }
+
+        list( $reference_type, $reference_id ) = self::reference( $order );
 
         foreach ( $rows as $earn ) {
             $step = IdempotencyKey::parse_milestone( IdempotencyKey::qualifier_of( (string) $earn->get_idempotency_key() ) );
@@ -103,7 +117,7 @@ final class MilestoneReconcile {
             }
         }
 
-        OrderReversalListener::note_reversed( $order, $outcomes, $reason );
+        return $outcomes;
     }
 
     /**
