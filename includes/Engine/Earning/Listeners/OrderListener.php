@@ -252,11 +252,22 @@ final class OrderListener {
          */
         $triggers = (array) apply_filters( 'yayloyalty_order_award_triggers', [ CampaignTrigger::PURCHASE ], $order );
 
+        $is_paid_to_another = false;
+
         foreach ( $triggers as $trigger ) {
             $outcome = $this->service->award( (string) $trigger, ContextFactory::from_order( $order ) );
 
             PreviewLog::write_outcome( 'OrderListener', 'order #' . $order_id . ' ' . $trigger, $outcome );
-            $this->note( $order, $outcome );
+
+            if ( Outcome::DUPLICATE === $outcome->get_status() && $outcome->get_entry()->get_user_id() !== (int) $order->get_customer_id() ) {
+                $is_paid_to_another = true;
+            } else {
+                $this->note( $order, $outcome );
+            }
+        }
+
+        if ( $is_paid_to_another ) {
+            $order->add_order_note( __( 'No points earned: this order already earned points for its previous customer.', 'yayloyalty' ) );
         }
 
         // Completed ends staging whatever the triggers answered: a skipped award would otherwise leave pending forever.
