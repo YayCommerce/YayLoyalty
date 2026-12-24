@@ -38,7 +38,7 @@ Saving Settings › Emails while the Pro licence is paused keeps each email on o
 
 ## Tasks
 - [x] T1 Send each email's stored switch in its Emails row, and test it through the REST route during a pause — `includes/Helpers/EmailsHelper.php` (`to_row()`), `tests/php/integration/Pro/Licence/PausedEmailsPageTest.php` (new) [size: S]
-- [ ] T2 Correct the docs that say the Emails page calls `is_enabled()`, and list the new test — `docs/knowledge/integrations.md` (the "Points expiring soon" bullet), `docs/knowledge/architecture.md` (Emails), `docs/knowledge/testing.md` (the test table) [size: S]
+- [x] T2 Correct the docs that say the Emails page calls `is_enabled()`, and list the new test — `docs/knowledge/integrations.md` (the "Points expiring soon" bullet), `docs/knowledge/architecture.md` (Emails), `docs/knowledge/testing.md` (the test table) [size: S]
 
 ## Verify
 - During a pause, `GET /emails` gives each email's saved switch: one saved on, one saved off, Reward claimed never saved (off), Points adjusted and Confirm a guest order on (integration)
