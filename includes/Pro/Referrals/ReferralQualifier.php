@@ -68,13 +68,17 @@ final class ReferralQualifier {
         $kept     = KeptLines::after( $order, $refunds );
         $with_tax = 'incl' === get_option( 'woocommerce_tax_display_cart' );
         $subtotal = (float) $order->get_subtotal();
+        // The store's decimals are its own currency's: another currency's order is refunded to the hundredth.
+        $cent = (string) get_option( 'woocommerce_currency' ) === $order->get_currency() ? pow( 10, -CurrencyRate::base_decimals() ) : 0.01;
 
         foreach ( $order->get_items( 'line_item' ) as $item_id => $item ) {
-            $rounded   = self::rounded_off( $item, $refunds );
-            $subtotal -= (float) $item->get_subtotal() * ( 1 - self::share( $kept[ $item_id ]['total'] + $rounded['total'], (float) $item->get_total() ) );
+            $rounded   = self::rounded_off( $item, $refunds, 'get_total', $cent );
+            $subtotal -= (float) $item->get_subtotal() * ( 1 - self::share( $kept[ $item_id ]['total'], $rounded, (float) $item->get_total() ) );
 
             if ( $with_tax ) {
-                $subtotal += (float) $item->get_subtotal_tax() * self::share( $kept[ $item_id ]['tax'] + $rounded['tax'], (float) $item->get_total_tax() );
+                $rates     = count( array_filter( $item->get_taxes()['total'] ?? [] ) );
+                $rounded   = self::rounded_off( $item, $refunds, 'get_total_tax', $cent * max( 1, $rates ) );
+                $subtotal += (float) $item->get_subtotal_tax() * self::share( $kept[ $item_id ]['tax'], $rounded, (float) $item->get_total_tax() );
             }
         }
 
@@ -82,40 +86,37 @@ final class ReferralQualifier {
     }
 
     /**
-     * What refunds of whole units took from the line beyond those units' exact part, as the order screen refunds in whole
-     * cents: one of two units sold for 90.01 is refunded as 45.01. An amount that isn't its units' part is left as entered.
+     * What refunds that name a quantity took from the line beyond that quantity's exact part, as refunds are often entered
+     * to the cent: one of two units sold for 90.01 as 45.01. An amount further off than $tolerance counts as entered.
      *
      * @param \WC_Order_Refund[] $refunds
-     * @return array{total: float, tax: float}
+     * @param string             $getter  The item method that reads the amount: get_total or get_total_tax.
      */
-    private static function rounded_off( \WC_Order_Item_Product $item, array $refunds ): array {
-        $rounded = [
-            'total' => 0.0,
-            'tax'   => 0.0,
-        ];
+    private static function rounded_off( \WC_Order_Item_Product $item, array $refunds, string $getter, float $tolerance ): float {
+        $rounded = 0.0;
 
         foreach ( $refunds as $refund ) {
             foreach ( $refund->get_items( 'line_item' ) as $line ) {
-                if ( (int) $line->get_meta( '_refunded_item_id' ) !== (int) $item->get_id() || 0 === (int) $line->get_quantity() ) {
+                $quantity = abs( (float) $line->get_quantity() );
+
+                if ( (int) $line->get_meta( '_refunded_item_id' ) !== (int) $item->get_id() || 0.0 === $quantity * (float) $item->get_quantity() ) {
                     continue;
                 }
 
-                $part  = abs( $line->get_quantity() ) / $item->get_quantity();
-                $total = - (float) $line->get_total() - (float) $item->get_total() * $part;
-                $tax   = - (float) $line->get_total_tax() - (float) $item->get_total_tax() * $part;
-
-                if ( max( abs( $total ), abs( $tax ) ) < pow( 10, -wc_get_price_decimals() ) ) {
-                    $rounded['total'] += $total;
-                    $rounded['tax']   += $tax;
-                }
+                $beyond   = - (float) $line->$getter() - (float) $item->$getter() * $quantity / (float) $item->get_quantity();
+                $rounded += round( abs( $beyond ), 6 ) < $tolerance ? $beyond : 0.0;
             }
         }
 
         return $rounded;
     }
 
-    /** The share of a line's amount that is left; all of a free line. */
-    private static function share( float $kept, float $ordered ): float {
-        return 0.0 === $ordered ? 1.0 : $kept / $ordered;
+    /** The share of a line's amount that is left, with what rounding took of it; all of a free line, and nothing of one refunded whole. */
+    private static function share( float $kept, float $rounded, float $ordered ): float {
+        if ( 0.0 === $ordered ) {
+            return 1.0;
+        }
+
+        return 0.0 === $kept ? 0.0 : ( $kept + $rounded ) / $ordered;
     }
 }
