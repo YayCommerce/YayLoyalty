@@ -18,7 +18,7 @@ final class PendingPoints {
     /** The staged figure; its presence is the "already staged" key. */
     public const META_PENDING = '_yayloyalty_points_pending';
 
-    /** The release flag, separate from the figure: set exactly once, at award or cancel. */
+    /** The release flag, separate from the figure: set exactly once, at award or cancel. A failed payment clears the figure instead. */
     public const META_RELEASED_AT = '_yayloyalty_points_released_at';
 
     /** Projections written at award for the order screen and emails; never read to compute a balance. */
@@ -79,7 +79,30 @@ final class PendingPoints {
 
         $order->update_meta_data( self::META_RELEASED_AT, Dates::now() );
         self::save_meta( $order );
+        $this->take_off( $order, $pending );
 
+        return $pending;
+    }
+
+    /**
+     * Takes back the staged figure of an order whose payment failed, and forgets it, so stage() can run again if the
+     * order comes back. A released order keeps its flag and its figure.
+     */
+    public function unstage( int $order_id ): void {
+        $order   = wc_get_order( $order_id );
+        $pending = $order instanceof \WC_Order ? self::unreleased( $order ) : 0;
+
+        if ( $pending < 1 ) {
+            return;
+        }
+
+        $order->delete_meta_data( self::META_PENDING );
+        self::save_meta( $order );
+        $this->take_off( $order, $pending );
+    }
+
+    /** Lowers the pending total of the order's customer by a figure the order no longer holds. */
+    private function take_off( \WC_Order $order, int $pending ): void {
         // The order's customer now, not at staging: a reassigned order releases from its new owner (floored at 0).
         $user_id = (int) $order->get_customer_id();
 
@@ -87,8 +110,6 @@ final class PendingPoints {
         if ( $user_id > 0 && ! ErasedAccount::predates_erase( $order ) ) {
             $this->customers->apply_pending_delta( $user_id, -$pending );
         }
-
-        return $pending;
     }
 
     /** The staged figure while the order has not been released, else 0. */

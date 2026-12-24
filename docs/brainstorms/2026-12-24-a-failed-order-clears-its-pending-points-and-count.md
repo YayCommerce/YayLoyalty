@@ -68,7 +68,7 @@ What would change my mind: needing to correct old orders as part of this fix. Th
 - **An order that earned must not stage again.** One that went Failed → Completed has no release mark, so Failed → Processing after that has to check for an earn row, not only the mark.
 - **Overlapping requests** can still move pending twice; that is R-60, in the same file.
 - The new stage must score the order with its items loaded, including a classic checkout retry that rebuilds them.
-- A guest order has order fields only, no customer figure to lower.
+- A guest order stages nothing until it joins an account, so its failure has nothing to clear.
 - An erased customer's older orders subtract nothing, as `release()` already ensures.
 - Redeemed points given back on Failed (P-26) must keep working beside this.
 - Lite and Pro share this code; Pro's order bonuses join through `yayloyalty_order_pending_points`. Classic and block checkout both end in the same status changes.

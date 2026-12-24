@@ -58,7 +58,7 @@ Assumption: an order brought back from Cancelled still shows no pending, as in 1
 ```
 
 ## Tasks
-- [ ] T1 Clear pending on Failed and stage it again on return: `PendingPoints` gets a method that takes an unreleased figure off the customer and removes both order fields, sharing `release()`'s customer rules; `on_failed()` calls it; `on_status_changed()` stages on `failed` to `processing`; `on_stageable()` stages nothing for an order with an earn row. Update the docblocks this makes wrong — `includes/Engine/Earning/PendingPoints.php`, `includes/Engine/Earning/Listeners/OrderListener.php`, `includes/Engine/Earning/Listeners/OrderReversalListener.php`, `tests/php/integration/Engine/Earning/FailedOrderPendingTest.php` (new) [size: S]
+- [x] T1 Clear pending on Failed and stage it again on return: `PendingPoints` gets a method that takes an unreleased figure off the customer and removes both order fields, sharing `release()`'s customer rules; `on_failed()` calls it; `on_status_changed()` stages on `failed` to `processing`; `on_stageable()` stages nothing for an order with an earn row. Update the docblocks this makes wrong — `includes/Engine/Earning/PendingPoints.php`, `includes/Engine/Earning/Listeners/OrderListener.php`, `includes/Engine/Earning/Listeners/OrderReversalListener.php`, `tests/php/integration/Engine/Earning/FailedOrderPendingTest.php` (new) [size: S]
 - [ ] T2 Say in the docs what Failed does to pending, and list the new test — `docs/knowledge/architecture.md` (the `OrderListener` line), `docs/knowledge/testing.md` (the Coverage table) [size: S]
 
 ## Verify
@@ -69,7 +69,7 @@ Assumption: an order brought back from Cancelled still shows no pending, as in 1
 - Failed, Completed, Failed, then Processing, On hold or Pending: 0 pending, still one earn row of 50 (integration)
 - Pending, Completed, Failed, Processing: 0 pending (integration)
 - Cancelled, refunded and trashed release the figure, and an order restored from Cancelled stages nothing, as in 1.1.1 (integration)
-- A failed guest order loses its pending field and changes no customer (integration)
+- A guest order that failed, joins an account and is then paid shows its points as pending (integration)
 - `yayh test run integration` → exit 0
 - `vendor/bin/phpcs includes/Engine/Earning` → exit 0
 
