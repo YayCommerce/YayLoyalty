@@ -68,6 +68,33 @@ class LedgerRepository extends AbstractRepository {
     }
 
     /**
+     * Which of the orders earned for other customers only, never for $user_id.
+     *
+     * @param int[] $order_ids
+     * @return int[]
+     */
+    public function orders_paid_to_another( array $order_ids, int $user_id ): array {
+        global $wpdb;
+
+        if ( [] === $order_ids ) {
+            return [];
+        }
+
+        $marks = implode( ', ', array_fill( 0, count( $order_ids ), '%d' ) );
+
+        // phpcs:disable WordPress.DB.PreparedSQL, WordPress.DB.PreparedSQLPlaceholders -- $marks is a list of %d.
+        $ids = $wpdb->get_col( // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- a direct query: the plugin's own table has no WordPress API.
+            $wpdb->prepare(
+                'SELECT order_id FROM `' . esc_sql( $this->table() ) . "` WHERE order_id IN ( {$marks} ) AND type = %s AND reference_type = %s GROUP BY order_id HAVING SUM( user_id = %d ) = 0",
+                array_merge( array_values( $order_ids ), [ LedgerType::EARN, ReferenceType::ORDER, $user_id ] )
+            )
+        );
+        // phpcs:enable WordPress.DB.PreparedSQL, WordPress.DB.PreparedSQLPlaceholders
+
+        return array_map( 'intval', $ids );
+    }
+
+    /**
      * The orders whose earning the customer holds, whoever they belong to now.
      *
      * @return int[]

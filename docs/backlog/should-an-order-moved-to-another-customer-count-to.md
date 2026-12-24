@@ -2,12 +2,13 @@
 id: BL-83
 title: Should an order moved to another customer count toward their milestones when it already paid its first customer?
 kind: decision
-status: open
+status: decided
 from: P-38
 affects: []
 default: it counts, as before, but pays them no step, so the step it crosses is skipped
-decision:
+decision: Leave an order that paid another customer out of the new customer's milestones (the user, 2026-12-24).
 created: 2026-12-24
+settled: 2026-12-24
 ---
 # BL-83 Should an order moved to another customer count toward their milestones when it already paid its first customer?
 
