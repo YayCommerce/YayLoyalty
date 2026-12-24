@@ -129,18 +129,18 @@ final class ContextFactory {
         return $this->coupon_discounts_of( $order, $code );
     }
 
-    /** The line items' subtotal before any coupon, on the basis prices were entered. The unrounded tax: a line's rounded one can leave the order under the cart's quote. */
+    /** The line items' subtotal before any coupon, on the basis prices were entered. Each line in whole cents of its unrounded tax, as the cart quotes it: its rounded tax can leave the order under the quote. */
     private function items_subtotal( \WC_Order $order ): float {
         $includes_tax = (bool) $order->get_prices_include_tax();
         $subtotal     = 0.0;
 
         foreach ( $order->get_items( 'line_item' ) as $item ) {
             if ( $item instanceof \WC_Order_Item_Product ) {
-                $subtotal += (float) $item->get_subtotal() + ( $includes_tax ? (float) array_sum( $item->get_taxes()['subtotal'] ) : 0.0 );
+                $subtotal += round( wc_add_number_precision( (float) $item->get_subtotal() + ( $includes_tax ? (float) array_sum( $item->get_taxes()['subtotal'] ) : 0.0 ) ) );
             }
         }
 
-        return $subtotal;
+        return (float) wc_remove_number_precision( $subtotal );
     }
 
     /** The order's coupon lines summed on the basis prices were entered; one code's lines when $code is given. */
@@ -163,8 +163,9 @@ final class ContextFactory {
      * whose amounts are quoted from this method.
      */
     private function discountable_amount( \WC_Cart $cart ): float {
-        $discounts      = self::cart_discounts( $cart );
-        $items_subtotal = (float) wc_remove_number_precision( array_sum( wp_list_pluck( $discounts->get_items(), 'price' ) ) );
+        $discounts = self::cart_discounts( $cart );
+        // A coupon takes each line down by whole cents: WC_Discounts::get_discounted_price_in_cents().
+        $items_subtotal = (float) wc_remove_number_precision( array_sum( array_map( 'round', wp_list_pluck( $discounts->get_items(), 'price' ) ) ) );
         $coupons        = [];
 
         foreach ( $cart->get_applied_coupons() as $code ) {

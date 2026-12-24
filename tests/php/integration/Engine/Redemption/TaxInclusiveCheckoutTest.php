@@ -125,6 +125,25 @@ final class TaxInclusiveCheckoutTest extends FreeRewardTestCase {
         $this->assert_the_order_takes( 86.0, $checkout, 'GB' );
     }
 
+    /** @testdox Three lines of 8.3333 give a coupon 24.99, not 25.00 */
+    public function test_each_line_of_a_foreign_cart_is_quoted_in_whole_cents() {
+        $this->rates(
+            [
+                'GB' => 20,
+                'FR' => 25,
+            ]
+        );
+        $this->shopper( 'FR', false );
+
+        foreach ( range( 1, 3 ) as $line ) {
+            WC()->cart->add_to_cart( $this->virtual( 8 )->get_id() );
+        }
+
+        $this->ask_for( 100 );
+
+        $this->assert_the_order_takes( 24.0, 'block', 'FR' );
+    }
+
     /** @return array<string, array{0: string, 1: bool, 2: string}> */
     public function tax_settings(): array {
         $cases = [];
@@ -149,7 +168,7 @@ final class TaxInclusiveCheckoutTest extends FreeRewardTestCase {
      */
     public function test_the_quote_reads_the_amount_woocommerce_discounts( string $country, bool $exempt, string $round ) {
         update_option( 'woocommerce_tax_round_at_subtotal', $round );
-        $products = [ $this->virtual( 1 ), $this->virtual( 1 ), $this->virtual( 1, [ 'tax_status' => 'none' ] ) ];
+        $products = [ $this->virtual( 1 ), $this->virtual( 1 ), $this->virtual( 1, [ 'tax_status' => 'none' ] ), $this->virtual( 1 ), $this->virtual( 1 ) ];
         $this->shopper( $country, $exempt );
         $contexts = new ContextFactory( new CustomerRepository() );
 
@@ -179,7 +198,7 @@ final class TaxInclusiveCheckoutTest extends FreeRewardTestCase {
             $this->rates( $rates, $priority );
 
             // 86.00 and 102.37 (a whole 90.00 at 5.5%) are prices whose tax rounds down.
-            foreach ( [ [ 86 ], [ 102.37 ], [ 74.31, 5.39 ], [ 19.99, 33.35, 7.5 ] ] as $prices ) {
+            foreach ( [ [ 86 ], [ 102.37 ], [ 74.31, 5.39 ], [ 19.99, 33.35, 7.5 ], [ 8, 8, 8, 8, 8 ], [ 10.01, 10.03, 10, 9.98, 9.97 ] ] as $prices ) {
                 WC()->cart->empty_cart();
                 $this->intent->clear();
 
@@ -193,7 +212,8 @@ final class TaxInclusiveCheckoutTest extends FreeRewardTestCase {
                 $discounted = 0.0;
 
                 foreach ( WC()->cart->get_cart() as $line ) {
-                    $discounted += $line['line_subtotal'] + array_sum( $line['line_tax_data']['subtotal'] );
+                    // A coupon takes a line down by whole cents.
+                    $discounted += round( $line['line_subtotal'] + array_sum( $line['line_tax_data']['subtotal'] ), 2 );
                 }
 
                 $label = wp_json_encode( [ $rates, $prices ] );
