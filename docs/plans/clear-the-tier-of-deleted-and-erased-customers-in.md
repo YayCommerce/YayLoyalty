@@ -1,7 +1,7 @@
 ---
 id: P-34
 title: Clear the tier of deleted and erased customers in the daily review
-status: in-progress
+status: done
 from: BS-24
 roadmap: R-41
 design:
