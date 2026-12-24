@@ -28,6 +28,8 @@ tests_add_filter(
 	'setup_theme',
 	static function () {
 		WC_Install::install();
+		// The site keeps orders as posts; a test that switches to the order tables needs them to exist.
+		wc_get_container()->get( \Automattic\WooCommerce\Internal\DataStores\Orders\DataSynchronizer::class )->create_database_tables();
 		$GLOBALS['wp_roles'] = null; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- reload roles WooCommerce just added.
 		wp_roles();
 		// Pro hides the storefront without an activated key; tests that need it unlicensed remove these.

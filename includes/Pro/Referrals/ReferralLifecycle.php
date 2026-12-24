@@ -14,7 +14,6 @@ use YayLoyalty\Pro\Models\Referral;
 use YayLoyalty\Pro\Repositories\ReferralRepository;
 use YayLoyalty\Repositories\LedgerRepository;
 use YayLoyalty\Repositories\LotRepository;
-use YayLoyalty\Utils\CurrencyRate;
 use YayLoyalty\Utils\Dates;
 
 defined( 'ABSPATH' ) || exit;
@@ -52,7 +51,10 @@ final class ReferralLifecycle {
         );
     }
 
-    /** A refund, cancel or trash of a held referral's first order rejects it; nothing was paid, so nothing is clawed back. */
+    /**
+     * A cancel, a trash, or refunds that leave a held referral's first order below the minimum reject it; nothing was paid,
+     * so nothing is clawed back.
+     */
     public function on_order_reversed( \WC_Order $order ): void {
         ListenerGuard::run(
             'ReferralLifecycle',
@@ -60,7 +62,7 @@ final class ReferralLifecycle {
             function () use ( $order ): void {
                 $referral = $this->referrals->find_by_first_order( (int) $order->get_id() );
 
-                if ( null !== $referral && ReferralStatus::ON_HOLD === $referral->get_status() ) {
+                if ( null !== $referral && ReferralStatus::ON_HOLD === $referral->get_status() && ! ReferralQualifier::still_qualifies( $order, $referral ) ) {
                     $this->referrals->reject( (int) $referral->get_id(), ReferralRejectReason::REFUNDED_DURING_HOLD, ReferralStatus::ON_HOLD );
                 }
             }
@@ -141,7 +143,7 @@ final class ReferralLifecycle {
             return;
         }
 
-        if ( PauseGate::placed_while_paused( $order ) || Reversal::is_all_refunded( $order ) ) {
+        if ( PauseGate::placed_while_paused( $order ) || Reversal::left_nothing_to_earn( $order ) ) {
             $this->referrals->reject( (int) $referral->get_id(), ReferralRejectReason::NOT_QUALIFYING );
 
             return;
@@ -151,7 +153,7 @@ final class ReferralLifecycle {
         $advocate = get_userdata( $referral->get_advocate_user_id() );
         $reason   = ReferralQualifier::check(
             $terms,
-            CurrencyRate::to_base( ReferralQualifier::minimum_subtotal( $order ), (string) $order->get_currency(), $order ),
+            ReferralQualifier::kept_base( $order ),
             (array) $order->get_coupon_codes(),
             ReferralCoupon::code_for( (int) $referral->get_id() ),
             (string) $order->get_billing_email(),

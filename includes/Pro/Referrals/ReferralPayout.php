@@ -4,9 +4,12 @@ namespace YayLoyalty\Pro\Referrals;
 use YayLoyalty\Database\Transaction;
 use YayLoyalty\Engine\Earning\EarningService;
 use YayLoyalty\Engine\Earning\Listeners\PreviewLog;
+use YayLoyalty\Engine\Earning\KeptLines;
 use YayLoyalty\Engine\Earning\Outcome;
+use YayLoyalty\Engine\Earning\PendingPoints;
 use YayLoyalty\Engine\Earning\ProgramGate;
 use YayLoyalty\Engine\Emails\Emails;
+use YayLoyalty\Engine\Earning\Reversal;
 use YayLoyalty\Engine\Points\ContextFactory;
 use YayLoyalty\Enums\CampaignTrigger;
 use YayLoyalty\Enums\LedgerSource;
@@ -54,7 +57,8 @@ final class ReferralPayout {
     /**
      * Claims the held referral as rewarded and pays the advocate in one transaction, so a referral another writer
      * already moved is never paid. A gate that blocks the advocate, an advocate who no longer exists, or a first order
-     * that is no longer completed leaves it on hold. An advocate at the reward limit gets it rejected instead.
+     * that is no longer completed leaves it on hold. An advocate at the reward limit, or refunds that left the order below the
+     * minimum, get it rejected instead.
      *
      * @return string The referral's status afterwards.
      * @throws \YayLoyalty\Database\QueryException When a write fails (rolled back).
@@ -72,11 +76,18 @@ final class ReferralPayout {
 
         try {
             return Transaction::run(
-                function () use ( $referral, $id ): string {
+                function () use ( $referral, $id, $order ): string {
                     // The referral, then its advocate: the order every payout locks in. The advocate's lock stops two
                     // payouts from both taking the last reward.
                     $this->referrals->find_for_update( $id );
                     ( new CustomerRepository() )->ensure_and_lock( $referral->get_advocate_user_id() );
+
+                    $refunds = Reversal::refunds( (int) $order->get_id() );
+
+                    // A refund saved just now, or one whose check failed, may not have rejected the referral yet.
+                    if ( [] !== $refunds && ! ReferralQualifier::still_qualifies( $order, $referral ) && $this->referrals->reject( $id, ReferralRejectReason::REFUNDED_DURING_HOLD, ReferralStatus::ON_HOLD ) ) {
+                        return ReferralStatus::REJECTED;
+                    }
 
                     if ( ReferralSettings::is_limit_reached( $this->referrals->count_rewarded( $referral->get_advocate_user_id() ) ) && $this->referrals->reject( $id, ReferralRejectReason::ADVOCATE_LIMIT, ReferralStatus::ON_HOLD ) ) {
                         return ReferralStatus::REJECTED;
@@ -105,6 +116,11 @@ final class ReferralPayout {
 
                     if ( Outcome::AWARDED === $outcome->get_status() ) {
                         $entry = $outcome->get_entry();
+
+                        // Paid in full whatever was refunded during the hold, so a later refund takes only its own share.
+                        if ( [] !== $refunds ) {
+                            PendingPoints::record_counted_refunds( (int) $order->get_id(), (int) $entry->get_id(), ContextFactory::counted_refunds( $refunds, KeptLines::after( $order, $refunds ) ) );
+                        }
 
                         Transaction::after_commit(
                             static function () use ( $entry ): void {

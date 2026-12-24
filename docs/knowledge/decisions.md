@@ -1,7 +1,7 @@
 ---
 area: decisions
 updated: 2026-12-24
-updated_ref: 4877e7f0
+updated_ref: a73456c8
 covers: [includes/YayLoyalty.php, includes/Services/LedgerService.php, includes/Database/, includes/Engine/Redemption/, includes/Engine/Earning/, apps/admin/src/main.tsx, apps/admin/src/pro/index.ts, scripts/run.sh]
 ---
 
@@ -77,7 +77,7 @@ covers: [includes/YayLoyalty.php, includes/Services/LedgerService.php, includes/
 **Evidence:** `includes/Pro/Database/ProInstaller.php`, `includes/Database/Installer.php` `install_locked()`, P-3.
 
 ### 2026-11-18 A referral payout carries the friend's order, but is never shown as that order's points
-The advocate's referral row keeps the friend's `order_id` so `Reversal` claws it back on a refund, prorated like any campaign-less row. Every reader that means "this customer's points for this order" (the orders list column, Missing points, the grant check, the advocate's history and earned email, the daily earning total) leaves referral rows out, through `LedgerEntry::get_own_order_id()` or `source <> 'referral'`. Alternative rejected: no order id and a Pro-side clawback, which needed a new ledger seam and lost proration (P-4).
+The advocate's referral row keeps the friend's `order_id` so `Reversal` claws it back on a refund, prorated like any campaign-less row. Every reader that means "this customer's points for this order" (the orders list column, Missing points, the grant check, the advocate's history and earned email, the daily earning total) leaves referral rows out, through `LedgerEntry::get_own_order_id()` or `source <> 'referral'`. Alternative rejected: no order id and a Pro-side clawback, which needed a new ledger seam and lost proration (P-4). A partial refund during the hold that leaves the order at or above the minimum doesn't lower the reward, so the payout stores it as counted and only later refunds take a share (P-37).
 
 ### 2026-11-13 Conditions are one list matched by all or any, flat rows untouched
 **Why:** Merchants asked for the YayPricing model: one list of conditions and one Any/All switch, no groups. An `all` list keeps the 1.0.0 list envelope, so flat rows need no migration; an `any` list adds `"match":"any"` at `schema_version` 2 to the same envelope, so a 1.0.0 reader still sees its items and reads them as `all`, which fails closed. At most one entry per type under either match. New conditions start as `all`.

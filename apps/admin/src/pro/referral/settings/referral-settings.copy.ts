@@ -27,7 +27,10 @@ export const REFERRAL_SETTINGS_COPY = {
   holdFor: () => __('Hold for', 'yayloyalty'),
   holdUnit: () => __("days after the friend's order completes", 'yayloyalty'),
   holdHint: () =>
-    __('0 pays as soon as the order completes. A refund during the hold cancels the reward.', 'yayloyalty'),
+    __(
+      '0 pays as soon as the order completes. A full refund during the hold, or one that takes the order below the minimum, cancels the reward.',
+      'yayloyalty',
+    ),
   rulesTitle: () => __('Qualifying rules', 'yayloyalty'),
   excludeOtherCoupons: () => __('Exclude orders that used another coupon', 'yayloyalty'),
   rulesNote: () => __('First order only. Self-referrals never count.', 'yayloyalty'),

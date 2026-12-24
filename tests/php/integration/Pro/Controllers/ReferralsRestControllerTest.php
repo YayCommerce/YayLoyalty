@@ -148,6 +148,38 @@ final class ReferralsRestControllerTest extends WP_UnitTestCase {
 		$this->assertCount( 0, $this->referral_rows() );
 	}
 
+	/** @group P-37 */
+	public function test_approving_an_order_whose_products_were_just_refunded_is_a_conflict_and_pays_nothing() {
+		wp_set_current_user( $this->user_with( 'yayloyalty_view', 'yayloyalty_manage_campaigns' ) );
+		$this->give_held_referral_a_completed_order();
+		$order_id = (int) ( new ReferralRepository() )->find( $this->referrals[1] )->get_first_order_id();
+		$line  = new \WC_Order_Item_Product();
+		$line->set_subtotal( '60' );
+		$line->set_total( '60' );
+		$order = wc_get_order( $order_id );
+		$order->add_item( $line );
+		$shipping = new \WC_Order_Item_Shipping();
+		$shipping->set_total( '5' );
+		$order->add_item( $shipping );
+		$order->set_total( '65' );
+		$order->save();
+		// The refund is saved and its hook hasn't run yet.
+		remove_all_actions( 'yayloyalty_order_reversed' );
+		wc_create_refund(
+			[
+				'order_id'   => $order_id,
+				'amount'     => 60,
+				'line_items' => [ $line->get_id() => [ 'refund_total' => 60 ] ],
+			]
+		);
+
+		$response = $this->post( $this->referrals[1], 'approve' );
+
+		$this->assertSame( 409, $response->get_status() );
+		$this->assertSame( 'yayloyalty_referral_refunded', $response->get_data()['code'] );
+		$this->assertCount( 0, $this->referral_rows() );
+	}
+
 	public function test_approving_a_pending_referral_is_a_conflict() {
 		wp_set_current_user( $this->user_with( 'yayloyalty_view', 'yayloyalty_manage_campaigns' ) );
 

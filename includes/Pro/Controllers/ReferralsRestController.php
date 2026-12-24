@@ -106,8 +106,12 @@ final class ReferralsRestController extends AbstractRestController {
 
         $status = $this->payout->pay( $referral );
 
-        // held() locked the referral, so only the limit can have rejected it. The error rolls that back: it stays on hold.
+        // held() locked the referral, so the payout rejected it: at the limit, or refunded below the minimum. The error rolls that back.
         if ( ReferralStatus::REJECTED === $status ) {
+            if ( ReferralRejectReason::ADVOCATE_LIMIT !== $this->referrals->find( (int) $referral->get_id() )->to_array()['reject_reason'] ) {
+                return new \WP_Error( 'yayloyalty_referral_refunded', __( 'Refunds left this order below the minimum, so this referral can\'t be paid.', 'yayloyalty' ), [ 'status' => 409 ] );
+            }
+
             return new \WP_Error( 'yayloyalty_referral_limit', __( 'This advocate was already rewarded for as many referrals as your limit allows. Raise the limit in Referral → Settings to pay this one.', 'yayloyalty' ), [ 'status' => 409 ] );
         }
 

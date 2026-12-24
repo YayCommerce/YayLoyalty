@@ -226,15 +226,40 @@ final class PendingPoints {
             $order->update_meta_data( self::META_CAMPAIGN, $entry->get_campaign_id() );
         }
 
-        if ( [] !== $counted_refunds ) {
-            $counted = $order->get_meta( self::META_COUNTED_REFUNDS );
-            $counted = is_array( $counted ) ? $counted : [];
+        self::set_counted_refunds( $order, (int) $entry->get_id(), $counted_refunds );
+        self::save_meta( $order );
+    }
 
-            $counted[ (int) $entry->get_id() ] = $counted_refunds;
-            $order->update_meta_data( self::META_COUNTED_REFUNDS, $counted );
+    /**
+     * Stores the refunds an earn row came after on its order, for counted_refunds() to read. The order is read again first,
+     * so another row's refunds stored meanwhile are kept.
+     *
+     * @param array{refunds: int[], kept: array<int, float>} $counted_refunds ContextFactory::counted_refunds().
+     */
+    public static function record_counted_refunds( int $order_id, int $entry_id, array $counted_refunds ): void {
+        $order = self::read_from_database( $order_id );
+
+        if ( null === $order ) {
+            return;
         }
 
+        self::set_counted_refunds( $order, $entry_id, $counted_refunds );
         self::save_meta( $order );
+        // Another request may have cached the order as it was before the commit.
+        Transaction::after_commit( static fn() => self::forget( $order ) );
+    }
+
+    /** @param array{refunds?: int[], kept?: array<int, float>} $counted_refunds [] sets nothing. */
+    private static function set_counted_refunds( \WC_Order $order, int $entry_id, array $counted_refunds ): void {
+        if ( [] === $counted_refunds ) {
+            return;
+        }
+
+        $counted = $order->get_meta( self::META_COUNTED_REFUNDS );
+        $counted = is_array( $counted ) ? $counted : [];
+
+        $counted[ $entry_id ] = $counted_refunds;
+        $order->update_meta_data( self::META_COUNTED_REFUNDS, $counted );
     }
 
     /**
