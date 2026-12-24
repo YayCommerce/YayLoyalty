@@ -1,7 +1,7 @@
 ---
 area: known-issues
-updated: 2026-12-23
-updated_ref: bd81292e
+updated: 2026-12-24
+updated_ref: 4ff01d1b
 covers: [phpcs.xml.dist, YayLoyaltyPluginAdapter.php, tests/integration/bootstrap.php, includes/Pro/YayLoyaltyPro.php, includes/Engine/ActDeact.php, includes/Engine/Emails/EmailThrottle.php, includes/Engine/Storefront/, includes/Engine/Earning/Listeners/, includes/Services/CustomerActivityService.php, includes/Helpers/DesignSchema.php]
 ---
 

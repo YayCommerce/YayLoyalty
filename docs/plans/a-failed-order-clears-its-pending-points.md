@@ -1,7 +1,7 @@
 ---
 id: P-35
 title: A failed order clears its pending points
-status: in-progress
+status: done
 from: BS-25
 roadmap: R-42
 design:
@@ -62,18 +62,19 @@ Assumption: an order brought back from Cancelled still shows no pending, as in 1
 - [x] T2 Say in the docs what Failed does to pending, and list the new test — `docs/knowledge/architecture.md` (the `OrderListener` line), `docs/knowledge/testing.md` (the Coverage table) [size: S]
 
 ## Verify
-- A 50-point order that fails leaves 0 pending, and a second order leaves 50, not 100 (integration)
-- Failed to Processing, On hold or Pending shows 50 pending again; completing earns 50 once and leaves 0 pending (integration)
-- An order that failed twice and was paid shows 50 pending, not 100 (integration)
-- An order that came back with other items stages the new figure (integration)
-- Failed, Completed, Failed, then Processing, On hold or Pending: 0 pending, still one earn row of 50 (integration)
-- Pending, Completed, Failed, Processing: 0 pending (integration)
-- Cancelled, refunded and trashed release the figure, and an order restored from Cancelled stages nothing, as in 1.1.1 (integration)
-- A guest order that failed, joins an account and is then paid shows its points as pending (integration)
-- The pending total can't be updated when the payment fails: the redeemed points still come back, and the order keeps its figure (integration)
-- An old failed guest order that staff give a customer and reopen in one save leaves no pending points (integration)
-- `yayh test run integration` → exit 0
-- `vendor/bin/phpcs includes/Engine/Earning` → exit 0
+- ✅ A 50-point order that fails leaves 0 pending, and a second order leaves 50, not 100 (integration) — proof: `yayh test run integration --id=P-35` → OK (21 tests, 49 assertions)
+- ✅ Failed to Processing, On hold or Pending shows 50 pending again; completing earns 50 once and leaves 0 pending (integration) — proof: `yayh test run integration --id=P-35` → OK (21 tests, 49 assertions)
+- ✅ An order that failed twice and was paid shows 50 pending, not 100 (integration) — proof: `yayh test run integration --id=P-35` → OK (21 tests, 49 assertions)
+- ✅ An order that came back with other items stages the new figure (integration) — proof: `yayh test run integration --id=P-35` → OK (21 tests, 49 assertions)
+- ✅ Failed, Completed, Failed, then Processing, On hold or Pending: 0 pending, still one earn row of 50 (integration) — proof: `yayh test run integration --id=P-35` → OK (21 tests, 49 assertions)
+- ✅ Pending, Completed, Failed, Processing: 0 pending (integration) — proof: `yayh test run integration --id=P-35` → OK (21 tests, 49 assertions)
+- ✅ Cancelled, refunded and trashed release the figure, and an order restored from Cancelled stages nothing, as in 1.1.1 (integration) — proof: `yayh test run integration --id=P-35` → OK (21 tests, 49 assertions)
+- ✅ A guest order that failed, joins an account and is then paid shows its points as pending (integration) — proof: `yayh test run integration --id=P-35` → OK (21 tests, 49 assertions)
+- ✅ The pending total can't be updated when the payment fails: the redeemed points still come back, and the order keeps its figure (integration) — proof: `yayh test run integration --id=P-35` → OK (21 tests, 49 assertions)
+- ✅ An old failed guest order that staff give a customer and reopen in one save leaves no pending points (integration) — proof: `yayh test run integration --id=P-35` → OK (21 tests, 49 assertions)
+- ✅ `yayh test run integration` → exit 0
+- ✅ `vendor/bin/phpcs includes/Engine/Earning` → exit 0
+- ✅ The launcher, the points card and Customers show the same figure: 50 pending, 0 once the order fails, 50 with a new order (manual) — proof: `wp eval-file` on the wp-env dev site reading the launcher data, the balance shortcode and the customers REST route → 50/50/50, 0/0/0, 50/50/50
 
 ## Risks
 - **Orders that failed before the update** keep their pending points until they are cancelled, trashed, refunded or completed.
