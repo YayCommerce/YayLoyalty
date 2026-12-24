@@ -9,7 +9,7 @@ picture: skipped brief R-39 covers it
 mockup:
 type: fix
 branch: fix/p-33-the-emails-page-shows-and-saves-the-merchant
-pr:
+pr: 340
 editions: [pro, lite]
 created: 2026-12-23
 ---
