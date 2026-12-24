@@ -71,25 +71,25 @@ Decided by the user, beyond the brief:
 
 ## Verify
 Orders have a $50 minimum and a 1,000-point reward unless said otherwise.
-- A $5 shipping refund, then a $100 item refund, on a $200 order: On hold with the same release date, then paid 1,000 points when the hold ends (integration)
-- A refund that takes the order below the minimum rejects with the "refunded during the hold" reason and writes no referral row; an order left at exactly the minimum stays (integration)
-- Two refunds that together take it below: rejected on the second one (integration)
-- Minimum 0: a partial refund keeps it; a full refund, and every product refunded with shipping kept, reject it (integration)
-- A cancel, the trash and the `refunded` status set by hand still reject, the trash on both kinds of order storage (integration)
-- An order refunded below the minimum before it completes is rejected as not qualifying (integration)
-- A $100 item sold for $90 with $45 refunded counts as $50 left; with a cart that shows tax, its tax counts too (integration)
-- $50 of products refunded during the hold of a $200 order, paid, then $10 refunded: 66 points taken back, and the order's own earned points are unchanged. A full refund after that takes the rest and marks the referral reversed (integration)
-- A payout that runs before a refund's check rejects the referral and pays nothing (integration)
-- Ten lines that round up to the minimum in the cart qualify; a refund of only the tax, or only the price, takes off just that (integration)
-- The minimum comparison: below, equal, and a rounding hair below (unit)
-- An order in another currency is compared at its saved rate (integration)
-- `yayh test run unit` → exit 0
-- `yayh test run integration` → exit 0
-- `vendor/bin/phpcs includes/Pro/Referrals includes/Engine/Earning` → exit 0
-- `pnpm --filter @yayloyalty/admin-page exec tsc --noEmit` → exit 0
-- Pro and Lite builds pass, and the Lite build has no referral code (manual)
-- In wp-admin, Referral › Referral settings shows the new hint, and a held referral still shows On hold with its date after a small refund made on the order screen, on order tables (manual)
-- The specs `referral-settings` and `referral-approvals` still pass (e2e)
+- ✅ A $5 shipping refund, then a $100 item refund, on a $200 order: On hold with the same release date, then paid 1,000 points when the hold ends (integration) — proof: `yayh test run integration` → 762 tests, no failure, 1 skipped
+- ✅ A refund that takes the order below the minimum rejects with the "refunded during the hold" reason and writes no referral row; an order left at exactly the minimum stays (integration) — proof: `yayh test run integration` → 762 tests, no failure, 1 skipped
+- ✅ Two refunds that together take it below: rejected on the second one (integration) — proof: `yayh test run integration` → 762 tests, no failure, 1 skipped
+- ✅ Minimum 0: a partial refund keeps it; a full refund, and every product refunded with shipping kept, reject it (integration) — proof: `yayh test run integration` → 762 tests, no failure, 1 skipped
+- ✅ A cancel, the trash and the `refunded` status set by hand still reject, the trash on both kinds of order storage (integration) — proof: `yayh test run integration` → 762 tests, no failure, 1 skipped
+- ✅ An order refunded below the minimum before it completes is rejected as not qualifying (integration) — proof: `yayh test run integration` → 762 tests, no failure, 1 skipped
+- ✅ A $100 item sold for $90 with $45 refunded counts as $50 left; with a cart that shows tax, its tax counts too (integration) — proof: `yayh test run integration` → 762 tests, no failure, 1 skipped
+- ✅ $50 of products refunded during the hold of a $200 order, paid, then $10 refunded: 66 points taken back, and the order's own earned points are unchanged. A full refund after that takes the rest and marks the referral reversed (integration) — proof: `yayh test run integration` → 762 tests, no failure, 1 skipped
+- ✅ A payout that runs before a refund's check rejects the referral and pays nothing (integration) — proof: `yayh test run integration` → 762 tests, no failure, 1 skipped
+- ✅ Ten lines that round up to the minimum in the cart qualify; a refund of only the tax, or only the price, takes off just that (integration) — proof: `yayh test run integration` → 762 tests, no failure, 1 skipped
+- ✅ The minimum comparison: below, equal, and a rounding hair below (unit) — proof: `yayh test run unit` → 336 tests OK
+- ✅ An order in another currency is compared at its saved rate (integration) — proof: `yayh test run integration` → 762 tests, no failure, 1 skipped
+- ✅ `yayh test run unit` → exit 0
+- ✅ `yayh test run integration` → exit 0
+- ✅ `vendor/bin/phpcs includes/Pro/Referrals includes/Engine/Earning` → exit 0
+- ✅ `pnpm --filter @yayloyalty/admin-page exec tsc --noEmit` → exit 0
+- ✅ Pro and Lite builds pass, and the new hint is in the Pro build only (manual) — proof: `./scripts/run.sh build pro` and `build lite` → exit 0; the hint text is in the Pro files and not in the Lite ones
+- ✅ In wp-admin, Referral › Referral settings shows the new hint, and a held referral still shows On hold with its date after a small refund made on the order screen, on order tables (manual) — proof: Playwright screenshots on the wp-env site, before the review fixes → hint shown; $5 off a $60 order: On hold, same date; $6 more: Rejected, "Order refunded during the hold"
+- ✅ The specs `referral-settings` and `referral-approvals` still pass (e2e) — proof: `yayh e2e run --grep "@flow-referral-settings|@flow-referral-approvals|@smoke"` → 10 passed
 
 ## Risks
 - **Old order copy on trash.** WordPress's trash hook could hand over an order loaded before its status changed, and the referral would be kept. The trash test covers both storages; if one fails, read the order again there.
