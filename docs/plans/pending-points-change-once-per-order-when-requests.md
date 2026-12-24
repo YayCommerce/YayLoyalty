@@ -32,6 +32,7 @@ When two requests report one order at the same moment, its points join or leave 
 - **Staging refuses a finished order** (developer): under the lock, an order that is now completed, cancelled, refunded, failed or in the trash stages nothing. Any other status still does, so a custom status behaves as today.
 - **The points go to the customer the order has after the lock** (developer), as `release()` does today. When that isn't the customer it locked, the change starts over under the new one's lock (review). Correcting an order moved long after staging is R-47.
 - **A cancel or refund returns and claws back points first, then releases pending** (review): a lock that times out on a display figure must not stop them.
+- **A guest order too old to earn is marked first, then releases its pending points** (review); if that release fails, completing the order tries again.
 - **Release and unstage never create a customer row** (developer): they lock the row when there is one. Only staging creates it, as today.
 - **The earn-row check stays in `OrderListener::on_stageable()`** (developer): an award running at the same moment means the order is completed, which the check under the lock catches.
 

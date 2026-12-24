@@ -145,7 +145,13 @@ final class OrderListener {
      */
     private function route( int $order_id, string $to, \WC_Order $order ): void {
         if ( OrderStatus::AWARD === $to ) {
-            if ( ErasedAccount::predates_erase( $order ) || GuestOrders::never_earns( $order ) ) {
+            // Its pending points left when it was marked, unless that release failed.
+            if ( GuestOrders::never_earns( $order ) ) {
+                ListenerGuard::for_order( 'OrderListener', 'release', $order_id, fn() => $this->pending->release( $order_id ) );
+                return;
+            }
+
+            if ( ErasedAccount::predates_erase( $order ) ) {
                 return;
             }
 

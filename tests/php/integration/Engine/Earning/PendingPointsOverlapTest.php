@@ -168,6 +168,12 @@ final class PendingPointsOverlapTest extends WP_UnitTestCase {
 		$this->without_pending_lock( fn() => $guest_orders->settle( $order ) );
 
 		$this->assertTrue( GuestOrders::never_earns( wc_get_order( $order->get_id() ) ) );
+		$this->assertSame( 50, $this->total() );
+
+		wc_get_order( $order->get_id() )->update_status( 'completed' );
+
+		$this->assertSame( 0, $this->total() );
+		$this->assertSame( 0, ( new CustomerRepository() )->find_by_user_id( $this->user_id )->get_balance() );
 	}
 
 	public function test_the_request_that_changes_nothing_sees_the_other_ones_figure() {
