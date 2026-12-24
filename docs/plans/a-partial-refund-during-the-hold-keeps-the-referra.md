@@ -9,7 +9,7 @@ picture: confirmed 2026-12-24
 mockup:
 type: fix
 branch: fix/p-37-a-partial-refund-during-the-hold-keeps-the-re
-pr:
+pr: 345
 editions: [pro, lite]
 created: 2026-12-24
 ---
