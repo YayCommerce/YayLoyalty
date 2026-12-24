@@ -59,7 +59,7 @@ Assumption: an order brought back from Cancelled still shows no pending, as in 1
 
 ## Tasks
 - [x] T1 Clear pending on Failed and stage it again on return: `PendingPoints` gets a method that takes an unreleased figure off the customer and removes both order fields, sharing `release()`'s customer rules; `on_failed()` calls it; `on_status_changed()` stages on `failed` to `processing`; `on_stageable()` stages nothing for an order with an earn row. Update the docblocks this makes wrong — `includes/Engine/Earning/PendingPoints.php`, `includes/Engine/Earning/Listeners/OrderListener.php`, `includes/Engine/Earning/Listeners/OrderReversalListener.php`, `tests/php/integration/Engine/Earning/FailedOrderPendingTest.php` (new) [size: S]
-- [ ] T2 Say in the docs what Failed does to pending, and list the new test — `docs/knowledge/architecture.md` (the `OrderListener` line), `docs/knowledge/testing.md` (the Coverage table) [size: S]
+- [x] T2 Say in the docs what Failed does to pending, and list the new test — `docs/knowledge/architecture.md` (the `OrderListener` line), `docs/knowledge/testing.md` (the Coverage table) [size: S]
 
 ## Verify
 - A 50-point order that fails leaves 0 pending, and a second order leaves 50, not 100 (integration)
