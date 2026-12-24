@@ -61,26 +61,57 @@ final class ReferralQualifier {
 
     /**
      * What refunds left of the order's subtotal, before discounts, in base currency at the order's saved rate: as the cart
-     * showed it when the minimum was checked, so with line tax when the cart displays prices with tax. A partly refunded
-     * line gets a cent back: half of a line, refunded to the cent, may leave a cent less than half.
+     * showed it when the minimum was checked, so with line tax when the cart displays prices with tax.
      */
     public static function kept_base( \WC_Order $order ): float {
-        $kept     = KeptLines::after( $order, Reversal::refunds( (int) $order->get_id() ) );
+        $refunds  = Reversal::refunds( (int) $order->get_id() );
+        $kept     = KeptLines::after( $order, $refunds );
         $with_tax = 'incl' === get_option( 'woocommerce_tax_display_cart' );
         $subtotal = (float) $order->get_subtotal();
-        $cent     = pow( 10, -wc_get_price_decimals() );
 
         foreach ( $order->get_items( 'line_item' ) as $item_id => $item ) {
-            $share     = self::share( $kept[ $item_id ]['total'], (float) $item->get_total() );
-            $subtotal -= (float) $item->get_subtotal() * ( 1 - $share );
-            $subtotal += $share > 0 && $share < 1 ? $cent : 0.0;
+            $rounded   = self::rounded_off( $item, $refunds );
+            $subtotal -= (float) $item->get_subtotal() * ( 1 - self::share( $kept[ $item_id ]['total'] + $rounded['total'], (float) $item->get_total() ) );
 
             if ( $with_tax ) {
-                $subtotal += (float) $item->get_subtotal_tax() * self::share( $kept[ $item_id ]['tax'], (float) $item->get_total_tax() );
+                $subtotal += (float) $item->get_subtotal_tax() * self::share( $kept[ $item_id ]['tax'] + $rounded['tax'], (float) $item->get_total_tax() );
             }
         }
 
         return CurrencyRate::to_base( $subtotal, (string) $order->get_currency(), $order );
+    }
+
+    /**
+     * What refunds of whole units took from the line beyond those units' exact part, as the order screen refunds in whole
+     * cents: one of two units sold for 90.01 is refunded as 45.01. An amount that isn't its units' part is left as entered.
+     *
+     * @param \WC_Order_Refund[] $refunds
+     * @return array{total: float, tax: float}
+     */
+    private static function rounded_off( \WC_Order_Item_Product $item, array $refunds ): array {
+        $rounded = [
+            'total' => 0.0,
+            'tax'   => 0.0,
+        ];
+
+        foreach ( $refunds as $refund ) {
+            foreach ( $refund->get_items( 'line_item' ) as $line ) {
+                if ( (int) $line->get_meta( '_refunded_item_id' ) !== (int) $item->get_id() || 0 === (int) $line->get_quantity() ) {
+                    continue;
+                }
+
+                $part  = abs( $line->get_quantity() ) / $item->get_quantity();
+                $total = - (float) $line->get_total() - (float) $item->get_total() * $part;
+                $tax   = - (float) $line->get_total_tax() - (float) $item->get_total_tax() * $part;
+
+                if ( max( abs( $total ), abs( $tax ) ) < pow( 10, -wc_get_price_decimals() ) ) {
+                    $rounded['total'] += $total;
+                    $rounded['tax']   += $tax;
+                }
+            }
+        }
+
+        return $rounded;
     }
 
     /** The share of a line's amount that is left; all of a free line. */
