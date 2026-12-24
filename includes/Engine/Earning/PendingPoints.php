@@ -72,20 +72,7 @@ final class PendingPoints {
      * its transaction, so the cache and the ledger move together.
      */
     public function release( int $order_id ): int {
-        return -$this->change(
-            $order_id,
-            self::customer_of( $order_id ),
-            false,
-            static function ( \WC_Order $order ): int {
-                $pending = self::unreleased( $order );
-
-                if ( $pending > 0 ) {
-                    $order->update_meta_data( self::META_RELEASED_AT, Dates::now() );
-                }
-
-                return -$pending;
-            }
-        );
+        return $this->take_off( $order_id, static fn( \WC_Order $order ) => $order->update_meta_data( self::META_RELEASED_AT, Dates::now() ) );
     }
 
     /**
@@ -93,15 +80,24 @@ final class PendingPoints {
      * order comes back. A released order keeps its flag and its figure.
      */
     public function unstage( int $order_id ): void {
-        $this->change(
+        $this->take_off( $order_id, static fn( \WC_Order $order ) => $order->delete_meta_data( self::META_PENDING ) );
+    }
+
+    /**
+     * Takes the order's unreleased figure off its customer's total, and returns it. $mark records on the order that it left.
+     *
+     * @param callable(\WC_Order): void $mark
+     */
+    private function take_off( int $order_id, callable $mark ): int {
+        return -$this->change(
             $order_id,
             self::customer_of( $order_id ),
             false,
-            static function ( \WC_Order $order ): int {
+            static function ( \WC_Order $order ) use ( $mark ): int {
                 $pending = self::unreleased( $order );
 
                 if ( $pending > 0 ) {
-                    $order->delete_meta_data( self::META_PENDING );
+                    $mark( $order );
                 }
 
                 return -$pending;
@@ -156,8 +152,8 @@ final class PendingPoints {
                 );
 
                 // A pre-erase order's figure left with the erased record, which holds no pending points.
-                if ( $owner_id > 0 && ! ErasedAccount::predates_erase( $order ) ) {
-                    $this->customers->apply_pending_delta( $owner_id, $delta );
+                if ( $user_id > 0 && ! ErasedAccount::predates_erase( $order ) ) {
+                    $this->customers->apply_pending_delta( $user_id, $delta );
                 }
 
                 return $delta;

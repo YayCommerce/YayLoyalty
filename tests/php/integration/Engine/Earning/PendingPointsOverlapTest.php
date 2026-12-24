@@ -2,13 +2,13 @@
 namespace YayTests\Integration\Engine\Earning;
 
 use Automattic\WooCommerce\Caches\OrderCache;
-use Automattic\WooCommerce\Utilities\OrderUtil;
 use WP_UnitTestCase;
 use YayLoyalty\Database\Transaction;
 use YayLoyalty\Engine\Earning\PendingPoints;
 use YayLoyalty\Helpers\SettingsHelper;
 use YayLoyalty\Repositories\CustomerRepository;
 use YayLoyalty\Utils\Table;
+use YayLoyalty\Utils\WooOrders;
 
 /**
  * Two requests on one order move its customer's pending total once. The other request is plain SQL, past every cache,
@@ -80,10 +80,10 @@ final class PendingPointsOverlapTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * @testWith ["completed"]
-	 *           ["cancelled"]
-	 *           ["refunded"]
-	 *           ["failed"]
+	 * @testWith ["wc-completed"]
+	 *           ["wc-cancelled"]
+	 *           ["wc-refunded"]
+	 *           ["wc-failed"]
 	 *           ["trash"]
 	 */
 	public function test_an_order_the_other_request_finished_is_not_staged( string $status ) {
@@ -332,7 +332,7 @@ final class PendingPointsOverlapTest extends WP_UnitTestCase {
 	private static function meta_table(): array {
 		global $wpdb;
 
-		return OrderUtil::custom_orders_table_usage_is_enabled() ? [ $wpdb->prefix . 'wc_orders_meta', 'order_id' ] : [ $wpdb->postmeta, 'post_id' ];
+		return WooOrders::is_hpos() ? [ $wpdb->prefix . 'wc_orders_meta', 'order_id' ] : [ $wpdb->postmeta, 'post_id' ];
 	}
 
 	private function write_meta( int $order, string $key, string $value ): void {
@@ -345,9 +345,7 @@ final class PendingPointsOverlapTest extends WP_UnitTestCase {
 	private function write_status( int $order, string $status ): void {
 		global $wpdb;
 
-		$status = in_array( $status, [ 'trash', 'wc-awaiting' ], true ) ? $status : 'wc-' . $status;
-
-		OrderUtil::custom_orders_table_usage_is_enabled()
+		WooOrders::is_hpos()
 			? $wpdb->update( $wpdb->prefix . 'wc_orders', [ 'status' => $status ], [ 'id' => $order ] )
 			: $wpdb->update( $wpdb->posts, [ 'post_status' => $status ], [ 'ID' => $order ] );
 	}
@@ -355,7 +353,7 @@ final class PendingPointsOverlapTest extends WP_UnitTestCase {
 	private function write_customer( int $order, int $user_id ): void {
 		global $wpdb;
 
-		OrderUtil::custom_orders_table_usage_is_enabled()
+		WooOrders::is_hpos()
 			? $wpdb->update( $wpdb->prefix . 'wc_orders', [ 'customer_id' => $user_id ], [ 'id' => $order ] )
 			: $wpdb->update( $wpdb->postmeta, [ 'meta_value' => $user_id ], [ 'post_id' => $order, 'meta_key' => '_customer_user' ] );
 	}
