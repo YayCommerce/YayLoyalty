@@ -68,18 +68,6 @@ class LedgerRepository extends AbstractRepository {
     }
 
     /**
-     * The row insert_unless_duplicate() collided with, by either unique column. A locking read, so it also sees a row
-     * another request committed after this transaction began.
-     */
-    public function find_collision( LedgerEntry $entry ): ?LedgerEntry {
-        $key   = (string) $entry->get_idempotency_key();
-        $claim = IdempotencyKey::order_claim_of( $key );
-        $row   = $this->select_shared( 'idempotency_key', $key );
-
-        return null === $row && null !== $claim ? $this->select_shared( 'order_claim', $claim ) : $row;
-    }
-
-    /**
      * Adds the order an earn row claims to it. A database without the column (its upgrade failed) still gets the row.
      *
      * @throws QueryException When the write fails.
@@ -845,20 +833,5 @@ class LedgerRepository extends AbstractRepository {
         // phpcs:enable WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
 
         return array_map( [ $this, 'hydrate' ], is_array( $rows ) ? $rows : [] );
-    }
-
-    /**
-     * @param string $column A unique column's name from this class only, never input.
-     */
-    private function select_shared( string $column, string $value ): ?LedgerEntry {
-        global $wpdb;
-
-        // LOCK IN SHARE MODE, not FOR SHARE: MySQL 5.7 and MariaDB lack the latter.
-        $row = $wpdb->get_row( // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- a locking read must reach the database, never a cache.
-            $wpdb->prepare( 'SELECT * FROM `' . esc_sql( $this->table() ) . '` WHERE `' . esc_sql( $column ) . '` = %s LOCK IN SHARE MODE', $value ),
-            ARRAY_A
-        );
-
-        return is_array( $row ) ? $this->hydrate( $row ) : null;
     }
 }

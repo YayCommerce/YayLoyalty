@@ -158,12 +158,13 @@ final class MovedOrderEarningTest extends WP_UnitTestCase {
 		add_filter( 'query', $hide );
 
 		$outcome = EarningService::build()->award( CampaignTrigger::PURCHASE, ContextFactory::from_order( wc_get_order( $order ) ) );
+		$this->complete_again( $order );
 
 		remove_filter( 'query', $hide );
 		$this->assertTrue( $hidden );
 		$this->assertSame( Outcome::DUPLICATE, $outcome->get_status() );
-		$this->assertSame( $this->a, $outcome->get_entry()->get_user_id() );
 		$this->assertSame( [ 100, 0 ], $this->balances() );
+		$this->assertSame( 1, $this->count_notes( $order ) );
 	}
 
 	public function test_a_table_without_the_column_still_earns_once_and_warns_once() {

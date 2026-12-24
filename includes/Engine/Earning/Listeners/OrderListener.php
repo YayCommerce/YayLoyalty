@@ -300,7 +300,7 @@ final class OrderListener {
 
             PreviewLog::write_outcome( 'OrderListener', 'order #' . $order_id . ' ' . $trigger, $outcome );
 
-            if ( Outcome::DUPLICATE === $outcome->get_status() && $outcome->get_entry()->get_user_id() !== (int) $order->get_customer_id() ) {
+            if ( Outcome::DUPLICATE === $outcome->get_status() && ( null === $outcome->get_entry() || $outcome->get_entry()->get_user_id() !== (int) $order->get_customer_id() ) ) {
                 $is_paid_to_another = true;
             } else {
                 $this->note( $order, $outcome );

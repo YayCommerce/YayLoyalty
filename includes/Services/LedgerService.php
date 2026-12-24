@@ -477,7 +477,7 @@ final class LedgerService {
 
                 $persisted = $this->append( $draft, $customer, true, $source_ledger_id );
 
-                return null === $persisted ? Outcome::duplicate( $this->existing_for( $draft ) ) : Outcome::awarded( $persisted );
+                return null === $persisted ? Outcome::duplicate( $this->existing_for( $key ) ) : Outcome::awarded( $persisted );
             }
         );
     }
@@ -558,20 +558,19 @@ final class LedgerService {
     }
 
     /**
-     * The row the UNIQUE index rejected this write for. Separate from the
-     * pre-check because here the row must exist: the ledger is append-only
-     * and the insert just failed against it, so a miss means the index and
-     * the table disagree and no outcome would be truthful.
+     * The row a UNIQUE index rejected this write for. Null for an order's earn row that another request wrote for another
+     * customer after this transaction began: it can't be seen from here, and a locking read of it makes MariaDB
+     * (innodb_snapshot_isolation) roll the whole transaction back.
      *
-     * @throws \RuntimeException When the key that collided matches no row.
+     * @throws \RuntimeException When the key that collided matches no row, and no other customer can hold what it claims.
      */
-    private function existing_for( LedgerEntry $draft ): LedgerEntry {
-        $existing = $this->ledger->find_collision( $draft );
+    private function existing_for( string $key ): ?LedgerEntry {
+        $existing = $this->ledger->find_by_idempotency_key( $key );
 
-        if ( null === $existing ) {
+        if ( null === $existing && null === IdempotencyKey::order_claim_of( $key ) ) {
             throw new \RuntimeException(
                 esc_html(
-                    sprintf( 'YayLoyalty: idempotency key "%s" collided but matches no ledger row.', $draft->get_idempotency_key() )
+                    sprintf( 'YayLoyalty: idempotency key "%s" collided but matches no ledger row.', $key )
                 )
             );
         }
