@@ -3,6 +3,7 @@ namespace YayLoyalty\Engine\Earning;
 
 use YayLoyalty\Database\Transaction;
 use YayLoyalty\Engine\Privacy\ErasedAccount;
+use YayLoyalty\Enums\OrderStatus;
 use YayLoyalty\Models\LedgerEntry;
 use YayLoyalty\Repositories\CustomerRepository;
 use YayLoyalty\Utils\Dates;
@@ -40,6 +41,7 @@ final class PendingPoints {
 
     /**
      * Stages the preview figure once: while META_PENDING exists, another call is a no-op.
+     * Nor does it stage an order another request finished meanwhile, which nothing would release again.
      * Returns whether this call staged. A guest gets order meta only.
      */
     public function stage( int $order_id, ?int $user_id, int $points ): bool {
@@ -52,7 +54,7 @@ final class PendingPoints {
             (int) $user_id,
             true,
             static function ( \WC_Order $order ) use ( $points ): int {
-                if ( '' !== (string) $order->get_meta( self::META_PENDING ) ) {
+                if ( '' !== (string) $order->get_meta( self::META_PENDING ) || $order->has_status( OrderStatus::finished() ) ) {
                     return 0;
                 }
 

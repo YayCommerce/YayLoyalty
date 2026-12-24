@@ -77,6 +77,38 @@ final class PendingPointsOverlapTest extends WP_UnitTestCase {
 		$this->assertSame( 50, $this->total() );
 	}
 
+	/**
+	 * @testWith ["completed"]
+	 *           ["cancelled"]
+	 *           ["refunded"]
+	 *           ["failed"]
+	 *           ["trash"]
+	 */
+	public function test_an_order_the_other_request_finished_is_not_staged( string $status ) {
+		$order = $this->order( 'checkout-draft' );
+		$this->warm( $order );
+
+		$staged = $this->overlap(
+			fn() => $this->write_status( $order, $status ),
+			fn() => $this->pending_points()->stage( $order, $this->user_id, 50 )
+		);
+
+		$this->assertFalse( $staged );
+		$this->assertSame( 0, $this->total() );
+		$this->assertSame( [], $this->stored( $order, PendingPoints::META_PENDING ) );
+	}
+
+	public function test_a_custom_status_still_stages() {
+		$order = $this->order( 'checkout-draft' );
+
+		$this->overlap(
+			fn() => $this->write_status( $order, 'wc-awaiting' ),
+			fn() => $this->pending_points()->stage( $order, $this->user_id, 50 )
+		);
+
+		$this->assertSame( 50, $this->total() );
+	}
+
 	public function test_two_open_orders_are_summed_and_completing_one_leaves_the_other() {
 		$first = $this->order( 'on-hold' );
 		$this->order( 'pending' );
@@ -244,6 +276,16 @@ final class PendingPointsOverlapTest extends WP_UnitTestCase {
 
 		list( $table, $column ) = self::meta_table();
 		$wpdb->insert( $table, [ $column => $order, 'meta_key' => $key, 'meta_value' => $value ] );
+	}
+
+	private function write_status( int $order, string $status ): void {
+		global $wpdb;
+
+		$status = in_array( $status, [ 'trash', 'wc-awaiting' ], true ) ? $status : 'wc-' . $status;
+
+		OrderUtil::custom_orders_table_usage_is_enabled()
+			? $wpdb->update( $wpdb->prefix . 'wc_orders', [ 'status' => $status ], [ 'id' => $order ] )
+			: $wpdb->update( $wpdb->posts, [ 'post_status' => $status ], [ 'ID' => $order ] );
 	}
 
 	private function delete_meta( int $order, string $key ): void {

@@ -35,4 +35,13 @@ final class OrderStatus {
     public static function no_points(): array {
         return [ 'failed', 'cancelled', 'refunded' ];
     }
+
+    /**
+     * Statuses that hold no pending points: awarded, never paid, or reversed.
+     *
+     * @return string[]
+     */
+    public static function finished(): array {
+        return array_merge( [ self::AWARD, 'trash' ], self::no_points() );
+    }
 }
