@@ -1,7 +1,7 @@
 ---
 id: P-37
 title: A partial refund during the hold keeps the referral
-status: in-progress
+status: done
 from: BS-27
 roadmap: R-43
 design:
