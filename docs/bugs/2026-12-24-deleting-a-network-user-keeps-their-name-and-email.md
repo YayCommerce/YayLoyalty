@@ -7,7 +7,7 @@ editions: [pro, lite]
 found_in: 1.0.0
 fixed_in:
 branch: fix/b-23-deleting-a-network-user-keeps-their-name-and
-pr:
+pr: 341
 created: 2026-12-24
 ---
 # B-23 Deleting a network user keeps their name and email on one site only
