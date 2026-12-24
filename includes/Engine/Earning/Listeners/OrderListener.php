@@ -184,7 +184,8 @@ final class OrderListener {
 
     /**
      * Previews the purchase and stages its points, unless the order already earned: it never earns twice.
-     * Scores the hook's own object, never a re-read: `woocommerce_new_order` fires before WooCommerce saves the line items, so a fresh read has none.
+     * Scores the hook's own object, never a re-read: `woocommerce_new_order` fires before WooCommerce saves the
+     * line items, so a fresh read has none.
      *
      * @throws \InvalidArgumentException When the order has no creation date (ListenerGuard::run() catches it).
      */
