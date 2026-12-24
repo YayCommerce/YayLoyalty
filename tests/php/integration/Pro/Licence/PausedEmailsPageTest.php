@@ -3,6 +3,7 @@ namespace YayTests\Integration\Pro\Licence;
 
 use WP_REST_Request;
 use WP_UnitTestCase;
+use YayLoyalty\Access\Capabilities;
 use YayLoyalty\Helpers\EmailsHelper;
 use YayLoyalty\Pro\Licence\PauseGate;
 use YayLoyalty\Pro\Licence\PauseLog;
@@ -21,13 +22,13 @@ final class PausedEmailsPageTest extends WP_UnitTestCase {
     private const ADJUSTED    = 'yayloyalty_points_adjusted';
     private const GUEST_ORDER = 'yayloyalty_guest_order_confirm';
 
-    /** What the merchant saved; Reward claimed was never saved, and the last two are always on. */
+    /** What the merchant saved; Reward claimed was never saved; Points adjusted and the guest order email are always on. */
     private const SHOWN = [
         self::EARNED      => true,
-        self::BIRTHDAY    => false,
-        self::CLAIMED     => false,
         self::ADJUSTED    => true,
         self::GUEST_ORDER => true,
+        self::CLAIMED     => false,
+        self::BIRTHDAY    => false,
     ];
 
     public function set_up() {
@@ -38,8 +39,8 @@ final class PausedEmailsPageTest extends WP_UnitTestCase {
         PauseGate::register_email_filters();
 
         $user = self::factory()->user->create_and_get( [ 'role' => 'administrator' ] );
-        $user->add_cap( 'yayloyalty_view' );
-        $user->add_cap( 'yayloyalty_manage_settings' );
+        $user->add_cap( Capabilities::VIEW );
+        $user->add_cap( Capabilities::MANAGE_SETTINGS );
         wp_set_current_user( $user->ID );
 
         $this->store_switch( self::EARNED, 'yes' );
@@ -119,11 +120,11 @@ final class PausedEmailsPageTest extends WP_UnitTestCase {
         return EmailsHelper::registered_emails()[ $id ]->is_enabled();
     }
 
-    /** @return array<string, bool> The emails SHOWN names, in its order. */
+    /** @return array<string, bool> The emails SHOWN names, in the page's order. */
     private function switches( array $page ): array {
         $enabled = array_column( array_merge( ...array_column( $page['groups'], 'items' ) ), 'enabled', 'id' );
 
-        return array_merge( self::SHOWN, array_intersect_key( $enabled, self::SHOWN ) );
+        return array_intersect_key( $enabled, self::SHOWN );
     }
 
     /** @return array<string, bool> Every switch as shown; the always-on emails have none. */
