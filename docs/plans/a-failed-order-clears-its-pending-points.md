@@ -9,7 +9,7 @@ picture: confirmed 2026-12-24
 mockup:
 type: fix
 branch: fix/p-35-a-failed-order-clears-its-pending-points
-pr:
+pr: 343
 editions: [pro, lite]
 created: 2026-12-24
 ---
