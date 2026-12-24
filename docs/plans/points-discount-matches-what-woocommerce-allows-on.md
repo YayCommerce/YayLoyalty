@@ -67,7 +67,7 @@ Every checkout below runs WooCommerce's real classic (`process_checkout()`) or b
 - ✅ The shopper becomes exempt, then moves abroad, within one request: the picked rewards and the points are quoted again each time (integration) — proof: `yayh test run integration --id=P-39` → 37 tests OK
 - ✅ `yayh test run integration` → exit 0
 - ✅ `yayh test run unit` → exit 0
-- ✅ Redeeming at block cart and checkout, and at classic, still works: `specs/redeem-block-checkout.spec.ts`, `specs/redeem-classic-checkout.spec.ts` (e2e) — proof: `yayh e2e run --grep "@flow-redeem-block-checkout|@flow-redeem-classic-checkout"` → passed (before the whole-cent commit)
+- ✅ Redeeming at block cart and checkout, and at classic, still works: `specs/redeem-block-checkout.spec.ts`, `specs/redeem-classic-checkout.spec.ts` (e2e) — proof: `yayh e2e run --grep "@flow-redeem-block-checkout|@flow-redeem-classic-checkout"` → passed
 - ✅ In the browser, prices with 22% GB tax and no US rate: tick the points discount at block checkout, change the country from GB to US → the card drops from 50.00 to 40.00 off with the total and the order places; the same at classic checkout. — proof: a temporary Playwright script on both checkouts → total $0.00 with GB, $0.98 with US, order placed, balance 9,000 to 5,000 (before the whole-cent commit)
 - ✅ Without `includes/Pro`, as the Lite build ships: the points discount orders above are placed — proof: the P-39 tests with that folder moved aside → the 32 points-discount tests passed, the 4 coupon-reward tests need Pro (before the whole-cent commit)
 - ⏭️ `./scripts/run.sh release lite <version> --no-prompt` passes its zip checks: not run, it needs an explicit request for a build
