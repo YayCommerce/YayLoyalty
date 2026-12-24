@@ -117,6 +117,6 @@ final class ReferralQualifier {
             return 1.0;
         }
 
-        return 0.0 === $kept ? 0.0 : ( $kept + $rounded ) / $ordered;
+        return 0.0 === round( $kept, 6 ) ? 0.0 : ( $kept + $rounded ) / $ordered;
     }
 }

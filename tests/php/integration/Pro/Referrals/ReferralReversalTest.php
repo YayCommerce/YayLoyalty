@@ -245,6 +245,22 @@ final class ReferralReversalTest extends ReferralTestCase {
 	}
 
 	/** @group P-37 */
+	public function test_a_line_refunded_by_a_unit_then_an_amount_leaves_nothing_of_it() {
+		$order_id = $this->held_order(
+			[ 100, 49.96 ],
+			[
+				'first_total' => 10.13,
+				'quantity'    => 2,
+			]
+		);
+
+		$this->refund( $order_id, [ 0 => 5.07 ], 0, 1 );
+		$this->refund( $order_id, [ 0 => 5.06 ] );
+
+		$this->assert_rejected( ReferralRejectReason::REFUNDED_DURING_HOLD );
+	}
+
+	/** @group P-37 */
 	public function test_a_units_price_counts_exactly_when_its_tax_is_not_refunded() {
 		update_option( 'woocommerce_tax_display_cart', 'excl' );
 		$order_id = $this->held_order(
