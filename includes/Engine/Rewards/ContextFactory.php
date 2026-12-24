@@ -163,16 +163,9 @@ final class ContextFactory {
      * whose amounts are quoted from this method.
      */
     private function discountable_amount( \WC_Cart $cart ): float {
-        $items_subtotal = 0.0;
-
-        // The same basis WC_Discounts::set_items_from_cart() discounts from.
-        foreach ( $cart->get_cart() as $item ) {
-            if ( isset( $item['data'] ) && $item['data'] instanceof \WC_Product ) {
-                $items_subtotal += (float) $item['data']->get_price() * (float) $item['quantity'];
-            }
-        }
-
-        $coupons = [];
+        $discounts      = self::cart_discounts( $cart );
+        $items_subtotal = (float) wc_remove_number_precision( array_sum( wp_list_pluck( $discounts->get_items(), 'price' ) ) );
+        $coupons        = [];
 
         foreach ( $cart->get_applied_coupons() as $code ) {
             if ( ! EarnContext::is_loyalty_code( (string) $code ) ) {
@@ -184,13 +177,55 @@ final class ContextFactory {
             return max( 0.0, $items_subtotal );
         }
 
-        $discounts = new \WC_Discounts( $cart );
-
         foreach ( self::in_cart_order( $coupons ) as $coupon ) {
             $discounts->apply_coupon( $coupon );
         }
 
         return max( 0.0, $items_subtotal - (float) array_sum( $discounts->get_discounts_by_coupon() ) );
+    }
+
+    /**
+     * The cart's discounts on the prices WC_Cart_Totals discounts, which `new \WC_Discounts( $cart )` does not see: with
+     * prices entered with tax, it takes the store's tax off for a VAT-exempt shopper and swaps it for the shopper's own when
+     * their rates differ. WC_Cart_Totals is final, so its maths is repeated here, on unrounded taxes as it does.
+     */
+    public static function cart_discounts( \WC_Cart $cart ): \WC_Discounts {
+        $discounts = new \WC_Discounts( $cart );
+
+        if ( ! wc_prices_include_tax() ) {
+            return $discounts;
+        }
+
+        $customer  = $cart->get_customer();
+        $is_exempt = $customer && $customer->get_is_vat_exempt();
+        // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WooCommerce's own filter, applied as its cart totals apply it.
+        $is_adjusted = (bool) apply_filters( 'woocommerce_adjust_non_base_location_prices', true );
+        $items       = $discounts->get_items();
+
+        foreach ( $items as $item ) {
+            if ( 'taxable' !== $item->product->get_tax_status() ) {
+                continue;
+            }
+
+            $item->tax_class          = $item->product->get_tax_class();
+            $item->taxable            = true;
+            $item->price_includes_tax = true;
+
+            // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WooCommerce's own filter, applied as its cart totals apply it.
+            $rates      = apply_filters( 'woocommerce_cart_totals_get_item_tax_rates', \WC_Tax::get_rates( $item->tax_class, $customer ), $item, $cart );
+            $base_rates = \WC_Tax::get_base_tax_rates( $item->product->get_tax_class( 'unfiltered' ) );
+
+            if ( $is_exempt ) {
+                $item->price = round( $item->price - array_sum( \WC_Tax::calc_tax( $item->price, $is_adjusted ? $base_rates : $rates, true ) ) );
+            } elseif ( $is_adjusted && $rates !== $base_rates ) {
+                $net         = $item->price - array_sum( \WC_Tax::calc_tax( $item->price, $base_rates, true ) );
+                $item->price = $net + array_sum( \WC_Tax::calc_tax( $net, $rates, false ) );
+            }
+        }
+
+        $discounts->set_items( $items );
+
+        return $discounts;
     }
 
     /**

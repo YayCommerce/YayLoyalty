@@ -47,7 +47,7 @@ final class RewardCoupons {
      */
     public static function probe( string $code, array $props, \WC_Cart $cart ): array {
         $coupon    = self::coupon( $code, $props );
-        $discounts = new \WC_Discounts( $cart );
+        $discounts = ContextFactory::cart_discounts( $cart );
         $error     = 0;
         $subtotal  = self::displayed_subtotal( $cart );
 
