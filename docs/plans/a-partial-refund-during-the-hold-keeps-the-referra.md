@@ -61,7 +61,7 @@ Decided by the user, beyond the brief:
 - **What is left keeps the price before discounts, by proportion** (user, BS-27): each line's subtotal times the share of the line the shopper keeps.
 - **The payout notes the refunds before it in the meta an order's own points already use** (developer), `_yayloyalty_counted_refunds`, keyed by ledger row. A referral row then loses only later refunds, as a share of what was left when it was paid.
 - **The payout checks an order with refunds again** (developer, from the review): a payout can run between a refund being saved and its hook, and would then pay in full and count the refund as already taken. An order with no refund isn't checked again, so a changed tax display can't reject it.
-- **A partly refunded line gets a cent of tolerance** (developer, from the review): refunding one of two $50 items to the cent can leave $49.99 by proportion.
+- **Whole units refunded count as their exact part** (developer, from the review): refunding one of two $50 items to the cent can leave $49.99 by amount. An amount entered without a quantity counts as entered.
 - **Already rejected referrals stay rejected, and paid ones keep today's maths** (user, BS-27).
 
 ## Tasks

@@ -61,30 +61,62 @@ final class ReferralQualifier {
 
     /**
      * What refunds left of the order's subtotal, before discounts, in base currency at the order's saved rate: as the cart
-     * showed it when the minimum was checked, so with line tax when the cart displays prices with tax. A partly refunded
-     * line gets a cent back: half of a line, refunded to the cent, may leave a cent less than half.
+     * showed it when the minimum was checked, so with line tax when the cart displays prices with tax.
      */
     public static function kept_base( \WC_Order $order ): float {
-        $kept     = KeptLines::after( $order, Reversal::refunds( (int) $order->get_id() ) );
+        $refunds  = Reversal::refunds( (int) $order->get_id() );
+        $kept     = KeptLines::after( $order, $refunds );
         $with_tax = 'incl' === get_option( 'woocommerce_tax_display_cart' );
         $subtotal = (float) $order->get_subtotal();
-        $cent     = pow( 10, -wc_get_price_decimals() );
+        // The store's decimals are its own currency's: another currency's order is refunded to the hundredth.
+        $cent = (string) get_option( 'woocommerce_currency' ) === $order->get_currency() ? pow( 10, -CurrencyRate::base_decimals() ) : 0.01;
 
         foreach ( $order->get_items( 'line_item' ) as $item_id => $item ) {
-            $share     = self::share( $kept[ $item_id ]['total'], (float) $item->get_total() );
-            $subtotal -= (float) $item->get_subtotal() * ( 1 - $share );
-            $subtotal += $share > 0 && $share < 1 ? $cent : 0.0;
+            $rounded   = self::rounded_off( $item, $refunds, 'get_total', $cent );
+            $subtotal -= (float) $item->get_subtotal() * ( 1 - self::share( $kept[ $item_id ]['total'], $rounded, (float) $item->get_total() ) );
 
             if ( $with_tax ) {
-                $subtotal += (float) $item->get_subtotal_tax() * self::share( $kept[ $item_id ]['tax'], (float) $item->get_total_tax() );
+                $rates     = count( array_filter( $item->get_taxes()['total'] ?? [] ) );
+                $rounded   = self::rounded_off( $item, $refunds, 'get_total_tax', $cent * max( 1, $rates ) );
+                $subtotal += (float) $item->get_subtotal_tax() * self::share( $kept[ $item_id ]['tax'], $rounded, (float) $item->get_total_tax() );
             }
         }
 
         return CurrencyRate::to_base( $subtotal, (string) $order->get_currency(), $order );
     }
 
-    /** The share of a line's amount that is left; all of a free line. */
-    private static function share( float $kept, float $ordered ): float {
-        return 0.0 === $ordered ? 1.0 : $kept / $ordered;
+    /**
+     * What refunds that name a quantity took from the line beyond that quantity's exact part, as refunds are often entered
+     * to the cent: one of two units sold for 90.01 as 45.01. An amount further off than $tolerance counts as entered.
+     *
+     * @param \WC_Order_Refund[] $refunds
+     * @param string             $getter  The item method that reads the amount: get_total or get_total_tax.
+     */
+    private static function rounded_off( \WC_Order_Item_Product $item, array $refunds, string $getter, float $tolerance ): float {
+        $rounded = 0.0;
+
+        foreach ( $refunds as $refund ) {
+            foreach ( $refund->get_items( 'line_item' ) as $line ) {
+                $quantity = abs( (float) $line->get_quantity() );
+
+                if ( (int) $line->get_meta( '_refunded_item_id' ) !== (int) $item->get_id() || 0.0 === $quantity * (float) $item->get_quantity() ) {
+                    continue;
+                }
+
+                $beyond   = - (float) $line->$getter() - (float) $item->$getter() * $quantity / (float) $item->get_quantity();
+                $rounded += round( abs( $beyond ), 6 ) < $tolerance ? $beyond : 0.0;
+            }
+        }
+
+        return $rounded;
+    }
+
+    /** The share of a line's amount that is left, with what rounding took of it; all of a free line, and nothing of one refunded whole. */
+    private static function share( float $kept, float $rounded, float $ordered ): float {
+        if ( 0.0 === $ordered ) {
+            return 1.0;
+        }
+
+        return 0.0 === round( $kept, 6 ) ? 0.0 : ( $kept + $rounded ) / $ordered;
     }
 }

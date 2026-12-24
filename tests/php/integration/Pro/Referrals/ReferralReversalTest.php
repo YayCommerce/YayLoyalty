@@ -27,7 +27,7 @@ final class ReferralReversalTest extends ReferralTestCase {
 		wc_create_refund(
 			[
 				'order_id' => $order_id,
-				'amount'   => 10.02,
+				'amount'   => 10.01,
 			]
 		);
 
@@ -205,25 +205,138 @@ final class ReferralReversalTest extends ReferralTestCase {
 	}
 
 	/**
-	 * Half of a $100 line is refunded to the cent, which leaves $49.99 by proportion.
+	 * One of two units is refunded to the cent, which leaves less than half of the line's amount.
 	 *
 	 * @group P-37
 	 * @testWith [83.33, 83.33, 16.67, 41.67, 8.34]
 	 *           [100, 90.01, 0, 45.01, 0]
+	 *           [100, 10.01, 0, 5.01, 0]
 	 */
-	public function test_half_a_line_refunded_to_the_cent_keeps_half_of_it( float $price, float $total, float $tax, float $price_back, float $tax_back ) {
+	public function test_one_of_two_units_refunded_to_the_cent_keeps_half_of_the_line( float $price, float $total, float $tax, float $price_back, float $tax_back ) {
 		update_option( 'woocommerce_tax_display_cart', 'incl' );
 		$order_id = $this->held_order(
 			[ $price ],
 			[
 				'first_total' => $total,
 				'first_tax'   => $tax,
+				'quantity'    => 2,
 			]
 		);
 
-		$this->refund( $order_id, [ 0 => $price_back ], $tax_back );
+		$this->refund( $order_id, [ 0 => $price_back ], $tax_back, 1 );
 
 		$this->assertSame( ReferralStatus::ON_HOLD, $this->referral()->get_status() );
+	}
+
+	/** @group P-37 */
+	public function test_a_line_refunded_unit_by_unit_leaves_nothing_of_it() {
+		$order_id = $this->held_order(
+			[ 100, 49.95 ],
+			[
+				'first_total' => 10.01,
+				'quantity'    => 2,
+			]
+		);
+
+		$this->refund( $order_id, [ 0 => 5.01 ], 0, 1 );
+		$this->refund( $order_id, [ 0 => 5.01 ], 0, 1 );
+
+		$this->assert_rejected( ReferralRejectReason::REFUNDED_DURING_HOLD );
+	}
+
+	/** @group P-37 */
+	public function test_a_line_refunded_by_a_unit_then_an_amount_leaves_nothing_of_it() {
+		$order_id = $this->held_order(
+			[ 100, 49.96 ],
+			[
+				'first_total' => 10.13,
+				'quantity'    => 2,
+			]
+		);
+
+		$this->refund( $order_id, [ 0 => 5.07 ], 0, 1 );
+		$this->refund( $order_id, [ 0 => 5.06 ] );
+
+		$this->assert_rejected( ReferralRejectReason::REFUNDED_DURING_HOLD );
+	}
+
+	/** @group P-37 */
+	public function test_a_units_price_counts_exactly_when_its_tax_is_not_refunded() {
+		update_option( 'woocommerce_tax_display_cart', 'excl' );
+		$order_id = $this->held_order(
+			[ 100 ],
+			[
+				'first_total' => 90.01,
+				'first_tax'   => 9,
+				'quantity'    => 2,
+			]
+		);
+
+		$this->refund( $order_id, [ 0 => 45.01 ], 0, 1 );
+
+		$this->assertSame( ReferralStatus::ON_HOLD, $this->referral()->get_status() );
+	}
+
+	/** @group P-37 */
+	public function test_a_line_taxed_at_several_rates_may_round_each_of_them() {
+		update_option( 'woocommerce_tax_display_cart', 'incl' );
+		$this->refer_again( [ 'min_order' => '52.77' ] );
+		$order_id = $this->held_order(
+			[ 100 ],
+			[
+				'first_total' => 90.01,
+				'first_tax'   => 5.53,
+				'quantity'    => 2,
+				'taxes'       => [ 4.01, 1.01, 0.51 ],
+			]
+		);
+
+		$this->refund( $order_id, [ 0 => 45.01 ], 2.78, 1 );
+
+		// Half of $100 and of $5.53.
+		$this->assertSame( ReferralStatus::ON_HOLD, $this->referral()->get_status() );
+	}
+
+	/** @group P-37 */
+	public function test_half_a_unit_counts_as_its_exact_part() {
+		remove_filter( 'woocommerce_stock_amount', 'intval' );
+		add_filter( 'woocommerce_stock_amount', 'floatval' );
+		$order_id = $this->held_order( [ 100 ], [ 'first_total' => 90.01 ] );
+
+		$this->refund( $order_id, [ 0 => 45.01 ], 0, 0.5 );
+
+		$this->assertSame( ReferralStatus::ON_HOLD, $this->referral()->get_status() );
+	}
+
+	/** @group P-37 */
+	public function test_an_amount_refunded_over_many_lines_gets_no_rounding_back() {
+		$order_id = $this->held_order( array_fill( 0, 20, 3 ) );
+
+		wc_create_refund(
+			[
+				'order_id' => $order_id,
+				'amount'   => 10.15,
+			]
+		);
+
+		$this->assert_rejected( ReferralRejectReason::REFUNDED_DURING_HOLD );
+	}
+
+	/**
+	 * @group P-37
+	 * @testWith [60, 1, 10.8, 0]
+	 *           [100, 2, 50.9, 1]
+	 */
+	public function test_a_base_currency_without_decimals_gives_a_foreign_order_no_whole_unit_back( float $price, int $quantity, float $back, int $units_back ) {
+		update_option( 'woocommerce_currency', 'JPY' );
+		update_option( 'woocommerce_price_num_decimals', 0 );
+		add_filter( 'yayloyalty_currency_rate', static fn( $rate, $currency ) => 'USD' === $currency ? 1 / 150 : $rate, 10, 2 );
+		$this->refer_again( [ 'min_order' => '7500' ] );
+		$order_id = $this->held_order( [ $price ], [ 'quantity' => $quantity ] );
+
+		$this->refund( $order_id, [ 0 => $back ], 0, $units_back );
+
+		$this->assert_rejected( ReferralRejectReason::REFUNDED_DURING_HOLD );
 	}
 
 	/** @group P-37 */
@@ -348,6 +461,8 @@ final class ReferralReversalTest extends ReferralTestCase {
 			'status'      => 'completed',
 			'first_total' => $prices[0],
 			'first_tax'   => 0,
+			'quantity'    => 1,
+			'taxes'       => [],
 			'currency'    => 'USD',
 		];
 
@@ -360,15 +475,16 @@ final class ReferralReversalTest extends ReferralTestCase {
 
 			$item = new \WC_Order_Item_Product();
 			$item->set_product( $product );
-			$item->set_quantity( 1 );
+			$item->set_quantity( $args['quantity'] );
 			$item->set_subtotal( (string) $price );
 			$item->set_total( (string) ( 0 === $i ? $args['first_total'] : $price ) );
 
 			if ( 0 === $i && $args['first_tax'] > 0 ) {
+				$taxes = [] === $args['taxes'] ? [ 1 => $args['first_tax'] ] : $args['taxes'];
 				$item->set_taxes(
 					[
-						'total'    => [ 1 => $args['first_tax'] ],
-						'subtotal' => [ 1 => $args['first_tax'] ],
+						'total'    => $taxes,
+						'subtotal' => $taxes,
 					]
 				);
 			}
@@ -398,7 +514,7 @@ final class ReferralReversalTest extends ReferralTestCase {
 	 *
 	 * @param array<int|string, float> $lines
 	 */
-	private function refund( int $order_id, array $lines, float $tax = 0 ): void {
+	private function refund( int $order_id, array $lines, float $tax = 0, float $quantity = 0 ): void {
 		$order    = wc_get_order( $order_id );
 		$products = array_keys( $order->get_items() );
 		$items    = [];
@@ -406,7 +522,7 @@ final class ReferralReversalTest extends ReferralTestCase {
 		foreach ( $lines as $line => $amount ) {
 			$item_id           = 'shipping' === $line ? array_key_first( $order->get_items( 'shipping' ) ) : $products[ $line ];
 			$items[ $item_id ] = [
-				'qty'          => 0,
+				'qty'          => $quantity,
 				'refund_total' => $amount,
 				'refund_tax'   => $tax > 0 ? [ 1 => $tax ] : [],
 			];
