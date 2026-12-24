@@ -1,7 +1,7 @@
 ---
 id: P-33
 title: The Emails page shows and saves the merchant's own switch
-status: in-progress
+status: done
 from: BS-23
 roadmap: R-39
 design:
@@ -41,14 +41,14 @@ Saving Settings › Emails while the Pro licence is paused keeps each email on o
 - [x] T2 Correct the docs that say the Emails page calls `is_enabled()`, and list the new test — `docs/knowledge/integrations.md` (the "Points expiring soon" bullet), `docs/knowledge/architecture.md` (Emails), `docs/knowledge/testing.md` (the test table) [size: S]
 
 ## Verify
-- During a pause, `GET /emails` gives each email's saved switch: one saved on, one saved off, Reward claimed never saved (off), Points adjusted and Confirm a guest order on (integration)
-- Posting those values back with a new Throttle, then ending the pause: every stored switch is unchanged, the Throttle is saved, and the emails that were on are enabled for sending again (integration)
-- Turning one email off during the pause: the response shows only that one off, and only that one is stored as off (integration)
-- During the pause, before and after a save, an email that shows on is still not enabled for sending (integration)
-- The existing pause and email tests still pass: `yayh test run integration` → exit 0
-- In the browser on a Pro build with a revoked key (`yayloyalty_license_info` set to `disabled`): Settings › Emails shows the saved switches; change the Throttle, save and reload: the switches are the same; make the key valid again and reload: still the same
-- Same site during the pause, with Expiry on and Points expiring soon on: Settings › Expiry shows no "email is off" hint
-- In the browser on a Lite build: turn one email off in Settings › Emails, save and reload: only that one is off, and Points adjusted says "Always on"
+- ✅ During a pause, `GET /emails` gives each email's saved switch: one saved on, one saved off, Reward claimed never saved (off), Points adjusted and Confirm a guest order on (integration) — proof: `yayh test run integration --id=P-33` → 3 tests pass; all 3 fail without the fix
+- ✅ Posting those values back with a new Throttle, then ending the pause: every stored switch is unchanged, the Throttle is saved, and the emails that were on are enabled for sending again (integration) — proof: `yayh test run integration --id=P-33` → 3 tests pass; all 3 fail without the fix
+- ✅ Turning one email off during the pause: the response shows only that one off, and only that one is stored as off (integration) — proof: `yayh test run integration --id=P-33` → 3 tests pass; all 3 fail without the fix
+- ✅ During the pause, before and after a save, an email that shows on is still not enabled for sending (integration) — proof: same run, which also checks sending in the first two tests
+- ✅ The existing pause and email tests still pass: `yayh test run integration` → exit 0 — proof: `yayh test run integration` → OK (679 tests)
+- ✅ In the browser on a Pro build with a revoked key (`yayloyalty_license_info` set to `disabled`): Settings › Emails shows the saved switches; change the Throttle, save and reload: the switches are the same; make the key valid again and reload: still the same — proof: temporary Playwright run on the e2e site → Points earned, expiring soon and expired on, Reward claimed and Birthday off, the same before the pause, during it, after saving Throttle 5 and with the key valid again; without the fix all were off from the pause on, also after it
+- ✅ Same site during the pause, with Expiry on and Points expiring soon on: Settings › Expiry shows no "email is off" hint — proof: same run → no hint; without the fix 2 hints
+- ✅ In the browser on a Lite build: turn one email off in Settings › Emails, save and reload: only that one is off, and Points adjusted says "Always on" — proof: temporary Playwright run on a Lite build without `includes/Pro/` → Points earned off after the save and a reload, "Always on" twice
 
 ## Risks
 - **A test that passes for the wrong reason.** WooCommerce builds its emails once per process, so an email keeps the switch an earlier test gave it. Each test sets the switches it needs, and the first two checks must fail without the change.
