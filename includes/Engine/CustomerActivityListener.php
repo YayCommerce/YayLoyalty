@@ -61,13 +61,33 @@ final class CustomerActivityListener {
     }
 
     /**
-     * Multisite deletion. This hook fires instead of `delete_user` when a user is deleted network-wide.
+     * Multisite deletion. This hook fires instead of `delete_user` when a user is deleted network-wide, once and on
+     * the current site only, so every site's record is captured here, a site the user had already left included.
      *
      * @param int           $user_id
      * @param \WP_User|null $user
      */
     public static function on_wpmu_delete_user( $user_id, $user = null ): void {
-        self::capture_deletion( (int) $user_id, $user );
+        ListenerGuard::run(
+            self::SOURCE,
+            'network deletion capture failed for user #' . (int) $user_id,
+            static function () use ( $user_id, $user ) {
+                $here = get_current_blog_id();
+
+                foreach ( ( new CustomerRepository() )->site_ids_with( (int) $user_id ) as $site_id ) {
+                    switch_to_blog( $site_id );
+
+                    try {
+                        // Where the plugin is off, its eraser is too, so an email stored there could not be erased.
+                        if ( $here === $site_id || self::is_active_here() ) {
+                            self::capture_deletion( (int) $user_id, $user );
+                        }
+                    } finally {
+                        restore_current_blog();
+                    }
+                }
+            }
+        );
     }
 
     /**
@@ -167,6 +187,13 @@ final class CustomerActivityListener {
                 self::service()->record_account_deleted( $user_id, $email, $display_name );
             }
         );
+    }
+
+    /** is_plugin_active() after a switch_to_blog(), which it gets wrong on another network: it reads the first one's plugins. */
+    private static function is_active_here(): bool {
+        $network_plugins = (array) get_network_option( get_site()->network_id, 'active_sitewide_plugins', [] );
+
+        return isset( $network_plugins[ YAYLOYALTY_BASE_NAME ] ) || in_array( YAYLOYALTY_BASE_NAME, (array) get_option( 'active_plugins', [] ), true );
     }
 
     private static function service(): CustomerActivityService {
