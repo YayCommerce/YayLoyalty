@@ -143,7 +143,7 @@ final class ContextFactory {
     }
 
     /**
-     * The refunds an award comes after, as PendingPoints::set_counted_refunds() stores them.
+     * The refunds an award comes after, as PendingPoints::record_counted_refunds() stores them.
      *
      * @param \WC_Order_Refund[]                                $refunds
      * @param array<int|string, array{total: float, tax: float}> $kept    KeptLines::after() them.

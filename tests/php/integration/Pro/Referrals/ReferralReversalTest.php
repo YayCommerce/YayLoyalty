@@ -1,6 +1,7 @@
 <?php
 namespace YayTests\Integration\Pro\Referrals;
 
+use YayLoyalty\Database\Transaction;
 use YayLoyalty\Engine\Earning\PendingPoints;
 use YayLoyalty\Enums\LedgerSource;
 use YayLoyalty\Pro\Enums\ReferralRejectReason;
@@ -26,7 +27,7 @@ final class ReferralReversalTest extends ReferralTestCase {
 		wc_create_refund(
 			[
 				'order_id' => $order_id,
-				'amount'   => 10.01,
+				'amount'   => 10.02,
 			]
 		);
 
@@ -201,6 +202,69 @@ final class ReferralReversalTest extends ReferralTestCase {
 		$this->held_order( array_fill( 0, 10, 4.995833 ) );
 
 		$this->assertSame( ReferralStatus::ON_HOLD, $this->referral()->get_status() );
+	}
+
+	/**
+	 * Half of a $100 line is refunded to the cent, which leaves $49.99 by proportion.
+	 *
+	 * @group P-37
+	 * @testWith [83.33, 83.33, 16.67, 41.67, 8.34]
+	 *           [100, 90.01, 0, 45.01, 0]
+	 */
+	public function test_half_a_line_refunded_to_the_cent_keeps_half_of_it( float $price, float $total, float $tax, float $price_back, float $tax_back ) {
+		update_option( 'woocommerce_tax_display_cart', 'incl' );
+		$order_id = $this->held_order(
+			[ $price ],
+			[
+				'first_total' => $total,
+				'first_tax'   => $tax,
+			]
+		);
+
+		$this->refund( $order_id, [ 0 => $price_back ], $tax_back );
+
+		$this->assertSame( ReferralStatus::ON_HOLD, $this->referral()->get_status() );
+	}
+
+	/** @group P-37 */
+	public function test_a_payout_keeps_the_refunds_another_award_stored_meanwhile() {
+		$order_id = $this->held_order( [ 200 ] );
+		$this->refund( $order_id, [ 0 => 50 ] );
+		$other = [
+			'refunds' => [ 1 ],
+			'kept'    => [ 2 => 3.0 ],
+		];
+		add_filter(
+			'yayloyalty_earning_gates',
+			static function ( $gates ) use ( $order_id, $other ) {
+				$order = new \WC_Order( $order_id );
+				$order->update_meta_data( PendingPoints::META_COUNTED_REFUNDS, [ 999 => $other ] );
+				$order->save_meta_data();
+
+				return $gates;
+			}
+		);
+
+		$this->assertSame( ReferralStatus::REWARDED, $this->pay() );
+
+		$this->assertSame( $other, PendingPoints::counted_refunds( wc_get_order( $order_id ), 999 ) );
+		$this->assertCount( 2, wc_get_order( $order_id )->get_meta( PendingPoints::META_COUNTED_REFUNDS ) );
+	}
+
+	/** @group P-37 */
+	public function test_an_order_cached_before_the_payout_commits_is_dropped() {
+		$order_id = $this->held_order( [ 200 ] );
+		$this->refund( $order_id, [ 0 => 50 ] );
+		$stale = get_post_meta( $order_id );
+
+		Transaction::run(
+			function () use ( $order_id, $stale ) {
+				$this->pay();
+				wp_cache_set( $order_id, $stale, 'post_meta' );
+			}
+		);
+
+		$this->assertNotSame( '', get_post_meta( $order_id, PendingPoints::META_COUNTED_REFUNDS, true ) );
 	}
 
 	/** @group P-37 */

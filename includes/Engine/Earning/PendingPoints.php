@@ -231,11 +231,26 @@ final class PendingPoints {
     }
 
     /**
-     * Stores the refunds an earn row came after on its order, unsaved, for counted_refunds() to read.
+     * Stores the refunds an earn row came after on its order, for counted_refunds() to read. The order is read again first,
+     * so another row's refunds stored meanwhile are kept.
      *
-     * @param array{refunds?: int[], kept?: array<int, float>} $counted_refunds Context::EXTRA_COUNTED_REFUNDS; [] stores nothing.
+     * @param array{refunds: int[], kept: array<int, float>} $counted_refunds ContextFactory::counted_refunds().
      */
-    public static function set_counted_refunds( \WC_Order $order, int $entry_id, array $counted_refunds ): void {
+    public static function record_counted_refunds( int $order_id, int $entry_id, array $counted_refunds ): void {
+        $order = self::read_from_database( $order_id );
+
+        if ( null === $order ) {
+            return;
+        }
+
+        self::set_counted_refunds( $order, $entry_id, $counted_refunds );
+        self::save_meta( $order );
+        // Another request may have cached the order as it was before the commit.
+        Transaction::after_commit( static fn() => self::forget( $order ) );
+    }
+
+    /** @param array{refunds?: int[], kept?: array<int, float>} $counted_refunds [] sets nothing. */
+    private static function set_counted_refunds( \WC_Order $order, int $entry_id, array $counted_refunds ): void {
         if ( [] === $counted_refunds ) {
             return;
         }

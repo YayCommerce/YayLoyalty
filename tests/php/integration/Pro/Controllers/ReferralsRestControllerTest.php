@@ -176,7 +176,7 @@ final class ReferralsRestControllerTest extends WP_UnitTestCase {
 		$response = $this->post( $this->referrals[1], 'approve' );
 
 		$this->assertSame( 409, $response->get_status() );
-		$this->assertSame( 'yayloyalty_referral_changed', $response->get_data()['code'] );
+		$this->assertSame( 'yayloyalty_referral_refunded', $response->get_data()['code'] );
 		$this->assertCount( 0, $this->referral_rows() );
 	}
 

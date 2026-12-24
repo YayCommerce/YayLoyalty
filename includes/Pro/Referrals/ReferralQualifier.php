@@ -61,15 +61,19 @@ final class ReferralQualifier {
 
     /**
      * What refunds left of the order's subtotal, before discounts, in base currency at the order's saved rate: as the cart
-     * showed it when the minimum was checked, so with line tax when the cart displays prices with tax.
+     * showed it when the minimum was checked, so with line tax when the cart displays prices with tax. A partly refunded
+     * line gets a cent back: half of a line, refunded to the cent, may leave a cent less than half.
      */
     public static function kept_base( \WC_Order $order ): float {
         $kept     = KeptLines::after( $order, Reversal::refunds( (int) $order->get_id() ) );
         $with_tax = 'incl' === get_option( 'woocommerce_tax_display_cart' );
         $subtotal = (float) $order->get_subtotal();
+        $cent     = pow( 10, -wc_get_price_decimals() );
 
         foreach ( $order->get_items( 'line_item' ) as $item_id => $item ) {
-            $subtotal -= (float) $item->get_subtotal() * ( 1 - self::share( $kept[ $item_id ]['total'], (float) $item->get_total() ) );
+            $share     = self::share( $kept[ $item_id ]['total'], (float) $item->get_total() );
+            $subtotal -= (float) $item->get_subtotal() * ( 1 - $share );
+            $subtotal += $share > 0 && $share < 1 ? $cent : 0.0;
 
             if ( $with_tax ) {
                 $subtotal += (float) $item->get_subtotal_tax() * self::share( $kept[ $item_id ]['tax'], (float) $item->get_total_tax() );

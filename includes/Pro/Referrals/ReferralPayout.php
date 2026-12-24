@@ -119,8 +119,7 @@ final class ReferralPayout {
 
                         // Paid in full whatever was refunded during the hold, so a later refund takes only its own share.
                         if ( [] !== $refunds ) {
-                            PendingPoints::set_counted_refunds( $order, (int) $entry->get_id(), ContextFactory::counted_refunds( $refunds, KeptLines::after( $order, $refunds ) ) );
-                            PendingPoints::save_meta( $order );
+                            PendingPoints::record_counted_refunds( (int) $order->get_id(), (int) $entry->get_id(), ContextFactory::counted_refunds( $refunds, KeptLines::after( $order, $refunds ) ) );
                         }
 
                         Transaction::after_commit(
