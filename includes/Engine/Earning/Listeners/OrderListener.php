@@ -103,13 +103,16 @@ final class OrderListener {
         // Read again: the saved object may be older than the staged figure.
         $order = wc_get_order( $order_id );
 
-        if ( ! $order instanceof \WC_Order || ! PendingPoints::is_held_by_another( $order ) ) {
+        if ( ! $order instanceof \WC_Order ) {
             return;
         }
 
-        ListenerGuard::for_order( 'OrderListener', 'unstage', $order_id, fn() => $this->pending->unstage( $order_id ) );
+        if ( PendingPoints::is_held_by_another( $order ) ) {
+            ListenerGuard::for_order( 'OrderListener', 'unstage', $order_id, fn() => $this->pending->unstage( $order_id ) );
+        }
 
-        if ( in_array( $order->get_status(), [ 'pending', 'on-hold', 'processing' ], true ) ) {
+        // Also when nobody held any, as after an excluded customer; and in another plugin's status, which keeps pending points.
+        if ( (int) $order->get_customer_id() > 0 && ! $order->has_status( array_merge( OrderStatus::finished(), [ 'checkout-draft', 'auto-draft' ] ) ) ) {
             ListenerGuard::for_order( 'OrderListener', 'stage', $order_id, fn() => $this->on_stageable( $order ) );
         }
     }

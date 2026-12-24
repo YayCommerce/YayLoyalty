@@ -105,6 +105,32 @@ final class MovedOrderPendingTest extends WP_UnitTestCase {
 		$this->assertSame( [ 0, 100 ], $this->balances() );
 	}
 
+	public function test_an_order_that_held_no_points_gets_them_for_its_new_customer() {
+		$order = $this->order( $this->a, 100 );
+		$this->move( $order, 0 );
+		$this->assertSame( [ 0, 0 ], $this->pending() );
+
+		$this->move( $order, $this->b );
+		$this->assertSame( [ 0, 100 ], $this->pending() );
+
+		wc_get_order( $order )->update_status( 'completed' );
+		$this->assertSame( [ 0, 0 ], $this->pending() );
+		$this->assertSame( [ 0, 100 ], $this->balances() );
+	}
+
+	public function test_an_order_in_another_plugins_status_keeps_its_points_when_it_moves() {
+		register_post_status( 'wc-packing' );
+		$packing = static fn( $statuses ) => $statuses + [ 'wc-packing' => 'Packing' ];
+		add_filter( 'wc_order_statuses', $packing );
+		$order = $this->order( $this->a, 100, 'packing' );
+		$this->assertSame( 'packing', wc_get_order( $order )->get_status() );
+		$this->assertSame( [ 100, 0 ], $this->pending() );
+
+		$this->move( $order, $this->b );
+
+		$this->assertSame( [ 0, 100 ], $this->pending() );
+	}
+
 	public function test_only_the_last_of_three_customers_holds_the_points() {
 		$c     = self::factory()->user->create( [ 'role' => 'customer' ] );
 		$order = $this->order( $this->a, 100 );
