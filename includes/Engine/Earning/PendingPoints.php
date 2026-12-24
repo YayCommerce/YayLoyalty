@@ -43,21 +43,24 @@ final class PendingPoints {
      * Returns whether this call staged. A guest gets order meta only.
      */
     public function stage( int $order_id, ?int $user_id, int $points ): bool {
-        $order = wc_get_order( $order_id );
-
-        if ( $points < 1 || ! $order instanceof \WC_Order || '' !== (string) $order->get_meta( self::META_PENDING ) ) {
+        if ( $points < 1 ) {
             return false;
         }
 
-        $order->update_meta_data( self::META_PENDING, $points );
-        self::save_meta( $order );
+        return 0 !== $this->change(
+            $order_id,
+            (int) $user_id,
+            true,
+            static function ( \WC_Order $order ) use ( $points ): int {
+                if ( '' !== (string) $order->get_meta( self::META_PENDING ) ) {
+                    return 0;
+                }
 
-        if ( null !== $user_id ) {
-            $this->customers->ensure_row( $user_id );
-            $this->customers->apply_pending_delta( $user_id, $points );
-        }
+                $order->update_meta_data( self::META_PENDING, $points );
 
-        return true;
+                return $points;
+            }
+        );
     }
 
     /**
@@ -66,56 +69,109 @@ final class PendingPoints {
      * its transaction, so the cache and the ledger move together.
      */
     public function release( int $order_id ): int {
-        $order = wc_get_order( $order_id );
+        return -$this->change(
+            $order_id,
+            self::customer_of( $order_id ),
+            false,
+            static function ( \WC_Order $order ): int {
+                $pending = self::unreleased( $order );
 
-        if ( ! $order instanceof \WC_Order ) {
-            return 0;
-        }
+                if ( $pending > 0 ) {
+                    $order->update_meta_data( self::META_RELEASED_AT, Dates::now() );
+                }
 
-        $pending = self::unreleased( $order );
-
-        if ( $pending < 1 ) {
-            return 0;
-        }
-
-        $order->update_meta_data( self::META_RELEASED_AT, Dates::now() );
-        self::save_meta( $order );
-        $this->take_off( $order, $pending );
-
-        return $pending;
-    }
-
-    /**
-     * Takes back the staged figure of an order whose payment failed, and forgets it, so stage() can run again if the
-     * order comes back. A released order keeps its flag and its figure. Both writes stand or fall together: with the
-     * figure gone, nothing else knows what the customer's total still holds.
-     */
-    public function unstage( int $order_id ): void {
-        $order   = wc_get_order( $order_id );
-        $pending = $order instanceof \WC_Order ? self::unreleased( $order ) : 0;
-
-        if ( $pending < 1 ) {
-            return;
-        }
-
-        Transaction::run(
-            function () use ( $order, $pending ): void {
-                $order->delete_meta_data( self::META_PENDING );
-                self::save_meta( $order );
-                $this->take_off( $order, $pending );
+                return -$pending;
             }
         );
     }
 
-    /** Lowers the pending total of the order's customer by a figure the order no longer holds. */
-    private function take_off( \WC_Order $order, int $pending ): void {
-        // The order's customer now, not at staging: a reassigned order releases from its new owner (floored at 0).
-        $user_id = (int) $order->get_customer_id();
+    /**
+     * Takes back the staged figure of an order whose payment failed, and forgets it, so stage() can run again if the
+     * order comes back. A released order keeps its flag and its figure.
+     */
+    public function unstage( int $order_id ): void {
+        $this->change(
+            $order_id,
+            self::customer_of( $order_id ),
+            false,
+            static function ( \WC_Order $order ): int {
+                $pending = self::unreleased( $order );
 
-        // A pre-erase order's figure left with the erased record, which holds no pending points.
-        if ( $user_id > 0 && ! ErasedAccount::predates_erase( $order ) ) {
-            $this->customers->apply_pending_delta( $user_id, -$pending );
+                if ( $pending > 0 ) {
+                    $order->delete_meta_data( self::META_PENDING );
+                }
+
+                return -$pending;
+            }
+        );
+    }
+
+    /**
+     * The one way a figure changes, so two requests on one order move the customer's total once. The customer's lock
+     * must be the transaction's first query, and the order is read again after it: a read before it, or the order this
+     * request already loaded, would miss what the other request wrote. The figure and the total stand or fall together.
+     *
+     * @param int                      $user_id    The customer to lock; 0 for a guest, who has no total.
+     * @param bool                     $is_staging Creates the customer's row when there is none.
+     * @param callable(\WC_Order): int $decide     Sets the order's meta and returns the signed change; 0 saves nothing.
+     */
+    private function change( int $order_id, int $user_id, bool $is_staging, callable $decide ): int {
+        return Transaction::run(
+            function () use ( $order_id, $user_id, $is_staging, $decide ): int {
+                if ( $user_id > 0 ) {
+                    $is_staging ? $this->customers->ensure_and_lock( $user_id ) : $this->customers->find_for_update( $user_id );
+                }
+
+                $order = self::read_from_database( $order_id );
+                $delta = null === $order ? 0 : $decide( $order );
+
+                if ( 0 === $delta ) {
+                    return 0;
+                }
+
+                self::save_meta( $order );
+
+                // The order's customer now, not at staging: a reassigned order releases from its new owner (floored at 0).
+                $owner_id = (int) $order->get_customer_id();
+
+                // A pre-erase order's figure left with the erased record, which holds no pending points.
+                if ( $owner_id > 0 && ! ErasedAccount::predates_erase( $order ) ) {
+                    $this->customers->apply_pending_delta( $owner_id, $delta );
+                }
+
+                return $delta;
+            }
+        );
+    }
+
+    private static function customer_of( int $order_id ): int {
+        $order = wc_get_order( $order_id );
+
+        return $order instanceof \WC_Order ? (int) $order->get_customer_id() : 0;
+    }
+
+    /**
+     * The order as stored now, past WooCommerce's and WordPress's caches. Not clean_post_cache(): page-cache plugins purge on its hooks.
+     */
+    private static function read_from_database( int $order_id ): ?\WC_Order {
+        $order = wc_get_order( $order_id );
+
+        if ( ! $order instanceof \WC_Order ) {
+            return null;
         }
+
+        wp_cache_delete( $order_id, 'posts' );
+        wp_cache_delete( $order_id, 'post_meta' );
+
+        if ( $order->get_data_store()->has_callable( 'clear_cached_data' ) ) {
+            $order->get_data_store()->clear_cached_data( [ $order_id ] );
+        }
+
+        $class = get_class( $order );
+        $order = new $class( $order_id );
+        $order->read_meta_data( true );
+
+        return $order;
     }
 
     /** The staged figure while the order has not been released, else 0. */
