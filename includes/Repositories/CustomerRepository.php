@@ -54,6 +54,40 @@ class CustomerRepository extends AbstractRepository implements CustomerReader {
         return [ 'user_id', 'balance', 'lifetime_earned', 'lifetime_redeemed', 'last_activity_at', 'joined_at' ];
     }
 
+    /**
+     * The sites of the network that hold a row for this user. Reads each site's table without switching to it,
+     * since a network can have thousands; a site without the table is skipped.
+     *
+     * @return int[]
+     */
+    public function site_ids_with( int $user_id ): array {
+        global $wpdb;
+
+        $site_ids = [];
+        $suppress = $wpdb->suppress_errors( true );
+        $all_ids  = get_sites(
+            [
+                'fields' => 'ids',
+                'number' => 0,
+            ]
+        );
+
+        foreach ( $all_ids as $site_id ) {
+            $table = $wpdb->get_blog_prefix( (int) $site_id ) . Table::PREFIX . $this->table_slug();
+            $found = $wpdb->get_var( // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- a direct query: the plugin's own table has no WordPress API.
+                $wpdb->prepare( 'SELECT user_id FROM `' . esc_sql( $table ) . '` WHERE user_id = %d', $user_id )
+            );
+
+            if ( null !== $found ) {
+                $site_ids[] = (int) $site_id;
+            }
+        }
+
+        $wpdb->suppress_errors( $suppress );
+
+        return $site_ids;
+    }
+
     public function find_by_user_id( int $user_id ): ?Customer {
         $model = $this->find( $user_id );
 

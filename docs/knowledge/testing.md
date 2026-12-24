@@ -1,7 +1,7 @@
 ---
 area: testing
-updated: 2026-12-23
-updated_ref: 8ed57867
+updated: 2026-12-24
+updated_ref: ece67cf2
 covers: [tests/php/, tests/js/, tests/unit/, tests/integration/, tests/bootstrap.php, phpunit.xml.dist, phpunit-integration.xml.dist, tests/e2e/.wp-env.json]
 ---
 
@@ -43,6 +43,7 @@ Run one test with `vendor/bin/phpunit -c tests/php/unit.xml.dist --filter <Name>
 - **Declined payments:** `tests/php/integration/Engine/Redemption/DeclinedPaymentTestCase.php` adds a scripted gateway (`use_gateway()`, `pay_through_the_block()`). One test process is one WooCommerce request, so it builds a fresh REST server per payment: the checkout route keeps the last order it saw.
 - **Licence pause:** the bootstrap stores a placeholder key, so Pro is unpaused. A pause test deletes `yayloyalty_license_key` (the delete hook opens the pause) and restores it with `update_option`, which closes it; both roll back with the test. WooCommerce's mailer outlives the hooks each test resets, so `woocommerce_email` may not fire again: a test that needs `PauseGate`'s email filters calls `PauseGate::register_email_filters()`.
 - **Transactions:** `Database\Transaction` detects the test suite's open transaction and nests with savepoints, so plugin writes roll back with each test.
+- **Multisite:** a test that calls `skipWithoutMultisite()` runs only with `WP_MULTISITE=1`: `wp-env run tests-cli --env-cwd=wp-content/plugins/yayloyalty env WP_MULTISITE=1 vendor/bin/phpunit -c tests/php/integration.xml.dist --group B-23` from `tests/e2e/`.
 
 ## Traps hit while setting up
 

@@ -61,13 +61,35 @@ final class CustomerActivityListener {
     }
 
     /**
-     * Multisite deletion. This hook fires instead of `delete_user` when a user is deleted network-wide.
+     * Multisite deletion. This hook fires instead of `delete_user` when a user is deleted network-wide, once and on
+     * the current site only, so every site's record is captured here, a site the user had already left included.
      *
      * @param int           $user_id
      * @param \WP_User|null $user
      */
     public static function on_wpmu_delete_user( $user_id, $user = null ): void {
-        self::capture_deletion( (int) $user_id, $user );
+        ListenerGuard::run(
+            self::SOURCE,
+            'network deletion capture failed for user #' . (int) $user_id,
+            static function () use ( $user_id, $user ) {
+                if ( ! function_exists( 'is_plugin_active' ) ) {
+                    require_once ABSPATH . 'wp-admin/includes/plugin.php';
+                }
+
+                foreach ( ( new CustomerRepository() )->site_ids_with( (int) $user_id ) as $site_id ) {
+                    switch_to_blog( $site_id );
+
+                    try {
+                        // Where the plugin is off, its eraser is too, so an email stored there could not be erased.
+                        if ( is_plugin_active( YAYLOYALTY_BASE_NAME ) ) {
+                            self::capture_deletion( (int) $user_id, $user );
+                        }
+                    } finally {
+                        restore_current_blog();
+                    }
+                }
+            }
+        );
     }
 
     /**
