@@ -2,10 +2,13 @@
 namespace YayTests\Integration\Pro\Milestones;
 
 use WP_UnitTestCase;
+use YayLoyalty\Engine\Privacy\PersonalDataEraser;
 use YayLoyalty\Enums\CampaignTrigger;
+use YayLoyalty\Enums\LedgerSource;
 use YayLoyalty\Enums\Status;
 use YayLoyalty\Helpers\SettingsHelper;
 use YayLoyalty\Models\Campaign;
+use YayLoyalty\Models\LedgerEntry;
 use YayLoyalty\Repositories\CampaignRepository;
 use YayLoyalty\Repositories\CustomerRepository;
 use YayLoyalty\Repositories\LedgerRepository;
@@ -85,6 +88,49 @@ final class MovedOrderMilestoneTest extends WP_UnitTestCase {
 		wc_get_order( $order )->update_status( 'cancelled' );
 
 		$this->assertSame( [ 0, 0 ], $this->balances() );
+	}
+
+	public function test_a_small_refund_leaves_an_erased_records_milestone() {
+		$this->campaign( CampaignTrigger::ORDER_COUNT, [ 'points' => 500, 'order_count' => 3, 'repeat' => false ] );
+		$orders = [ $this->paid_order( 100 ), $this->paid_order( 100 ), $this->paid_order( 100 ) ];
+		$this->assertSame( [ 800, 0 ], $this->balances() );
+		PersonalDataEraser::erase( get_userdata( $this->a )->user_email );
+
+		$this->refund( $orders[1], 1 );
+
+		$this->assertSame( [], $this->reversed_milestones( $orders[2] ) );
+	}
+
+	public function test_every_moved_order_keeps_counting_for_who_earned_it() {
+		$this->campaign( CampaignTrigger::ORDER_COUNT, [ 'points' => 500, 'order_count' => 3, 'repeat' => false ] );
+		$orders = [ $this->paid_order( 100 ), $this->paid_order( 100 ), $this->paid_order( 100 ) ];
+		$this->move( $orders[1], $this->b );
+		$this->move( $orders[2], $this->b );
+
+		$this->refund( $orders[1], 10 );
+
+		$this->assertSame( [ 790, 0 ], $this->balances() );
+	}
+
+	public function test_a_moved_order_refunded_in_full_but_still_completed_counts_no_more() {
+		add_filter( 'woocommerce_order_fully_refunded_status', '__return_empty_string' );
+		$this->campaign( CampaignTrigger::ORDER_COUNT, [ 'points' => 500, 'order_count' => 3, 'repeat' => false ] );
+		$orders = [ $this->paid_order( 100 ), $this->paid_order( 100 ), $this->paid_order( 100 ) ];
+		$this->move( $orders[1], $this->b );
+
+		$this->refund( $orders[1], 100 );
+
+		$this->assertSame( 'completed', wc_get_order( $orders[1] )->get_status() );
+		$this->assertSame( [ 200, 0 ], $this->balances() );
+	}
+
+	/** @return LedgerEntry[] The milestone rows of the order that were taken back. */
+	private function reversed_milestones( int $order_id ): array {
+		$ledger = new LedgerRepository();
+		$rows   = array_filter( $ledger->earn_rows_for_order( $order_id ), static fn( $row ) => LedgerSource::MILESTONE === $row->get_source() );
+		$this->assertCount( 1, $rows );
+
+		return array_filter( $rows, static fn( $row ) => $ledger->sum_refunded_for( $row, false ) > 0 );
 	}
 
 	private function campaign( string $trigger, array $config ): void {

@@ -148,6 +148,26 @@ final class MovedOrderPendingTest extends WP_UnitTestCase {
 		$this->assertSame( [ 0, 100 ], $this->balances() );
 	}
 
+	/** The other customer's lock can't be had: the award must stand without it. */
+	public function test_an_award_never_waits_for_the_customer_who_held_the_points() {
+		global $wpdb;
+		$order = $this->order( $this->a, 100 );
+		update_post_meta( $order, '_customer_user', $this->b );
+		wp_cache_flush();
+		$busy   = $this->a;
+		$refuse = static function ( $query ) use ( $busy ) {
+			return false !== strpos( $query, 'FOR UPDATE' ) && preg_match( "/user_id\W+{$busy}\b/", $query ) ? 'SELECT refused' : $query;
+		};
+		add_filter( 'query', $refuse );
+		$shown = $wpdb->suppress_errors( true );
+
+		wc_get_order( $order )->update_status( 'completed' );
+
+		$wpdb->suppress_errors( $shown );
+		remove_filter( 'query', $refuse );
+		$this->assertSame( [ 0, 100 ], $this->balances() );
+	}
+
 	public function test_an_erased_customers_later_points_are_not_taken_for_an_order_from_before() {
 		$order = $this->order( $this->a, 100 );
 		PersonalDataEraser::erase( 'a@example.test' );

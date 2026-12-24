@@ -68,6 +68,26 @@ class LedgerRepository extends AbstractRepository {
     }
 
     /**
+     * The orders whose earning the customer holds, whoever they belong to now.
+     *
+     * @return int[]
+     */
+    public function order_ids_earned_by( int $user_id ): array {
+        global $wpdb;
+
+        $ids = $wpdb->get_col( // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- a direct query: the plugin's own table has no WordPress API.
+            $wpdb->prepare(
+                'SELECT DISTINCT order_id FROM `' . esc_sql( $this->table() ) . '` WHERE user_id = %d AND type = %s AND reference_type = %s AND order_id IS NOT NULL', // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- the plugin's own table name.
+                $user_id,
+                LedgerType::EARN,
+                ReferenceType::ORDER
+            )
+        );
+
+        return array_map( 'intval', $ids );
+    }
+
+    /**
      * Adds the order an earn row claims to it. A database without the column (its upgrade failed) still gets the row.
      *
      * @throws QueryException When the write fails.

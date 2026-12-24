@@ -218,7 +218,7 @@ final class EarningService {
                 );
 
                 if ( null !== $order_id && Outcome::AWARDED === $outcome->get_status() ) {
-                    $this->pending->release( $order_id );
+                    $this->pending->release_on_award( $order_id );
                     $this->pending->mark_awarded( $order_id, $outcome->get_entry(), (array) $ctx->get_extra( Context::EXTRA_COUNTED_REFUNDS, [] ) );
                 }
 
@@ -346,7 +346,7 @@ final class EarningService {
                 $outcome = $this->ledger->earn( $draft );
 
                 if ( Outcome::AWARDED === $outcome->get_status() ) {
-                    $this->pending->release( $order_id );
+                    $this->pending->release_on_award( $order_id );
                     $this->pending->mark_awarded( $order_id, $outcome->get_entry(), (array) $ctx->get_extra( Context::EXTRA_COUNTED_REFUNDS, [] ) );
                 }
 

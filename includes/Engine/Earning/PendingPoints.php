@@ -73,11 +73,25 @@ final class PendingPoints {
 
     /**
      * Releases the staged figure once. META_RELEASED_AT guards it, not the figure, so a later status
-     * bounce cannot release twice. Returns the amount released, or 0. The award calls it inside
-     * its transaction, so the cache and the ledger move together.
+     * bounce cannot release twice. Returns the amount released, or 0.
      */
     public function release( int $order_id ): int {
         return $this->take_off( $order_id, static fn( \WC_Order $order ) => $order->update_meta_data( self::META_RELEASED_AT, Dates::now() ) );
+    }
+
+    /**
+     * release() for an award, inside its transaction. A figure another customer holds waits for the commit: taking it
+     * now would lock a second customer, and a lock that fails would undo the award.
+     */
+    public function release_on_award( int $order_id ): void {
+        $order = wc_get_order( $order_id );
+
+        if ( $order instanceof \WC_Order && self::is_held_by_another( $order ) ) {
+            Transaction::after_commit( fn() => $this->release( $order_id ) );
+            return;
+        }
+
+        $this->release( $order_id );
     }
 
     /**
