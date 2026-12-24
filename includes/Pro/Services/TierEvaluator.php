@@ -1,6 +1,7 @@
 <?php
 namespace YayLoyalty\Pro\Services;
 
+use YayLoyalty\Database\QueryException;
 use YayLoyalty\Database\Transaction;
 use YayLoyalty\Engine\Earning\IdempotencyKey;
 use YayLoyalty\Engine\Earning\Outcome;
@@ -460,8 +461,16 @@ final class TierEvaluator {
      * activity row, bonus or `yayloyalty_tier_changed`; the old values go to the log, since nothing else keeps them.
      *
      * @param callable $plan_for apply()'s.
+     * @throws QueryException When the account lookup itself failed, which get_userdata() also answers with false.
      */
     private function clear_gone( int $user_id, callable $plan_for ): void {
+        global $wpdb;
+
+        // Looked up again, since nothing restores a cleared tier: a missing user is never cached, so last_error is this query's.
+        if ( false !== get_userdata( $user_id ) || '' !== $wpdb->last_error ) {
+            throw new QueryException( 'select', esc_html( '' !== $wpdb->last_error ? $wpdb->last_error : 'the first account lookup failed' ), esc_html( $wpdb->users . ' (clear_gone)' ) );
+        }
+
         Transaction::run(
             function () use ( $user_id, $plan_for ): void {
                 $customer = $this->customers->find_for_update( $user_id );
@@ -469,19 +478,6 @@ final class TierEvaluator {
                 if ( null === $customer || null === $plan_for( $customer, [] ) ) {
                     return;
                 }
-
-                $this->customers->set_tier_state(
-                    $user_id,
-                    [
-                        'tier_id'           => null,
-                        'tier_achieved_at'  => null,
-                        'tier_held_from'    => null,
-                        'tier_held_until'   => null,
-                        'tier_manual_id'    => null,
-                        'tier_manual_until' => null,
-                        'tier_evaluated_at' => Dates::now(),
-                    ]
-                );
 
                 $old = [
                     'tier_id'           => $customer->get_tier_id(),
@@ -491,6 +487,8 @@ final class TierEvaluator {
                     'tier_manual_id'    => $customer->get_tier_manual_id(),
                     'tier_manual_until' => $customer->get_tier_manual_until(),
                 ];
+
+                $this->customers->set_tier_state( $user_id, array_fill_keys( array_keys( $old ), null ) + [ 'tier_evaluated_at' => Dates::now() ] );
 
                 Transaction::after_commit(
                     static function () use ( $user_id, $old ): void {

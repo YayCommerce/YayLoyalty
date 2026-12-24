@@ -7,10 +7,12 @@ use YayLoyalty\Engine\Privacy\PersonalDataEraser;
 use YayLoyalty\Enums\ActivityEvent;
 use YayLoyalty\Enums\TierMode;
 use YayLoyalty\Helpers\SettingsHelper;
+use YayLoyalty\Models\CustomerMeta;
 use YayLoyalty\Models\Tier;
 use YayLoyalty\Pro\Services\TierEvaluator;
 use YayLoyalty\Pro\Services\TierRunner;
 use YayLoyalty\Repositories\CampaignRepository;
+use YayLoyalty\Repositories\CustomerMetaRepository;
 use YayLoyalty\Repositories\CustomerRepository;
 use YayLoyalty\Repositories\LedgerRepository;
 use YayLoyalty\Repositories\TierRepository;
@@ -136,15 +138,48 @@ final class TierRunnerTest extends WP_UnitTestCase {
         $user = $this->real( $this->held( -DAY_IN_SECONDS ) + $this->floored( DAY_IN_SECONDS ) );
         PersonalDataEraser::erase( get_userdata( $user )->user_email );
         $erased = $this->customers->user_ids_after( AnonymousId::BASE - 1, 1 )[0];
-        $rows   = $this->count_activity();
+        $rows   = ( new CustomerMetaRepository() )->count_all();
         $fired  = did_action( 'yayloyalty_tier_changed' );
 
         ( new TierRunner() )->run();
 
         $this->assert_cleared( $erased );
         $this->assertSame( 150, $this->customers->find_by_user_id( $erased )->get_balance() );
-        $this->assertSame( $rows, $this->count_activity() );
+        $this->assertSame( $rows, ( new CustomerMetaRepository() )->count_all() );
         $this->assertSame( $fired, did_action( 'yayloyalty_tier_changed' ) );
+    }
+
+    /** @dataProvider failed_lookups */
+    public function test_a_failed_account_lookup_never_clears_a_real_customer( int $failures ) {
+        global $wpdb;
+        $this->mode( TierMode::ROLLING );
+        $real = $this->real( $this->held( -DAY_IN_SECONDS ) );
+        clean_user_cache( $real );
+        $break = static function ( $sql ) use ( &$failures ) {
+            global $wpdb;
+
+            return 0 === strpos( $sql, "SELECT * FROM {$wpdb->users} WHERE ID" ) && $failures-- > 0 ? 'SELECT broken FROM nowhere' : $sql;
+        };
+        add_filter( 'query', $break );
+        $suppress = $wpdb->suppress_errors( true );
+
+        ( new TierRunner() )->run();
+
+        $wpdb->suppress_errors( $suppress );
+        remove_filter( 'query', $break );
+        $this->assertLessThanOrEqual( 0, $failures );
+        $this->assertSame( $this->gold, $this->customers->find_by_user_id( $real )->get_tier_id() );
+        $this->assertSame( [], $this->log );
+
+        ( new TierRunner() )->run();
+        $this->assertSame( $this->silver, $this->customers->find_by_user_id( $real )->get_tier_id() );
+    }
+
+    public function failed_lookups(): array {
+        return [
+            'one query'    => [ 1 ],
+            'both queries' => [ 2 ],
+        ];
     }
 
     /** @dataProvider one_ended */
@@ -258,10 +293,7 @@ final class TierRunnerTest extends WP_UnitTestCase {
         for ( $id = self::GONE_ID; $id < self::GONE_ID + $count; $id++ ) {
             $this->assertFalse( get_userdata( $id ) );
             $this->customers->ensure_row( $id );
-
-            if ( [] !== $state ) {
-                $this->customers->set_tier_state( $id, $state );
-            }
+            $this->customers->set_tier_state( $id, $state );
         }
     }
 
@@ -322,10 +354,9 @@ final class TierRunnerTest extends WP_UnitTestCase {
 
     /** @return string[] */
     private function change_reasons( int $user_id ): array {
-        global $wpdb;
-        $rows = $wpdb->get_col( $wpdb->prepare( 'SELECT meta_value FROM `' . esc_sql( Table::name( 'customer_meta' ) ) . '` WHERE user_id = %d AND meta_key = %s', $user_id, ActivityEvent::TIER_CHANGED ) );
+        $items = ( new CustomerMetaRepository() )->paginate_activity( $user_id, [ 'event_types' => [ ActivityEvent::TIER_CHANGED ] ] )['items'];
 
-        return array_map( static fn( string $row ): string => json_decode( $row, true )['data']['reason'], $rows );
+        return array_map( static fn( CustomerMeta $row ): string => $row->get_data()['reason'], $items );
     }
 
     private function delete_changes( int $user_id ): void {
@@ -337,11 +368,5 @@ final class TierRunnerTest extends WP_UnitTestCase {
                 'meta_key' => ActivityEvent::TIER_CHANGED,
             ]
         );
-    }
-
-    private function count_activity(): int {
-        global $wpdb;
-
-        return (int) $wpdb->get_var( 'SELECT COUNT(*) FROM `' . esc_sql( Table::name( 'customer_meta' ) ) . '`' );
     }
 }
