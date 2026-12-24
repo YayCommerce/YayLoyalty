@@ -1,9 +1,9 @@
 <?php
 namespace YayTests\Integration\Engine\Earning;
 
+use Automattic\WooCommerce\Internal\Logging\RemoteLogger;
 use WP_REST_Request;
 use WP_UnitTestCase;
-use YayLoyalty\Database\Installer;
 use YayLoyalty\Engine\Earning\EarningService;
 use YayLoyalty\Engine\Earning\Outcome;
 use YayLoyalty\Engine\Points\ContextFactory;
@@ -167,16 +167,20 @@ final class MovedOrderEarningTest extends WP_UnitTestCase {
 	}
 
 	public function test_a_table_without_the_column_still_earns_once_and_warns_once() {
-		$logger = $this->getMockBuilder( \WC_Logger::class )->disableOriginalConstructor()->getMock();
 		$logged = [];
-		$logger->method( 'log' )->willReturnCallback(
-			static function ( $level, $message ) use ( &$logged ) {
-				if ( false !== strpos( $message, 'order_claim' ) ) {
+		add_filter(
+			'woocommerce_logger_log_message',
+			static function ( $message, $level, $context, $handler ) use ( &$logged ) {
+				// WooCommerce asks once per handler, and its remote logger is a second one.
+				if ( ! $handler instanceof RemoteLogger && false !== strpos( (string) $message, 'order_claim' ) ) {
 					$logged[] = $level;
 				}
-			}
+
+				return $message;
+			},
+			10,
+			4
 		);
-		add_filter( 'woocommerce_logging_class', static fn() => $logger );
 		$drop = static fn( $query ) => 0 === strpos( $query, 'INSERT' ) ? str_replace( '`order_claim`', '`yl_no_such_column`', $query ) : $query;
 		add_filter( 'query', $drop );
 
@@ -187,21 +191,6 @@ final class MovedOrderEarningTest extends WP_UnitTestCase {
 		remove_filter( 'query', $drop );
 		$this->assertSame( [ 200, 0 ], $this->balances() );
 		$this->assertSame( [ 'warning' ], $logged );
-	}
-
-	public function test_installing_again_keeps_the_schema_and_the_rows() {
-		global $wpdb;
-
-		$this->paid_order();
-		$rows   = 'SELECT * FROM `' . Table::name( 'ledger' ) . '` ORDER BY id';
-		$before = $wpdb->get_results( $rows, ARRAY_A );
-
-		Installer::install();
-		Installer::install();
-
-		$this->assertSame( [], Installer::verify() );
-		$this->assertSame( $before, $wpdb->get_results( $rows, ARRAY_A ) );
-		$this->assertNotSame( [], $wpdb->get_results( 'SHOW INDEX FROM `' . Table::name( 'ledger' ) . "` WHERE Key_name = 'uniq_order_claim' AND Non_unique = 0" ) );
 	}
 
 	/** A completed $100 order of A. */

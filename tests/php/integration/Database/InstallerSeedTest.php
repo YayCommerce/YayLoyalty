@@ -47,4 +47,19 @@ final class InstallerSeedTest extends WP_UnitTestCase {
         $this->assertSame( 'XX Points for signing up', ( new CampaignRepository() )->find_by_slug( CampaignRepository::SIGNUP_SLUG )->get_name() );
         $this->assertSame( 'XX Points discount', ( new RewardRepository() )->find_by_slug( RewardRepository::FLEXIBLE_DISCOUNT_SLUG )->get_name() );
     }
+
+    /**
+     * Creates no order: the upgrade's ALTERs commit whatever the test wrote.
+     *
+     * @group P-38
+     */
+    public function test_installing_again_keeps_one_unique_order_claim() {
+        global $wpdb;
+
+        Installer::install();
+        Installer::install();
+
+        $this->assertSame( [], Installer::verify() );
+        $this->assertCount( 1, $wpdb->get_results( 'SHOW INDEX FROM `' . Table::name( 'ledger' ) . "` WHERE Column_name = 'order_claim' AND Non_unique = 0" ) );
+    }
 }

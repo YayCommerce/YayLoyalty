@@ -1,7 +1,7 @@
 ---
 area: testing
 updated: 2026-12-24
-updated_ref: a73456c8
+updated_ref: b43283f3
 covers: [tests/php/, tests/js/, tests/unit/, tests/integration/, tests/bootstrap.php, phpunit.xml.dist, phpunit-integration.xml.dist, tests/e2e/.wp-env.json]
 ---
 
@@ -41,6 +41,7 @@ Run one test with `vendor/bin/phpunit -c tests/php/unit.xml.dist --filter <Name>
 - **Daily limit:** `max_points_per_day` rejects 0, and a new customer may already have earned today (signup). Set it relative to `LedgerRepository::points_earned_on_site_day()` to leave an exact amount (`RenewalEarningTest::leave_today()`).
 - **Partner plugins:** the tests site installs only WooCommerce. A test that needs a partner's function defines a stand-in next to it, guarded by `function_exists` (`tests/php/integration/Pro/Renewals/wcs-renewal-stub.php` for WooCommerce Subscriptions). Pro asks for the partner at call time, so the stand-in works although it loads after boot; it stays defined for the rest of the run.
 - **Declined payments:** `tests/php/integration/Engine/Redemption/DeclinedPaymentTestCase.php` adds a scripted gateway (`use_gateway()`, `pay_through_the_block()`). One test process is one WooCommerce request, so it builds a fresh REST server per payment: the checkout route keeps the last order it saw.
+- **`Installer::install()` in a test commits:** on MariaDB `dbDelta` repeats `ALTER`s, which end the suite's transaction, so any row the test wrote stays in the tests site for good. Create nothing in such a test.
 - **Licence pause:** the bootstrap stores a placeholder key, so Pro is unpaused. A pause test deletes `yayloyalty_license_key` (the delete hook opens the pause) and restores it with `update_option`, which closes it; both roll back with the test. WooCommerce's mailer outlives the hooks each test resets, so `woocommerce_email` may not fire again: a test that needs `PauseGate`'s email filters calls `PauseGate::register_email_filters()`.
 - **Transactions:** `Database\Transaction` detects the test suite's open transaction and nests with savepoints, so plugin writes roll back with each test.
 - **Multisite:** a test that calls `skipWithoutMultisite()` runs only with `WP_MULTISITE=1`: `wp-env run tests-cli --env-cwd=wp-content/plugins/yayloyalty env WP_MULTISITE=1 vendor/bin/phpunit -c tests/php/integration.xml.dist --group B-23` from `tests/e2e/`.
@@ -112,6 +113,7 @@ Run one test with `vendor/bin/phpunit -c tests/php/unit.xml.dist --filter <Name>
 | Flexible discount base with free rewards picked | integration | critical | `tests/php/integration/Engine/Redemption/FlexibleQuoteWithFreeRewardsTest.php` @B-3 | `includes/Engine/Redemption/RedemptionService.php` |
 | A failed order gives its pending points back, stages them again on return, never once it earned | integration | important | `tests/php/integration/Engine/Earning/FailedOrderPendingTest.php` @P-35 | `includes/Engine/Earning/PendingPoints.php`, `Listeners/OrderListener.php` |
 | Two requests on one order move the pending total once; the lock comes before any read | integration | important | `tests/php/integration/Engine/Earning/PendingPointsOverlapTest.php` @P-36 | `includes/Engine/Earning/PendingPoints.php` |
+| An order moved to another customer earns once; its pending points move with it; refunds and milestones stay with who earned | unit + integration | critical | `tests/php/unit/Engine/Earning/IdempotencyKeyTest.php`, `tests/php/integration/Engine/Earning/MovedOrderEarningTest.php`, `MovedOrderPendingTest.php`, `tests/php/integration/Pro/Milestones/MovedOrderMilestoneTest.php` @P-38 | `includes/Services/LedgerService.php`, `includes/Engine/Earning/PendingPoints.php`, `Listeners/OrderListener.php`, `includes/Pro/Milestones/MilestoneReconcile.php` |
 | Refunds before the award: kept lines, one net row, later refunds, a full refund | integration | critical | `tests/php/integration/Engine/Earning/RefundBeforeAwardTest.php` @P-30 (Pro cases in the renewal, milestone, referral and resume tests) | `includes/Engine/Earning/KeptLines.php`, `Reversal.php` |
 | `Reversal::gift_target` (free reward refunds) | integration | critical | `tests/php/integration/Engine/Redemption/FreeRewardRefundTest.php` @P-11 | `includes/Engine/Redemption/Reversal.php` |
 | `Reward::config_conflict` (free product targets) | integration | important | `tests/php/integration/Models/RewardFreeProductValidationTest.php` @P-11 @P-22 | `includes/Models/Reward.php` |
