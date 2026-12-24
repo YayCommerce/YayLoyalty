@@ -149,23 +149,27 @@ final class ReferralsRestControllerTest extends WP_UnitTestCase {
 	}
 
 	/** @group P-37 */
-	public function test_approving_an_order_already_refunded_below_the_minimum_is_a_conflict_and_pays_nothing() {
+	public function test_approving_an_order_whose_products_were_just_refunded_is_a_conflict_and_pays_nothing() {
 		wp_set_current_user( $this->user_with( 'yayloyalty_view', 'yayloyalty_manage_campaigns' ) );
 		$this->give_held_referral_a_completed_order();
 		$order_id = (int) ( new ReferralRepository() )->find( $this->referrals[1] )->get_first_order_id();
-		$line     = new \WC_Order_Item_Product();
+		$line  = new \WC_Order_Item_Product();
 		$line->set_subtotal( '60' );
 		$line->set_total( '60' );
 		$order = wc_get_order( $order_id );
 		$order->add_item( $line );
-		$order->set_total( '60' );
+		$shipping = new \WC_Order_Item_Shipping();
+		$shipping->set_total( '5' );
+		$order->add_item( $shipping );
+		$order->set_total( '65' );
 		$order->save();
 		// The refund is saved and its hook hasn't run yet.
 		remove_all_actions( 'yayloyalty_order_reversed' );
 		wc_create_refund(
 			[
-				'order_id' => $order_id,
-				'amount'   => 60,
+				'order_id'   => $order_id,
+				'amount'     => 60,
+				'line_items' => [ $line->get_id() => [ 'refund_total' => 60 ] ],
 			]
 		);
 
