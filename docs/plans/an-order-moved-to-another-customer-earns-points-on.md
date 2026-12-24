@@ -9,7 +9,7 @@ picture: confirmed 2026-12-24
 mockup:
 type: fix
 branch: fix/p-38-an-order-moved-to-another-customer-earns-poin
-pr:
+pr: 348
 editions: [pro, lite]
 created: 2026-12-24
 ---
