@@ -379,16 +379,15 @@ final class RedemptionService {
     }
 
     /**
-     * What a reward's quote reads from the cart: each item's key, quantity and price, the merchant coupons, and
-     * the shipping a free-shipping reward would free. Not WC_Cart::get_cart_hash(), which folds in the total and so
-     * changes while the totals run.
+     * What a reward's quote reads from the cart: each item's key, quantity and price for this shopper's tax, the
+     * merchant coupons, and the shipping a free-shipping reward would free. Not WC_Cart::get_cart_hash(), which
+     * folds in the total and so changes while the totals run.
      */
     private static function cart_key( \WC_Cart $cart ): string {
         $parts = [ 'shipping:' . RewardShipping::cart_value() ];
 
-        foreach ( $cart->get_cart() as $item_key => $item ) {
-            $price   = isset( $item['data'] ) && $item['data'] instanceof \WC_Product ? $item['data']->get_price() : '';
-            $parts[] = $item_key . ':' . ( $item['quantity'] ?? 0 ) . ':' . $price;
+        foreach ( ContextFactory::cart_discounts( $cart )->get_items() as $item ) {
+            $parts[] = $item->key . ':' . $item->quantity . ':' . $item->price;
         }
 
         foreach ( $cart->get_applied_coupons() as $code ) {

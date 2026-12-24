@@ -236,6 +236,22 @@ final class TaxInclusiveCheckoutTest extends FreeRewardTestCase {
         }
     }
 
+    public function test_a_picked_reward_is_quoted_again_when_the_shoppers_tax_changes() {
+        $this->rates( [ 'GB' => 22, 'FR' => 10 ] );
+        $reward = $this->reward( RewardType::PERCENT_COUPON, [ 'percent' => 50 ] );
+        WC()->cart->add_to_cart( $this->virtual( 50 )->get_id() );
+        $this->intent->set_rewards( [ (int) $reward->get_id() ] );
+        $service = $this->service();
+        $values  = [];
+
+        foreach ( [ [ 'GB', false ], [ 'GB', true ], [ 'FR', false ] ] as list( $country, $exempt ) ) {
+            $this->shopper( $country, $exempt );
+            $values[] = $service->quote_rewards( WC()->cart, $this->user_id )[ $reward->get_id() ]['quote']->get_value();
+        }
+
+        $this->assertEqualsWithDelta( [ 25.0, 20.49, 22.54 ], $values, 0.001 );
+    }
+
     private function service(): RedemptionService {
         return RedemptionService::build( $this->intent );
     }
