@@ -1,7 +1,7 @@
 ---
 id: P-38
 title: An order moved to another customer earns points once
-status: in-progress
+status: done
 from: BS-28
 roadmap: R-47
 design:

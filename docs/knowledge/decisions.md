@@ -1,7 +1,7 @@
 ---
 area: decisions
 updated: 2026-12-24
-updated_ref: b43283f3
+updated_ref: f9432e7b
 covers: [includes/YayLoyalty.php, includes/Services/LedgerService.php, includes/Database/, includes/Engine/Redemption/, includes/Engine/Earning/, apps/admin/src/main.tsx, apps/admin/src/pro/index.ts, scripts/run.sh]
 ---
 
