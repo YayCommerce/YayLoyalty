@@ -129,14 +129,14 @@ final class ContextFactory {
         return $this->coupon_discounts_of( $order, $code );
     }
 
-    /** The line items' subtotal before any coupon, on the basis prices were entered. */
+    /** The line items' subtotal before any coupon, on the basis prices were entered. The unrounded tax: a line's rounded one can leave the order under the cart's quote. */
     private function items_subtotal( \WC_Order $order ): float {
         $includes_tax = (bool) $order->get_prices_include_tax();
         $subtotal     = 0.0;
 
         foreach ( $order->get_items( 'line_item' ) as $item ) {
             if ( $item instanceof \WC_Order_Item_Product ) {
-                $subtotal += (float) $item->get_subtotal() + ( $includes_tax ? (float) $item->get_subtotal_tax() : 0.0 );
+                $subtotal += (float) $item->get_subtotal() + ( $includes_tax ? (float) array_sum( $item->get_taxes()['subtotal'] ) : 0.0 );
             }
         }
 

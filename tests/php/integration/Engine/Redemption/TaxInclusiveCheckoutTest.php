@@ -1,8 +1,10 @@
 <?php
 namespace YayTests\Integration\Engine\Redemption;
 
+use YayLoyalty\Engine\Earning\Outcome;
 use YayLoyalty\Engine\Redemption\CouponProvider;
 use YayLoyalty\Engine\Redemption\RedemptionService;
+use YayLoyalty\Engine\Rewards\ContextFactory;
 use YayLoyalty\Engine\Storefront\RedeemCard;
 use YayLoyalty\Enums\RewardType;
 use YayLoyalty\Enums\Status;
@@ -89,6 +91,85 @@ final class TaxInclusiveCheckoutTest extends FreeRewardTestCase {
             $this->ask_for( $typed );
             $this->assertSame( (int) ( $most * 100 ), $this->named_on_the_card() );
             $this->assert_the_order_takes( $taken, $checkout, $country );
+        }
+    }
+
+    /** @return array<string, array{0: string}> */
+    public function checkouts(): array {
+        return [
+            'classic' => [ 'classic' ],
+            'block'   => [ 'block' ],
+        ];
+    }
+
+    /** @dataProvider checkouts */
+    public function test_a_home_order_goes_through_when_its_tax_rounds_down( string $checkout ) {
+        // 86.00 holds 14.333333 of tax, which the order line keeps as 14.33.
+        $this->rates( [ 'GB' => 20 ] );
+        $this->shopper( 'GB', false );
+        WC()->cart->add_to_cart( $this->virtual( 86 )->get_id() );
+        $this->ask_for( 100 );
+
+        $this->assert_the_order_takes( 86.0, $checkout, 'GB' );
+    }
+
+    /** @return array<string, array{0: string, 1: bool, 2: string}> */
+    public function tax_settings(): array {
+        $cases = [];
+
+        foreach ( [ 'no' => 'tax rounded per line', 'yes' => 'tax rounded at subtotal' ] as $round => $name ) {
+            $cases[ "home, $name" ]          = [ 'GB', false, $round ];
+            $cases[ "VAT exempt, $name" ]    = [ 'GB', true, $round ];
+            $cases[ "abroad no tax, $name" ] = [ 'US', false, $round ];
+            $cases[ "abroad taxed, $name" ]  = [ 'FR', false, $round ];
+        }
+
+        return $cases;
+    }
+
+    /**
+     * WooCommerce's own totals are the reference, so a change in its maths fails here.
+     *
+     * @dataProvider tax_settings
+     */
+    public function test_the_quote_reads_the_amount_woocommerce_discounts( string $country, bool $exempt, string $round ) {
+        update_option( 'woocommerce_tax_round_at_subtotal', $round );
+        $products = [ $this->virtual( 1 ), $this->virtual( 1 ), $this->virtual( 1, [ 'tax_status' => 'none' ] ) ];
+        $this->shopper( $country, $exempt );
+        $contexts = new ContextFactory( new CustomerRepository() );
+
+        foreach ( [ [ [ 'GB' => 20, 'FR' => 5.5 ], 1 ], [ [ 'GB' => 7.7, 'FR' => 21 ], 1 ], [ [ 'GB' => 2.35, 'FR' => 3.3 ], 2 ] ] as list( $rates, $priority ) ) {
+            $this->rates( $rates, $priority );
+
+            // 86.00 and 102.37 (a whole 90.00 at 5.5%) are prices whose tax rounds down.
+            foreach ( [ [ 86 ], [ 102.37 ], [ 74.31, 5.39 ], [ 19.99, 33.35, 7.5 ] ] as $prices ) {
+                WC()->cart->empty_cart();
+                $this->intent->clear();
+
+                foreach ( $prices as $index => $price ) {
+                    $products[ $index ]->set_regular_price( (string) $price );
+                    $products[ $index ]->save();
+                    WC()->cart->add_to_cart( $products[ $index ]->get_id(), 1 + 2 * $index );
+                }
+
+                WC()->cart->calculate_totals();
+                $discounted = 0.0;
+
+                foreach ( WC()->cart->get_cart() as $line ) {
+                    $discounted += $line['line_subtotal'] + array_sum( $line['line_tax_data']['subtotal'] );
+                }
+
+                $label = wp_json_encode( [ $rates, $prices ] );
+                $quote = $contexts->from_cart( WC()->cart, $this->user_id, 0 )->get_discountable_amount();
+                $this->assertEqualsWithDelta( $discounted, $quote, 0.000001, $label );
+
+                $this->ask_for( 100 );
+                $card  = $this->service()->quote( WC()->cart, $this->user_id );
+                $order = wc_get_order( WC()->checkout()->create_order( [ 'billing_country' => $country, 'payment_method' => 'cod' ] ) );
+                $this->assertGreaterThan( 0, $card->get_points(), $label );
+                $this->assertSame( Outcome::REDEEMED, $this->service()->commit( $order )->get_status(), $label );
+                $this->assertSame( $card->get_points(), (int) $order->get_meta( '_yayloyalty_points_redeemed' ), $label );
+            }
         }
     }
 
