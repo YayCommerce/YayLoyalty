@@ -4,12 +4,12 @@ namespace YayLoyalty\Pro\Referrals;
 use YayLoyalty\Database\Transaction;
 use YayLoyalty\Engine\Earning\EarningService;
 use YayLoyalty\Engine\Earning\Listeners\PreviewLog;
+use YayLoyalty\Engine\Earning\KeptLines;
 use YayLoyalty\Engine\Earning\Outcome;
 use YayLoyalty\Engine\Earning\PendingPoints;
 use YayLoyalty\Engine\Earning\ProgramGate;
 use YayLoyalty\Engine\Emails\Emails;
 use YayLoyalty\Engine\Earning\Reversal;
-use YayLoyalty\Engine\Points\Context;
 use YayLoyalty\Engine\Points\ContextFactory;
 use YayLoyalty\Enums\CampaignTrigger;
 use YayLoyalty\Enums\LedgerSource;
@@ -82,8 +82,10 @@ final class ReferralPayout {
                     $this->referrals->find_for_update( $id );
                     ( new CustomerRepository() )->ensure_and_lock( $referral->get_advocate_user_id() );
 
+                    $refunds = Reversal::refunds( (int) $order->get_id() );
+
                     // A refund saved just now, or one whose check failed, may not have rejected the referral yet.
-                    if ( [] !== Reversal::refunds( (int) $order->get_id() ) && ! ReferralQualifier::still_qualifies( $order, $referral ) && $this->referrals->reject( $id, ReferralRejectReason::REFUNDED_DURING_HOLD, ReferralStatus::ON_HOLD ) ) {
+                    if ( [] !== $refunds && ! ReferralQualifier::still_qualifies( $order, $referral ) && $this->referrals->reject( $id, ReferralRejectReason::REFUNDED_DURING_HOLD, ReferralStatus::ON_HOLD ) ) {
                         return ReferralStatus::REJECTED;
                     }
 
@@ -113,12 +115,11 @@ final class ReferralPayout {
                     }
 
                     if ( Outcome::AWARDED === $outcome->get_status() ) {
-                        $entry   = $outcome->get_entry();
-                        $counted = (array) ContextFactory::from_order( $order )->get_extra( Context::EXTRA_COUNTED_REFUNDS, [] );
+                        $entry = $outcome->get_entry();
 
                         // Paid in full whatever was refunded during the hold, so a later refund takes only its own share.
-                        if ( [] !== $counted ) {
-                            PendingPoints::set_counted_refunds( $order, (int) $entry->get_id(), $counted );
+                        if ( [] !== $refunds ) {
+                            PendingPoints::set_counted_refunds( $order, (int) $entry->get_id(), ContextFactory::counted_refunds( $refunds, KeptLines::after( $order, $refunds ) ) );
                             PendingPoints::save_meta( $order );
                         }
 

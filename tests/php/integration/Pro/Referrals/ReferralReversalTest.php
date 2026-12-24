@@ -78,7 +78,7 @@ final class ReferralReversalTest extends ReferralTestCase {
 
 	/** @group P-37 */
 	public function test_small_refunds_keep_the_hold_and_the_advocate_is_paid_in_full() {
-		$order_id = $this->held_order( [ 100, 100 ], 5 );
+		$order_id = $this->held_order( [ 100, 100 ], [ 'shipping' => 5 ] );
 		$until    = $this->referral()->get_hold_until();
 		$before   = $this->balance( $this->advocate_id );
 
@@ -111,7 +111,7 @@ final class ReferralReversalTest extends ReferralTestCase {
 	 */
 	public function test_without_a_minimum_only_a_refund_of_every_product_rejects( array $lines, string $status ) {
 		$this->refer_again( [ 'min_order' => '0' ] );
-		$order_id = $this->held_order( [ 60 ], 5 );
+		$order_id = $this->held_order( [ 60 ], [ 'shipping' => 5 ] );
 
 		$this->refund( $order_id, $lines );
 
@@ -141,7 +141,13 @@ final class ReferralReversalTest extends ReferralTestCase {
 	 *           [{"0": 60}]
 	 */
 	public function test_an_order_refunded_too_far_before_it_completes_does_not_qualify( array $lines ) {
-		$order_id = $this->held_order( [ 60 ], 5, 'processing' );
+		$order_id = $this->held_order( 
+			[ 60 ],
+			[
+				'shipping' => 5,
+				'status'   => 'processing',
+			]
+		);
 		$this->refund( $order_id, $lines );
 
 		wc_get_order( $order_id )->update_status( 'completed' );
@@ -151,7 +157,7 @@ final class ReferralReversalTest extends ReferralTestCase {
 
 	/** @group P-37 */
 	public function test_a_discounted_line_keeps_its_share_of_the_price_before_the_discount() {
-		$order_id = $this->held_order( [ 100 ], 0, 'completed', 90 );
+		$order_id = $this->held_order( [ 100 ], [ 'first_total' => 90 ] );
 
 		$this->refund( $order_id, [ 0 => 45 ] );
 		$this->assertSame( ReferralStatus::ON_HOLD, $this->referral()->get_status(), 'Half of $100 is the minimum.' );
@@ -167,7 +173,7 @@ final class ReferralReversalTest extends ReferralTestCase {
 	 */
 	public function test_a_lines_tax_counts_when_the_cart_shows_it( string $display, string $status ) {
 		update_option( 'woocommerce_tax_display_cart', $display );
-		$order_id = $this->held_order( [ 100 ], 0, 'completed', 100, 20 );
+		$order_id = $this->held_order( [ 100 ], [ 'first_tax' => 20 ] );
 
 		// $42 and $8.40 of tax are left.
 		$this->refund( $order_id, [ 0 => 58 ], 11.6 );
@@ -182,7 +188,7 @@ final class ReferralReversalTest extends ReferralTestCase {
 	 */
 	public function test_a_refund_of_only_the_price_or_only_the_tax_takes_off_just_that( float $price, float $tax, float $price_back, float $tax_back, string $status ) {
 		update_option( 'woocommerce_tax_display_cart', 'incl' );
-		$order_id = $this->held_order( [ $price ], 0, 'completed', $price, $tax );
+		$order_id = $this->held_order( [ $price ], [ 'first_tax' => $tax ] );
 		$this->assertSame( ReferralStatus::ON_HOLD, $this->referral()->get_status() );
 
 		$this->refund( $order_id, [ 0 => $price_back ], $tax_back );
@@ -220,7 +226,7 @@ final class ReferralReversalTest extends ReferralTestCase {
 	/** @group P-37 */
 	public function test_another_currency_is_compared_at_the_orders_rate() {
 		add_filter( 'yayloyalty_currency_rate', static fn( $rate, $currency ) => 'EUR' === $currency ? 2.0 : $rate, 10, 2 );
-		$order_id = $this->held_order( [ 120 ], 0, 'completed', null, 0, 'EUR' );
+		$order_id = $this->held_order( [ 120 ], [ 'currency' => 'EUR' ] );
 
 		$this->refund( $order_id, [ 0 => 20 ] );
 		$this->assertSame( ReferralStatus::ON_HOLD, $this->referral()->get_status(), 'EUR 100 is $50.' );
@@ -267,11 +273,20 @@ final class ReferralReversalTest extends ReferralTestCase {
 	}
 
 	/**
-	 * The friend's first order: one line per price, the first sold for $first_total with $first_tax, plus shipping.
+	 * The friend's first order: one line per price, the first sold for `first_total` with `first_tax`, plus `shipping`.
 	 *
-	 * @param float[] $prices
+	 * @param float[]              $prices
+	 * @param array<string, mixed> $args
 	 */
-	private function held_order( array $prices, float $shipping = 0, string $status = 'completed', ?float $first_total = null, float $first_tax = 0, string $currency = '' ): int {
+	private function held_order( array $prices, array $args = [] ): int {
+		$args += [
+			'shipping'    => 0,
+			'status'      => 'completed',
+			'first_total' => $prices[0],
+			'first_tax'   => 0,
+			'currency'    => 'USD',
+		];
+
 		$order = wc_create_order( [ 'customer_id' => $this->friend_id ] );
 
 		foreach ( $prices as $i => $price ) {
@@ -283,13 +298,13 @@ final class ReferralReversalTest extends ReferralTestCase {
 			$item->set_product( $product );
 			$item->set_quantity( 1 );
 			$item->set_subtotal( (string) $price );
-			$item->set_total( (string) ( 0 === $i && null !== $first_total ? $first_total : $price ) );
+			$item->set_total( (string) ( 0 === $i ? $args['first_total'] : $price ) );
 
-			if ( 0 === $i && $first_tax > 0 ) {
+			if ( 0 === $i && $args['first_tax'] > 0 ) {
 				$item->set_taxes(
 					[
-						'total'    => [ 1 => $first_tax ],
-						'subtotal' => [ 1 => $first_tax ],
+						'total'    => [ 1 => $args['first_tax'] ],
+						'subtotal' => [ 1 => $args['first_tax'] ],
 					]
 				);
 			}
@@ -297,22 +312,19 @@ final class ReferralReversalTest extends ReferralTestCase {
 			$order->add_item( $item );
 		}
 
-		if ( $shipping > 0 ) {
+		if ( $args['shipping'] > 0 ) {
 			$rate = new \WC_Order_Item_Shipping();
-			$rate->set_total( (string) $shipping );
+			$rate->set_total( (string) $args['shipping'] );
 			$order->add_item( $rate );
 		}
 
-		if ( '' !== $currency ) {
-			$order->set_currency( $currency );
-		}
-
+		$order->set_currency( $args['currency'] );
 		$order->set_billing_email( 'friend@example.test' );
 		$order->set_date_created( time() - MINUTE_IN_SECONDS );
-		$order->set_cart_tax( (string) $first_tax );
-		$order->set_total( (string) ( ( $first_total ?? $prices[0] ) + array_sum( array_slice( $prices, 1 ) ) + $shipping + $first_tax ) );
+		$order->set_cart_tax( (string) $args['first_tax'] );
+		$order->set_total( (string) ( $args['first_total'] + array_sum( array_slice( $prices, 1 ) ) + $args['shipping'] + $args['first_tax'] ) );
 		$order->save();
-		$order->update_status( $status );
+		$order->update_status( $args['status'] );
 
 		return (int) $order->get_id();
 	}
