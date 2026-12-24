@@ -109,8 +109,8 @@ And:
 - ✅ `yayh test run integration` → exit 0
 - ✅ `vendor/bin/phpcs includes/Database includes/Engine includes/Repositories includes/Services includes/Pro/Milestones includes/Integrations/Subscriptions` → exit 0
 - ✅ The older `PurchaseLifecycleTest`, `ReversalFlowTest`, `OrderPointsGrantTest` and `LedgerRefundRedeemTest` pass, each run alone as `docs/knowledge/testing.md` says (manual) — proof: each run alone in wp-env → OK (4, 6, 5 and 3 tests)
-- ⬜ On the dev site with order tables on, cases 1, 9 and 11 done by hand on the order screen → the note, My Points and the Pending column in Customers show what the picture says (manual) — cases 1, 9 and 11 saved on the order screen: the note shows once and the stored totals are right; the Pending column in Customers was not opened
-- ⬜ The Lite zip builds and `scripts/validate-build.php` passes; cases 1 and 9 repeated on it → same result (manual) — not run: the release script needs the owner's go-ahead; only the Lite assets were built
+- ✅ On the dev site with order tables on, cases 1, 9 and 11 done by hand on the order screen → the note, My Points and the Pending column in Customers show what the picture says (manual) — proof: browser run on Pro and Free → the note once; Pending A 10, B 0, then A 0, B 10, then both 0 for a guest
+- ✅ The Lite zip builds and `scripts/validate-build.php` passes; cases 1 and 9 repeated on it → same result (manual) — proof: `./scripts/run.sh release lite 1.1.1 --no-prompt` → 21 checks passed, 1 skipped (headless boot); the zip installed on both storages → B 0 from A's paid order, pending moved
 - ✅ The spec `earn-on-completed-order` still passes (e2e)
 
 ## Risks
