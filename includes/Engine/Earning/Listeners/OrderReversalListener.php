@@ -118,18 +118,20 @@ final class OrderReversalListener {
     }
 
     /**
-     * An order that will never award: releases pending, returns the points it redeemed and claws back
-     * whatever it already earned; nothing re-awards it.
+     * An order that will never award: returns the points it redeemed, claws back whatever it already earned, and
+     * releases pending last, a display figure that must not stop the rest; nothing re-awards it.
      */
     public function on_cancelled( \WC_Order $order ): void {
-        $this->pending->release( (int) $order->get_id() );
-
-        $this->restore_then_reverse(
-            $order,
-            fn(): array => $this->redemptions->cancelled( $order ),
-            fn(): array => $this->reversal->full_order( $order ),
-            __( 'order cancelled', 'yayloyalty' )
-        );
+        try {
+            $this->restore_then_reverse(
+                $order,
+                fn(): array => $this->redemptions->cancelled( $order ),
+                fn(): array => $this->reversal->full_order( $order ),
+                __( 'order cancelled', 'yayloyalty' )
+            );
+        } finally {
+            $this->pending->release( (int) $order->get_id() );
+        }
     }
 
     /**
@@ -142,18 +144,20 @@ final class OrderReversalListener {
     }
 
     /**
-     * The `refunded` status: releases pending always; restores and reverses only when no refund object exists
+     * The `refunded` status: releases pending always, last as on_cancelled() does; restores and reverses only when no refund object exists
      * (Reversal::refunded_status() on both sides).
      */
     public function on_status_refunded( \WC_Order $order ): void {
-        $this->pending->release( (int) $order->get_id() );
-
-        $this->restore_then_reverse(
-            $order,
-            fn(): array => $this->redemptions->refunded_status( $order ),
-            fn(): array => $this->reversal->refunded_status( $order ),
-            __( 'order refunded', 'yayloyalty' )
-        );
+        try {
+            $this->restore_then_reverse(
+                $order,
+                fn(): array => $this->redemptions->refunded_status( $order ),
+                fn(): array => $this->reversal->refunded_status( $order ),
+                __( 'order refunded', 'yayloyalty' )
+            );
+        } finally {
+            $this->pending->release( (int) $order->get_id() );
+        }
     }
 
     /**

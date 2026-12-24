@@ -1,6 +1,7 @@
 <?php
 namespace YayLoyalty\Engine\Earning;
 
+use Automattic\WooCommerce\Caches\OrderCache;
 use YayLoyalty\Database\Transaction;
 use YayLoyalty\Engine\Privacy\ErasedAccount;
 use YayLoyalty\Enums\OrderStatus;
@@ -112,29 +113,47 @@ final class PendingPoints {
      * The one way a figure changes, so two requests on one order move the customer's total once. The customer's lock
      * must be the transaction's first query, and the order is read again after it: a read before it, or the order this
      * request already loaded, would miss what the other request wrote. The figure and the total stand or fall together.
+     * An order that changed customer meanwhile starts over under its new owner's lock.
      *
      * @param int                      $user_id    The customer to lock; 0 for a guest, who has no total.
      * @param bool                     $is_staging Creates the customer's row when there is none.
      * @param callable(\WC_Order): int $decide     Sets the order's meta and returns the signed change; 0 saves nothing.
      */
     private function change( int $order_id, int $user_id, bool $is_staging, callable $decide ): int {
-        return Transaction::run(
-            function () use ( $order_id, $user_id, $is_staging, $decide ): int {
+        $owner_id = $user_id;
+        $delta    = Transaction::run(
+            function () use ( $order_id, $user_id, $is_staging, $decide, &$owner_id ): int {
                 if ( $user_id > 0 ) {
                     $is_staging ? $this->customers->ensure_and_lock( $user_id ) : $this->customers->find_for_update( $user_id );
                 }
 
                 $order = self::read_from_database( $order_id );
-                $delta = null === $order ? 0 : $decide( $order );
+
+                if ( null === $order ) {
+                    return 0;
+                }
+
+                // The order's customer now, not at staging: a reassigned order releases from its new owner (floored at 0).
+                $owner_id = (int) $order->get_customer_id();
+
+                if ( $owner_id !== $user_id ) {
+                    return 0;
+                }
+
+                $delta = $decide( $order );
 
                 if ( 0 === $delta ) {
                     return 0;
                 }
 
                 self::save_meta( $order );
-
-                // The order's customer now, not at staging: a reassigned order releases from its new owner (floored at 0).
-                $owner_id = (int) $order->get_customer_id();
+                // Another request may have cached the order as it was before the commit.
+                Transaction::after_commit(
+                    static function () use ( $order ): void {
+                        self::forget( $order );
+                        wc_get_container()->get( OrderCache::class )->remove( $order->get_id() );
+                    }
+                );
 
                 // A pre-erase order's figure left with the erased record, which holds no pending points.
                 if ( $owner_id > 0 && ! ErasedAccount::predates_erase( $order ) ) {
@@ -144,6 +163,8 @@ final class PendingPoints {
                 return $delta;
             }
         );
+
+        return $owner_id === $user_id ? $delta : $this->change( $order_id, $owner_id, $is_staging, $decide );
     }
 
     private static function customer_of( int $order_id ): int {
@@ -152,9 +173,7 @@ final class PendingPoints {
         return $order instanceof \WC_Order ? (int) $order->get_customer_id() : 0;
     }
 
-    /**
-     * The order as stored now, past WooCommerce's and WordPress's caches. Not clean_post_cache(): page-cache plugins purge on its hooks.
-     */
+    /** The order as stored now, past WooCommerce's and WordPress's caches. */
     private static function read_from_database( int $order_id ): ?\WC_Order {
         $order = wc_get_order( $order_id );
 
@@ -162,18 +181,25 @@ final class PendingPoints {
             return null;
         }
 
-        wp_cache_delete( $order_id, 'posts' );
-        wp_cache_delete( $order_id, 'post_meta' );
-
-        if ( $order->get_data_store()->has_callable( 'clear_cached_data' ) ) {
-            $order->get_data_store()->clear_cached_data( [ $order_id ] );
-        }
+        self::forget( $order );
 
         $class = get_class( $order );
         $order = new $class( $order_id );
         $order->read_meta_data( true );
 
         return $order;
+    }
+
+    /** Drops the order's stored data from the object cache. Not clean_post_cache(): page-cache plugins purge on its hooks. */
+    private static function forget( \WC_Order $order ): void {
+        $order_id = $order->get_id();
+
+        wp_cache_delete( $order_id, 'posts' );
+        wp_cache_delete( $order_id, 'post_meta' );
+
+        if ( $order->get_data_store()->has_callable( 'clear_cached_data' ) ) {
+            $order->get_data_store()->clear_cached_data( [ $order_id ] );
+        }
     }
 
     /** The staged figure while the order has not been released, else 0. */

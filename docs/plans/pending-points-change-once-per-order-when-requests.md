@@ -55,7 +55,7 @@ The tests stand in for the second request: when the locking read of the customer
 - `yayh test run integration` → exit 0
 - `vendor/bin/phpcs includes/Engine/Earning includes/Enums` → exit 0
 - The older `PurchaseLifecycleTest`, `ReversalFlowTest`, `OrderReversalListenerTest` and `ClaimGuestOrderTest` pass, each run alone as `docs/knowledge/testing.md` says (manual)
-- A real overlap on the wp-env dev site: two WP-CLI processes act on one order at once, each held before its write, next to a second order's 50 points. The total is 50 for two stages, two releases, two unstages, and a late stage against a completion. Run it with WooCommerce's order tables on, then with `wp wc hpos disable` (manual)
+- A real overlap on the wp-env dev site: two WP-CLI processes act on one order at once, each held before its write, next to a second order's 50 points. The total is 100 for two stages (both orders are open), and 50 for two releases, two unstages, and a late stage against a completion. Run it with WooCommerce's order tables on, then with `wp wc hpos disable` (manual)
 - Two orders of one customer completed at the same moment by two processes: both earn, pending is 0, and the log has no deadlock (manual)
 - The spec `earn-on-completed-order` still passes (e2e)
 

@@ -1,8 +1,10 @@
 <?php
 namespace YayTests\Integration\Engine\Earning;
 
+use Automattic\WooCommerce\Caches\OrderCache;
 use Automattic\WooCommerce\Utilities\OrderUtil;
 use WP_UnitTestCase;
+use YayLoyalty\Database\Transaction;
 use YayLoyalty\Engine\Earning\PendingPoints;
 use YayLoyalty\Helpers\SettingsHelper;
 use YayLoyalty\Repositories\CustomerRepository;
@@ -96,6 +98,68 @@ final class PendingPointsOverlapTest extends WP_UnitTestCase {
 		$this->assertFalse( $staged );
 		$this->assertSame( 0, $this->total() );
 		$this->assertSame( [], $this->stored( $order, PendingPoints::META_PENDING ) );
+	}
+
+	public function test_an_order_moved_to_another_customer_is_staged_on_that_one() {
+		$order = $this->order( 'checkout-draft' );
+		$moved = self::factory()->user->create( [ 'role' => 'customer' ] );
+		$this->warm( $order );
+		$GLOBALS['wpdb']->delete( Table::name( 'customers' ), [ 'user_id' => $moved ] );
+
+		$this->overlap(
+			fn() => $this->write_customer( $order, $moved ),
+			fn() => $this->pending_points()->stage( $order, $this->user_id, 50 )
+		);
+
+		$this->assertSame( 0, $this->total() );
+		$this->assertSame( 50, ( new CustomerRepository() )->find_by_user_id( $moved )->get_pending_points() );
+	}
+
+	public function test_a_copy_cached_before_the_commit_is_dropped() {
+		$order = $this->order( 'checkout-draft' );
+		$depth = null;
+		$stale = static function ( $query ) use ( $order, &$depth ) {
+			if ( null === $depth && false !== strpos( $query, 'SET pending_points = GREATEST' ) ) {
+				$depth = Transaction::depth();
+				wp_cache_set( $order, [ 'stale' => [ '1' ] ], 'post_meta' );
+				wc_get_container()->get( OrderCache::class )->set( new \WC_Order( $order ) );
+			}
+
+			return $query;
+		};
+		add_filter( 'query', $stale );
+		$this->change( 'stage', $order );
+		remove_filter( 'query', $stale );
+
+		$this->assertSame( 1, $depth );
+		$this->assertFalse( wp_cache_get( $order, 'post_meta' ) );
+		$this->assertFalse( wc_get_container()->get( OrderCache::class )->is_cached( $order ) );
+	}
+
+	public function test_pending_points_that_cannot_be_released_do_not_stop_the_reversal() {
+		global $wpdb;
+
+		$order = $this->order( 'completed' );
+		$this->assertSame( 50, ( new CustomerRepository() )->find_by_user_id( $this->user_id )->get_balance() );
+
+		$is_broken = false;
+		$break     = static function ( $query ) use ( &$is_broken ) {
+			// The release's lock comes from PendingPoints; the reversal's own locks pass.
+			if ( false === strpos( $query, 'FOR UPDATE' ) || ! in_array( PendingPoints::class, array_column( debug_backtrace( DEBUG_BACKTRACE_IGNORE_ARGS ), 'class' ), true ) ) {
+				return $query;
+			}
+			$is_broken = true;
+
+			return 'SELECT a FROM yl_missing_table';
+		};
+		$suppress = $wpdb->suppress_errors( true );
+		add_filter( 'query', $break );
+		wc_get_order( $order )->update_status( 'cancelled' );
+		remove_filter( 'query', $break );
+		$wpdb->suppress_errors( $suppress );
+
+		$this->assertTrue( $is_broken );
+		$this->assertSame( 0, ( new CustomerRepository() )->find_by_user_id( $this->user_id )->get_balance() );
 	}
 
 	public function test_a_custom_status_still_stages() {
@@ -286,6 +350,14 @@ final class PendingPointsOverlapTest extends WP_UnitTestCase {
 		OrderUtil::custom_orders_table_usage_is_enabled()
 			? $wpdb->update( $wpdb->prefix . 'wc_orders', [ 'status' => $status ], [ 'id' => $order ] )
 			: $wpdb->update( $wpdb->posts, [ 'post_status' => $status ], [ 'ID' => $order ] );
+	}
+
+	private function write_customer( int $order, int $user_id ): void {
+		global $wpdb;
+
+		OrderUtil::custom_orders_table_usage_is_enabled()
+			? $wpdb->update( $wpdb->prefix . 'wc_orders', [ 'customer_id' => $user_id ], [ 'id' => $order ] )
+			: $wpdb->update( $wpdb->postmeta, [ 'meta_value' => $user_id ], [ 'post_id' => $order, 'meta_key' => '_customer_user' ] );
 	}
 
 	private function delete_meta( int $order, string $key ): void {
