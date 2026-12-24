@@ -51,6 +51,16 @@ final class ReferralQualifierTest extends TestCase {
 		$this->assertSame( ReferralRejectReason::SELF_REFERRAL, $this->check( 60.0, [], ' Advocate@Example.test ' ) );
 	}
 
+	/**
+	 * @group P-37
+	 * @testWith [49.99, false]
+	 *           [49.995, true]
+	 *           [50.0, true]
+	 */
+	public function test_the_minimum_is_compared_rounded_to_the_cent( float $subtotal, bool $is_met ) {
+		$this->assertSame( $is_met, ReferralQualifier::meets_minimum( self::TERMS, $subtotal ) );
+	}
+
 	private function check( float $subtotal, array $codes, string $billing_email ): ?string {
 		return ReferralQualifier::check( self::TERMS, $subtotal, $codes, self::OWN_CODE, $billing_email, 'advocate@example.test' );
 	}

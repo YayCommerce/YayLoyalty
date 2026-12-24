@@ -11,19 +11,21 @@ use YayLoyalty\Repositories\LedgerRepository;
 require_once __DIR__ . '/ReferralTestCase.php';
 
 /**
- * A refund during the hold rejects the referral and moves no points; a full refund after payout claws them back and reverses it.
+ * A refund during the hold rejects the referral only when it leaves the order below the minimum, and moves no points;
+ * a full refund after payout claws them back and reverses it.
  *
  * @group P-4
  */
 final class ReferralReversalTest extends ReferralTestCase {
 
-	public function test_a_refund_during_the_hold_rejects_and_writes_no_referral_row() {
+	/** @group P-37 */
+	public function test_a_refund_below_the_minimum_rejects_and_writes_no_referral_row() {
 		$order_id = $this->complete_order( 60.0, 'friend@example.test' );
 
 		wc_create_refund(
 			[
 				'order_id' => $order_id,
-				'amount'   => 10,
+				'amount'   => 10.01,
 			]
 		);
 
@@ -71,6 +73,206 @@ final class ReferralReversalTest extends ReferralTestCase {
 
 		$this->assertSame( ReferralStatus::REVERSED, $this->referral()->get_status() );
 		$this->assertSame( $before, $this->balance( $this->advocate_id ) );
+	}
+
+	/** @group P-37 */
+	public function test_small_refunds_keep_the_hold_and_the_advocate_is_paid_in_full() {
+		$order_id = $this->held_order( [ 100, 100 ], 5 );
+		$until    = $this->referral()->get_hold_until();
+		$before   = $this->balance( $this->advocate_id );
+
+		$this->refund( $order_id, [ 'shipping' => 5 ] );
+		$this->refund( $order_id, [ 0 => 100 ] );
+
+		$this->assertSame( ReferralStatus::ON_HOLD, $this->referral()->get_status() );
+		$this->assertSame( $until, $this->referral()->get_hold_until() );
+
+		$this->assertSame( ReferralStatus::REWARDED, $this->pay() );
+		$this->assertSame( $before + 1000, $this->balance( $this->advocate_id ) );
+	}
+
+	/** @group P-37 */
+	public function test_refunds_that_add_up_to_below_the_minimum_reject_on_the_last_one() {
+		$order_id = $this->held_order( [ 60 ] );
+
+		$this->refund( $order_id, [ 0 => 10 ] );
+		$this->assertSame( ReferralStatus::ON_HOLD, $this->referral()->get_status(), 'Exactly the minimum is left.' );
+
+		$this->refund( $order_id, [ 0 => 1 ] );
+		$this->assert_rejected( ReferralRejectReason::REFUNDED_DURING_HOLD );
+	}
+
+	/**
+	 * @group P-37
+	 * @testWith [[59], "on_hold"]
+	 *           [[60], "rejected"]
+	 *           [{"0": 60, "shipping": 5}, "rejected"]
+	 */
+	public function test_without_a_minimum_only_a_refund_of_every_product_rejects( array $lines, string $status ) {
+		$this->refer_again( [ 'min_order' => '0' ] );
+		$order_id = $this->held_order( [ 60 ], 5 );
+
+		$this->refund( $order_id, $lines );
+
+		$this->assertSame( $status, $this->referral()->get_status() );
+	}
+
+	/**
+	 * @group P-37
+	 * @testWith ["no", "trash"]
+	 *           ["yes", "trash"]
+	 *           ["yes", "refunded"]
+	 */
+	public function test_an_order_trashed_or_marked_refunded_rejects_on_both_storages( string $order_tables, string $to ) {
+		add_filter( 'pre_option_woocommerce_custom_orders_table_enabled', static fn() => $order_tables );
+		$order_id = $this->held_order( [ 60 ] );
+		$order    = wc_get_order( $order_id );
+
+		'trash' === $to ? $order->delete( false ) : $order->update_status( $to );
+
+		$this->assertSame( $to, wc_get_order( $order_id )->get_status() );
+		$this->assert_rejected( ReferralRejectReason::REFUNDED_DURING_HOLD );
+	}
+
+	/**
+	 * @group P-37
+	 * @testWith [{"0": 11}]
+	 *           [{"0": 60}]
+	 */
+	public function test_an_order_refunded_too_far_before_it_completes_does_not_qualify( array $lines ) {
+		$order_id = $this->held_order( [ 60 ], 5, 'processing' );
+		$this->refund( $order_id, $lines );
+
+		wc_get_order( $order_id )->update_status( 'completed' );
+
+		$this->assert_rejected( ReferralRejectReason::NOT_QUALIFYING );
+	}
+
+	/** @group P-37 */
+	public function test_a_discounted_line_keeps_its_share_of_the_price_before_the_discount() {
+		$order_id = $this->held_order( [ 100 ], 0, 'completed', 90 );
+
+		$this->refund( $order_id, [ 0 => 45 ] );
+		$this->assertSame( ReferralStatus::ON_HOLD, $this->referral()->get_status(), 'Half of $100 is the minimum.' );
+
+		$this->refund( $order_id, [ 0 => 1 ] );
+		$this->assert_rejected( ReferralRejectReason::REFUNDED_DURING_HOLD );
+	}
+
+	/**
+	 * @group P-37
+	 * @testWith ["incl", "on_hold"]
+	 *           ["excl", "rejected"]
+	 */
+	public function test_a_lines_tax_counts_when_the_cart_shows_it( string $display, string $status ) {
+		update_option( 'woocommerce_tax_display_cart', $display );
+		$order_id = $this->held_order( [ 100 ], 0, 'completed', 100, 20 );
+
+		// $42 and $8.40 of tax are left.
+		$this->refund( $order_id, [ 0 => 58 ], 11.6 );
+
+		$this->assertSame( $status, $this->referral()->get_status() );
+	}
+
+	/** @group P-37 */
+	public function test_another_currency_is_compared_at_the_orders_rate() {
+		add_filter( 'yayloyalty_currency_rate', static fn( $rate, $currency ) => 'EUR' === $currency ? 2.0 : $rate, 10, 2 );
+		$order_id = $this->held_order( [ 120 ], 0, 'completed', null, 0, 'EUR' );
+
+		$this->refund( $order_id, [ 0 => 20 ] );
+		$this->assertSame( ReferralStatus::ON_HOLD, $this->referral()->get_status(), 'EUR 100 is $50.' );
+
+		$this->refund( $order_id, [ 0 => 2 ] );
+		$this->assert_rejected( ReferralRejectReason::REFUNDED_DURING_HOLD );
+	}
+
+	private function assert_rejected( string $reason ): void {
+		$this->assertSame( ReferralStatus::REJECTED, $this->referral()->get_status() );
+		$this->assertSame( $reason, $this->referral()->to_array()['reject_reason'] );
+	}
+
+	private function pay(): string {
+		return ( new ReferralPayout( new ReferralRepository() ) )->pay( $this->referral() );
+	}
+
+	/**
+	 * The friend's first order: one line per price, the first sold for $first_total with $first_tax, plus shipping.
+	 *
+	 * @param float[] $prices
+	 */
+	private function held_order( array $prices, float $shipping = 0, string $status = 'completed', ?float $first_total = null, float $first_tax = 0, string $currency = '' ): int {
+		$order = wc_create_order( [ 'customer_id' => $this->friend_id ] );
+
+		foreach ( $prices as $i => $price ) {
+			$product = new \WC_Product_Simple();
+			$product->set_regular_price( (string) $price );
+			$product->save();
+
+			$item = new \WC_Order_Item_Product();
+			$item->set_product( $product );
+			$item->set_quantity( 1 );
+			$item->set_subtotal( (string) $price );
+			$item->set_total( (string) ( 0 === $i && null !== $first_total ? $first_total : $price ) );
+
+			if ( 0 === $i && $first_tax > 0 ) {
+				$item->set_taxes(
+					[
+						'total'    => [ 1 => $first_tax ],
+						'subtotal' => [ 1 => $first_tax ],
+					]
+				);
+			}
+
+			$order->add_item( $item );
+		}
+
+		if ( $shipping > 0 ) {
+			$rate = new \WC_Order_Item_Shipping();
+			$rate->set_total( (string) $shipping );
+			$order->add_item( $rate );
+		}
+
+		if ( '' !== $currency ) {
+			$order->set_currency( $currency );
+		}
+
+		$order->set_billing_email( 'friend@example.test' );
+		$order->set_date_created( time() - MINUTE_IN_SECONDS );
+		$order->set_cart_tax( (string) $first_tax );
+		$order->set_total( (string) ( ( $first_total ?? $prices[0] ) + array_sum( array_slice( $prices, 1 ) ) + $shipping + $first_tax ) );
+		$order->save();
+		$order->update_status( $status );
+
+		return (int) $order->get_id();
+	}
+
+	/**
+	 * Refunds part of lines, as the order screen does: by the line's position, or "shipping".
+	 *
+	 * @param array<int|string, float> $lines
+	 */
+	private function refund( int $order_id, array $lines, float $tax = 0 ): void {
+		$order    = wc_get_order( $order_id );
+		$products = array_keys( $order->get_items() );
+		$items    = [];
+
+		foreach ( $lines as $line => $amount ) {
+			$item_id           = 'shipping' === $line ? array_key_first( $order->get_items( 'shipping' ) ) : $products[ $line ];
+			$items[ $item_id ] = [
+				'qty'          => 0,
+				'refund_total' => $amount,
+				'refund_tax'   => $tax > 0 ? [ 1 => $tax ] : [],
+			];
+		}
+
+		$refund = wc_create_refund(
+			[
+				'order_id'   => $order_id,
+				'amount'     => array_sum( $lines ) + $tax,
+				'line_items' => $items,
+			]
+		);
+		$this->assertNotWPError( $refund );
 	}
 
 	/** @return array<int, mixed> The order's referral rows. */

@@ -45,12 +45,20 @@ abstract class ReferralTestCase extends WP_UnitTestCase {
 		return null === $customer ? 0 : $customer->get_balance();
 	}
 
-	protected function refer( int $hold_days ): int {
+	/** Replaces the referral with one on other terms. */
+	protected function refer_again( array $terms ): void {
+		global $wpdb;
+
+		$wpdb->query( 'DELETE FROM `' . esc_sql( Table::name( 'referrals' ) ) . '`' ); // phpcs:ignore WordPress.DB
+		$this->referral_id = $this->refer( 14, $terms );
+	}
+
+	protected function refer( int $hold_days, array $terms = [] ): int {
 		return ( new ReferralRepository() )->insert_pending(
 			$this->advocate_id,
 			$this->friend_id,
 			'TESTREF1',
-			[
+			$terms + [
 				'discount_type'         => 'fixed',
 				'discount_amount'       => '10',
 				'min_order'             => '50',
