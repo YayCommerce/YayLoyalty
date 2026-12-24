@@ -6,7 +6,6 @@ use YayLoyalty\Engine\Earning\Listeners\ListenerGuard;
 use YayLoyalty\Engine\Earning\Reversal;
 use YayLoyalty\Enums\LedgerSource;
 use YayLoyalty\Enums\LedgerType;
-use YayLoyalty\Enums\OrderStatus;
 use YayLoyalty\Models\LedgerEntry;
 use YayLoyalty\Pro\Enums\ReferralRejectReason;
 use YayLoyalty\Pro\Enums\ReferralStatus;
@@ -15,7 +14,6 @@ use YayLoyalty\Pro\Models\Referral;
 use YayLoyalty\Pro\Repositories\ReferralRepository;
 use YayLoyalty\Repositories\LedgerRepository;
 use YayLoyalty\Repositories\LotRepository;
-use YayLoyalty\Utils\CurrencyRate;
 use YayLoyalty\Utils\Dates;
 
 defined( 'ABSPATH' ) || exit;
@@ -64,7 +62,7 @@ final class ReferralLifecycle {
             function () use ( $order ): void {
                 $referral = $this->referrals->find_by_first_order( (int) $order->get_id() );
 
-                if ( null !== $referral && ReferralStatus::ON_HOLD === $referral->get_status() && ! self::still_qualifies( $order, $referral ) ) {
+                if ( null !== $referral && ReferralStatus::ON_HOLD === $referral->get_status() && ! ReferralQualifier::still_qualifies( $order, $referral ) ) {
                     $this->referrals->reject( (int) $referral->get_id(), ReferralRejectReason::REFUNDED_DURING_HOLD, ReferralStatus::ON_HOLD );
                 }
             }
@@ -128,18 +126,6 @@ final class ReferralLifecycle {
         return true;
     }
 
-    /** Whether the order is still live and its refunds left at least the referral's minimum. */
-    private static function still_qualifies( \WC_Order $order, Referral $referral ): bool {
-        return ! $order->has_status( array_merge( [ 'trash' ], OrderStatus::no_points() ) )
-            && ! Reversal::left_nothing_to_earn( $order )
-            && ReferralQualifier::meets_minimum( $referral->get_terms(), self::kept_base( $order ) );
-    }
-
-    /** ReferralQualifier::minimum_subtotal() in base currency, at the order's saved rate. */
-    private static function kept_base( \WC_Order $order ): float {
-        return CurrencyRate::to_base( ReferralQualifier::minimum_subtotal( $order ), (string) $order->get_currency(), $order );
-    }
-
     private function qualify( \WC_Order $order ): void {
         $friend   = (int) $order->get_customer_id();
         $referral = $friend > 0 ? $this->referrals->find_pending_for_friend( $friend ) : null;
@@ -167,7 +153,7 @@ final class ReferralLifecycle {
         $advocate = get_userdata( $referral->get_advocate_user_id() );
         $reason   = ReferralQualifier::check(
             $terms,
-            self::kept_base( $order ),
+            ReferralQualifier::kept_base( $order ),
             (array) $order->get_coupon_codes(),
             ReferralCoupon::code_for( (int) $referral->get_id() ),
             (string) $order->get_billing_email(),

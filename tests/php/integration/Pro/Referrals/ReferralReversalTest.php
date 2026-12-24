@@ -175,6 +175,48 @@ final class ReferralReversalTest extends ReferralTestCase {
 		$this->assertSame( $status, $this->referral()->get_status() );
 	}
 
+	/**
+	 * @group P-37
+	 * @testWith [45, 9, 0, 9, "rejected"]
+	 *           [100, 20, 60, 0, "on_hold"]
+	 */
+	public function test_a_refund_of_only_the_price_or_only_the_tax_takes_off_just_that( float $price, float $tax, float $price_back, float $tax_back, string $status ) {
+		update_option( 'woocommerce_tax_display_cart', 'incl' );
+		$order_id = $this->held_order( [ $price ], 0, 'completed', $price, $tax );
+		$this->assertSame( ReferralStatus::ON_HOLD, $this->referral()->get_status() );
+
+		$this->refund( $order_id, [ 0 => $price_back ], $tax_back );
+
+		$this->assertSame( $status, $this->referral()->get_status() );
+	}
+
+	/** @group P-37 */
+	public function test_lines_that_round_up_to_the_minimum_in_the_cart_qualify() {
+		$this->held_order( array_fill( 0, 10, 4.995833 ) );
+
+		$this->assertSame( ReferralStatus::ON_HOLD, $this->referral()->get_status() );
+	}
+
+	/** @group P-37 */
+	public function test_a_payout_that_runs_before_the_refunds_check_rejects() {
+		$order_id = $this->held_order( [ 200 ] );
+		$before   = $this->balance( $this->advocate_id );
+		$status   = null;
+		add_action(
+			'woocommerce_order_refunded',
+			function () use ( &$status ) {
+				$status = $this->pay();
+			},
+			1
+		);
+
+		$this->refund( $order_id, [ 0 => 160 ] );
+
+		$this->assertSame( ReferralStatus::REJECTED, $status );
+		$this->assert_rejected( ReferralRejectReason::REFUNDED_DURING_HOLD );
+		$this->assertSame( $before, $this->balance( $this->advocate_id ) );
+	}
+
 	/** @group P-37 */
 	public function test_another_currency_is_compared_at_the_orders_rate() {
 		add_filter( 'yayloyalty_currency_rate', static fn( $rate, $currency ) => 'EUR' === $currency ? 2.0 : $rate, 10, 2 );

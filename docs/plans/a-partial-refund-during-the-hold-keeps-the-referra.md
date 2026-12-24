@@ -60,7 +60,7 @@ Decided by the user, beyond the brief:
 - **Refunds made before the order completes count in the first check** (user, BS-27). An order left below the minimum, or with no product left, is rejected with the existing "not qualifying" reason.
 - **What is left keeps the price before discounts, by proportion** (user, BS-27): each line's subtotal times the share of the line the shopper keeps.
 - **The payout notes the refunds before it in the meta an order's own points already use** (developer), `_yayloyalty_counted_refunds`, keyed by ledger row. A referral row then loses only later refunds, as a share of what was left when it was paid.
-- **No second check at the payout** (developer): the check runs on every refund, as the brief asks. The payout still needs the order to be completed.
+- **The payout checks an order with refunds again** (developer, from the review): a payout can run between a refund being saved and its hook, and would then pay in full and count the refund as already taken. An order with no refund isn't checked again, so a changed tax display can't reject it.
 - **Already rejected referrals stay rejected, and paid ones keep today's maths** (user, BS-27).
 
 ## Tasks
@@ -79,6 +79,8 @@ Orders have a $50 minimum and a 1,000-point reward unless said otherwise.
 - An order refunded below the minimum before it completes is rejected as not qualifying (integration)
 - A $100 item sold for $90 with $45 refunded counts as $50 left; with a cart that shows tax, its tax counts too (integration)
 - $50 of products refunded during the hold of a $200 order, paid, then $10 refunded: 66 points taken back, and the order's own earned points are unchanged. A full refund after that takes the rest and marks the referral reversed (integration)
+- A payout that runs before a refund's check rejects the referral and pays nothing (integration)
+- Ten lines that round up to the minimum in the cart qualify; a refund of only the tax, or only the price, takes off just that (integration)
 - The minimum comparison: below, equal, and a rounding hair below (unit)
 - An order in another currency is compared at its saved rate (integration)
 - `yayh test run unit` → exit 0
@@ -93,6 +95,6 @@ Orders have a $50 minimum and a 1,000-point reward unless said otherwise.
 - **Old order copy on trash.** WordPress's trash hook could hand over an order loaded before its status changed, and the referral would be kept. The trash test covers both storages; if one fails, read the order again there.
 - **An amount that names no item** is spread over the whole order, shipping included, so a $10 amount-only refund on an order with shipping lowers the products by a little less than $10.
 - **T2 touches the method every purchase award uses.** Its behaviour must not change: `RefundBeforeAwardTest` guards it.
-- **A refund whose check fails** (a database error) is only logged, and the referral stays On hold and is paid. Before, it failed the same way.
+- **A refund whose check fails** (a database error) is only logged, and the referral stays On hold until the payout checks it again.
 - **Merchants see more referrals paid.** That is the fix; the hint says when a refund cancels.
 - No new option, table or setting. Roll back by reverting the PR: counted refunds already stored keep working, since `Reversal` reads them today.
