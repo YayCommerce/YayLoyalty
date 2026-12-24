@@ -22,6 +22,9 @@ final class PendingPoints {
     /** The staged figure; its presence is the "already staged" key. */
     public const META_PENDING = '_yayloyalty_points_pending';
 
+    /** Whose total holds the staged figure, 0 for a guest's. Kept when the order moves to another customer, so it leaves the right one. */
+    public const META_PENDING_USER = '_yayloyalty_points_pending_user';
+
     /** The release flag, separate from the figure: set exactly once, at award or cancel. A failed payment clears the figure instead. */
     public const META_RELEASED_AT = '_yayloyalty_points_released_at';
 
@@ -61,6 +64,7 @@ final class PendingPoints {
                 }
 
                 $order->update_meta_data( self::META_PENDING, $points );
+                $order->update_meta_data( self::META_PENDING_USER, (int) $order->get_customer_id() );
 
                 return $points;
             }
@@ -81,18 +85,26 @@ final class PendingPoints {
      * order comes back. A released order keeps its flag and its figure.
      */
     public function unstage( int $order_id ): void {
-        $this->take_off( $order_id, static fn( \WC_Order $order ) => $order->delete_meta_data( self::META_PENDING ) );
+        $this->take_off(
+            $order_id,
+            static function ( \WC_Order $order ): void {
+                $order->delete_meta_data( self::META_PENDING );
+                $order->delete_meta_data( self::META_PENDING_USER );
+            }
+        );
     }
 
     /**
-     * Takes the order's unreleased figure off its customer's total, and returns it. $mark records on the order that it left.
+     * Takes the order's unreleased figure off the total that holds it, and returns it. $mark records on the order that it left.
      *
      * @param callable(\WC_Order): void $mark
      */
     private function take_off( int $order_id, callable $mark ): int {
+        $order = wc_get_order( $order_id );
+
         return -$this->change(
             $order_id,
-            self::customer_of( $order_id ),
+            $order instanceof \WC_Order ? self::holder_of( $order ) : 0,
             false,
             static function ( \WC_Order $order ) use ( $mark ): int {
                 $pending = self::unreleased( $order );
@@ -110,7 +122,7 @@ final class PendingPoints {
      * The one way a figure changes, so two requests on one order move the customer's total once. The customer's lock
      * must be the transaction's first query, and the order is read again after it: a read before it, or the order this
      * request already loaded, would miss what the other request wrote. The figure and the total stand or fall together.
-     * An order that changed customer meanwhile starts over under its new owner's lock.
+     * An order whose figure belongs to someone else by then starts over under that one's lock.
      *
      * @param int                      $user_id    The customer to lock; 0 for a guest, who has no total.
      * @param bool                     $is_staging Creates the customer's row when there is none.
@@ -130,8 +142,7 @@ final class PendingPoints {
                     return 0;
                 }
 
-                // The order's customer now, not at staging: a reassigned order releases from its new owner (floored at 0).
-                $owner_id = (int) $order->get_customer_id();
+                $owner_id = $is_staging ? (int) $order->get_customer_id() : self::holder_of( $order );
 
                 if ( $owner_id !== $user_id ) {
                     return 0;
@@ -148,7 +159,7 @@ final class PendingPoints {
                 Transaction::after_commit( static fn() => self::forget( $order ) );
 
                 // A pre-erase order's figure left with the erased record, which holds no pending points.
-                if ( $user_id > 0 && ! ErasedAccount::predates_erase( $order ) ) {
+                if ( $user_id > 0 && ! ErasedAccount::predates_erase( $order, $user_id ) ) {
                     $this->customers->apply_pending_delta( $user_id, $delta );
                 }
 
@@ -159,10 +170,16 @@ final class PendingPoints {
         return $owner_id === $user_id ? $delta : $this->change( $order_id, $owner_id, $is_staging, $decide );
     }
 
-    private static function customer_of( int $order_id ): int {
-        $order = wc_get_order( $order_id );
+    /** Whose total holds the staged figure: the order's customer when it doesn't say, as one staged before 1.1.2. */
+    private static function holder_of( \WC_Order $order ): int {
+        $holder = $order->get_meta( self::META_PENDING_USER );
 
-        return $order instanceof \WC_Order ? (int) $order->get_customer_id() : 0;
+        return is_numeric( $holder ) ? (int) $holder : (int) $order->get_customer_id();
+    }
+
+    /** Whether an unreleased figure is in the total of someone other than the order's customer. */
+    public static function is_held_by_another( \WC_Order $order ): bool {
+        return self::unreleased( $order ) > 0 && self::holder_of( $order ) !== (int) $order->get_customer_id();
     }
 
     /** The order as stored now, past WooCommerce's and WordPress's caches. */

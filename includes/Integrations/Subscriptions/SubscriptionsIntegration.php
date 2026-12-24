@@ -20,6 +20,7 @@ final class SubscriptionsIntegration {
     /** One order's points, never another's. */
     private const ORDER_POINTS_META = [
         PendingPoints::META_PENDING,
+        PendingPoints::META_PENDING_USER,
         PendingPoints::META_RELEASED_AT,
         PendingPoints::META_EARNED,
         PendingPoints::META_CAMPAIGN,

@@ -49,6 +49,9 @@ final class OrderListener {
     /** For the reversed-earlier check on a duplicate. */
     private LedgerRepository $ledger;
 
+    /** @var array<int, true> Orders this request is saving with another customer. */
+    private array $moving = [];
+
     /** Takes the statuses that reverse (cancelled, trash, refunded). */
     private OrderReversalListener $reversals;
 
@@ -69,8 +72,46 @@ final class OrderListener {
         add_action( 'woocommerce_order_status_changed', [ $this, 'on_status_changed' ], 10, 4 );
         add_action( 'woocommerce_new_order', [ $this, 'on_order_created' ], 10, 2 );
         add_action( 'untrashed_post', [ $this, 'on_order_untrashed' ], 10, 1 );
+        add_action( 'woocommerce_before_order_object_save', [ $this, 'before_order_saved' ] );
+        add_action( 'woocommerce_after_order_object_save', [ $this, 'on_order_saved' ] );
         add_action( self::AWARD_ACTION, [ $this, 'on_award_requested' ] );
         add_action( self::STAGE_ACTION, [ $this, 'on_stage_requested' ] );
+    }
+
+    /** @param \WC_Abstract_Order $order */
+    public function before_order_saved( $order ): void {
+        if ( $order instanceof \WC_Order && $order->get_id() > 0 && array_key_exists( 'customer_id', $order->get_changes() ) ) {
+            $this->moving[ $order->get_id() ] = true;
+        }
+    }
+
+    /**
+     * Moves an open order's pending points to its new customer, as one figure off and a fresh one on: each holds one
+     * customer's lock, never two. Runs before the save's own status change is routed.
+     *
+     * @param \WC_Abstract_Order $order
+     */
+    public function on_order_saved( $order ): void {
+        $order_id = (int) $order->get_id();
+
+        if ( ! isset( $this->moving[ $order_id ] ) ) {
+            return;
+        }
+
+        unset( $this->moving[ $order_id ] );
+
+        // Read again: the saved object may be older than the staged figure.
+        $order = wc_get_order( $order_id );
+
+        if ( ! $order instanceof \WC_Order || ! PendingPoints::is_held_by_another( $order ) ) {
+            return;
+        }
+
+        ListenerGuard::for_order( 'OrderListener', 'unstage', $order_id, fn() => $this->pending->unstage( $order_id ) );
+
+        if ( in_array( $order->get_status(), [ 'pending', 'on-hold', 'processing' ], true ) ) {
+            ListenerGuard::for_order( 'OrderListener', 'stage', $order_id, fn() => $this->on_stageable( $order ) );
+        }
     }
 
     /**
