@@ -8,9 +8,11 @@ use YayLoyalty\Engine\Earning\Outcome;
 use YayLoyalty\Engine\Earning\Reversal;
 use YayLoyalty\Enums\CampaignTrigger;
 use YayLoyalty\Enums\LedgerSource;
+use YayLoyalty\Enums\OrderStatus;
 use YayLoyalty\Enums\ReferenceType;
 use YayLoyalty\Repositories\CampaignRepository;
 use YayLoyalty\Repositories\LedgerRepository;
+use YayLoyalty\Utils\AnonymousId;
 use YayLoyalty\Utils\PointsMath;
 
 defined( 'ABSPATH' ) || exit;
@@ -56,23 +58,37 @@ final class MilestoneReconcile {
         }
     }
 
+    /** For the order's customer, and for the one it earned for before it moved to them. */
     private function reconcile( \WC_Order $order ): void {
-        $user_id = (int) $order->get_customer_id();
+        $customer_id = (int) $order->get_customer_id();
+        $earner      = $this->ledger->earn_row_of_another_customer( (int) $order->get_id(), $customer_id );
+        $outcomes    = $this->reconcile_customer( $order, $customer_id );
 
-        if ( $user_id <= 0 ) {
-            return;
+        // An erased record has no orders to stand on, so nothing it holds is judged again.
+        if ( null !== $earner && ! AnonymousId::is_anonymous( $earner->get_user_id() ) ) {
+            $outcomes = array_merge( $outcomes, $this->reconcile_customer( $order, $earner->get_user_id() ) );
         }
 
-        $rows = $this->ledger->earn_rows_by_source( $user_id, LedgerSource::MILESTONE );
+        OrderReversalListener::note_reversed( $order, $outcomes, self::reference( $order )[2] );
+    }
+
+    /** @return Outcome[] */
+    private function reconcile_customer( \WC_Order $order, int $user_id ): array {
+        $rows = $user_id > 0 ? $this->ledger->earn_rows_by_source( $user_id, LedgerSource::MILESTONE ) : [];
 
         if ( [] === $rows ) {
-            return;
+            return [];
         }
 
         $standing = MilestoneStanding::for_user( $user_id, null );
         $outcomes = [];
 
-        list( $reference_type, $reference_id, $reason ) = self::reference( $order );
+        // An order keeps counting for the customer it earned for, or a small refund after it moved would take their whole step.
+        foreach ( $this->moved_away( $user_id ) as $moved ) {
+            $standing = MilestoneStanding::with_order( $standing, $moved );
+        }
+
+        list( $reference_type, $reference_id ) = self::reference( $order );
 
         foreach ( $rows as $earn ) {
             $step = IdempotencyKey::parse_milestone( IdempotencyKey::qualifier_of( (string) $earn->get_idempotency_key() ) );
@@ -103,7 +119,31 @@ final class MilestoneReconcile {
             }
         }
 
-        OrderReversalListener::note_reversed( $order, $outcomes, $reason );
+        return $outcomes;
+    }
+
+    /**
+     * The paid orders that earned for the customer and belong to someone else now, without those refunded in full.
+     *
+     * @return \WC_Order[]
+     */
+    private function moved_away( int $user_id ): array {
+        $order_ids = $this->ledger->order_ids_earned_by( $user_id );
+
+        // An empty post__in would match every order.
+        if ( [] === $order_ids ) {
+            return [];
+        }
+
+        $orders = wc_get_orders(
+            [
+                'post__in' => $order_ids,
+                'status'   => OrderStatus::paid(),
+                'limit'    => -1,
+            ]
+        );
+
+        return array_filter( $orders, static fn( \WC_Order $order ) => (int) $order->get_customer_id() !== $user_id && ! Reversal::is_all_refunded( $order ) );
     }
 
     /**

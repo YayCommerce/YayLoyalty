@@ -1,7 +1,7 @@
 ---
 area: helpers
 updated: 2026-12-24
-updated_ref: a73456c8
+updated_ref: f9432e7b
 covers: [includes/Utils/, includes/Helpers/, includes/Database/Transaction.php, includes/Access/, includes/Services/, includes/Controllers/AbstractRestController.php, includes/Engine/Earning/, includes/Engine/Expiry/ExpiryRunner.php, includes/Engine/Emails/Emails.php, includes/Engine/Storefront/, includes/Engine/Points/, apps/admin/src/lib/, apps/admin/src/hooks/, apps/admin/src/components/layout/]
 ---
 
@@ -21,6 +21,7 @@ covers: [includes/Utils/, includes/Helpers/, includes/Database/Transaction.php, 
 - `Engine\Earning\IdempotencyKey::compose|for_earn|for_import|for_automation` (`includes/Engine/Earning/IdempotencyKey.php`): the key for any new ledger write.
 - `IdempotencyKey::milestone_qualifier($campaign_id, $step)` / `parse_milestone($qualifier)`: the `ms_<campaign>_<step>` earn qualifier, so one order can hold several rows of one trigger.
 - `IdempotencyKey::nth_redeem_qualifier($qualifier, $n)`: `reward_5_2`, the qualifier of a redemption's later row of one type; `LedgerService::next_redeem_qualifier()` counts them and gives the next.
+- `IdempotencyKey::order_claim_of($key)`: `order:1234:purchase` for an order's earn key, null for any other; the ledger's `order_claim`.
 - `IdempotencyKey::next_review_qualifier($qualifier)`: `review_2`, `review_3`…, the earn qualifier of a review approved again (`Reversal::restore_review()`).
 - `Engine\Points\PointsEngine::evaluate_each($trigger, $ctx)`: every matching, eligible campaign scored as `evaluate()` scores its pick (caps, multiplier, zero points); for triggers that pay several campaigns per event.
 - `Engine\Earning\EarningService::award_step($trigger, $result, $ctx, $qualifier, $is_paid)`: writes one Result keyed on a qualifier through `award()`'s write path (gates, award filter, pending release); `$is_paid` runs under the lock and skips as `already_paid`.
@@ -65,6 +66,7 @@ covers: [includes/Utils/, includes/Helpers/, includes/Database/Transaction.php, 
 - `Engine\Expiry\ExpiryReminders::CLAIM_FILTER` (`yayloyalty_claim_expiry_reminders`): return true to have due expiry reminders claimed and relayed on `Emails::POINTS_EXPIRING_SOON_ACTION` with the email off.
 - `Models\LedgerEntry::get_own_order_id()`: the order a row is the customer's own earning for; null on a referral row, which carries the friend's order only so a refund claws it back. Use it, not `get_order_id()`, wherever a row's order is shown to its customer.
 - `Engine\Earning\PendingPoints::unreleased($order)` (`includes/Engine/Earning/PendingPoints.php`): points staged on an order.
+- `Engine\Earning\PendingPoints::is_held_by_another($order)`: whether the staged points sit in the total of someone other than the order's customer.
 - `Engine\Earning\PendingPoints::record_counted_refunds($order_id, $entry_id, $counted)`: notes the refunds an earn row came after on a fresh copy of the order, so `Reversal::refund()` doesn't take them from it. `ContextFactory::counted_refunds($refunds, $kept)` builds `$counted`.
 - `Engine\Earning\PendingPoints::save_meta($order)`: saves an order's meta only, with HPOS's should-save filter off, so a hook on `woocommerce_new_order` adds meta without a second save storm.
 - `Engine\Points\Context::is_loyalty_code|loyalty_codes` (`includes/Engine/Points/Context.php`): recognise our virtual coupon codes.

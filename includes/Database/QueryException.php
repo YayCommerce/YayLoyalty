@@ -11,8 +11,10 @@ defined( 'ABSPATH' ) || exit;
  */
 final class QueryException extends \RuntimeException {
 
-    /** MySQL's duplicate-entry code, the only driver number this class interprets. */
+    /** MySQL's duplicate-entry code. */
     private const ER_DUP_ENTRY = 1062;
+
+    private const ER_BAD_FIELD_ERROR = 1054;
 
     /** @var string */
     private $db_error;
@@ -59,6 +61,11 @@ final class QueryException extends \RuntimeException {
      */
     public function is_duplicate_key(): bool {
         return self::ER_DUP_ENTRY === $this->errno;
+    }
+
+    /** Whether the write named a column the table doesn't have (MySQL error 1054). */
+    public function is_unknown_column(): bool {
+        return self::ER_BAD_FIELD_ERROR === $this->errno;
     }
 
     /** The driver number this exception was built from, or 0 when none was readable. */

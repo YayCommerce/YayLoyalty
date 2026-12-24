@@ -2,18 +2,24 @@
 namespace YayLoyalty\Repositories;
 
 use YayLoyalty\Database\QueryException;
+use YayLoyalty\Engine\Earning\IdempotencyKey;
 use YayLoyalty\Enums\CampaignTrigger;
 use YayLoyalty\Enums\LedgerSource;
 use YayLoyalty\Enums\LedgerType;
 use YayLoyalty\Enums\ReferenceType;
+use YayLoyalty\Models\AbstractModel;
 use YayLoyalty\Models\LedgerEntry;
 use YayLoyalty\Utils\Dates;
+use YayLoyalty\Utils\Log;
 use YayLoyalty\Utils\Sql;
 
 defined( 'ABSPATH' ) || exit;
 
 /** yayloyalty_ledger. Append-only: nothing here calls update() or delete(). */
 class LedgerRepository extends AbstractRepository {
+
+    /** @var bool Whether this request already logged a missing order_claim column. */
+    private static $is_claim_missing_logged = false;
 
     protected function table_slug(): string {
         return 'ledger';
@@ -47,6 +53,73 @@ class LedgerRepository extends AbstractRepository {
             1,
             true
         )[0] ?? null;
+    }
+
+    /**
+     * The row of $order_id's earning that another customer than $user_id holds, or null. Referral rows reference the
+     * referral, not the order, so they never match.
+     */
+    public function earn_row_of_another_customer( int $order_id, int $user_id ): ?LedgerEntry {
+        return $this->select_entries(
+            'type = %s AND order_id = %d AND reference_type = %s AND user_id <> %d',
+            [ LedgerType::EARN, $order_id, ReferenceType::ORDER, $user_id ],
+            1
+        )[0] ?? null;
+    }
+
+    /**
+     * The orders whose earning the customer holds, whoever they belong to now.
+     *
+     * @return int[]
+     */
+    public function order_ids_earned_by( int $user_id ): array {
+        global $wpdb;
+
+        $ids = $wpdb->get_col( // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- a direct query: the plugin's own table has no WordPress API.
+            $wpdb->prepare(
+                'SELECT DISTINCT order_id FROM `' . esc_sql( $this->table() ) . '` WHERE user_id = %d AND type = %s AND reference_type = %s AND order_id IS NOT NULL', // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- the plugin's own table name.
+                $user_id,
+                LedgerType::EARN,
+                ReferenceType::ORDER
+            )
+        );
+
+        return array_map( 'intval', $ids );
+    }
+
+    /**
+     * Adds the order an earn row claims to it. A database without the column (its upgrade failed) still gets the row.
+     *
+     * @throws QueryException When the write fails.
+     */
+    public function insert( AbstractModel $model ): int {
+        global $wpdb;
+
+        $row   = $model->to_row();
+        $claim = IdempotencyKey::order_claim_of( $row['idempotency_key'] );
+
+        if ( null === $claim ) {
+            return parent::insert( $model );
+        }
+
+        $suppress = $wpdb->suppress_errors( true );
+
+        try {
+            return $this->insert_row( $row + [ 'order_claim' => $claim ], array_merge( $model->get_format(), [ '%s' ] ) );
+        } catch ( QueryException $e ) {
+            if ( ! $e->is_unknown_column() ) {
+                throw $e;
+            }
+        } finally {
+            $wpdb->suppress_errors( $suppress );
+        }
+
+        if ( ! self::$is_claim_missing_logged ) {
+            self::$is_claim_missing_logged = true;
+            Log::warning( 'LedgerRepository', $this->table() . ' has no order_claim column; points are written without it' );
+        }
+
+        return parent::insert( $model );
     }
 
     /**

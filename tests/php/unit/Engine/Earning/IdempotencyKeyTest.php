@@ -88,6 +88,28 @@ final class IdempotencyKeyTest extends TestCase {
 	}
 
 	/**
+	 * @group P-38
+	 * @dataProvider order_claims
+	 */
+	public function test_only_an_orders_earn_key_claims_the_order( ?string $claim, ?string $key ) {
+		$this->assertSame( $claim, IdempotencyKey::order_claim_of( $key ) );
+	}
+
+	public static function order_claims(): array {
+		return [
+			'order points'          => [ 'order:1234:purchase', IdempotencyKey::for_earn( 7, 'order', 1234, 'purchase' ) ],
+			'another customer'      => [ 'order:1234:purchase', IdempotencyKey::for_earn( 8, 'order', 1234, 'purchase' ) ],
+			'a milestone step'      => [ 'order:1234:ms_12_1', IdempotencyKey::for_earn( 7, 'order', 1234, 'ms_12_1' ) ],
+			'the next step'         => [ 'order:1234:ms_12_2', IdempotencyKey::for_earn( 7, 'order', 1234, 'ms_12_2' ) ],
+			'a referral'            => [ null, IdempotencyKey::for_earn( 7, 'referral', 1234, 'referral' ) ],
+			'a review'              => [ null, IdempotencyKey::for_earn( 7, 'comment', 1234, 'review' ) ],
+			'a cancelled order'     => [ null, IdempotencyKey::compose( 'refund_earn', 7, 'order', 1234, 'purchase' ) ],
+			'points spent on it'    => [ null, IdempotencyKey::compose( 'redeem', 7, 'order', 1234, 'reward_5' ) ],
+			'a manual adjustment'   => [ null, null ],
+		];
+	}
+
+	/**
 	 * @group P-13
 	 */
 	public function test_a_milestone_step_composes_earn_and_refund_earn_keys() {

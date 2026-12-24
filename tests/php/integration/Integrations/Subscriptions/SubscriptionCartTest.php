@@ -92,9 +92,12 @@ final class SubscriptionCartTest extends FreeRewardTestCase {
 		$this->assertCount( 1, WC()->cart->get_cart() );
 	}
 
-	/** @dataProvider copies */
+	/**
+	 * @group P-38
+	 * @dataProvider copies
+	 */
 	public function test_subscriptions_never_copies_an_orders_points( string $type ) {
-		$points = array_fill_keys( [ '_yayloyalty_points_pending', '_yayloyalty_points_released_at', '_yayloyalty_points_earned', '_yayloyalty_campaign_id', '_yayloyalty_points_redeemed', '_yayloyalty_redeem_value' ], '60' );
+		$points = array_fill_keys( [ '_yayloyalty_points_pending', '_yayloyalty_points_pending_user', '_yayloyalty_points_released_at', '_yayloyalty_points_earned', '_yayloyalty_campaign_id', '_yayloyalty_points_redeemed', '_yayloyalty_redeem_value' ], '60' );
 
 		$this->assertSame( [ '_other' => 1 ], apply_filters( 'wc_subscriptions_' . $type . '_data', $points + [ '_other' => 1 ] ) );
 	}

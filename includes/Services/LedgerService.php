@@ -452,6 +452,11 @@ final class LedgerService {
                 // Under the lock a concurrent write for this user has finished, so this sees its row.
                 $existing = $this->ledger->find_by_idempotency_key( $key );
 
+                // An order pays one customer, even after it moves to another.
+                if ( null === $existing && null !== IdempotencyKey::order_claim_of( $key ) ) {
+                    $existing = $this->ledger->earn_row_of_another_customer( (int) $draft->get_reference_id(), $draft->get_user_id() );
+                }
+
                 if ( null !== $existing ) {
                     return Outcome::duplicate( $existing );
                 }
@@ -553,17 +558,16 @@ final class LedgerService {
     }
 
     /**
-     * The row the UNIQUE index rejected this write for. Separate from the
-     * pre-check because here the row must exist: the ledger is append-only
-     * and the insert just failed against it, so a miss means the index and
-     * the table disagree and no outcome would be truthful.
+     * The row a UNIQUE index rejected this write for. Null for an order's earn row that another request wrote for another
+     * customer after this transaction began: it can't be seen from here, and a locking read of it makes MariaDB
+     * (innodb_snapshot_isolation) roll the whole transaction back.
      *
-     * @throws \RuntimeException When the key that collided matches no row.
+     * @throws \RuntimeException When the key that collided matches no row, and no other customer can hold what it claims.
      */
-    private function existing_for( string $key ): LedgerEntry {
+    private function existing_for( string $key ): ?LedgerEntry {
         $existing = $this->ledger->find_by_idempotency_key( $key );
 
-        if ( null === $existing ) {
+        if ( null === $existing && null === IdempotencyKey::order_claim_of( $key ) ) {
             throw new \RuntimeException(
                 esc_html(
                     sprintf( 'YayLoyalty: idempotency key "%s" collided but matches no ledger row.', $key )

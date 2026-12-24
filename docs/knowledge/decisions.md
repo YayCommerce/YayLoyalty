@@ -1,7 +1,7 @@
 ---
 area: decisions
 updated: 2026-12-24
-updated_ref: a73456c8
+updated_ref: f9432e7b
 covers: [includes/YayLoyalty.php, includes/Services/LedgerService.php, includes/Database/, includes/Engine/Redemption/, includes/Engine/Earning/, apps/admin/src/main.tsx, apps/admin/src/pro/index.ts, scripts/run.sh]
 ---
 
@@ -35,6 +35,11 @@ covers: [includes/YayLoyalty.php, includes/Services/LedgerService.php, includes/
 ### One idempotency column for the ledger
 **Why:** a composite unique index with nullable parts doesn't stop duplicates in MySQL. Every system row now has `idempotency_key`; the old indexes are dropped in `Installer::run_migrations()`.
 **Evidence:** `includes/Database/Schema/LedgerTable.php`, `includes/Database/Installer.php`.
+
+### 2026-12-24 A second unique column claims the order
+**Why:** `idempotency_key` names the customer, so an order moved to another customer composed a new key and earned again. `order_claim` leaves the customer out, and the ledger writer also looks for another customer's row, which covers older rows and triggers the first customer never earned.
+**Rejected:** taking the customer out of `idempotency_key`: after a downgrade, completing a paid order again would pay it again, and an erase rewrites the key's customer. A lock on the order: an award would hold two customers and the order (BS-28).
+**Evidence:** `includes/Database/Schema/LedgerTable.php`, `includes/Services/LedgerService.php` (`write_keyed()`), P-38.
 
 ### Redemption is a virtual coupon re-derived on every totals run
 **Why:** nothing to clean up if the cart changes or checkout fails; the amount always matches the current cart. Only the WC session intent persists before the order; the value is frozen at commit.

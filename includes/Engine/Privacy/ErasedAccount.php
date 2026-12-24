@@ -17,10 +17,10 @@ final class ErasedAccount {
         update_user_meta( $user_id, self::META_KEY, Dates::now() );
     }
 
-    public static function predates_erase( \WC_Order $order ): bool {
+    public static function predates_erase( \WC_Order $order, ?int $user_id = null ): bool {
         $created = $order->get_date_created();
 
-        return null !== $created && self::predates( (int) $order->get_customer_id(), $created->getTimestamp() );
+        return null !== $created && self::predates( $user_id ?? (int) $order->get_customer_id(), $created->getTimestamp() );
     }
 
     public static function review_predates_erase( \WP_Comment $comment ): bool {

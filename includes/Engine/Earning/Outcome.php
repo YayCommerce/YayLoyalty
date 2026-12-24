@@ -58,7 +58,10 @@ final class Outcome {
         return new self( self::SKIPPED, null, $evaluation, $reason );
     }
 
-    /** Produced by the writer (LedgerService::earn() or redeem()), which never sees the evaluation, so none is carried. */
+    /**
+     * Produced by the writer (LedgerService::earn() or redeem()), which never sees the evaluation, so none is carried.
+     * $existing is null when an order was paid to another customer by a request this one can't see yet.
+     */
     public static function duplicate( ?LedgerEntry $existing ): self {
         return new self( self::DUPLICATE, $existing, null, '' );
     }
@@ -82,7 +85,7 @@ final class Outcome {
         return $this->status;
     }
 
-    /** The persisted row for awarded, the pre-existing row for duplicate, null for skipped. */
+    /** The persisted row for awarded, the pre-existing row for duplicate (null as duplicate() says), null for skipped. */
     public function get_entry(): ?LedgerEntry {
         return $this->entry;
     }

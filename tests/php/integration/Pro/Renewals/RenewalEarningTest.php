@@ -67,6 +67,22 @@ final class RenewalEarningTest extends WP_UnitTestCase {
 		$this->assertSame( 60, $this->row( $order_id, LedgerSource::ORDER )->get_points() );
 	}
 
+	/** @group P-38 */
+	public function test_a_paid_renewal_moved_to_another_customer_pays_them_nothing() {
+		$order_id = $this->order( true );
+		$this->campaign( 50, false );
+		$moved = self::factory()->user->create( [ 'role' => 'customer' ] );
+		$order = wc_get_order( $order_id );
+		$order->set_customer_id( $moved );
+		$order->save();
+
+		wc_get_order( $order_id )->update_status( 'processing' );
+		wc_get_order( $order_id )->update_status( 'completed' );
+
+		$rows = ( new LedgerRepository() )->earn_rows_for_order( $order_id );
+		$this->assertSame( [ $this->user_id ], array_map( static fn( LedgerEntry $row ): int => $row->get_user_id(), $rows ) );
+	}
+
 	public function test_a_non_renewal_order_earns_as_before() {
 		$this->campaign( 50, true );
 		$order_id = $this->order( false );
