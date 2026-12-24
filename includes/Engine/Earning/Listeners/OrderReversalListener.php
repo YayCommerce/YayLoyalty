@@ -118,13 +118,11 @@ final class OrderReversalListener {
     }
 
     /**
-     * An order that will never award: releases pending, returns the points it redeemed and claws back
-     * whatever it already earned; nothing re-awards it.
+     * An order that will never award: returns the points it redeemed, claws back whatever it already earned, and
+     * releases pending; nothing re-awards it.
      */
     public function on_cancelled( \WC_Order $order ): void {
-        $this->pending->release( (int) $order->get_id() );
-
-        $this->restore_then_reverse(
+        $this->reverse_then_release(
             $order,
             fn(): array => $this->redemptions->cancelled( $order ),
             fn(): array => $this->reversal->full_order( $order ),
@@ -146,9 +144,7 @@ final class OrderReversalListener {
      * (Reversal::refunded_status() on both sides).
      */
     public function on_status_refunded( \WC_Order $order ): void {
-        $this->pending->release( (int) $order->get_id() );
-
-        $this->restore_then_reverse(
+        $this->reverse_then_release(
             $order,
             fn(): array => $this->redemptions->refunded_status( $order ),
             fn(): array => $this->reversal->refunded_status( $order ),
@@ -182,6 +178,21 @@ final class OrderReversalListener {
             if ( Outcome::SKIPPED === $outcome->get_status() && RedeemResult::REASON_INSUFFICIENT_BALANCE === $outcome->get_reason() ) {
                 $order->add_order_note( __( 'The points discount on this order was not debited again: the customer\'s balance is too low. Adjust manually if needed.', 'yayloyalty' ) );
             }
+        }
+    }
+
+    /**
+     * restore_then_reverse() for an order that will never award, then releases its pending points: last, since a display
+     * figure must not stop the rest, and even when the reversal fails.
+     *
+     * @param callable(): Outcome[] $restore
+     * @param callable(): Outcome[] $reverse
+     */
+    private function reverse_then_release( \WC_Order $order, callable $restore, callable $reverse, string $reason ): void {
+        try {
+            $this->restore_then_reverse( $order, $restore, $reverse, $reason );
+        } finally {
+            $this->pending->release( (int) $order->get_id() );
         }
     }
 

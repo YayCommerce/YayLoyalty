@@ -110,12 +110,7 @@ final class OrderListener {
 
         // The failed payment took the pending points back, and `processing` stages none of its own.
         if ( 'failed' === $from && 'processing' === $to ) {
-            // Read again: an earlier hook may have completed or cancelled the order, and nothing would release it after that.
-            $current = wc_get_order( $order_id );
-
-            if ( $current instanceof \WC_Order && 'processing' === $current->get_status() ) {
-                ListenerGuard::for_order( 'OrderListener', 'stage', $order_id, fn() => $this->on_stageable( $current ) );
-            }
+            ListenerGuard::for_order( 'OrderListener', 'stage', $order_id, fn() => $this->on_stageable( $order ) );
         }
     }
 
@@ -150,7 +145,13 @@ final class OrderListener {
      */
     private function route( int $order_id, string $to, \WC_Order $order ): void {
         if ( OrderStatus::AWARD === $to ) {
-            if ( ErasedAccount::predates_erase( $order ) || GuestOrders::never_earns( $order ) ) {
+            // Its pending points left when it was marked, unless that release failed.
+            if ( GuestOrders::never_earns( $order ) ) {
+                ListenerGuard::for_order( 'OrderListener', 'release', $order_id, fn() => $this->pending->release( $order_id ) );
+                return;
+            }
+
+            if ( ErasedAccount::predates_erase( $order ) ) {
                 return;
             }
 
