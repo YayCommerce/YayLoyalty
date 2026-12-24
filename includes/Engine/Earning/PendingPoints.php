@@ -2,6 +2,7 @@
 namespace YayLoyalty\Engine\Earning;
 
 use Automattic\WooCommerce\Caches\OrderCache;
+use Automattic\WooCommerce\Internal\DataStores\Orders\OrdersTableDataStoreMeta;
 use YayLoyalty\Database\Transaction;
 use YayLoyalty\Engine\Privacy\ErasedAccount;
 use YayLoyalty\Enums\OrderStatus;
@@ -144,12 +145,7 @@ final class PendingPoints {
 
                 self::save_meta( $order );
                 // Another request may have cached the order as it was before the commit.
-                Transaction::after_commit(
-                    static function () use ( $order ): void {
-                        self::forget( $order );
-                        wc_get_container()->get( OrderCache::class )->remove( $order->get_id() );
-                    }
-                );
+                Transaction::after_commit( static fn() => self::forget( $order ) );
 
                 // A pre-erase order's figure left with the erased record, which holds no pending points.
                 if ( $user_id > 0 && ! ErasedAccount::predates_erase( $order ) ) {
@@ -186,7 +182,7 @@ final class PendingPoints {
         return $order;
     }
 
-    /** Drops the order's stored data from the object cache. Not clean_post_cache(): page-cache plugins purge on its hooks. */
+    /** Drops the order from the object cache. Not clean_post_cache(): page-cache plugins purge on its hooks. */
     private static function forget( \WC_Order $order ): void {
         $order_id = $order->get_id();
 
@@ -196,6 +192,13 @@ final class PendingPoints {
         if ( $order->get_data_store()->has_callable( 'clear_cached_data' ) ) {
             $order->get_data_store()->clear_cached_data( [ $order_id ] );
         }
+
+        // The call above leaves the meta cached when the order's own entry was already gone.
+        if ( method_exists( OrdersTableDataStoreMeta::class, 'clear_cached_data' ) ) {
+            wc_get_container()->get( OrdersTableDataStoreMeta::class )->clear_cached_data( [ $order_id ] );
+        }
+
+        wc_get_container()->get( OrderCache::class )->remove( $order_id );
     }
 
     /** The staged figure while the order has not been released, else 0. */

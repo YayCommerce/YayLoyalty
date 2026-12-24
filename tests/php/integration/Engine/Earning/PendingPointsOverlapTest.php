@@ -2,11 +2,21 @@
 namespace YayTests\Integration\Engine\Earning;
 
 use Automattic\WooCommerce\Caches\OrderCache;
+use Automattic\WooCommerce\Caching\WPCacheEngine;
+use Automattic\WooCommerce\Internal\DataStores\Orders\CustomOrdersTableController;
 use WP_UnitTestCase;
 use YayLoyalty\Database\Transaction;
+use YayLoyalty\Engine\Earning\EarningService;
+use YayLoyalty\Engine\Earning\GuestOrders;
+use YayLoyalty\Engine\Earning\Listeners\OrderListener;
+use YayLoyalty\Engine\Earning\Listeners\OrderReversalListener;
 use YayLoyalty\Engine\Earning\PendingPoints;
+use YayLoyalty\Engine\Earning\Reversal;
+use YayLoyalty\Engine\Redemption\RedemptionService;
+use YayLoyalty\Engine\Redemption\SessionIntent;
 use YayLoyalty\Helpers\SettingsHelper;
 use YayLoyalty\Repositories\CustomerRepository;
+use YayLoyalty\Repositories\LedgerRepository;
 use YayLoyalty\Utils\Table;
 use YayLoyalty\Utils\WooOrders;
 
@@ -137,29 +147,63 @@ final class PendingPointsOverlapTest extends WP_UnitTestCase {
 	}
 
 	public function test_pending_points_that_cannot_be_released_do_not_stop_the_reversal() {
-		global $wpdb;
-
 		$order = $this->order( 'completed' );
 		$this->assertSame( 50, ( new CustomerRepository() )->find_by_user_id( $this->user_id )->get_balance() );
 
-		$is_broken = false;
-		$break     = static function ( $query ) use ( &$is_broken ) {
-			// The release's lock comes from PendingPoints; the reversal's own locks pass.
-			if ( false === strpos( $query, 'FOR UPDATE' ) || ! in_array( PendingPoints::class, array_column( debug_backtrace( DEBUG_BACKTRACE_IGNORE_ARGS ), 'class' ), true ) ) {
-				return $query;
-			}
-			$is_broken = true;
+		$this->without_pending_lock( fn() => wc_get_order( $order )->update_status( 'cancelled' ) );
 
-			return 'SELECT a FROM yl_missing_table';
-		};
-		$suppress = $wpdb->suppress_errors( true );
-		add_filter( 'query', $break );
-		wc_get_order( $order )->update_status( 'cancelled' );
-		remove_filter( 'query', $break );
-		$wpdb->suppress_errors( $suppress );
-
-		$this->assertTrue( $is_broken );
 		$this->assertSame( 0, ( new CustomerRepository() )->find_by_user_id( $this->user_id )->get_balance() );
+	}
+
+	public function test_an_order_too_old_to_earn_is_marked_when_its_pending_cannot_be_released() {
+		SettingsHelper::update_settings( [ 'guest_order_days' => 30 ] );
+		$order = wc_get_order( $this->order( 'on-hold' ) );
+		$order->set_date_created( time() - 40 * DAY_IN_SECONDS );
+		$order->save();
+		$ledger       = new LedgerRepository();
+		$pending      = $this->pending_points();
+		$reversals    = new OrderReversalListener( $pending, Reversal::build(), RedemptionService::build( new SessionIntent() )->reversal() );
+		$guest_orders = new GuestOrders( new OrderListener( EarningService::build(), $pending, $ledger, $reversals ), $ledger );
+
+		$this->without_pending_lock( fn() => $guest_orders->settle( $order ) );
+
+		$this->assertTrue( GuestOrders::never_earns( wc_get_order( $order->get_id() ) ) );
+	}
+
+	public function test_the_request_that_changes_nothing_sees_the_other_ones_figure() {
+		$this->use_order_tables();
+		$order = $this->order( 'checkout-draft' );
+		$this->warm( $order );
+
+		$this->overlap(
+			function () use ( $order ): void {
+				$this->write_meta( $order, PendingPoints::META_PENDING, '50' );
+				$this->move_total( 50 );
+			},
+			fn() => $this->pending_points()->stage( $order, $this->user_id, 50 )
+		);
+
+		$this->assertSame( 50, PendingPoints::unreleased( wc_get_order( $order ) ) );
+	}
+
+	public function test_meta_cached_without_its_order_is_not_trusted() {
+		$this->use_order_tables();
+		update_option( CustomOrdersTableController::HPOS_DATASTORE_CACHING_ENABLED_OPTION, 'yes' );
+		$order = $this->order( 'checkout-draft' );
+		$this->warm( $order );
+
+		$staged = $this->overlap(
+			function () use ( $order ): void {
+				$this->write_meta( $order, PendingPoints::META_PENDING, '50' );
+				$this->move_total( 50 );
+				wc_get_container()->get( WPCacheEngine::class )->delete_cached_object( $order, 'orders_data' );
+				$this->assertTrue( wc_get_container()->get( WPCacheEngine::class )->is_cached( $order, 'orders_meta' ) );
+			},
+			fn() => $this->pending_points()->stage( $order, $this->user_id, 50 )
+		);
+
+		$this->assertFalse( $staged );
+		$this->assertSame( 50, $this->total() );
 	}
 
 	public function test_a_custom_status_still_stages() {
@@ -267,6 +311,34 @@ final class PendingPointsOverlapTest extends WP_UnitTestCase {
 		$this->assertTrue( $is_done, 'The customer row was locked.' );
 
 		return $result;
+	}
+
+	/** Only the order tables keep a loaded order for the rest of the request, and cache order meta apart from the order. */
+	private function use_order_tables(): void {
+		add_filter( 'pre_option_' . CustomOrdersTableController::CUSTOM_ORDERS_TABLE_USAGE_ENABLED_OPTION, static fn() => 'yes' );
+		$this->assertTrue( WooOrders::is_hpos() );
+	}
+
+	/** Runs $request while no pending change can lock the customer; every other lock works. */
+	private function without_pending_lock( callable $request ): void {
+		global $wpdb;
+
+		$is_broken = false;
+		$break     = static function ( $query ) use ( &$is_broken ) {
+			if ( false === strpos( $query, 'FOR UPDATE' ) || ! in_array( PendingPoints::class, array_column( debug_backtrace( DEBUG_BACKTRACE_IGNORE_ARGS ), 'class' ), true ) ) {
+				return $query;
+			}
+			$is_broken = true;
+
+			return 'SELECT a FROM yl_missing_table';
+		};
+		$suppress = $wpdb->suppress_errors( true );
+		add_filter( 'query', $break );
+		$request();
+		remove_filter( 'query', $break );
+		$wpdb->suppress_errors( $suppress );
+
+		$this->assertTrue( $is_broken );
 	}
 
 	private function quietly( callable $filter, callable $run ): void {

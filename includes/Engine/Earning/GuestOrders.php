@@ -70,11 +70,11 @@ final class GuestOrders {
 
         // Marked whatever its status: a cancelled order can be restored and completed.
         if ( self::is_too_old( $order ) ) {
-            // Staff may move the status in the save that adds the customer, which stages the order before this mark.
-            ( new PendingPoints( new CustomerRepository() ) )->release( $order_id );
             $order->update_meta_data( self::META_TOO_OLD, Dates::now() );
             PendingPoints::save_meta( $order );
             $order->add_order_note( __( 'Added to the account too late to earn points (Settings → General → Guest orders).', 'yayloyalty' ) );
+            // Staff may move the status in the save that adds the customer, which stages the order before this mark.
+            ListenerGuard::for_order( 'GuestOrders', 'release', $order_id, fn() => ( new PendingPoints( new CustomerRepository() ) )->release( $order_id ) );
 
             return;
         }
