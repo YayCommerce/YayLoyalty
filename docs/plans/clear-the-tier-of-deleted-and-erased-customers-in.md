@@ -9,7 +9,7 @@ picture: confirmed 2026-12-24
 mockup:
 type: fix
 branch: fix/p-34-clear-the-tier-of-deleted-and-erased-customer
-pr:
+pr: 342
 editions: [pro]
 created: 2026-12-24
 ---
