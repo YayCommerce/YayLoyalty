@@ -88,7 +88,7 @@ Orders have a $50 minimum and a 1,000-point reward unless said otherwise.
 - ✅ `vendor/bin/phpcs includes/Pro/Referrals includes/Engine/Earning` → exit 0
 - ✅ `pnpm --filter @yayloyalty/admin-page exec tsc --noEmit` → exit 0
 - ✅ Pro and Lite builds pass, and the new hint is in the Pro build only (manual) — proof: `./scripts/run.sh build pro` and `build lite` → exit 0; the hint text is in the Pro files and not in the Lite ones
-- ✅ In wp-admin, Referral › Referral settings shows the new hint, and a held referral still shows On hold with its date after a small refund made on the order screen, on order tables (manual) — proof: Playwright screenshots on the wp-env site, before the review fixes → hint shown; $5 off a $60 order: On hold, same date; $6 more: Rejected, "Order refunded during the hold"
+- ✅ In wp-admin, Referral › Referral settings shows the new hint, and a held referral still shows On hold with its date after a small refund made on the order screen, on order tables (manual) — proof: Playwright screenshots on the wp-env site → hint shown; $5 off a $60 order: On hold, same date; $6 more: Rejected, "Order refunded during the hold". After the review fixes, 21 cases driven in a browser on order tables and on post storage → all as in the Picture
 - ✅ The specs `referral-settings` and `referral-approvals` still pass (e2e) — proof: `yayh e2e run --grep "@flow-referral-settings|@flow-referral-approvals|@smoke"` → 10 passed
 
 ## Risks
