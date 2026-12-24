@@ -1,20 +1,20 @@
 ---
 id: P-13
 title: YayMatik extension: points, tier, triggers and award action
-status: in-progress
+status: done
 from: 
 roadmap: 
 design:
 type: feat
 branch: feat/p-13-yaymatik-extension-points-tier-triggers-and-a
-pr:
+pr: 331
 editions: [pro, lite]
 created: 2026-12-02
 ---
 # P-13 YayMatik extension: points, tier, triggers and award action
 
 <!-- yay:links -->
-[branch `feat/p-13-yaymatik-extension-points-tier-triggers-and-a`](https://github.com/YayCommerce/YayLoyalty/tree/feat/p-13-yaymatik-extension-points-tier-triggers-and-a)
+[PR #331](https://github.com/YayCommerce/YayLoyalty/pull/331)
 <!-- /yay:links -->
 
 ## Goal
