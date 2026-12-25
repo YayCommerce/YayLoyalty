@@ -43,11 +43,12 @@ Done means:
 - **D7 Source options** (developer). The enum lists the sources that start the trigger: order, signup, review, social, referral, birthday, milestone, renewal, automation. Their labels are written in `Adapter`. A source missing from the list still passes as its raw value.
 - **D9 The Pro filters live in `ReferralAttribution`** (developer, while building T1): it already holds the referral repository, so `YayLoyaltyPro::boot()` is unchanged.
 - **D10 Birthday coupon has no `otherwise`** (developer): points from another source do nothing. The "email on every branch" rule binds only a hand-over draft.
+- **D11 "Points earned" can move to a workflow** (owner, 2026-12-25, while building). A second P-14 feature, `yayloyalty_points_earned_email` on the points earned trigger: an active workflow from Points balance email or Points earned for an action that the merchant hands it over to stops YayLoyalty's Points earned email. `Handover` takes both emails; the earned send's object is its `LedgerEntry`. The "Create with YayMatik" draft is the simplest: points earned → the email from its settings.
 - **D8 "Referral points rewarded"** (developer). It starts from the advocate's EARN row with source `referral` and reference type `referral`, which `on_ledger_recorded()` already sees. "Customer earned points" still fires for the same row, with source Referral.
 
 **Keeps working:** the three P-13 triggers, the action and the four templates, word for word; `yayloyalty_referral_created`'s first two arguments; the P-14 hand-over.
 
-**Not in this plan:** Referral sent (BL-5), points for photos, an anniversary coupon, and handing "Points earned" or "Birthday points" over to a workflow (P-14 D3).
+**Not in this plan:** Referral sent (BL-5), points for photos, an anniversary coupon, and handing "Birthday points" over to a workflow (P-14 D3).
 
 ## Picture
 from BS-9
@@ -72,11 +73,13 @@ from BS-9
 - [x] T2 Listeners: `source` added to the points earned payload; `on_ledger_recorded()` also fires `yayloyalty_referral_points_rewarded` for a referral EARN row; new `on_referral_created()` fires `yayloyalty_referred_friend_signed_up` for the advocate; `friend_first_name` read through `get_userdata()` — `includes/Integrations/YayMatik/TriggerListeners.php`, `tests/php/unit/Integrations/YayMatik/TriggerListenersTest.php` [size: M] [after: T1] [risk: 3]
 - [x] T3 Declarations: the `source` fact with `Adapter::source_options()`; the two referral triggers with `Adapter::referral_setup_issue()`; the four templates — `includes/Integrations/YayMatik/Declarations.php`, `includes/Integrations/YayMatik/Adapter.php`, `tests/php/unit/Integrations/YayMatik/DeclarationsTest.php`, `tests/php/unit/Integrations/YayMatik/AdapterTest.php` [size: M] [after: T2]
 - [x] T4 Docs: `integrations.md` (the triggers, facts, templates and seams), `helpers.md` (the two filters, the action's new argument) — `docs/knowledge/integrations.md`, `docs/knowledge/helpers.md` [size: S]
+- [x] T5 Hand-over of the Points earned email (D11): `Handover` keyed by email id, `is_replaced()` and `state()` take the feature, `points_earned_draft()`; the feature declared next to the expiring one; the template's "turn the email off" sentence dropped — `includes/Integrations/YayMatik/Handover.php`, `includes/Integrations/YayMatik/Declarations.php`, `tests/php/unit/Integrations/YayMatik/HandoverTest.php`, `tests/php/unit/Integrations/YayMatik/DeclarationsTest.php` [size: S] [after: T3]
 
 ## Verify
 - `yayh test run unit --id=P-15` → exit 0
 - Points earned's payload carries the row's source; a referral EARN row also fires Referral points rewarded with the friend's first name; a referral created fires Referred friend signed up for the advocate; a friend with no first name gives `''`; no email is ever in a payload (unit)
 - The `source` fact lists the nine sources with labels; the referral triggers' setup issue reads per edition and program state; every P-13 id, key and label is unchanged; every branch of Points earned for an action ends in `send_email`; no string has the word "Pro" outside "PRO" (unit)
+- While a workflow holds `yayloyalty_points_earned_email`, the Points earned email skips a send of an award and keeps the merchant's switch otherwise; the expiring email is unaffected; the earned row on the Emails page carries `handover`; the draft is trigger → email with the merchant's text as merge tags (unit)
 - `vendor/bin/phpcs includes/Integrations/YayMatik includes/Pro/Referrals/ReferralAttribution.php` → exit 0
 - `wp yaymatik extension check yayloyalty` on a site with YayMatik `develop` → no problem: the four templates pass YayMatik's own checks, the nested conditions included (manual)
 - Both zips (Pro, then Lite) through `validate-build.php` → no FAIL: Lite names no Pro class (manual)
@@ -87,7 +90,7 @@ from BS-9
 - **A1** Accept the `source` fact on `yayloyalty_points_earned`, and add it, the two referral triggers and the four templates to the scaffold (`dev/ecosystem/yayloyalty/YayLoyalty_YayMatik.php`), so the scaffold and the plugin stay the same.
 
 ## Risks
-- **Two emails for one event.** Points earned for an action and Birthday coupon email the customer beside YayLoyalty's Points earned and Birthday points emails, as the Points balance email already does. Each template's description tells the merchant to turn the matching WooCommerce email off. The real fix is the hand-over (P-14 D3), not in this plan.
+- **Two emails for one event.** Points earned is handed over (D11). Birthday coupon still emails beside the Birthday points email; that hand-over stays out (P-14 D3).
 - **A third argument on a Pro action.** A listener registered with fewer accepted arguments still gets the first two.
 - **Busy jobs.** The referral runner pays in daily batches of 100. YayMatik's ceiling (1,000 runs in 60 seconds) is far off.
 - **Rollback:** no table, option or setting is added. Revert the commits. Workflows already made from the new triggers or templates then show YayMatik's "step no longer registered" state and stop sending. Nothing is stored.
