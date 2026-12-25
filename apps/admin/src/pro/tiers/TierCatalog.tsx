@@ -29,6 +29,7 @@ import {
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { useSavedSegments } from '../customers/customer-segments.queries';
 import { TierFormDialog, TierFormTarget } from './TierFormDialog';
 import { TierIconChip } from './TierIconChip';
 import { readTierInUse } from './tiers.api';
@@ -227,6 +228,7 @@ function TierRowSkeleton() {
 function TierDeleteDialog({ tier, onClose }: { tier: Tier; onClose: () => void }) {
   const deleteTier = useDeleteTierMutation();
   const [blockers, setBlockers] = useState<TierInUse>();
+  const segments = useSavedSegments().filter(({ filters }) => filters.tier.split(',').includes(String(tier.id)));
 
   async function confirm() {
     try {
@@ -274,6 +276,17 @@ function TierDeleteDialog({ tier, onClose }: { tier: Tier; onClose: () => void }
               <li key={reward.id}>{reward.name}</li>
             ))}
           </ul>
+        )}
+
+        {!blockers && segments.length > 0 && (
+          <div className="flex flex-col gap-2 text-sm">
+            <p>{__('These saved segments filter on this tier:', 'yayloyalty')}</p>
+            <ul className="list-disc pl-5">
+              {segments.map((segment) => (
+                <li key={segment.name}>{segment.name}</li>
+              ))}
+            </ul>
+          </div>
         )}
 
         <DialogFooter>

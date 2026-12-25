@@ -57,6 +57,8 @@ export function useUpdateTierSettingsMutation() {
       void queryClient.invalidateQueries({ queryKey: TIER_KEY });
       // Every tier surface reads tiers_enabled from the main settings.
       void queryClient.invalidateQueries({ queryKey: SETTINGS_QUERIES.main.queryKey });
+      // A tier filter matches no one while tiers are off.
+      void queryClient.invalidateQueries({ queryKey: ['customer', 'list'] });
     },
   });
 }
@@ -89,7 +91,12 @@ export function useDeleteTierMutation() {
 
   return useMutation({
     mutationFn: (id: number) => deleteTier(id),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: TIER_KEY }),
+    onSuccess: () => {
+      // A filter on the deleted tier matches no one from now on.
+      void queryClient.invalidateQueries({ queryKey: ['customer', 'list'] });
+
+      return queryClient.invalidateQueries({ queryKey: TIER_KEY });
+    },
   });
 }
 
