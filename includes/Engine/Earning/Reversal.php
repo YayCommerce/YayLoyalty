@@ -217,7 +217,7 @@ final class Reversal {
             }
 
             $refund->update_meta_data( self::META_LINE_WORTH, $worth );
-            $refund->save_meta_data();
+            PendingPoints::save_meta( $refund );
         }
     }
 
@@ -234,7 +234,8 @@ final class Reversal {
         $refunded = [];
 
         foreach ( $refunds as $refund ) {
-            $worth = (array) $refund->get_meta( self::META_LINE_WORTH );
+            $worth = $refund->get_meta( self::META_LINE_WORTH );
+            $worth = is_array( $worth ) ? $worth : [];
 
             foreach ( $refund->get_items() as $line ) {
                 $item_id = (int) $line->get_meta( '_refunded_item_id' );
@@ -311,7 +312,12 @@ final class Reversal {
                     : $settle( $line['amount'], $now[ $item_id ] );
             } else {
                 $product_id               = $basis['counted'][ $item_id ]['product'] ?? $line['product'];
-                $from_gone[ $product_id ] = ( $from_gone[ $product_id ] ?? 0.0 ) + $line['amount'];
+                $from_gone[ $product_id ] = $from_gone[ $product_id ] ?? 0.0;
+
+                foreach ( $line['parts'] as list( $amount, $then ) ) {
+                    // A counted line that left the order: its share, as above.
+                    $from_gone[ $product_id ] += isset( $scored[ $item_id ] ) && null === $counted && abs( (float) $then ) > 0 ? $scored[ $item_id ] * $amount / $then : $amount;
+                }
             }
         }
 

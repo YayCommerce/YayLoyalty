@@ -408,7 +408,7 @@ final class PendingPoints {
      * HPOS turns save_meta_data() into save() once date_modified is in the
      * past; the filter is WooCommerce's own switch for that.
      */
-    public static function save_meta( \WC_Order $order ): void {
+    public static function save_meta( \WC_Abstract_Order $order ): void {
         add_filter( 'woocommerce_orders_table_datastore_should_save_after_meta_change', '__return_false' );
 
         try {

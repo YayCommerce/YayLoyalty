@@ -496,6 +496,37 @@ final class RefundByAwardBasisTest extends WP_UnitTestCase {
 		$this->assertSame( [ 60 ], $this->taken( $order ) );
 	}
 
+	/** An import's refund names no original line and has no recorded worth: the next refund still takes its share. */
+	public function test_an_imported_refund_without_line_ids_does_not_stop_the_next_one() {
+		$order = $this->order( [ [ 50, 0 ], [ 50, 0 ] ] );
+		$this->complete( $order );
+		$refund = new \WC_Order_Refund();
+		$refund->set_parent_id( $order->get_id() );
+		$refund->set_amount( '5' );
+		$refund->set_total( '-5' );
+		$item = new \WC_Order_Item_Product();
+		$item->set_total( '-5' );
+		$refund->add_item( $item );
+		$refund->save();
+
+		$this->refund( wc_get_order( $order->get_id() ), [ 0 => [ 50, 0 ] ] );
+
+		$this->assertSame( [ 50 ], $this->taken( $order ) );
+	}
+
+	/** A is repriced to $100 and half refunded, 25 points; a sync then replaces the lines. */
+	public function test_a_repriced_line_refunded_then_synced_keeps_its_share() {
+		$order = $this->order( [ [ 50, 0 ], [ 50, 0 ] ] );
+		$this->complete( $order );
+		$order = $this->reprice( $order, 100 );
+		$this->refund( $order, [ 0 => [ 50, 0 ] ] );
+		$this->assertSame( [ 25 ], $this->taken( $order ) );
+
+		$this->refund( $this->sync( $order ), [ 1 => [ 10, 0 ] ] );
+
+		$this->assertSame( [ 35 ], $this->taken( $order ) );
+	}
+
 	/** A free line that staff price after the award earned nothing. */
 	public function test_a_free_line_priced_since_takes_nothing() {
 		$order = $this->order( [ [ 0, 0 ], [ 50, 0 ] ] );
