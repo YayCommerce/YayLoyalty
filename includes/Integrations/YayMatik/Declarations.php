@@ -156,19 +156,12 @@ final class Declarations {
         $module->trigger(
             'yayloyalty_referred_friend_signed_up',
             [
-                'label'        => __( 'Referred friend signed up', 'yayloyalty' ),
-                'description'  => __( 'Starts when someone creates an account from a customer’s referral link. The customer is the one who referred them. (YayLoyalty PRO)', 'yayloyalty' ),
-                'category'     => 'customer',
-                'icon'         => 'user-plus',
-                'provides'     => [ 'customer' ],
-                'facts'        => [
-                    'friend_first_name' => [
-                        'label' => __( 'Friend’s first name', 'yayloyalty' ),
-                        'type'  => 'string',
-                    ],
-                ],
-                'sample_facts' => [ 'friend_first_name' => 'Anna' ],
-                'setup_issue'  => [ $this->adapter, 'referral_setup_issue' ],
+                'label'       => __( 'Referred friend signed up', 'yayloyalty' ),
+                'description' => __( 'Starts when someone creates an account from a customer’s referral link. The customer is the one who referred them. (YayLoyalty PRO)', 'yayloyalty' ),
+                'category'    => 'customer',
+                'icon'        => 'user-plus',
+                'provides'    => [ 'customer' ],
+                'setup_issue' => [ $this->adapter, 'referral_setup_issue' ],
             ]
         );
         $module->trigger(
@@ -180,19 +173,12 @@ final class Declarations {
                 'icon'         => 'gift',
                 'provides'     => [ 'customer' ],
                 'facts'        => [
-                    'points'            => [
+                    'points' => [
                         'label' => __( 'Points rewarded', 'yayloyalty' ),
                         'type'  => 'number',
                     ],
-                    'friend_first_name' => [
-                        'label' => __( 'Friend’s first name', 'yayloyalty' ),
-                        'type'  => 'string',
-                    ],
                 ],
-                'sample_facts' => [
-                    'points'            => 1000,
-                    'friend_first_name' => 'Anna',
-                ],
+                'sample_facts' => [ 'points' => 1000 ],
                 'setup_issue'  => [ $this->adapter, 'referral_setup_issue' ],
             ]
         );
@@ -485,9 +471,9 @@ final class Declarations {
                     ],
                     self::email(
                         'email',
-                        __( '{{ trigger.friend_first_name | default: "Your friend" }} joined from your link', 'yayloyalty' ),
+                        __( 'A friend joined from your link', 'yayloyalty' ),
                         __( 'Your friend joined', 'yayloyalty' ),
-                        __( '<p>Hi {{ customer.first_name | default: "there" }},</p><p>{{ trigger.friend_first_name | default: "A friend" }} just created an account from your referral link. Once their first order is complete, you get your referral points.</p><p>{{ site.shop_button }}</p>', 'yayloyalty' )
+                        __( '<p>Hi {{ customer.first_name | default: "there" }},</p><p>A friend you referred just created an account from your link. Once their first order is complete, you get your referral points.</p><p>{{ site.shop_button }}</p>', 'yayloyalty' )
                     ),
                 ],
             ]
@@ -518,9 +504,9 @@ final class Declarations {
                     ],
                     self::email(
                         'email',
-                        __( 'Thanks for referring {{ trigger.friend_first_name | default: "a friend" }}', 'yayloyalty' ),
+                        __( 'Thanks for referring a friend', 'yayloyalty' ),
                         __( 'Your referral paid off', 'yayloyalty' ),
-                        __( '<p>Hi {{ customer.first_name | default: "there" }},</p><p>You got {{ trigger.points }} points for referring {{ trigger.friend_first_name | default: "a friend" }}. To say thanks, here’s a coupon just for you:</p><p>{{ steps.coupon.box }}</p>', 'yayloyalty' )
+                        __( '<p>Hi {{ customer.first_name | default: "there" }},</p><p>You got {{ trigger.points }} points for referring a friend. To say thanks, here’s a coupon just for you:</p><p>{{ steps.coupon.box }}</p>', 'yayloyalty' )
                     ),
                 ],
             ]

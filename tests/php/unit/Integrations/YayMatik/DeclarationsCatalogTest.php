@@ -103,12 +103,12 @@ final class DeclarationsCatalogTest extends TestCase {
 		$this->assertSame( [ 'order', 'signup', 'review', 'social', 'referral', 'birthday', 'milestone', 'renewal', 'automation' ], array_keys( $this->adapter->source_options() ) );
 	}
 
-	public function test_the_referral_triggers_run_for_the_advocate_with_the_friends_first_name() {
+	public function test_the_referral_triggers_run_for_the_advocate_and_carry_no_personal_data() {
 		foreach ( [ 'yayloyalty_referred_friend_signed_up', 'yayloyalty_referral_points_rewarded' ] as $id ) {
 			$trigger = $this->module->declared['trigger'][ $id ];
 
 			$this->assertSame( [ 'customer' ], $trigger['provides'], $id );
-			$this->assertSame( 'string', $trigger['facts']['friend_first_name']['type'], $id );
+			$this->assertSame( [], array_diff( array_keys( $trigger['facts'] ?? [] ), [ 'points' ] ), $id );
 			$this->assertSame( [ $this->adapter, 'referral_setup_issue' ], $trigger['setup_issue'], $id );
 			$this->assertStringEndsWith( '(YayLoyalty PRO)', $trigger['description'], $id );
 		}

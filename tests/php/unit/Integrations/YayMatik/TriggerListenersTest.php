@@ -220,15 +220,12 @@ final class TriggerListenersTest extends TestCase {
 	 * @group P-15
 	 */
 	public function test_a_referral_payout_also_fires_referral_points_rewarded_for_the_advocate() {
-		$this->given_users( [ 12 => 'Anna' ] );
-		\Brain\Monkey\Filters\expectApplied( 'yayloyalty_referral_friend_user_id' )->once()->with( 0, 5 )->andReturn( 12 );
-
 		$this->listeners->on_ledger_recorded( new LedgerEntry( 3, 7, 1000, 1000, 'earn', 'referral', 'referral', 5 ) );
 
 		$this->assertSame(
 			[
 				[ 'yayloyalty_points_earned', [ 'user_id' => 7, 'points' => 1000, 'source' => 'referral', 'event_id' => '3' ] ],
-				[ 'yayloyalty_referral_points_rewarded', [ 'user_id' => 7, 'points' => 1000, 'friend_first_name' => 'Anna', 'event_id' => '3' ] ],
+				[ 'yayloyalty_referral_points_rewarded', [ 'user_id' => 7, 'points' => 1000, 'event_id' => '3' ] ],
 			],
 			$this->fired
 		);
@@ -247,25 +244,20 @@ final class TriggerListenersTest extends TestCase {
 	/**
 	 * @group P-15
 	 */
-	public function test_a_referral_created_fires_referred_friend_signed_up_for_the_advocate() {
-		$this->given_users( [ 12 => 'Anna', 13 => '' ] );
-
+	public function test_a_referral_created_fires_referred_friend_signed_up_for_the_advocate_without_the_friend() {
 		$this->listeners->on_referral_created( 5, 12, 7 );
 		$this->listeners->on_referral_created( 6, 13, 7 );
 		$this->listeners->on_referral_created( 7, 14, 0 );
 
 		$this->assertSame(
 			[
-				[ 'yayloyalty_referred_friend_signed_up', [ 'user_id' => 7, 'friend_first_name' => 'Anna', 'event_id' => '5' ] ],
-				[ 'yayloyalty_referred_friend_signed_up', [ 'user_id' => 7, 'friend_first_name' => '', 'event_id' => '6' ] ],
+				[ 'yayloyalty_referred_friend_signed_up', [ 'user_id' => 7, 'event_id' => '5' ] ],
+				[ 'yayloyalty_referred_friend_signed_up', [ 'user_id' => 7, 'event_id' => '6' ] ],
 			],
 			$this->fired
 		);
 	}
 
-	/**
-	 * @param array<int, string> $first_names User id => first name.
-	 */
 	/**
 	 * @group P-15
 	 */
@@ -286,13 +278,6 @@ final class TriggerListenersTest extends TestCase {
 		);
 	}
 
-	private function given_users( array $first_names ): void {
-		\Brain\Monkey\Functions\when( 'get_userdata' )->alias(
-			static function ( $user_id ) use ( $first_names ) {
-				return isset( $first_names[ $user_id ] ) ? (object) [ 'first_name' => $first_names[ $user_id ], 'user_email' => 'friend@example.test' ] : false;
-			}
-		);
-	}
 
 	private function row( string $type, string $source, int $points, int $user_id = 7, int $id = 1 ): LedgerEntry {
 		return new LedgerEntry( $id, $user_id, $points, $points, $type, $source );

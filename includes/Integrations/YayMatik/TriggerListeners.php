@@ -66,27 +66,26 @@ final class TriggerListeners {
             return;
         }
 
-        $referral_id = $entry->get_reference_id();
-
         self::fire(
             'yayloyalty_referral_points_rewarded',
             $entry->get_user_id(),
-            static function () use ( $entry, $referral_id ): array {
+            static function () use ( $entry ): array {
                 return [
-                    'points'            => $entry->get_points(),
-                    'friend_first_name' => self::first_name( (int) apply_filters( 'yayloyalty_referral_friend_user_id', 0, $referral_id ) ),
-                    'event_id'          => (string) $entry->get_id(),
+                    'points'   => $entry->get_points(),
+                    'event_id' => (string) $entry->get_id(),
                 ];
             }
         );
     }
 
     /**
+     * The friend never reaches the run: YayMatik allows no personal data in facts but an email.
+     *
      * @param mixed $referral_id
      * @param mixed $friend_user_id
      * @param mixed $advocate_user_id
      */
-    public function on_referral_created( $referral_id, $friend_user_id, $advocate_user_id = 0 ): void {
+    public function on_referral_created( $referral_id, $friend_user_id, $advocate_user_id = 0 ): void { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.FoundBeforeLastUsed -- the action's arguments, in order.
         $advocate_user_id = (int) $advocate_user_id;
 
         if ( $advocate_user_id < 1 ) {
@@ -96,20 +95,10 @@ final class TriggerListeners {
         self::fire(
             'yayloyalty_referred_friend_signed_up',
             $advocate_user_id,
-            static function () use ( $referral_id, $friend_user_id ): array {
-                return [
-                    'friend_first_name' => self::first_name( (int) $friend_user_id ),
-                    'event_id'          => (string) (int) $referral_id,
-                ];
+            static function () use ( $referral_id ): array {
+                return [ 'event_id' => (string) (int) $referral_id ];
             }
         );
-    }
-
-    /** The user's first name, or '' for none; never their email or login. */
-    private static function first_name( int $user_id ): string {
-        $user = $user_id > 0 ? get_userdata( $user_id ) : false;
-
-        return $user ? (string) $user->first_name : '';
     }
 
     /**

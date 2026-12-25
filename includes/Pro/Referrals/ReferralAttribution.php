@@ -3,7 +3,6 @@ namespace YayLoyalty\Pro\Referrals;
 
 use YayLoyalty\Engine\Earning\Listeners\ListenerGuard;
 use YayLoyalty\Engine\Earning\Listeners\SignupListener;
-use YayLoyalty\Pro\Models\Referral;
 use YayLoyalty\Pro\Repositories\ReferralRepository;
 use YayLoyalty\Repositories\CustomerRepository;
 use YayLoyalty\Utils\Dates;
@@ -21,9 +20,6 @@ final class ReferralAttribution {
 
     /** Fires with ( int $referral_id, int $friend_user_id, int $advocate_user_id ) once a pending referral is created. The YayMatik integration listens. */
     public const CREATED_ACTION = 'yayloyalty_referral_created';
-
-    /** Filters ( int 0, int $referral_id ) to the referral's friend, so Lite can read it without naming Pro. */
-    public const FRIEND_FILTER = 'yayloyalty_referral_friend_user_id';
 
     /** Filters ( bool false ) to whether the referral program is live. */
     public const LIVE_FILTER = 'yayloyalty_referral_program_live';
@@ -50,18 +46,7 @@ final class ReferralAttribution {
         add_action( 'template_redirect', [ $this, 'on_template_redirect' ], 0 );
         // After CustomerActivityListener (10) creates the friend's member row.
         add_action( 'user_register', [ $this, 'on_user_register' ], 20, 1 );
-        add_filter( self::FRIEND_FILTER, [ $this, 'friend_user_id' ], 10, 2 );
         add_filter( self::LIVE_FILTER, [ self::class, 'is_live' ] );
-    }
-
-    /**
-     * @param mixed $friend_user_id What an earlier filter answered.
-     * @param mixed $referral_id
-     */
-    public function friend_user_id( $friend_user_id, $referral_id ): int {
-        $referral = (int) $referral_id > 0 ? $this->referrals->find( (int) $referral_id ) : null;
-
-        return $referral instanceof Referral ? $referral->get_friend_user_id() : (int) $friend_user_id;
     }
 
     public static function is_live(): bool {
