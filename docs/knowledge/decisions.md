@@ -1,7 +1,7 @@
 ---
 area: decisions
 updated: 2026-12-25
-updated_ref: c0c96a6a
+updated_ref: 9723c24d
 covers: [includes/YayLoyalty.php, includes/Services/LedgerService.php, includes/Database/, includes/Engine/Redemption/, includes/Engine/Earning/, apps/admin/src/main.tsx, apps/admin/src/pro/index.ts, scripts/run.sh]
 ---
 
@@ -59,6 +59,11 @@ covers: [includes/YayLoyalty.php, includes/Services/LedgerService.php, includes/
 **Why:** the order note, My Points, the Customers drawer and the Points earned email must all state the points the shopper keeps, so the award writes one net row. The order remembers which refunds each row counted, so a later refund doesn't take them again; a row without that record reverses as before. An amount that names no items counts before completion (BL-72) although it takes nothing back after it, and the campaign minimum reads the order as placed (BL-73).
 **Rejected:** awarding in full and clawing back at once with `settle_earlier_refunds()`: the history shows two rows, and the note and email state the full figure (BS-20). A manual grant worked that way at first; it is net too since review, because a refund of an amount only was never taken off it.
 **Evidence:** `includes/Engine/Earning/KeptLines.php`, `Reversal.php` (`bases()`), `PendingPoints.php` (`counted_refunds()`), P-30.
+
+### 2026-12-25 The order remembers what each award left out
+**Why:** a refund read the campaign's exclusions and the products' categories as they were by then, so an edit after the award took back points for a line that never earned, or none for one that did. The order now keeps, per earn row, the items left out and whether tax counted. A campaign that counts tax also takes back by the amount with tax, although 1.1.1 did not: a right number matters more than the same one.
+**Rejected:** each line's points (tier multipliers, limits and rounding would have to be split over the lines for the same result) and a copy of the campaign's settings (needs every product's categories too). Orders awarded before the update get no special handling: few stores use the plugin yet (BS-32).
+**Evidence:** `includes/Engine/Points/BaseCalculator.php` (`basis()`), `includes/Engine/Earning/PendingPoints.php` (`award_basis()`), `Reversal.php` (`bases()`), P-43.
 
 ### Only `completed` orders award points
 **Why:** a product decision stated on the class; `pending` and `on-hold` only stage points.
