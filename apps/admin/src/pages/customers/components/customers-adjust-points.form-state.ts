@@ -76,11 +76,9 @@ export type SubmitBlockers = {
   /** Bulk only: the liability acknowledgement checkbox. */
   needsAcknowledgement?: boolean;
   acknowledged?: boolean;
-  /** Bulk only: more rows than one bulk run can touch (`MAX_MATCHING_ROWS`). */
-  isOverLimit?: boolean;
 };
 
-export type SubmitBlockerKey = 'amount' | 'reason' | 'acknowledge' | 'stale' | 'unverified' | 'overLimit';
+export type SubmitBlockerKey = 'amount' | 'reason' | 'acknowledge' | 'stale' | 'unverified';
 
 /**
  * Every rule that blocks submit, in one place; submit is enabled when none apply.
@@ -93,7 +91,6 @@ export function submitBlockers(state: AdjustFormState, blockers: SubmitBlockers)
   if (state.reason.trim() === '') keys.push('reason');
   if (blockers.isStale) keys.push('stale');
   if (blockers.isUnverified) keys.push('unverified');
-  if (blockers.isOverLimit) keys.push('overLimit');
   if (blockers.needsAcknowledgement && !blockers.acknowledged) keys.push('acknowledge');
   return keys;
 }

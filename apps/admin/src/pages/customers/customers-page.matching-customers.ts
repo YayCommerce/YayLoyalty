@@ -1,23 +1,29 @@
-import { getCustomers } from '@/lib/api/customer.api';
-import { fetchAllPages, MAX_PAGES, MAX_PER_PAGE } from '@/lib/api/paginated';
+import { getCustomerExportIds } from '@/lib/api/customer.api';
 import type { CustomerListRow } from '@/lib/schema/customer.schema';
-import { bulkTooLargeSelection } from './components/customers-adjust-points.bulk.copy';
+import { fetchCustomerRows } from './customers-page.export';
 import type { CustomerListFilters } from './customers-page.filters';
 import { isRowSelected, type SelectionState } from './customers-page.selection';
-import type { SortDirection, SortKey } from './customers-page.sort';
 
-/** The most rows one bulk action can touch (50,000) — the adjust dialog blocks a larger selection up front. */
-export const MAX_MATCHING_ROWS = MAX_PAGES * MAX_PER_PAGE;
-
-/** Every row matching the current filters, for bulk actions. `signal` lets a large walk be cancelled on unmount. */
-export async function fetchAllMatchingCustomers(
+/**
+ * The customers a bulk adjustment writes to, erased records left out. Read once before the first write, so a
+ * balance that changes midway can't repeat or skip a customer.
+ */
+export async function fetchCustomerIdsToAdjust(
+  loadedRows: CustomerListRow[],
   filters: CustomerListFilters,
-  sort: { by: SortKey; dir: SortDirection },
+  selection: SelectionState,
   signal?: AbortSignal,
-): Promise<CustomerListRow[]> {
-  const params = { ...filters, orderBy: sort.by, order: sort.dir };
+): Promise<number[]> {
+  if (selection.mode === 'all') {
+    const matching = await getCustomerExportIds({ ...filters, showErased: false }, signal);
+    return matching.filter((id) => isRowSelected(selection, id));
+  }
 
-  return fetchAllPages((page, perPage) => getCustomers({ ...params, page, perPage }, signal), bulkTooLargeSelection);
+  const rows = isSelectionFullyLoaded(loadedRows, selection)
+    ? resolveSelectedCustomers(loadedRows, selection)
+    : await fetchCustomerRows([...selection.ids], signal);
+
+  return rows.filter((row) => !row.erased).map((row) => row.user_id);
 }
 
 /** Narrows a matching set to the rows the user picked. */
