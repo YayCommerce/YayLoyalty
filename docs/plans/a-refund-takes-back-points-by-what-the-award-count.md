@@ -97,7 +97,7 @@ Decided by the user, beyond or against the brief:
 - An award without the record is shared over every line, without tax; a renewal order doesn't copy the meta (integration)
 - A product added to the order after the award takes nothing back; a line refunded to the cent gives back all its points; an order cached while its award was saved is read again (integration)
 - Lines removed and added again keep their part; a foreign order in a store without decimals is read to the cent; an award whose record can't be saved isn't written; a second award keeps the first one's record (integration)
-- A counted product exchanged for another after the award doesn't raise the other lines' share, and refunding every product takes every point even with shipping kept (integration)
+- A counted product exchanged for another after the award doesn't raise the other lines' share, and refunding every product takes every point even with shipping kept; a line refunded and then removed stays refunded; an order created as completed, which earns before its lines have ids, is shared by its lines (integration)
 - A manual grant and a referral reward on an order with an excluded product are shared over every line (integration)
 - Renewal orders still earn, and a full and a partial refund take their points back: `renewal-campaign.spec.ts` (e2e)
 - ✅ `composer test` → exit 0

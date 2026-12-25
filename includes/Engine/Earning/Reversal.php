@@ -183,11 +183,16 @@ final class Reversal {
             // Line by line: a trade-in, a line below 0, doesn't cancel a product still kept.
             $values = array_map( static fn( array $line ): float => max( 0.0, $line['total'] + $line['tax'] ), KeptLines::after( $order, $refunds ) );
 
-            return round( array_sum( $values ), wc_get_price_decimals() );
+            return round( array_sum( $values ), self::decimals( $order ) );
         };
 
         // Free products had nothing for a refund to take.
         return $value( [] ) > 0 && $value( self::refunds( (int) $order->get_id() ) ) <= 0;
+    }
+
+    /** The decimals the order's amounts are entered with. The store's setting says nothing about another currency. */
+    private static function decimals( \WC_Order $order ): int {
+        return get_option( 'woocommerce_currency' ) === $order->get_currency() ? wc_get_price_decimals() : 2;
     }
 
     /**
@@ -232,11 +237,16 @@ final class Reversal {
         $kept             = KeptLines::after( $order, array_filter( $refunds, $is_counted ) );
         $refunded_by_line = self::refunded_by_line( array_filter( $refunds, static fn( \WC_Order_Refund $refund ): bool => ! $is_counted( $refund ) ), $with_tax );
         $removed          = null === $basis ? [] : array_diff_key( $basis['counted'], $kept );
-        // The store's decimals say nothing about another currency's.
-        $cent     = get_option( 'woocommerce_currency' ) === $order->get_currency() ? pow( 10, -wc_get_price_decimals() ) : 0.01;
-        $original = 0.0;
-        $left     = 0.0;
-        $put_back = [];
+        $original         = 0.0;
+        $left             = 0.0;
+        $put_back         = [];
+        // A line may be kept to fractions of a cent and its refund is entered in cents: less than a cent left is rounding.
+        $cent = pow( 10, -self::decimals( $order ) );
+        $rest = static function ( float $amount, ?float $refunded ) use ( $cent ): float {
+            $rest = $amount - (float) $refunded;
+
+            return null !== $refunded && round( abs( $rest ), 6 ) < $cent ? 0.0 : $rest;
+        };
 
         foreach ( $kept as $item_id => $line ) {
             if ( null !== $basis && ! isset( $basis['counted'][ $item_id ] ) ) {
@@ -250,17 +260,17 @@ final class Reversal {
             }
 
             $original += ( $counted['kept'][ $item_id ] ?? $line['total'] ) + ( $with_tax ? $counted['kept_tax'][ $item_id ] ?? $line['tax'] : 0.0 );
-            $rest      = $line['total'] + ( $with_tax ? $line['tax'] : 0.0 ) - ( $refunded_by_line[ $item_id ] ?? 0.0 );
-
-            // The line may be kept to fractions of a cent and its refund is entered in cents: less than a cent left is rounding.
-            $left += isset( $refunded_by_line[ $item_id ] ) && round( abs( $rest ), 6 ) < $cent ? 0.0 : $rest;
+            $left     += $rest( $line['total'] + ( $with_tax ? $line['tax'] : 0.0 ), $refunded_by_line[ $item_id ] ?? null );
         }
 
-        foreach ( $removed as $line ) {
-            if ( ! in_array( $line['product'], $put_back, true ) ) {
-                $original += $line['amount'];
-                $left     += $line['amount'];
+        foreach ( $removed as $item_id => $line ) {
+            if ( in_array( $line['product'], $put_back, true ) ) {
+                $left -= $refunded_by_line[ $item_id ] ?? 0.0;
+                continue;
             }
+
+            $original += $line['amount'];
+            $left     += $rest( $line['amount'], $refunded_by_line[ $item_id ] ?? null );
         }
 
         return [ $original, max( 0.0, $original - $left ) ];

@@ -249,6 +249,10 @@ final class RefundByAwardBasisTest extends WP_UnitTestCase {
 		add_filter( 'yayloyalty_currency_rate', static fn( $rate, $currency ) => 'USD' === $currency ? 0.01 : $rate, 10, 2 );
 		$order = $this->order( [ [ 10, 0 ], [ 10, 0 ] ] );
 		$order->set_currency( 'USD' );
+		$shipping = new \WC_Order_Item_Shipping();
+		$shipping->set_total( '5' );
+		$order->add_item( $shipping );
+		$order->set_total( '25' );
 		$order->save();
 		$this->configure( [ 'excluded_product_ids' => [ $this->product_id( $order, 1 ) ] ] );
 		$this->complete( $order );
@@ -257,6 +261,11 @@ final class RefundByAwardBasisTest extends WP_UnitTestCase {
 		$this->refund( $order, [ 0 => [ 9.5, 0 ] ] );
 
 		$this->assertSame( [ 950 ], $this->taken( $order ) );
+
+		// 40 cents of products and the shipping are kept.
+		$this->refund( $order, [ 0 => [ 0.1, 0 ], 1 => [ 10, 0 ] ] );
+
+		$this->assertSame( [ 960 ], $this->taken( $order ) );
 	}
 
 	/**
@@ -293,6 +302,70 @@ final class RefundByAwardBasisTest extends WP_UnitTestCase {
 
 		$this->refund( $order, [ 1 => [ 50, 0 ] ] );
 		$this->assertSame( [ 100 ], $this->taken( $order ), 'Every product is back.' );
+	}
+
+	/**
+	 * A refunded line that an ERP then removes, or removes and adds again, stays refunded.
+	 *
+	 * @testWith [false]
+	 *           [true]
+	 */
+	public function test_a_line_refunded_then_removed_stays_refunded( bool $is_put_back ) {
+		$order = $this->order( [ [ 50, 0 ], [ 50, 0 ], [ 50, 0 ] ] );
+		$this->complete( $order );
+		$product = wc_get_product( $this->product_id( $order, 0 ) );
+		$this->refund( $order, [ 0 => [ 50, 0 ] ] );
+		$this->assertSame( [ 50 ], $this->taken( $order ) );
+
+		$order = wc_get_order( $order->get_id() );
+		$order->remove_item( array_keys( $order->get_items() )[0] );
+
+		if ( $is_put_back ) {
+			$order->add_product( $product );
+		}
+
+		$order->save();
+		$this->refund( wc_get_order( $order->get_id() ), [ 0 => [ 50, 0 ] ] );
+
+		$this->assertSame( [ 100 ], $this->taken( $order ) );
+	}
+
+	/** An import or another plugin saves a completed order at once: it earns before its lines have ids. */
+	public function test_an_order_created_completed_shares_by_its_lines() {
+		$products = [];
+
+		foreach ( [ 50, 50, 50 ] as $price ) {
+			$product = new \WC_Product_Simple();
+			$product->set_regular_price( (string) $price );
+			$product->save();
+			$products[] = $product;
+		}
+
+		$this->configure( [ 'excluded_product_ids' => [ $products[0]->get_id() ] ] );
+		$order = new \WC_Order();
+		$order->set_customer_id( $this->user_id );
+		$order->set_date_created( time() - MINUTE_IN_SECONDS );
+
+		foreach ( $products as $product ) {
+			$item = new \WC_Order_Item_Product();
+			$item->set_product( $product );
+			$item->set_subtotal( '50' );
+			$item->set_total( '50' );
+			$order->add_item( $item );
+		}
+
+		$order->set_total( '150' );
+		$order->set_status( 'completed' );
+		$order->save();
+		$order = wc_get_order( $order->get_id() );
+		$this->assertSame( [ 100 ], $this->earned( $order ) );
+		$this->configure( [ 'excluded_product_ids' => [] ] );
+
+		$this->refund( $order, [ 0 => [ 50, 0 ] ] );
+		$this->assertSame( [ 0 ], $this->taken( $order ) );
+
+		$this->refund( $order, [ 1 => [ 25, 0 ] ] );
+		$this->assertSame( [ 25 ], $this->taken( $order ) );
 	}
 
 	/** Shipping is kept, so the order isn't fully refunded, but the shopper keeps no product. */
