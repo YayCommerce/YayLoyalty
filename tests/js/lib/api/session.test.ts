@@ -108,6 +108,82 @@ describe('an expired nonce while logged in @P-41', () => {
   });
 });
 
+describe('the background renewal @P-41', () => {
+  it('takes the nonce a heartbeat brings, so a page left open saves at once', async () => {
+    let onTick: (event: unknown, data: unknown) => void = () => {};
+    vi.stubGlobal('jQuery', () => ({ on: (_events: string, handler: typeof onTick) => (onTick = handler) }));
+    const { watchSession } = await import('@/lib/api/session-notice');
+    watchSession();
+
+    onTick({}, { rest_nonce: 'fresh' });
+    onTick({}, { 'wp-auth-check': true });
+    await save();
+
+    expect(sent.map(({ nonce }) => nonce)).toEqual(['fresh']);
+    expect(renewals).toBe(0);
+  });
+
+  it('accepts a good nonce that came through a redirect', async () => {
+    const answered = vi.mocked(fetch);
+    vi.stubGlobal('fetch', async (input: Request) => {
+      const response = await answered(input);
+      return isRenewal(input) ? Object.defineProperty(response, 'redirected', { value: true }) : response;
+    });
+
+    expect(await save()).toEqual({ saved: true });
+  });
+
+  it('says the request was blocked when a firewall answers instead', async () => {
+    const answered = vi.mocked(fetch);
+    vi.stubGlobal('fetch', async (input: Request) =>
+      isRenewal(input) ? new Response(HTML, { status: 403 }) : answered(input),
+    );
+
+    expect(await failure(save())).toBeInstanceOf(session.BlockedRequestError);
+    expect(connectNow).not.toHaveBeenCalled();
+  });
+
+  it('gives up on a second send that gets no answer', async () => {
+    vi.useFakeTimers();
+    try {
+      const answered = vi.mocked(fetch);
+      vi.stubGlobal('fetch', async (input: Request) =>
+        input.headers.get('X-WP-Nonce') === 'fresh' ? new Promise<Response>(() => {}) : answered(input),
+      );
+      const error = failure(save());
+      await vi.advanceTimersByTimeAsync(session.TIMEOUT + 1);
+
+      expect(await Promise.race([error, 'still waiting'])).toMatchObject({ name: 'TimeoutError' });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
+describe('a refusal that is not about the session @P-41', () => {
+  beforeEach(() => {
+    valid = 'old';
+  });
+
+  it('shows a missing capability once', async () => {
+    answer = () =>
+      new Response('{"code":"yayloyalty_forbidden","message":"Not allowed."}', { status: 403, ...JSON_TYPE });
+
+    await api.toastApiError(await failure(save()), 'Could not save.');
+
+    expect(toast.error.mock.calls).toEqual([['Not allowed.']]);
+  });
+
+  it('keeps the message of a 401 while the merchant is logged in, and is not sent again', async () => {
+    answer = () => new Response('{"code":"unauthorized","message":"Not yours."}', { status: 401, ...JSON_TYPE });
+
+    await api.toastApiError(await failure(save()), 'Could not save.');
+
+    expect(toast.error.mock.calls).toEqual([['Not yours.']]);
+    expect(sent).toHaveLength(1);
+  });
+});
+
 describe('a server that is busy @P-41', () => {
   it('still gets its usual retry after the nonce was renewed', async () => {
     let busy = true;
@@ -169,6 +245,31 @@ describe('a logged-out session @P-41', () => {
     expect(sent).toHaveLength(2);
     expect(toast.error).not.toHaveBeenCalled();
     expect(connectNow).not.toHaveBeenCalled();
+  });
+
+  it('is recognised when a plugin closes the REST API to visitors with a 401', async () => {
+    const answered = vi.mocked(fetch);
+    vi.stubGlobal('fetch', async (input: Request) =>
+      isRenewal(input)
+        ? answered(input)
+        : new Response('{"code":"rest_not_logged_in","message":"You are not logged in."}', { status: 401, ...JSON_TYPE }),
+    );
+
+    expect(await failure(save())).toBeInstanceOf(session.SessionExpiredError);
+    expect(connectNow).toHaveBeenCalled();
+    expect(await failure(api.api.get('customers').json())).toMatchObject({ isSave: false });
+  });
+
+  it("keeps the save's message over a list's, until it is closed", async () => {
+    const list = await failure(api.api.get('customers').json());
+    await failure(save());
+
+    await api.toastApiError(list, 'Could not load.');
+    expect(toast.error.mock.calls.map(([message]) => message)).toEqual([SAVE_MESSAGE]);
+
+    toast.error.mock.calls[0][1].onDismiss();
+    await api.toastApiError(list, 'Could not load.');
+    expect(toast.error.mock.lastCall?.[0]).toBe('Session expired. Log in, then try again.');
   });
 
   it('keeps the message through reads and clears it once a save works', async () => {

@@ -14,7 +14,6 @@ import {
 } from '@/lib/api/session';
 import { announceExpiredSave, clearSessionExpired, showSessionExpired } from '@/lib/api/session-notice';
 
-
 /** HTML error pages that keep their status: isNotFoundError() reads the 404, and ky retries the rest. */
 const NOT_BLOCKED = [404, 408, 413, 429];
 
@@ -25,6 +24,8 @@ const _ky = ky.create({
     afterResponse: [
       async (request, options, response) => {
         const isSave = request.method !== 'GET' && !options.context.readOnly;
+        if (response.status === 401 && (await isLoggedOut())) failExpired(isSave);
+
         const answer = (await isNonceRefused(response)) ? await sendAgain(request, isSave) : response;
 
         await checkAnswer(answer.clone(), isSave);
@@ -45,6 +46,17 @@ async function isNonceRefused(response: Response): Promise<boolean> {
   return response.status === 403 && (await readJson(response.clone()))?.code === 'rest_cookie_invalid_nonce';
 }
 
+/** Plugins that close the REST API to visitors answer 401 before WordPress checks the nonce. */
+async function isLoggedOut(): Promise<boolean> {
+  // When that can't be told, the 401 keeps its own message.
+  return !(await renewNonce(currentNonce()).catch(() => true));
+}
+
+function failExpired(isSave: boolean): never {
+  if (isSave) announceExpiredSave();
+  throw new SessionExpiredError(isSave);
+}
+
 async function sendAgain(request: Request, isSave: boolean): Promise<Response> {
   if (await renewNonce(request.headers.get('X-WP-Nonce'))) {
     // A copy: ky keeps this request for its own retries.
@@ -58,8 +70,7 @@ async function sendAgain(request: Request, isSave: boolean): Promise<Response> {
     if (!(await isNonceRefused(answer))) return answer;
   }
 
-  if (isSave) announceExpiredSave();
-  throw new SessionExpiredError(isSave);
+  return failExpired(isSave);
 }
 
 async function checkAnswer(response: Response, isSave: boolean): Promise<void> {
@@ -73,7 +84,8 @@ async function checkAnswer(response: Response, isSave: boolean): Promise<void> {
     return;
   }
 
-  if (body === undefined && response.status < 500 && !NOT_BLOCKED.includes(response.status)) throw new BlockedRequestError();
+  if (body === undefined && response.status < 500 && !NOT_BLOCKED.includes(response.status))
+    throw new BlockedRequestError();
 
   // One readable notice for a capability refusal; the error still propagates.
   if (response.status === 403 && FORBIDDEN_ERROR_CODES.includes(body?.code) && typeof body?.message === 'string') {

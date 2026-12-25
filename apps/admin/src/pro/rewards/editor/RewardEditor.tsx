@@ -181,6 +181,7 @@ function RewardCreatorContent({ type, duplicateFromId }: { type: CatalogRewardTy
       <RewardEditorModalState
         title={ADD_TITLE()}
         error={__('Could not load the reward to duplicate.', 'yayloyalty')}
+        cause={sourceQuery.error}
         onRetry={() => sourceQuery.refetch()}
       />
     );

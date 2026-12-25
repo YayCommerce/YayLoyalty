@@ -78,10 +78,13 @@ async function fetchNonce(): Promise<boolean> {
   const response = await ky.get(url, { cache: 'no-store', retry: 0, throwHttpErrors: false, timeout: TIMEOUT });
   const body = (await response.text()).trim();
 
+  if (response.ok && body !== '0' && /^[\w-]+$/.test(body)) {
+    newerNonce = body;
+    return true;
+  }
+
   // admin-ajax.php answers "0" to a visitor who is not logged in; plugins that hide the login page redirect instead.
   if (body === '0' || response.redirected) return false;
-  if (!response.ok || !/^[\w-]+$/.test(body)) throw new BlockedRequestError();
 
-  newerNonce = body;
-  return true;
+  throw new BlockedRequestError();
 }

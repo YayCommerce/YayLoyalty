@@ -3,8 +3,9 @@ import { HTTPError } from 'ky';
 import { Outlet } from 'react-router';
 import { toast } from 'sonner';
 
-import { toastApiError } from '@/lib/api/api';
 import { can, CAP } from '@/lib/access';
+import { toastApiError } from '@/lib/api/api';
+import { SessionExpiredError } from '@/lib/api/session';
 import { settleInChunks } from '@/lib/helpers/settle-in-chunks.helper';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -24,7 +25,10 @@ const PAGE_SIZE = 20;
 async function isChanged(error: unknown): Promise<boolean> {
   if (!(error instanceof HTTPError) || error.response.status !== 409) return false;
 
-  const body: { code?: unknown } | null = await error.response.clone().json().catch(() => null);
+  const body: { code?: unknown } | null = await error.response
+    .clone()
+    .json()
+    .catch(() => null);
 
   return body?.code === 'yayloyalty_referral_changed';
 }
@@ -52,19 +56,19 @@ export function ApprovalsTab() {
   }, [page, totalPages]);
 
   async function run(targets: ReferralListItem[], reason?: AdminRejectReason) {
-    const errors: unknown[] = [];
     setBusy(new Set(targets.map((item) => item.id)));
 
-    const { succeeded } = await settleInChunks(targets, (item) =>
-      decide.mutateAsync({ id: item.id, reason }).catch((error: unknown) => {
-        errors.push(error);
-        throw error;
-      }),
+    const { succeeded, failedItems, errors } = await settleInChunks(targets, (item) =>
+      decide.mutateAsync({ id: item.id, reason }),
     );
 
+    // An expired session refused these before anything ran, so they stay ready to send again after logging in.
+    const unsent = failedItems.filter((_item, index) => errors[index] instanceof SessionExpiredError);
+    const settled = new Set(targets.filter((item) => !unsent.includes(item)).map((item) => item.id));
+
     setBusy(new Set());
-    setSelected(new Set());
-    setRejecting(null);
+    setSelected((current) => new Set(unsent.length > 0 ? [...current].filter((id) => !settled.has(id)) : []));
+    setRejecting(reason && unsent.length > 0 ? unsent : null);
 
     if (succeeded > 0) {
       const one = targets.length === 1 ? targets[0] : null;
