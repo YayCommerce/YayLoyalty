@@ -123,7 +123,7 @@ final class TriggerListeners {
         $advocate_user_id = (int) $advocate_user_id;
 
         // The emails promise points, so an advocate the program would not pay starts nothing.
-        if ( $advocate_user_id < 1 || ! self::can_earn( $advocate_user_id ) ) {
+        if ( $advocate_user_id < 1 || ! self::can_earn( $advocate_user_id ) || true === apply_filters( 'yayloyalty_referral_advocate_capped', false, $advocate_user_id ) ) {
             return;
         }
 

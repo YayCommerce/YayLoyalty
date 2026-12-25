@@ -24,6 +24,9 @@ final class ReferralAttribution {
     /** Filters ( bool false ) to whether the referral program is live. */
     public const LIVE_FILTER = 'yayloyalty_referral_program_live';
 
+    /** Filters ( bool false, int $advocate_user_id ) to whether the advocate is at the referral reward limit, so is never paid again. */
+    public const CAPPED_FILTER = 'yayloyalty_referral_advocate_capped';
+
     /** Separates the code from the visit's Unix time in the cookie, so the window is checked against today's setting. */
     private const COOKIE_SEPARATOR = '.';
 
@@ -47,6 +50,15 @@ final class ReferralAttribution {
         // After CustomerActivityListener (10) creates the friend's member row.
         add_action( 'user_register', [ $this, 'on_user_register' ], 20, 1 );
         add_filter( self::LIVE_FILTER, [ self::class, 'is_live' ] );
+        add_filter( self::CAPPED_FILTER, [ $this, 'is_advocate_capped' ], 10, 2 );
+    }
+
+    /**
+     * @param mixed $is_capped What an earlier filter answered.
+     * @param mixed $advocate_user_id
+     */
+    public function is_advocate_capped( $is_capped, $advocate_user_id ): bool {
+        return true === $is_capped || ( (int) $advocate_user_id > 0 && ReferralSettings::is_limit_reached( $this->referrals->count_rewarded( (int) $advocate_user_id ) ) );
     }
 
     public static function is_live(): bool {

@@ -340,6 +340,19 @@ final class TriggerListenersTest extends TestCase {
 	/**
 	 * @group P-15
 	 */
+	public function test_an_advocate_at_the_referral_reward_limit_starts_nothing() {
+		$this->given_settings( [] );
+		$this->given_advocates( [ 7 => [ 'customer' ] ] );
+		\Brain\Monkey\Filters\expectApplied( 'yayloyalty_referral_advocate_capped' )->once()->with( false, 7 )->andReturn( true );
+
+		$this->listeners->on_referral_created( 4, 12, 7 );
+
+		$this->assertSame( [], $this->fired );
+	}
+
+	/**
+	 * @group P-15
+	 */
 	public function test_a_paused_program_starts_no_referral_sign_up() {
 		$this->given_settings( [ 'enabled' => false ] );
 		$this->given_advocates( [ 7 => [ 'customer' ] ] );
