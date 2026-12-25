@@ -30,12 +30,12 @@ final class AwardBasisTest extends TestCase {
 
 	public static function campaigns(): array {
 		return [
-			'nothing left out, no tax' => [ [], [ 'counted' => [ 101, 102 ], 'with_tax' => false ] ],
-			'an exclusion not ordered' => [ [ 'excluded_product_ids' => [ 99 ] ], [ 'counted' => [ 101, 102 ], 'with_tax' => false ] ],
-			'a product'                => [ [ 'excluded_product_ids' => [ 10 ] ], [ 'counted' => [ 102 ], 'with_tax' => false ] ],
-			'a category'               => [ [ 'excluded_category_ids' => [ 4 ] ], [ 'counted' => [ 101 ], 'with_tax' => false ] ],
-			'tax counted'              => [ [ 'include_tax' => true ], [ 'counted' => [ 101, 102 ], 'with_tax' => true ] ],
-			'a product and tax'        => [ [ 'include_tax' => true, 'excluded_product_ids' => [ 10 ] ], [ 'counted' => [ 102 ], 'with_tax' => true ] ],
+			'nothing left out, no tax' => [ [], [ 'counted' => [ 101 => 10, 102 => 11 ], 'with_tax' => false ] ],
+			'an exclusion not ordered' => [ [ 'excluded_product_ids' => [ 99 ] ], [ 'counted' => [ 101 => 10, 102 => 11 ], 'with_tax' => false ] ],
+			'a product'                => [ [ 'excluded_product_ids' => [ 10 ] ], [ 'counted' => [ 102 => 11 ], 'with_tax' => false ] ],
+			'a category'               => [ [ 'excluded_category_ids' => [ 4 ] ], [ 'counted' => [ 101 => 10 ], 'with_tax' => false ] ],
+			'tax counted'              => [ [ 'include_tax' => true ], [ 'counted' => [ 101 => 10, 102 => 11 ], 'with_tax' => true ] ],
+			'a product and tax'        => [ [ 'include_tax' => true, 'excluded_product_ids' => [ 10 ] ], [ 'counted' => [ 102 => 11 ], 'with_tax' => true ] ],
 		];
 	}
 }

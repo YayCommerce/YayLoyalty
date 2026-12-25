@@ -2,6 +2,7 @@
 namespace YayTests\Integration\Engine\Earning;
 
 use WP_UnitTestCase;
+use YayLoyalty\Database\QueryException;
 use YayLoyalty\Database\Transaction;
 use YayLoyalty\Engine\Earning\EarningService;
 use YayLoyalty\Engine\Earning\PendingPoints;
@@ -221,6 +222,70 @@ final class RefundByAwardBasisTest extends WP_UnitTestCase {
 
 		$this->refund( $order, [ self::Y => [ 25, 0 ] ] );
 		$this->assertSame( [ 25 ], $this->taken( $order ) );
+	}
+
+	/** An ERP that syncs an order often removes its lines and adds them again, with new ids. */
+	public function test_lines_removed_and_added_again_keep_their_part() {
+		$order = $this->excluded();
+		$ids   = [ $this->product_id( $order, self::X ), $this->product_id( $order, self::Y ) ];
+		$order = wc_get_order( $order->get_id() );
+		$order->remove_order_items( 'line_item' );
+		$order->add_product( wc_get_product( $ids[ self::X ] ) );
+		$order->add_product( wc_get_product( $ids[ self::Y ] ) );
+		$order->save();
+		$order = wc_get_order( $order->get_id() );
+
+		$this->refund( $order, [ self::X => [ 50, 0 ] ] );
+		$this->assertSame( [ 0 ], $this->taken( $order ) );
+
+		$this->refund( $order, [ self::Y => [ 25, 0 ] ] );
+		$this->assertSame( [ 25 ], $this->taken( $order ) );
+	}
+
+	/** 50 cents kept of a dollar line is an amount, though the store's own currency has no decimals. */
+	public function test_a_store_without_decimals_reads_a_foreign_order_to_the_cent() {
+		update_option( 'woocommerce_currency', 'JPY' );
+		update_option( 'woocommerce_price_num_decimals', 0 );
+		add_filter( 'yayloyalty_currency_rate', static fn( $rate, $currency ) => 'USD' === $currency ? 0.01 : $rate, 10, 2 );
+		$order = $this->order( [ [ 10, 0 ], [ 10, 0 ] ] );
+		$order->set_currency( 'USD' );
+		$order->save();
+		$this->configure( [ 'excluded_product_ids' => [ $this->product_id( $order, 1 ) ] ] );
+		$this->complete( $order );
+		$this->assertSame( [ 1000 ], $this->earned( $order ) );
+
+		$this->refund( $order, [ 0 => [ 9.5, 0 ] ] );
+
+		$this->assertSame( [ 950 ], $this->taken( $order ) );
+	}
+
+	public function test_an_award_whose_record_cannot_be_saved_is_not_written() {
+		$order = $this->order( [ [ 50, 0 ] ] );
+		add_filter( 'add_post_metadata', static fn( $check, $id, $key ) => PendingPoints::META_AWARD_BASIS === $key ? false : $check, 10, 3 );
+
+		try {
+			EarningService::build()->award( CampaignTrigger::PURCHASE, ContextFactory::from_order( $order ) );
+			$this->fail( 'The award went through without its record.' );
+		} catch ( QueryException $e ) {
+			$this->assertSame( [], $this->earned( $order ) );
+		}
+	}
+
+	public function test_a_second_award_keeps_the_first_ones_record() {
+		$order = $this->order( [ [ 50, 0 ] ] );
+		$other = [ 'counted' => [ 1 => 2 ], 'with_tax' => true ];
+		$fresh = new \WC_Order( $order->get_id() );
+		wc_get_order( $order->get_id() );
+		$stale = get_post_meta( $order->get_id() );
+		$fresh->update_meta_data( PendingPoints::META_AWARD_BASIS, [ 999 => $other ] );
+		$fresh->save_meta_data();
+		wp_cache_set( $order->get_id(), $stale, 'post_meta' );
+
+		$entry = EarningService::build()->award( CampaignTrigger::PURCHASE, ContextFactory::from_order( $order ) )->get_entry();
+
+		$saved = wc_get_order( $order->get_id() );
+		$this->assertSame( $other, PendingPoints::award_basis( $saved, 999 ) );
+		$this->assertNotNull( PendingPoints::award_basis( $saved, (int) $entry->get_id() ) );
 	}
 
 	/** $48 at 7.3% keeps $3.504 of tax, refunded as $3.50; the other line stays, so the order isn't fully refunded. */

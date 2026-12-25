@@ -214,7 +214,8 @@ final class Reversal {
      * The base an earn row was scored on and how much of it the order's
      * refunds removed, cumulatively. Only what the award counted
      * (PendingPoints::award_basis()), so refunding an excluded product
-     * claws back nothing, nor does one added to the order since. A row scored after some refunds loses only what the shopper no longer
+     * claws back nothing, nor does one added to the order since, unless it puts back a counted product
+     * whose line was removed. A row scored after some refunds loses only what the shopper no longer
      * keeps of what it was scored on, so one of those refunds deleted and entered again takes nothing.
      *
      * @param \WC_Order_Refund[] $refunds Every refund of the order.
@@ -228,12 +229,14 @@ final class Reversal {
 
         $kept             = KeptLines::after( $order, array_filter( $refunds, $is_counted ) );
         $refunded_by_line = self::refunded_by_line( array_filter( $refunds, static fn( \WC_Order_Refund $refund ): bool => ! $is_counted( $refund ) ), $with_tax );
-        $cent             = pow( 10, -wc_get_price_decimals() );
-        $original         = 0.0;
-        $left             = 0.0;
+        $removed          = null === $basis ? [] : array_diff_key( $basis['counted'], $kept );
+        // The store's decimals say nothing about another currency's.
+        $cent     = get_option( 'woocommerce_currency' ) === $order->get_currency() ? pow( 10, -wc_get_price_decimals() ) : 0.01;
+        $original = 0.0;
+        $left     = 0.0;
 
         foreach ( $kept as $item_id => $line ) {
-            if ( null !== $basis && ! in_array( (int) $item_id, $basis['counted'], true ) ) {
+            if ( null !== $basis && ! isset( $basis['counted'][ $item_id ] ) && ! in_array( $order->get_item( $item_id )->get_product_id(), $removed, true ) ) {
                 continue;
             }
 
