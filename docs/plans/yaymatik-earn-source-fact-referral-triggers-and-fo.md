@@ -1,0 +1,91 @@
+---
+id: P-15
+title: YayMatik: earn source fact, referral triggers and four templates
+status: ready
+from: BS-9
+roadmap: 
+design:
+picture: confirmed 2026-12-25
+mockup:
+type: feat
+branch: feat/p-15-yaymatik-earn-source-fact-referral-triggers-a
+pr:
+editions: [pro, lite]
+created: 2026-12-25
+---
+# P-15 YayMatik: earn source fact, referral triggers and four templates
+
+<!-- yay:links -->
+[BS-9](../brainstorms/2026-12-25-yaymatik-more-triggers-and-templates-earn-source-r.md) · [P-13](yaymatik-extension-points-tier-triggers-and-award.md) · [P-14](yaymatik-upgrade-points-expiring-email.md)
+<!-- /yay:links -->
+
+## Goal
+In YayMatik, a merchant can build workflows that know why a customer earned points, react to the referral program, and start from four new YayLoyalty templates.
+
+Done means:
+- "Customer earned points" has a `source` fact (Order, Sign-up, Review, Social, Referral, Birthday…). A condition on it picks one action.
+- Two new triggers (PRO) run for the advocate: "Referred friend signed up" and "Referral points rewarded". Each has the friend's first name.
+- Four new templates: "Points earned for an action", "Birthday coupon", "Your friend joined" and "Referral reward".
+- Every existing id, key, label and template is unchanged (P-13 contract). Workflows built on them keep running.
+
+**Boundary:** YayMatik is read-only, as in P-13 and P-14. What it must accept goes under YayMatik asks.
+
+## Decisions
+- **D1 `source` on the existing trigger** (the user, BS-9). It is added to `yayloyalty_points_earned`, not to a new trigger. Fallback, only if YayMatik refuses: a new trigger `yayloyalty_points_earned_for`.
+- **D2 Both referral triggers run for the advocate** (the user, BS-9). Names: "Referred friend signed up" (`yayloyalty_referred_friend_signed_up`), "Referral points rewarded" (`yayloyalty_referral_points_rewarded`).
+- **D3 The friend shows only as `friend_first_name`** (the user, BS-9). It is empty when the friend has none. Never their email.
+- **D4 If/else, no `switch`** (the user, BS-9). "Points earned for an action" chains `condition` steps through `otherwise`.
+- **D5 Lite stays free of Pro (Hard rule 1)** (developer). Lite reads referral data only through two Lite-named seams that Pro answers:
+  - `yayloyalty_referral_created` gets a third argument, the advocate's user id. Pro already fires it; adding an argument breaks no listener.
+  - New filter `yayloyalty_referral_friend_user_id` ( 0, referral id ): Pro returns the referral's friend.
+  - New filter `yayloyalty_referral_program_live` ( false ): Pro returns `ReferralSettings::get()['enabled']`.
+- **D6 Setup issues** (developer, as P-13 D1). Both referral triggers register in both editions. Not Pro: "Needs YayLoyalty PRO with the referral program turned on." Pro with the program off: "Turn on the referral program in YayLoyalty to use this trigger." Descriptions end with " (YayLoyalty PRO)".
+- **D7 Source options** (developer). The enum lists the sources that start the trigger: order, signup, review, social, referral, birthday, milestone, renewal, automation. Their labels are written in `Adapter`. A source missing from the list still passes as its raw value.
+- **D8 "Referral points rewarded"** (developer). It starts from the advocate's EARN row with source `referral` and reference type `referral`, which `on_ledger_recorded()` already sees. "Customer earned points" still fires for the same row, with source Referral.
+
+**Keeps working:** the three P-13 triggers, the action and the four templates, word for word; `yayloyalty_referral_created`'s first two arguments; the P-14 hand-over.
+
+**Not in this plan:** Referral sent (BL-5), points for photos, an anniversary coupon, and handing "Points earned" or "Birthday points" over to a workflow (P-14 D3).
+
+## Picture
+from BS-9
+
+| Trigger | |
+|---|---|
+| Customer earned points (`points`, + `source`) | exists, fact new |
+| Customer reached a tier (PRO), Points expiring soon | exist |
+| Referred friend signed up (PRO): advocate; `friend_first_name` | new |
+| Referral points rewarded (PRO): advocate; `points`, `friend_first_name` | new |
+
+| Template | |
+|---|---|
+| Points balance email, Tier reward coupon, Points expiring reminder, Points waiting win-back | exist, unchanged |
+| Points earned for an action: if/else on `trigger.source` (Order / Review / Sign-up / Social / else), an email on each branch | new |
+| Birthday coupon: points earned, source Birthday → generate coupon → email | new |
+| Your friend joined: Referred friend signed up → email the advocate | new |
+| Referral reward: Referral points rewarded → generate coupon → email the advocate | new |
+
+## Tasks
+- [ ] T1 Pro seams: `ReferralAttribution` passes the advocate id as a third argument of `yayloyalty_referral_created`; `YayLoyaltyPro::boot()` answers `yayloyalty_referral_friend_user_id` (the referral's friend, 0 when there is none) and `yayloyalty_referral_program_live` — `includes/Pro/Referrals/ReferralAttribution.php`, `includes/Pro/YayLoyaltyPro.php` [size: S] [risk: 2]
+- [ ] T2 Listeners: `source` added to the points earned payload; `on_ledger_recorded()` also fires `yayloyalty_referral_points_rewarded` for a referral EARN row; new `on_referral_created()` fires `yayloyalty_referred_friend_signed_up` for the advocate; `friend_first_name` read through `get_userdata()` — `includes/Integrations/YayMatik/TriggerListeners.php`, `tests/php/unit/Integrations/YayMatik/TriggerListenersTest.php` [size: M] [after: T1] [risk: 3]
+- [ ] T3 Declarations: the `source` fact with `Adapter::source_options()`; the two referral triggers with `Adapter::referral_setup_issue()`; the four templates — `includes/Integrations/YayMatik/Declarations.php`, `includes/Integrations/YayMatik/Adapter.php`, `tests/php/unit/Integrations/YayMatik/DeclarationsTest.php`, `tests/php/unit/Integrations/YayMatik/AdapterTest.php` [size: M] [after: T2]
+- [ ] T4 Docs: `integrations.md` (the triggers, facts, templates and seams), `helpers.md` (the two filters, the action's new argument) — `docs/knowledge/integrations.md`, `docs/knowledge/helpers.md` [size: S]
+
+## Verify
+- `yayh test run unit --id=P-15` → exit 0
+- Points earned's payload carries the row's source; a referral EARN row also fires Referral points rewarded with the friend's first name; a referral created fires Referred friend signed up for the advocate; a friend with no first name gives `''`; no email is ever in a payload (unit)
+- The `source` fact lists the nine sources with labels; the referral triggers' setup issue reads per edition and program state; every P-13 id, key and label is unchanged; every branch of Points earned for an action ends in `send_email`; no string has the word "Pro" outside "PRO" (unit)
+- `vendor/bin/phpcs includes/Integrations/YayMatik includes/Pro/Referrals/ReferralAttribution.php includes/Pro/YayLoyaltyPro.php` → exit 0
+- `wp yaymatik extension check yayloyalty` on a site with YayMatik `develop` → no problem: the four templates pass YayMatik's own checks, the nested conditions included (manual)
+- Both zips (Pro, then Lite) through `validate-build.php` → no FAIL: Lite names no Pro class (manual)
+- Pro site, referral program live: a friend signs up from an advocate's link → one run of a "Your friend joined" workflow for the advocate, with the friend's first name in the email; the payout after the hold → one run of "Referral reward" (manual)
+- Lite site: the step picker shows both referral triggers with "(YayLoyalty PRO)"; Activate is refused with the setup issue (manual)
+
+## YayMatik asks
+- **A1** Accept the `source` fact on `yayloyalty_points_earned`, and add it, the two referral triggers and the four templates to the scaffold (`dev/ecosystem/yayloyalty/YayLoyalty_YayMatik.php`), so the scaffold and the plugin stay the same.
+
+## Risks
+- **Two emails for one event.** Points earned for an action and Birthday coupon email the customer beside YayLoyalty's Points earned and Birthday points emails, as the Points balance email already does. Each template's description tells the merchant to turn the matching WooCommerce email off. The real fix is the hand-over (P-14 D3), not in this plan.
+- **A third argument on a Pro action.** A listener registered with fewer accepted arguments still gets the first two.
+- **Busy jobs.** The referral runner pays in daily batches of 100. YayMatik's ceiling (1,000 runs in 60 seconds) is far off.
+- **Rollback:** no table, option or setting is added. Revert the commits. Workflows already made from the new triggers or templates then show YayMatik's "step no longer registered" state and stop sending. Nothing is stored.
