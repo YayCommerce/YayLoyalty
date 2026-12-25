@@ -56,7 +56,7 @@ final class ContextFactory {
      * The commit-time Context, built from the order the cart became.
      * Preconditions: $order was just created from the cart; $balance is the
      * customer row's balance read under the lock (never re-read here).
-     * Postconditions: points_requested = our coupon line's amount turned back
+     * Postconditions: points_requested = points_discount_of() turned back
      * into points by Clamp::points_for(), the inverse of the value the cart
      * quoted; discountable_amount = the line items' subtotal minus every other
      * coupon line, on the basis prices were entered (tax included or not);
@@ -64,14 +64,13 @@ final class ContextFactory {
      */
     public function from_order( \WC_Order $order, Reward $reward, int $balance ): Context {
         $user_id = (int) $order->get_customer_id();
-        $ours    = $this->points_discount_of( $order, $reward );
         $rate    = CurrencyRate::rate( $order->get_currency(), $order );
 
         return new Context(
             $user_id > 0 ? $user_id : null,
             $balance,
-            Clamp::points_for( $ours, $reward, $rate ),
-            max( 0.0, $this->items_subtotal( $order ) - ( $this->coupon_discounts_of( $order ) - $ours ) ),
+            Clamp::points_for( $this->points_discount_of( $order, $reward ), $reward, $rate ),
+            max( 0.0, $this->items_subtotal( $order ) - ( $this->coupon_discounts_of( $order ) - $this->line_discount_of( $order, $reward->get_coupon_code() ) ) ),
             $order->get_currency(),
             Dates::now(),
             self::facts_loader( $order ),
@@ -119,9 +118,27 @@ final class ContextFactory {
         return static fn() => EarnContextFactory::customer_facts( $user_id > 0 ? $user_id : null, $now, $order_id );
     }
 
-    /** What the flexible discount's coupon line takes off the order: line_discount_of() the flexible reward's code. 0 without the line. */
+    /**
+     * What the flexible discount takes off the order. 0 without its line. WooCommerce rounds the line's discount and its
+     * tax down apart (7.975 + 1.595 is kept as 7.97 + 1.59), so when that lost the last cent, the amount is the one the
+     * cart's coupon had, which WooCommerce keeps on the line.
+     */
     public function points_discount_of( \WC_Order $order, Reward $reward ): float {
-        return $this->line_discount_of( $order, $reward->get_coupon_code() );
+        $line = $this->line_discount_of( $order, $reward->get_coupon_code() );
+
+        foreach ( $order->get_items( 'coupon' ) as $item ) {
+            $info = $reward->get_coupon_code() === $item->get_code() ? (string) $item->get_meta( 'coupon_info' ) : '';
+
+            if ( '' !== $info ) {
+                $coupon = new \WC_Coupon();
+                $coupon->set_short_info( $info );
+                $lost = (float) $coupon->get_amount( 'edit' ) - $line;
+
+                return $line > 0 && $lost > 0 && round( $lost * pow( 10, wc_get_price_decimals() ), 6 ) <= 1 ? $line + $lost : $line;
+            }
+        }
+
+        return $line;
     }
 
     /** What one coupon code's lines take off the order, on the basis prices were entered: discount tax included when they include tax. 0 without the line. */

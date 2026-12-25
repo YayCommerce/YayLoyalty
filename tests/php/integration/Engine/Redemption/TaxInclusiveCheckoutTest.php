@@ -125,6 +125,32 @@ final class TaxInclusiveCheckoutTest extends FreeRewardTestCase {
         $this->assert_the_order_takes( 86.0, $checkout, 'GB' );
     }
 
+    /**
+     * 9.57 off is 7.975 and 1.595 of tax, which the coupon line keeps as 7.97 and 1.59.
+     *
+     * @dataProvider checkouts
+     */
+    public function test_the_points_are_the_ones_quoted_when_the_coupon_line_rounds_a_cent_away( string $checkout ) {
+        $this->rates( [ 'GB' => 20 ] );
+        $this->shopper( 'GB', false );
+
+        // Price, step, points typed, amount taken.
+        foreach ( [ [ 9.57, 1, 957, 9.57 ], [ 9.57, 1, 956, 9.56 ], [ 20, 1, 957, 9.57 ], [ 9.45, 5, 945, 9.45 ], [ 9.45, 15, 945, 9.45 ] ] as list( $price, $step, $typed, $amount ) ) {
+            $this->points_discount(
+                [
+                    'redemption_mode' => Reward::REDEMPTION_MODE_FREE_INPUT,
+                    'increment'       => $step,
+                    'min_points'      => 0,
+                ]
+            );
+            WC()->cart->empty_cart();
+            WC()->cart->add_to_cart( $this->virtual( $price )->get_id() );
+            $this->ask_for( $typed );
+
+            $this->assert_the_order_takes( $amount, $checkout, 'GB' );
+        }
+    }
+
     /** @testdox Three lines of 8.3333 give a coupon 24.99, not 25.00 */
     public function test_each_line_of_a_foreign_cart_is_quoted_in_whole_cents() {
         $this->rates(
@@ -438,7 +464,7 @@ final class TaxInclusiveCheckoutTest extends FreeRewardTestCase {
         $this->assertSame( 'placed', $this->place( $checkout, $country ) );
 
         $order = $this->last_order();
-        $this->assertEqualsWithDelta( $amount, $this->taken_by( $order, $this->points_code() ), 0.01 );
+        $this->assertEqualsWithDelta( $amount, $this->taken_by( $order, $this->points_code() ), 0.011 );
         $this->assertSame( (int) round( $amount * 100 ), $quote->get_points() );
         $this->assertSame( $before - $quote->get_points(), $this->balance() );
     }

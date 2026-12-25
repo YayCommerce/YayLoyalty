@@ -32,6 +32,7 @@ On a store that enters prices with tax, the points discount offered in the cart 
 - **Shoppers abroad are fixed too, not only exempt ones** (the user, 2026-12-24).
 - **The home shopper refused by tax rounding is fixed here** (the user, 2026-12-24). Found while planning: at 20% VAT, a cart of 86.00 covered by points is refused on both checkouts, because `items_subtotal()` adds the line's rounded tax (71.666667 + 14.33 = 85.996667). A shopper abroad with a tax rate needs the same line: with the cart side alone, 5 of 32 prices tried were still refused.
 - **Each line counts in whole cents on both sides** (developer, from the code review): WooCommerce takes a coupon off each line in whole cents, so a foreign cart of three or more lines could still be quoted a cent too much.
+- **A cent WooCommerce loses on the coupon line is put back** (user, 2026-12-25): it rounds the line's discount and tax down apart, so 9.57 at 20% reads 9.56. The shopper got the full discount but paid one point less, and with a step of 5 or 15 the order was refused. `ContextFactory::points_discount_of()` takes the cart's own amount when the line is at most one cent under it.
 - **The commit's check stays as strict as it is** (developer): both sides get exact amounts, so no tolerance is added.
 - **The reward quote memo keys on the adjusted prices** (developer), so an address or exemption changed during the request is quoted again.
 
@@ -69,12 +70,13 @@ Every checkout below runs WooCommerce's real classic (`process_checkout()`) or b
 - ✅ `yayh test run unit` → exit 0
 - ✅ Redeeming at block cart and checkout, and at classic, still works: `specs/redeem-block-checkout.spec.ts`, `specs/redeem-classic-checkout.spec.ts` (e2e) — proof: `yayh e2e run --grep "@flow-redeem-block-checkout|@flow-redeem-classic-checkout"` → passed
 - ✅ In the browser, prices with 22% GB tax and no US rate: tick the points discount at block checkout, change the country from GB to US → the card drops from 50.00 to 40.00 off with the total and the order places; the same at classic checkout. — proof: a temporary Playwright script on both checkouts → total $0.00 with GB, $0.98 with US, order placed, balance 9,000 to 5,000 (before the whole-cent commit)
-- ✅ Without `includes/Pro`, as the Lite build ships: the points discount orders above are placed — proof: the P-39 tests with that folder moved aside → the 32 points-discount tests passed, the 4 coupon-reward tests need Pro (before the whole-cent commit)
+- ✅ Home shopper, 20% tax: 9.57 off costs 957 points in steps of 1, and 9.45 off is placed in steps of 5 and 15, on both checkouts (integration) — proof: the new test failed before the change (956 points; refused), then `yayh test run integration` → 858 tests OK; 2,560 random carts in steps of 1 and 5 → 0 refused, 0 off by a point
+- ✅ Without `includes/Pro`, as the Lite build ships: the points discount orders above are placed — proof: the P-39 tests with that folder moved aside → the 35 points-discount tests passed, the 4 coupon-reward tests need Pro
 - ⏭️ `./scripts/run.sh release lite <version> --no-prompt` passes its zip checks: not run, it needs an explicit request for a build
 
 ## Risks
 - The price adjustment copies WooCommerce's arithmetic. If WooCommerce changes it, quotes drift and orders are refused again; the test against the cart's own totals fails first.
 - Quotes run many times a request, and each now reads tax rates. WooCommerce caches them, so no query is expected per quote.
-- With increment 1, 10 of 1,280 random carts were placed for one point less than the card shows (nearly all home shoppers). 1.1.1 does the same on the home carts compared, and no order is refused. Not fixed here: WooCommerce spreads the coupon over the lines a cent short.
+- The lost cent is read back from the coupon amount WooCommerce keeps on the order line (`coupon_info`, through `WC_Coupon::set_short_info()`). An order line without it is read as before.
 - An order whose lines have a tax total but no per-rate taxes would lose its tax from the ceiling. WooCommerce's checkouts always store both; the integration suite's hand-built orders cover the rest.
 - Roll back by reverting the PR: nothing is stored.
