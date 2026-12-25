@@ -34,6 +34,7 @@ On a store that enters prices with tax, the points discount offered in the cart 
 - **Each line counts in whole cents on both sides** (developer, from the code review): WooCommerce takes a coupon off each line in whole cents, so a foreign cart of three or more lines could still be quoted a cent too much.
 - **A cent WooCommerce loses on the coupon line is put back** (user, 2026-12-25): it rounds the line's discount and tax down apart, so 9.57 at 20% reads 9.56. The shopper got the full discount but paid one point less, and with a step of 5 or 15 the order was refused. `ContextFactory::points_discount_of()` takes the cart's own amount when the line is at most one cent under it.
 - **The commit's check stays as strict as it is** (developer): both sides get exact amounts, so no tolerance is added.
+- **Sequential coupons are ordered as entered, from WooCommerce 11.2** (QA review, 2026-12-25): with "Calculate coupon discounts sequentially" on, WooCommerce 11.2 breaks a tie between two coupons of one type by the order they were entered, earlier versions by amount. `ContextFactory::in_cart_order()` always used the amount, so 15% then 7.5% on 21.11 was quoted 16.60 where the order allows 16.59, and the order was refused.
 - **The reward quote memo keys on the adjusted prices** (developer), so an address or exemption changed during the request is quoted again.
 
 **Keeps working:** stores that enter prices without tax, `woocommerce_adjust_non_base_location_prices` returning false, `woocommerce_cart_totals_get_item_tax_rates` filters, other currencies, merchant coupons, free product and free shipping rewards.
@@ -72,6 +73,7 @@ Every checkout below runs WooCommerce's real classic (`process_checkout()`) or b
 - ✅ In the browser, prices with 22% GB tax and no US rate: tick the points discount at block checkout, change the country from GB to US → the card drops from 50.00 to 40.00 off with the total and the order places; the same at classic checkout. — proof: a temporary Playwright script on both checkouts → total $0.00 with GB, $0.98 with US, order placed, balance 9,000 to 5,000 (before the whole-cent commit)
 - ✅ Home shopper, 20% tax: 9.57 off costs 957 points in steps of 1, and 9.45 off is placed in steps of 5 and 15, on both checkouts (integration) — proof: the new test failed before the change (956 points; refused), then `yayh test run integration` → 858 tests OK; 2,560 random carts in steps of 1 and 5 → 0 refused, 0 off by a point
 - ✅ Without `includes/Pro`, as the Lite build ships: the points discount orders above are placed — proof: the P-39 tests with that folder moved aside → the 35 points-discount tests passed, the 4 coupon-reward tests need Pro
+- ✅ Sequential discounts, 15% then 7.5% and the reverse, prices with and without tax, home and VAT exempt: placed on both checkouts for the points quoted (integration) — proof: `test_sequential_coupons_are_quoted_in_the_order_they_were_entered`, which fails without the change
 - ⏭️ `./scripts/run.sh release lite <version> --no-prompt` passes its zip checks: not run, it needs an explicit request for a build
 
 ## Risks

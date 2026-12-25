@@ -251,7 +251,7 @@ final class ContextFactory {
      * which decides what a percentage coupon is a percentage of. Also
      * RewardCoupons::probe()'s order for the merchant coupons.
      *
-     * @param \WC_Coupon[] $coupons
+     * @param \WC_Coupon[] $coupons In the order the cart holds them.
      * @return \WC_Coupon[]
      */
     public static function in_cart_order( array $coupons ): array {
@@ -262,11 +262,15 @@ final class ContextFactory {
         ];
         $sorted  = [];
 
-        foreach ( $coupons as $coupon ) {
+        // Before 11.2, WooCommerce breaks the tie by amount even when discounts are sequential.
+        $by_position = version_compare( WC_VERSION, '11.2.0', '>=' ) && 'yes' === get_option( 'woocommerce_calc_discounts_sequentially' );
+
+        foreach ( array_values( $coupons ) as $position => $coupon ) {
             $sorted[] = [
                 // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WooCommerce's own filter, applied as its cart totals apply it.
-                'sort'   => apply_filters( 'woocommerce_coupon_sort', $weights[ $coupon->get_discount_type() ] ?? 0, $coupon ),
-                'coupon' => $coupon,
+                'sort'     => apply_filters( 'woocommerce_coupon_sort', $weights[ $coupon->get_discount_type() ] ?? 0, $coupon ),
+                'coupon'   => $coupon,
+                'position' => $by_position ? $position : 0,
             ];
         }
 
@@ -282,6 +286,10 @@ final class ContextFactory {
 
                 if ( $limit_a !== $limit_b ) {
                     return $limit_a < $limit_b ? -1 : 1;
+                }
+
+                if ( $a['position'] !== $b['position'] ) {
+                    return $a['position'] < $b['position'] ? -1 : 1;
                 }
 
                 if ( $a['coupon']->get_amount() === $b['coupon']->get_amount() ) {

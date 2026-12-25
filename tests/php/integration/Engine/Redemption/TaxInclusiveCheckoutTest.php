@@ -315,6 +315,54 @@ final class TaxInclusiveCheckoutTest extends FreeRewardTestCase {
         $this->assertSame( $before - $points->get_points() - 200, $this->balance() );
     }
 
+    /** @return array<string, array{0: string[], 1: string, 2: bool, 3: float, 4: float}> Percent coupons as entered, prices include tax, exempt, price, what is left for the points. */
+    public function sequential_coupons(): array {
+        return [
+            'larger first, prices without tax'  => [ [ '15', '7.5' ], 'no', false, 21.11, 16.59 ],
+            'smaller first, prices without tax' => [ [ '7.5', '15' ], 'no', false, 21.11, 16.6 ],
+            'larger first, home'                => [ [ '15', '7.5' ], 'yes', false, 21.11, 16.59 ],
+            'larger first, VAT exempt'          => [ [ '15', '7.5' ], 'yes', true, 22.96, 15.04 ],
+        ];
+    }
+
+    /**
+     * WooCommerce 11.2 and later takes sequential coupons in the order they were entered, so 15% then 7.5% can leave a
+     * cent less than 7.5% then 15%.
+     *
+     * @dataProvider sequential_coupons
+     */
+    public function test_sequential_coupons_are_quoted_in_the_order_they_were_entered( array $percents, string $includes_tax, bool $exempt, float $price, float $left ) {
+        update_option( 'woocommerce_calc_discounts_sequentially', 'yes' );
+        update_option( 'woocommerce_prices_include_tax', $includes_tax );
+        $this->points_discount(
+            [
+                'increment'  => 1,
+                'min_points' => 0,
+            ]
+        );
+        $this->rates( [ 'GB' => 20 ] );
+        $this->shopper( 'GB', $exempt );
+        $product = $this->virtual( $price );
+
+        foreach ( [ 'classic', 'block' ] as $checkout ) {
+            WC()->cart->empty_cart();
+            WC()->cart->add_to_cart( $product->get_id() );
+
+            foreach ( $percents as $percent ) {
+                $code   = "p39-$checkout-" . str_replace( '.', '-', $percent );
+                $coupon = new \WC_Coupon();
+                $coupon->set_code( $code );
+                $coupon->set_discount_type( 'percent' );
+                $coupon->set_amount( $percent );
+                $coupon->save();
+                WC()->cart->apply_coupon( $code );
+            }
+
+            $this->ask_for( 100 );
+            $this->assert_the_order_takes( $left, $checkout, 'GB' );
+        }
+    }
+
     public function test_a_store_that_charges_everyone_the_entered_price_is_quoted_on_it() {
         add_filter( 'woocommerce_adjust_non_base_location_prices', '__return_false' );
         $this->rates(
@@ -472,7 +520,7 @@ final class TaxInclusiveCheckoutTest extends FreeRewardTestCase {
     private function taken_by( \WC_Order $order, string $code ): float {
         foreach ( $order->get_items( 'coupon' ) as $line ) {
             if ( $line->get_code() === $code ) {
-                return (float) $line->get_discount() + (float) $line->get_discount_tax();
+                return (float) $line->get_discount() + ( $order->get_prices_include_tax() ? (float) $line->get_discount_tax() : 0.0 );
             }
         }
 
