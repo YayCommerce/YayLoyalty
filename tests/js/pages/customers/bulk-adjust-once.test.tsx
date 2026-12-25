@@ -11,7 +11,7 @@ import type { SelectionState } from '@/pages/customers/customers-page.selection'
 const { get, post, toast } = vi.hoisted(() => ({
   get: vi.fn(),
   post: vi.fn(),
-  toast: { success: vi.fn(), error: vi.fn() },
+  toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn() },
 }));
 
 vi.mock('@/lib/api/api', () => ({ api: { get, post }, isAbortError: () => false, toastApiError: vi.fn() }));
@@ -38,6 +38,8 @@ const row = (user_id: number): CustomerListRow => ({
 
 /** Customers whose adjustment gets no answer. */
 let unanswered: Set<number>;
+/** The points on the row the server answers with. */
+let savedPoints: number;
 let adjusted: { userId: number; runId: number }[];
 
 function serve(matching: number[]) {
@@ -50,6 +52,8 @@ beforeEach(() => {
   get.mockReset();
   toast.success.mockReset();
   toast.error.mockReset();
+  toast.warning.mockReset();
+  savedPoints = 5;
   post.mockReset().mockImplementation((url: string, { json }) => ({
     json: async () => {
       if (url === 'customers/export') return { rows: json.user_ids.map(row) };
@@ -61,7 +65,7 @@ beforeEach(() => {
       return {
         id: 1,
         user_id: userId,
-        points: 5,
+        points: savedPoints,
         balance_after: 5,
         type: 'adjust',
         source: 'manual',
@@ -175,15 +179,40 @@ describe('a bulk adjustment run @P-40', () => {
     const [{ runId }] = adjusted;
     expect(Number.isSafeInteger(runId) && runId > 0).toBe(true);
 
+    // Ticking again makes another selection of the same customer, still a retry.
     adjusted = [];
     unanswered = new Set();
-    await submit();
-    expect(adjusted).toEqual([{ userId: 2, runId }]);
+    await act(async () => select({ mode: 'partial', ids: new Set([2, 4]) }));
+    await submit(2);
+    expect(adjusted[0]).toEqual({ userId: 2, runId });
+    expect(adjusted[1].runId).not.toBe(runId);
 
     adjusted = [];
     await act(async () => select({ mode: 'partial', ids: new Set([2]) }));
     await submit();
     expect(adjusted[0].userId).toBe(2);
     expect(adjusted[0].runId).not.toBe(runId);
+  });
+
+  it('says so when a retry with another amount finds the first adjustment saved', async () => {
+    serve([1]);
+    unanswered = new Set([1]);
+    await submit(1);
+
+    unanswered = new Set();
+    savedPoints = 500;
+    await submit();
+
+    expect(toast.warning).toHaveBeenCalledTimes(1);
+    expect(toast.success).not.toHaveBeenCalled();
+  });
+
+  it('does not report a changed count for a ticked list that holds an erased record', async () => {
+    await act(async () => select({ mode: 'partial', ids: new Set([1, ERASED]) }));
+
+    await submit(2);
+
+    expect(adjusted.map(({ userId }) => userId)).toEqual([1]);
+    expect(toast.error).not.toHaveBeenCalled();
   });
 });

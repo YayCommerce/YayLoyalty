@@ -153,3 +153,17 @@ export function bulkSelectionChanged(latestCount: number, acknowledgedCount: num
     acknowledgedCount,
   );
 }
+
+/** Shown when a retry with another amount reached customers whose first adjustment had been saved. */
+export function bulkKeptEarlierAdjustment(count: number): string {
+  return sprintf(
+    /* translators: %d: number of customers. */
+    _n(
+      '%d customer already got the earlier adjustment, so this one was not applied. Check the balance before adjusting again.',
+      '%d customers already got the earlier adjustment, so this one was not applied. Check their balances before adjusting again.',
+      count,
+      'yayloyalty',
+    ),
+    count,
+  );
+}

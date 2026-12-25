@@ -6,7 +6,7 @@ import { isAbortError, toastApiError } from '@/lib/api/api';
 import { useBulkAdjustPointsMutation } from '@/lib/queries/customer.queries';
 import type { AdjustPointsInput, CustomerListRow } from '@/lib/schema/customer.schema';
 import { useCsvExport } from '@/hooks/useCsvExport';
-import { bulkSelectionChanged } from './components/customers-adjust-points.bulk.copy';
+import { bulkKeptEarlierAdjustment, bulkSelectionChanged } from './components/customers-adjust-points.bulk.copy';
 import { exportCustomersToCsv, fetchCustomersForExport } from './customers-page.export';
 import type { CustomerListFilters } from './customers-page.filters';
 import {
@@ -64,9 +64,9 @@ export function useCustomersBulkActions({
   // The count a submit resolved when it disagreed with the dialog's. The dialog shows it until closed,
   // so the next submit is checked against a number the admin re-confirmed, not the stale preview.
   const [recountedCount, setRecountedCount] = useState<number | null>(null);
-  // An adjustment can be saved although its answer was lost. Retrying what a run left selected keeps
-  // its id, so the server writes nothing for those customers.
-  const failedRunRef = useRef<{ runId: number; selection: SelectionState } | null>(null);
+  // The run id each failed customer was sent. An adjustment can be saved although its answer was lost,
+  // so a retry repeats the id and the server writes nothing for a customer already adjusted.
+  const failedRunIdsRef = useRef(new Map<number, number>());
   const bulkAdjustMutation = useBulkAdjustPointsMutation();
 
   useEffect(() => {
@@ -89,39 +89,48 @@ export function useCustomersBulkActions({
         return;
       }
 
-      if (expectedCount !== undefined && userIds.length !== expectedCount) {
+      if (selection.mode === 'all' && expectedCount !== undefined && userIds.length !== expectedCount) {
         toast.error(bulkSelectionChanged(userIds.length, expectedCount));
         setRecountedCount(userIds.length);
         setAcknowledgementResetKey((key) => key + 1);
         return;
       }
 
-      const runId = failedRunRef.current?.selection === selection ? failedRunRef.current.runId : newRunId();
-      const { succeeded, failed, failedIds } = await bulkAdjustMutation.mutateAsync({ userIds, input, runId });
+      const failedRunIds = failedRunIdsRef.current;
+      const runId = newRunId();
+      const { adjusted, keptEarlier, failedTargets } = await bulkAdjustMutation.mutateAsync({
+        targets: userIds.map((userId) => ({ userId, runId: failedRunIds.get(userId) ?? runId })),
+        input,
+      });
 
-      if (failed === 0) {
-        toast.success(
-          sprintf(
-            /* translators: %d: number of customers whose points were adjusted. */
-            _n('Adjusted points for %d customer.', 'Adjusted points for %d customers.', succeeded, 'yayloyalty'),
-            succeeded,
-          ),
-        );
+      userIds.forEach((userId) => failedRunIds.delete(userId));
+      failedTargets.forEach((target) => failedRunIds.set(target.userId, target.runId));
+
+      if (keptEarlier > 0) toast.warning(bulkKeptEarlierAdjustment(keptEarlier));
+
+      if (failedTargets.length === 0) {
+        if (adjusted > 0) {
+          toast.success(
+            sprintf(
+              /* translators: %d: number of customers whose points were adjusted. */
+              _n('Adjusted points for %d customer.', 'Adjusted points for %d customers.', adjusted, 'yayloyalty'),
+              adjusted,
+            ),
+          );
+        }
         setIsAdjustDialogOpen(false);
         setSelection(EMPTY_SELECTION);
       } else {
         // Keep the dialog open on the failed customers only: a retry must never reach the ones that succeeded.
-        const failedSelection: SelectionState = { mode: 'partial', ids: new Set(failedIds) };
-        failedRunRef.current = { runId, selection: failedSelection };
-        setSelection(failedSelection);
+        setSelection({ mode: 'partial', ids: new Set(failedTargets.map((target) => target.userId)) });
         setRecountedCount(null);
         setAcknowledgementResetKey((key) => key + 1);
         toast.error(
           sprintf(
             /* translators: 1: number of customers adjusted; 2: number of customers whose adjustment failed. */
             __('%1$d succeeded, %2$d failed. Only the failed customers are still selected.', 'yayloyalty'),
-            succeeded,
-            failed,
+            adjusted,
+            failedTargets.length,
           ),
         );
       }

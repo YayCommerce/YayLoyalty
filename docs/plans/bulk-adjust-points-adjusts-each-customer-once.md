@@ -32,7 +32,8 @@ Bulk Adjust points in Customers (Pro) adjusts every selected customer exactly on
 - **A lost answer is fixed here** (the user, 2026-12-25): each run has an id, sent with every adjustment as `run_id`, and the ledger row's idempotency key holds it.
 - **The key ignores the row type** (developer): `adjust:{user}:run:{run id}:bulk` also for a balance-only `correction` row, so unticking "lifetime" before a retry can't pay twice.
 - **Reference columns stay NULL** (developer): the row reads as any manual adjustment everywhere. Only the key differs.
-- **The run id is kept while the selection is the one a failed run left** (developer), also after closing and reopening the dialog. Changing the selection starts a new run.
+- **The run id is remembered per failed customer** (developer, after review) until that customer succeeds or the merchant leaves the Customers page, whatever is ticked in between.
+- **A retry with another amount says so** (developer, after review): when the first adjustment had been saved, a warning tells the merchant the new one was not applied.
 - **A repeat answers with the saved row and sends no second email** (developer).
 
 **Keeps working:** single adjustments and REST calls without `run_id` stay unkeyed, so staff may grant the same bonus twice; erased records are never adjusted; the CSV export.
@@ -63,6 +64,6 @@ Rests on: brief R-44 (ready). Adds, confirmed by the user on 2026-12-25:
 - On a Pro site with several pages of customers sorted by balance: "Select all N matching these filters", Adjust points, +5. The toast says "Adjusted points for N customers." and each customer's Ledger has one new row.
 
 ## Risks
-- A failed customer still selected later, adjusted for another reason, is taken as a retry: if the first adjustment had been saved, the new one writes nothing. Changing the selection avoids it.
+- A retry after leaving or reloading the Customers page starts a new run, so a customer whose answer was lost before that can still be paid twice.
 - A very large run takes long and stops when the tab closes; customers not reached are not adjusted.
 - Roll back by reverting the PR: keyed rows stay valid ledger rows.
