@@ -41,6 +41,8 @@ Done means:
   - New filter `yayloyalty_referral_program_live` ( false ): Pro returns `ReferralSettings::get()['enabled']`.
 - **D6 Setup issues** (developer, as P-13 D1). Both referral triggers register in both editions. Not Pro: "Needs YayLoyalty PRO with the referral program turned on." Pro with the program off: "Turn on the referral program in YayLoyalty to use this trigger." Descriptions end with " (YayLoyalty PRO)".
 - **D7 Source options** (developer). The enum lists the sources that start the trigger: order, signup, review, social, referral, birthday, milestone, renewal, automation. Their labels are written in `Adapter`. A source missing from the list still passes as its raw value.
+- **D9 The Pro filters live in `ReferralAttribution`** (developer, while building T1): it already holds the referral repository, so `YayLoyaltyPro::boot()` is unchanged.
+- **D10 Birthday coupon has no `otherwise`** (developer): points from another source do nothing. The "email on every branch" rule binds only a hand-over draft.
 - **D8 "Referral points rewarded"** (developer). It starts from the advocate's EARN row with source `referral` and reference type `referral`, which `on_ledger_recorded()` already sees. "Customer earned points" still fires for the same row, with source Referral.
 
 **Keeps working:** the three P-13 triggers, the action and the four templates, word for word; `yayloyalty_referral_created`'s first two arguments; the P-14 hand-over.
@@ -66,16 +68,16 @@ from BS-9
 | Referral reward: Referral points rewarded → generate coupon → email the advocate | new |
 
 ## Tasks
-- [ ] T1 Pro seams: `ReferralAttribution` passes the advocate id as a third argument of `yayloyalty_referral_created`; `YayLoyaltyPro::boot()` answers `yayloyalty_referral_friend_user_id` (the referral's friend, 0 when there is none) and `yayloyalty_referral_program_live` — `includes/Pro/Referrals/ReferralAttribution.php`, `includes/Pro/YayLoyaltyPro.php` [size: S] [risk: 2]
-- [ ] T2 Listeners: `source` added to the points earned payload; `on_ledger_recorded()` also fires `yayloyalty_referral_points_rewarded` for a referral EARN row; new `on_referral_created()` fires `yayloyalty_referred_friend_signed_up` for the advocate; `friend_first_name` read through `get_userdata()` — `includes/Integrations/YayMatik/TriggerListeners.php`, `tests/php/unit/Integrations/YayMatik/TriggerListenersTest.php` [size: M] [after: T1] [risk: 3]
-- [ ] T3 Declarations: the `source` fact with `Adapter::source_options()`; the two referral triggers with `Adapter::referral_setup_issue()`; the four templates — `includes/Integrations/YayMatik/Declarations.php`, `includes/Integrations/YayMatik/Adapter.php`, `tests/php/unit/Integrations/YayMatik/DeclarationsTest.php`, `tests/php/unit/Integrations/YayMatik/AdapterTest.php` [size: M] [after: T2]
-- [ ] T4 Docs: `integrations.md` (the triggers, facts, templates and seams), `helpers.md` (the two filters, the action's new argument) — `docs/knowledge/integrations.md`, `docs/knowledge/helpers.md` [size: S]
+- [x] T1 Pro seams: `ReferralAttribution` passes the advocate id as a third argument of `yayloyalty_referral_created`, and its `register()` answers `yayloyalty_referral_friend_user_id` (the referral's friend, the value it got when there is none) and `yayloyalty_referral_program_live` — `includes/Pro/Referrals/ReferralAttribution.php` [size: S] [risk: 2]
+- [x] T2 Listeners: `source` added to the points earned payload; `on_ledger_recorded()` also fires `yayloyalty_referral_points_rewarded` for a referral EARN row; new `on_referral_created()` fires `yayloyalty_referred_friend_signed_up` for the advocate; `friend_first_name` read through `get_userdata()` — `includes/Integrations/YayMatik/TriggerListeners.php`, `tests/php/unit/Integrations/YayMatik/TriggerListenersTest.php` [size: M] [after: T1] [risk: 3]
+- [x] T3 Declarations: the `source` fact with `Adapter::source_options()`; the two referral triggers with `Adapter::referral_setup_issue()`; the four templates — `includes/Integrations/YayMatik/Declarations.php`, `includes/Integrations/YayMatik/Adapter.php`, `tests/php/unit/Integrations/YayMatik/DeclarationsTest.php`, `tests/php/unit/Integrations/YayMatik/AdapterTest.php` [size: M] [after: T2]
+- [x] T4 Docs: `integrations.md` (the triggers, facts, templates and seams), `helpers.md` (the two filters, the action's new argument) — `docs/knowledge/integrations.md`, `docs/knowledge/helpers.md` [size: S]
 
 ## Verify
 - `yayh test run unit --id=P-15` → exit 0
 - Points earned's payload carries the row's source; a referral EARN row also fires Referral points rewarded with the friend's first name; a referral created fires Referred friend signed up for the advocate; a friend with no first name gives `''`; no email is ever in a payload (unit)
 - The `source` fact lists the nine sources with labels; the referral triggers' setup issue reads per edition and program state; every P-13 id, key and label is unchanged; every branch of Points earned for an action ends in `send_email`; no string has the word "Pro" outside "PRO" (unit)
-- `vendor/bin/phpcs includes/Integrations/YayMatik includes/Pro/Referrals/ReferralAttribution.php includes/Pro/YayLoyaltyPro.php` → exit 0
+- `vendor/bin/phpcs includes/Integrations/YayMatik includes/Pro/Referrals/ReferralAttribution.php` → exit 0
 - `wp yaymatik extension check yayloyalty` on a site with YayMatik `develop` → no problem: the four templates pass YayMatik's own checks, the nested conditions included (manual)
 - Both zips (Pro, then Lite) through `validate-build.php` → no FAIL: Lite names no Pro class (manual)
 - Pro site, referral program live: a friend signs up from an advocate's link → one run of a "Your friend joined" workflow for the advocate, with the friend's first name in the email; the payout after the hold → one run of "Referral reward" (manual)
