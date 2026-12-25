@@ -3,6 +3,7 @@ namespace YayLoyalty\Integrations\YayMatik;
 
 use YayLoyalty\Controllers\OrderPointsRestController;
 use YayLoyalty\Engine\Earning\Listeners\ListenerGuard;
+use YayLoyalty\Engine\Earning\ProgramGate;
 use YayLoyalty\Engine\Emails\Emails;
 use YayLoyalty\Engine\Expiry\ExpiryReminders;
 use YayLoyalty\Enums\LedgerSource;
@@ -88,7 +89,8 @@ final class TriggerListeners {
     public function on_referral_created( $referral_id, $friend_user_id, $advocate_user_id = 0 ): void { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.FoundBeforeLastUsed -- the action's arguments, in order.
         $advocate_user_id = (int) $advocate_user_id;
 
-        if ( $advocate_user_id < 1 ) {
+        // The emails promise points, so an advocate the program would not pay starts nothing.
+        if ( $advocate_user_id < 1 || ! self::can_earn( $advocate_user_id ) ) {
             return;
         }
 
@@ -178,6 +180,13 @@ final class TriggerListeners {
         if ( true === $notify && $entry instanceof LedgerEntry && self::is_award( $entry ) ) {
             self::fire_points_earned( $entry );
         }
+    }
+
+    /** Whether the program is on and $user_id is in it: not opted out, no excluded role. */
+    private static function can_earn( int $user_id ): bool {
+        $user = get_userdata( $user_id );
+
+        return $user && ProgramGate::program_enabled() && null === ProgramGate::member_denial( $user_id, (array) $user->roles );
     }
 
     private static function is_award( LedgerEntry $entry ): bool {

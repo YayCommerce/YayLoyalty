@@ -245,6 +245,9 @@ final class TriggerListenersTest extends TestCase {
 	 * @group P-15
 	 */
 	public function test_a_referral_created_fires_referred_friend_signed_up_for_the_advocate_without_the_friend() {
+		$this->given_settings( [] );
+		$this->given_advocates( [ 7 => [ 'customer' ] ] );
+
 		$this->listeners->on_referral_created( 5, 12, 7 );
 		$this->listeners->on_referral_created( 6, 13, 7 );
 		$this->listeners->on_referral_created( 7, 14, 0 );
@@ -256,6 +259,41 @@ final class TriggerListenersTest extends TestCase {
 			],
 			$this->fired
 		);
+	}
+
+	/**
+	 * @group P-15
+	 */
+	public function test_an_advocate_the_program_would_not_pay_starts_nothing() {
+		$this->given_settings( [ 'excluded_roles' => [ 'wholesale' ] ] );
+		$this->given_advocates(
+			[
+				7 => [ 'customer' ],
+				8 => [ 'wholesale' ],
+				9 => [ 'customer' ],
+			],
+			[ 9 ]
+		);
+
+		$this->listeners->on_referral_created( 1, 12, 8 );
+		$this->listeners->on_referral_created( 2, 12, 9 );
+		$this->listeners->on_referral_created( 3, 12, 404 );
+		$this->assertSame( [], $this->fired, 'Excluded role, opted out, no such user.' );
+
+		$this->listeners->on_referral_created( 4, 12, 7 );
+		$this->assertCount( 1, $this->fired );
+	}
+
+	/**
+	 * @group P-15
+	 */
+	public function test_a_paused_program_starts_no_referral_sign_up() {
+		$this->given_settings( [ 'enabled' => false ] );
+		$this->given_advocates( [ 7 => [ 'customer' ] ] );
+
+		$this->listeners->on_referral_created( 4, 12, 7 );
+
+		$this->assertSame( [], $this->fired );
 	}
 
 	/**
@@ -278,6 +316,23 @@ final class TriggerListenersTest extends TestCase {
 		);
 	}
 
+
+	/**
+	 * @param array<int, string[]> $roles     User id => roles; any other id is no user.
+	 * @param int[]                $opted_out
+	 */
+	private function given_advocates( array $roles, array $opted_out = [] ): void {
+		\Brain\Monkey\Functions\when( 'get_userdata' )->alias(
+			static function ( $user_id ) use ( $roles ) {
+				return isset( $roles[ $user_id ] ) ? (object) [ 'roles' => $roles[ $user_id ] ] : false;
+			}
+		);
+		\Brain\Monkey\Functions\when( 'get_user_meta' )->alias(
+			static function ( $user_id ) use ( $opted_out ) {
+				return in_array( (int) $user_id, $opted_out, true ) ? '1' : '';
+			}
+		);
+	}
 
 	private function row( string $type, string $source, int $points, int $user_id = 7, int $id = 1 ): LedgerEntry {
 		return new LedgerEntry( $id, $user_id, $points, $points, $type, $source );

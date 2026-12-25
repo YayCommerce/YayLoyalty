@@ -174,6 +174,10 @@ final class DeclarationsCatalogTest extends TestCase {
 		$lite = new Adapter( \Mockery::mock( CustomerReader::class ), null, false );
 		$this->assertSame( 'Needs YayLoyalty PRO with the referral program turned on.', $lite->referral_setup_issue() );
 
+		$this->given_settings( [ 'enabled' => false ] );
+		$this->assertSame( 'Turn on the loyalty program in YayLoyalty to use this trigger.', $this->adapter->referral_setup_issue() );
+
+		$this->given_settings( [] );
 		$this->assertSame( 'Turn on the referral program in YayLoyalty to use this trigger.', $this->adapter->referral_setup_issue() );
 
 		\Brain\Monkey\Filters\expectApplied( 'yayloyalty_referral_program_live' )->andReturn( true );

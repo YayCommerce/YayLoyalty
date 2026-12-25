@@ -4,6 +4,7 @@ namespace YayLoyalty\Integrations\YayMatik;
 use YayLoyalty\Engine\Admin\OrderMissingPoints;
 use YayLoyalty\Engine\Earning\EarningService;
 use YayLoyalty\Engine\Earning\Outcome;
+use YayLoyalty\Engine\Earning\ProgramGate;
 use YayLoyalty\Enums\LedgerSource;
 use YayLoyalty\Helpers\SettingsHelper;
 use YayLoyalty\Models\Customer;
@@ -103,6 +104,10 @@ final class Adapter {
     public function referral_setup_issue(): string {
         if ( ! $this->is_pro ) {
             return __( 'Needs YayLoyalty PRO with the referral program turned on.', 'yayloyalty' );
+        }
+
+        if ( ! ProgramGate::program_enabled() ) {
+            return __( 'Turn on the loyalty program in YayLoyalty to use this trigger.', 'yayloyalty' );
         }
 
         return true === apply_filters( 'yayloyalty_referral_program_live', false ) ? '' : __( 'Turn on the referral program in YayLoyalty to use this trigger.', 'yayloyalty' );
