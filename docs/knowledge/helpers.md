@@ -89,6 +89,7 @@ covers: [includes/Utils/, includes/Helpers/, includes/Database/Transaction.php, 
 - `Enums\OrderStatus::finished()` (`includes/Enums/OrderStatus.php`): completed, failed, cancelled, refunded and trash, the statuses that hold no pending points.
 - `Enums\OrderStatus::unpaid()` (`includes/Enums/OrderStatus.php`): pending and failed, the statuses a shopper can still pay from.
 - `Engine\Redemption\RedemptionService::message_for($reason)` (`includes/Engine/Redemption/RedemptionService.php`): the shopper-facing sentence for a quote's denial reason or clamp bound; `min_order` leaves its amount to the caller.
+- `Engine\Rewards\ContextFactory::cart_discounts($cart)` (`includes/Engine/Rewards/ContextFactory.php`): the cart's `WC_Discounts` on the prices WooCommerce really discounts, for any coupon dry run or item base. `new \WC_Discounts( $cart )` and `get_price()` miss the tax WooCommerce takes off or swaps for a VAT-exempt shopper or one abroad when prices are entered with tax.
 - `Engine\Redemption\RewardCoupons::displayed_subtotal($cart)` (`includes/Engine/Redemption/RewardCoupons.php`): the cart subtotal a minimum spend is checked against, rebuilt from the items (the stored one is reset mid-totals).
 - `Engine\Redemption\RewardCartLines::is_reward_line($line)` (`includes/Engine/Redemption/RewardCartLines.php`): whether a cart line is a free reward's line; skip it when counting or pricing the shopper's own items.
 
