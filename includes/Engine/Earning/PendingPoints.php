@@ -33,8 +33,8 @@ final class PendingPoints {
     public const META_CAMPAIGN = '_yayloyalty_campaign_id';
 
     /**
-     * What the refunds made before each award left: ledger row id => `refunds`, their ids, and `kept`, order item id =>
-     * the line total scored. A row that isn't in it counted none.
+     * What the refunds made before each award left: ledger row id => `refunds`, their ids, and `kept` and `kept_tax`,
+     * order item id => the line total and tax scored. A row that isn't in it counted none.
      */
     public const META_COUNTED_REFUNDS = '_yayloyalty_counted_refunds';
 
@@ -248,7 +248,7 @@ final class PendingPoints {
      * trigger's row, META_CAMPAIGN keeps the first row's campaign. Call once
      * per awarded row, never for a duplicate, or the sum double counts.
      *
-     * @param array{refunds?: int[], kept?: array<int, float>} $counted_refunds $entry's META_COUNTED_REFUNDS value; [] when no refund came first.
+     * @param array{refunds?: int[], kept?: array<int, float>, kept_tax?: array<int, float>} $counted_refunds $entry's META_COUNTED_REFUNDS value; [] when no refund came first.
      * @param array{left_out?: int[], with_tax?: bool}         $basis           $entry's META_AWARD_BASIS value, from BaseCalculator::basis().
      */
     public function mark_awarded( int $order_id, LedgerEntry $entry, array $counted_refunds = [], array $basis = [] ): void {
@@ -273,7 +273,7 @@ final class PendingPoints {
      * Stores the refunds an earn row came after on its order, for counted_refunds() to read. The order is read again first,
      * so another row's refunds stored meanwhile are kept.
      *
-     * @param array{refunds: int[], kept: array<int, float>} $counted_refunds ContextFactory::counted_refunds().
+     * @param array{refunds: int[], kept: array<int, float>, kept_tax: array<int, float>} $counted_refunds ContextFactory::counted_refunds().
      */
     public static function record_counted_refunds( int $order_id, int $entry_id, array $counted_refunds ): void {
         $order = self::read_from_database( $order_id );
@@ -321,17 +321,18 @@ final class PendingPoints {
     }
 
     /**
-     * The refunds an earn row was scored without, so they are not taken from it again, and the line totals it was scored on.
+     * The refunds an earn row was scored without, so they are not taken from it again, and the line totals and taxes it was scored on.
      *
-     * @return array{refunds: int[], kept: array<int, float>}|null Null when it counted none.
+     * @return array{refunds: int[], kept: array<int, float>, kept_tax: array<int, float>}|null Null when it counted none.
      */
     public static function counted_refunds( \WC_Order $order, int $entry_id ): ?array {
         $counted = $order->get_meta( self::META_COUNTED_REFUNDS );
         $row     = is_array( $counted ) ? ( $counted[ $entry_id ] ?? null ) : null;
 
         return is_array( $row ) && isset( $row['refunds'], $row['kept'] ) ? [
-            'refunds' => array_map( 'intval', (array) $row['refunds'] ),
-            'kept'    => array_map( 'floatval', (array) $row['kept'] ),
+            'refunds'  => array_map( 'intval', (array) $row['refunds'] ),
+            'kept'     => array_map( 'floatval', (array) $row['kept'] ),
+            'kept_tax' => array_map( 'floatval', (array) ( $row['kept_tax'] ?? [] ) ),
         ] : null;
     }
 

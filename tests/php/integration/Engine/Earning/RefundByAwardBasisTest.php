@@ -1,0 +1,278 @@
+<?php
+namespace YayTests\Integration\Engine\Earning;
+
+use WP_UnitTestCase;
+use YayLoyalty\Engine\Earning\EarningService;
+use YayLoyalty\Engine\Earning\PendingPoints;
+use YayLoyalty\Engine\Points\ContextFactory;
+use YayLoyalty\Enums\CampaignTrigger;
+use YayLoyalty\Enums\LedgerSource;
+use YayLoyalty\Enums\ReferenceType;
+use YayLoyalty\Helpers\SettingsHelper;
+use YayLoyalty\Repositories\CampaignRepository;
+use YayLoyalty\Repositories\LedgerRepository;
+use YayLoyalty\Utils\Dates;
+
+/**
+ * A partial refund takes back what the award counted, whatever the campaign and the catalog say by then.
+ * The seeded purchase campaign pays 1 point per $1.
+ *
+ * @group P-43
+ */
+final class RefundByAwardBasisTest extends WP_UnitTestCase {
+
+	/** Line indexes of excluded() orders. */
+	private const X = 0;
+	private const Y = 1;
+
+	/** @var int */
+	private $user_id;
+
+	public function set_up() {
+		parent::set_up();
+		SettingsHelper::update_settings( [ 'enabled' => true, 'max_points_per_day' => null ] );
+		wp_set_current_user( 1 );
+		$this->user_id = self::factory()->user->create( [ 'role' => 'customer' ] );
+	}
+
+	/** @dataProvider changes */
+	public function test_a_later_change_does_not_move_what_a_refund_takes( string $change, int $line, float $amount, int $taken ) {
+		$order = $this->excluded();
+		$y     = $this->product_id( $order, self::Y );
+
+		switch ( $change ) {
+			case 'x is counted':
+				$this->configure( [ 'excluded_product_ids' => [] ] );
+				break;
+			case 'y is excluded':
+				$this->configure( [ 'excluded_product_ids' => [ $y ] ] );
+				break;
+			case 'y moves to an excluded category':
+				$category = self::factory()->term->create( [ 'taxonomy' => 'product_cat' ] );
+				$this->configure( [ 'excluded_product_ids' => [], 'excluded_category_ids' => [ $category ] ] );
+				wp_set_object_terms( $y, [ $category ], 'product_cat' );
+				break;
+			case 'the campaign is gone':
+				$this->assertTrue( ( new CampaignRepository() )->delete( $this->campaign()->get_id() ) );
+				break;
+		}
+
+		$this->refund( $order, [ $line => [ $amount, 0 ] ] );
+
+		$this->assertSame( [ $taken ], $this->taken( $order ) );
+	}
+
+	public static function changes(): array {
+		return [
+			'x counted, x refunded'                 => [ 'x is counted', self::X, 50, 0 ],
+			'x counted, half of y refunded'         => [ 'x is counted', self::Y, 25, 25 ],
+			'y excluded, y refunded'                => [ 'y is excluded', self::Y, 50, 50 ],
+			'y excluded, half of y refunded'        => [ 'y is excluded', self::Y, 25, 25 ],
+			'y in an excluded category, y refunded' => [ 'y moves to an excluded category', self::Y, 50, 50 ],
+			'campaign gone, x refunded'             => [ 'the campaign is gone', self::X, 50, 0 ],
+			'nothing changed, x refunded'           => [ '', self::X, 50, 0 ],
+			'nothing changed, half of y refunded'   => [ '', self::Y, 25, 25 ],
+		];
+	}
+
+	public function test_a_line_left_out_by_its_category_stays_left_out() {
+		$category = self::factory()->term->create( [ 'taxonomy' => 'product_cat' ] );
+		$order    = $this->order( [ [ 50, 0 ], [ 50, 0 ] ] );
+		wp_set_object_terms( $this->product_id( $order, self::X ), [ $category ], 'product_cat' );
+		$this->configure( [ 'excluded_category_ids' => [ $category ] ] );
+		$this->complete( $order );
+		$this->assertSame( [ 50 ], $this->earned( $order ) );
+
+		wp_set_object_terms( $this->product_id( $order, self::X ), [], 'product_cat' );
+		$this->refund( $order, [ self::X => [ 50, 0 ] ] );
+
+		$this->assertSame( [ 0 ], $this->taken( $order ) );
+	}
+
+	public function test_refunds_add_up_to_the_award_and_no_more() {
+		$order = $this->excluded();
+		$this->configure( [ 'excluded_product_ids' => [] ] );
+
+		foreach ( [ [ 16.5, 16 ], [ 16.5, 33 ], [ 17, 50 ] ] as list( $amount, $taken ) ) {
+			$this->refund( $order, [ self::Y => [ $amount, 0 ] ] );
+			$this->assertSame( [ $taken ], $this->taken( $order ) );
+		}
+
+		$this->refund( $order, [ self::X => [ 50, 0 ] ] );
+		$this->assertSame( [ 50 ], $this->taken( $order ) );
+	}
+
+	/**
+	 * $100 without tax and $100 + $20 tax: 220 points with tax counted, 200 without.
+	 *
+	 * @dataProvider taxed_refunds
+	 */
+	public function test_tax_is_taken_back_as_it_was_counted( bool $counted, array $by_line, int $taken ) {
+		$this->configure( [ 'include_tax' => $counted ] );
+		$order = $this->order( [ [ 100, 0 ], [ 100, 20 ] ] );
+		$this->complete( $order );
+		$this->assertSame( [ $counted ? 220 : 200 ], $this->earned( $order ) );
+
+		$this->configure( [ 'include_tax' => ! $counted ] );
+		$this->refund( $order, $by_line );
+
+		$this->assertSame( [ $taken ], $this->taken( $order ) );
+	}
+
+	public static function taxed_refunds(): array {
+		return [
+			'the taxed line with its tax'     => [ true, [ 1 => [ 100, 20 ] ], 120 ],
+			'the taxed line without its tax'  => [ true, [ 1 => [ 100, 0 ] ], 100 ],
+			'only the tax'                    => [ true, [ 1 => [ 0, 20 ] ], 20 ],
+			'the line without tax'            => [ true, [ 0 => [ 100, 0 ] ], 100 ],
+			'tax not counted, the taxed line' => [ false, [ 1 => [ 100, 20 ] ], 100 ],
+			'tax not counted, only the tax'   => [ false, [ 1 => [ 0, 20 ] ], 0 ],
+		];
+	}
+
+	public function test_with_tax_counted_a_refund_before_the_award_is_not_taken_again() {
+		$this->configure( [ 'include_tax' => true ] );
+		$order = $this->order( [ [ 100, 0 ], [ 100, 20 ] ] );
+		$early = $this->refund( $order, [ 1 => [ 50, 10 ] ] );
+		$this->complete( $order );
+		$this->assertSame( [ 160 ], $this->earned( $order ) );
+
+		$later = $this->refund( $order, [ 1 => [ 25, 5 ] ] );
+		$this->assertSame( [ 30 ], $this->taken( $order ) );
+
+		$this->delete_refund( $later, $order );
+		$this->assertSame( [ 0 ], $this->taken( $order ) );
+
+		// Deleted and entered again: the shopper keeps the $60 the points were worked out on.
+		$this->delete_refund( $early, $order );
+		$this->refund( $order, [ 1 => [ 50, 10 ] ] );
+		$this->assertSame( [ 0 ], $this->taken( $order ) );
+
+		$this->refund( $order, [ 1 => [ 50, 10 ] ] );
+		$this->assertSame( [ 60 ], $this->taken( $order ) );
+	}
+
+	/** The second award has no campaign, as a referral reward: every line is its base. */
+	public function test_two_awards_on_one_order_each_lose_their_own_share() {
+		$order = $this->excluded();
+		EarningService::build()->award_flat( CampaignTrigger::REFERRAL, ContextFactory::from_user( $this->user_id, Dates::now(), [], $order->get_id() ), 1000, LedgerSource::REFERRAL, ReferenceType::REFERRAL, 1 );
+		$this->assertSame( [ 50, 1000 ], $this->earned( $order ) );
+
+		$this->refund( $order, [ self::X => [ 50, 0 ] ] );
+		$this->assertSame( [ 0, 500 ], $this->taken( $order ) );
+
+		$this->refund( $order, [ self::Y => [ 50, 0 ] ] );
+		$this->assertSame( [ 50, 1000 ], $this->taken( $order ) );
+	}
+
+	public function test_a_manual_grant_is_shared_over_every_line() {
+		$order = $this->order( [ [ 50, 0 ], [ 50, 0 ] ] );
+		$this->configure( [ 'excluded_product_ids' => [ $this->product_id( $order, self::X ) ] ] );
+		SettingsHelper::update_settings( [ 'enabled' => false ] );
+		$this->complete( $order );
+		SettingsHelper::update_settings( [ 'enabled' => true ] );
+		EarningService::build()->grant_for_order( wc_get_order( $order->get_id() ), 100, 1, 'Missed' );
+
+		$this->refund( $order, [ self::X => [ 50, 0 ] ] );
+
+		$this->assertSame( [ 100 ], $this->earned( $order ) );
+		$this->assertSame( [ 50 ], $this->taken( $order ) );
+	}
+
+	public function test_an_award_that_counted_every_line_without_tax_stores_nothing() {
+		$order = $this->order( [ [ 50, 0 ], [ 50, 5 ] ] );
+		$this->complete( $order );
+
+		$this->assertSame( '', wc_get_order( $order->get_id() )->get_meta( PendingPoints::META_AWARD_BASIS ) );
+
+		$this->refund( $order, [ 0 => [ 25, 0 ] ] );
+		$this->assertSame( [ 25 ], $this->taken( $order ) );
+	}
+
+	/** A completed order of X, excluded, and Y at $50 each: 50 points. */
+	private function excluded(): \WC_Order {
+		$order = $this->order( [ [ 50, 0 ], [ 50, 0 ] ] );
+		$this->configure( [ 'excluded_product_ids' => [ $this->product_id( $order, self::X ) ] ] );
+		$this->complete( $order );
+		$this->assertSame( [ 50 ], $this->earned( $order ) );
+
+		return $order;
+	}
+
+	private function campaign() {
+		return ( new CampaignRepository() )->find_default_purchase();
+	}
+
+	private function configure( array $config ): void {
+		$campaign = $this->campaign();
+		( new CampaignRepository() )->update( (int) $campaign->get_id(), [ 'config' => wp_json_encode( array_merge( $campaign->get_config(), $config ) ) ] );
+	}
+
+	private function product_id( \WC_Order $order, int $line ): int {
+		return array_values( $order->get_items() )[ $line ]->get_product_id();
+	}
+
+	/** @param array<int, array{0: float, 1: float}> $lines Price and tax of each. */
+	private function order( array $lines ): \WC_Order {
+		$order = wc_create_order( [ 'customer_id' => $this->user_id ] );
+		$total = 0.0;
+
+		foreach ( $lines as list( $price, $tax ) ) {
+			$product = new \WC_Product_Simple();
+			$product->set_regular_price( (string) $price );
+			$product->save();
+
+			$item = $order->get_item( $order->add_product( $product ) );
+			$item->set_taxes( [ 'total' => [ 1 => $tax ], 'subtotal' => [ 1 => $tax ] ] );
+			$item->save();
+			$total += $price + $tax;
+		}
+
+		$order->set_date_created( time() - MINUTE_IN_SECONDS );
+		$order->set_total( (string) $total );
+		$order->set_status( 'processing' );
+		$order->save();
+
+		return wc_get_order( $order->get_id() );
+	}
+
+	private function complete( \WC_Order $order ): void {
+		wc_get_order( $order->get_id() )->update_status( 'completed' );
+	}
+
+	/** @param array<int, array{0: float, 1: float}> $by_line Line index => refunded price and tax. */
+	private function refund( \WC_Order $order, array $by_line ): \WC_Order_Refund {
+		$ids    = array_keys( $order->get_items() );
+		$items  = [];
+		$amount = 0.0;
+
+		foreach ( $by_line as $index => list( $price, $tax ) ) {
+			$items[ $ids[ $index ] ] = [ 'qty' => 0, 'refund_total' => $price, 'refund_tax' => [ 1 => $tax ] ];
+			$amount                 += $price + $tax;
+		}
+
+		$refund = wc_create_refund( [ 'order_id' => $order->get_id(), 'amount' => $amount, 'line_items' => $items ] );
+		$this->assertInstanceOf( \WC_Order_Refund::class, $refund );
+
+		return $refund;
+	}
+
+	/** As WooCommerce's order screen deletes one. */
+	private function delete_refund( \WC_Order_Refund $refund, \WC_Order $order ): void {
+		$refund_id = $refund->get_id();
+		$refund->delete( true );
+		do_action( 'woocommerce_refund_deleted', $refund_id, $order->get_id() );
+	}
+
+	/** @return int[] Points per award of the order. */
+	private function earned( \WC_Order $order ): array {
+		return array_map( static fn( $row ): int => $row->get_points(), array_values( ( new LedgerRepository() )->earn_rows_for_order( $order->get_id() ) ) );
+	}
+
+	/** @return int[] Points taken back so far, per award of the order. */
+	private function taken( \WC_Order $order ): array {
+		$ledger = new LedgerRepository();
+
+		return array_map( static fn( $row ): int => $ledger->sum_refunded_for( $row, false ), array_values( $ledger->earn_rows_for_order( $order->get_id() ) ) );
+	}
+}

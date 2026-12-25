@@ -62,7 +62,7 @@ final class BaseCalculator {
         ];
     }
 
-    /** Whether a line counts toward the campaign's base: not an excluded product, not in an excluded category. Also decides a refund's clawback share. */
+    /** Whether a line counts toward the campaign's base: not an excluded product, not in an excluded category. */
     public static function includes_line( Campaign $campaign, ContextLineItem $item ): bool {
         $config = $campaign->get_config();
 

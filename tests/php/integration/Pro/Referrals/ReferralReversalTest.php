@@ -344,8 +344,9 @@ final class ReferralReversalTest extends ReferralTestCase {
 		$order_id = $this->held_order( [ 200 ] );
 		$this->refund( $order_id, [ 0 => 50 ] );
 		$other = [
-			'refunds' => [ 1 ],
-			'kept'    => [ 2 => 3.0 ],
+			'refunds'  => [ 1 ],
+			'kept'     => [ 2 => 3.0 ],
+			'kept_tax' => [ 2 => 0.3 ],
 		];
 		add_filter(
 			'yayloyalty_earning_gates',
