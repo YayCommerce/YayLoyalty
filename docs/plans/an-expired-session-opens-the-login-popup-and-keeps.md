@@ -34,6 +34,8 @@ Saving in the YayLoyalty admin never reloads the page or loses edits because the
 - **A read inside a save counts as the save** (developer): Adjust points re-reads the customer, or the ids in bulk, before it writes. When that read meets the expired session, the popup opens too, and Add works again right after logging in, without Retry.
 - **A read's unreadable answer says "Try again."** (developer), since nothing was being saved.
 - **The message sits under the popup** (developer), so it never covers the login form.
+- **Every screen keeps its input when the session expires** (the user, after review): Approvals keeps the unsent referrals and the Reject dialog, the CSV import goes back to its preview, and bulk archive adds no second message.
+- **A 401 counts as logged out only after WordPress confirms it** (the user, after review), for plugins that close the REST API to visitors.
 
 **Keeps working:** the once-only toast for a refused capability, CSV import's and bulk Adjust points' own reports, WordPress opening the popup by itself.
 
@@ -85,6 +87,8 @@ If the popup is turned off, or was just closed, they use the **Log in** link in 
 ## Verify
 - A refused nonce is renewed and the same body sent again once; requests that fail together share one renewal (js)
 - Logged out: many failed saves show one message, and a list shows none (js)
+- A 401 from a plugin that closes the REST API is recognised, and a heartbeat's nonce is used (js)
+- Approvals, CSV import and bulk archive keep the input when the session expires (js)
 - A blocked HTML answer and a success that isn't JSON each show their own text (js)
 - Expired nonce, still logged in: Save works on the first click with no message and no reload (e2e)
 - Logged out: Save opens the popup, logging in there closes it, the edits are still there and Save works (e2e)
