@@ -61,6 +61,18 @@ final class IdempotencyKeyTest extends TestCase {
 		$this->assertSame( 'adjust:7:import:4503599627370495:import', IdempotencyKey::for_import( 7, 4503599627370495 ) );
 	}
 
+	/** @group P-40 */
+	public function test_for_adjust_run_composes_one_key_per_user_and_run() {
+		$this->assertSame( 'adjust:7:run:9007199254740991:bulk', IdempotencyKey::for_adjust_run( 7, 9007199254740991 ) );
+	}
+
+	/** @group P-40 */
+	public function test_for_adjust_run_refuses_a_run_without_an_id() {
+		$this->expectException( \InvalidArgumentException::class );
+
+		IdempotencyKey::for_adjust_run( 7, 0 );
+	}
+
 	/**
 	 * @group P-8
 	 */

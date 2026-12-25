@@ -4,6 +4,7 @@ namespace YayLoyalty\Controllers;
 use YayLoyalty\Access\Capabilities;
 use YayLoyalty\Controllers\Schemas\CustomerItemSchema;
 use YayLoyalty\Controllers\Schemas\CustomerRouteArgs;
+use YayLoyalty\Engine\Earning\Outcome;
 use YayLoyalty\Engine\Emails\Emails;
 use YayLoyalty\Enums\ActivityEvent;
 use YayLoyalty\Models\Customer;
@@ -149,20 +150,29 @@ final class CustomerRestController extends AbstractRestController {
 
         try {
             // actor_id comes from the session, never the request body.
-            $entry = $this->ledger_service->adjust(
+            $adjustment = [
                 (int) $request['id'],
                 $points,
                 (string) $request['note'],
                 get_current_user_id(),
                 (bool) $request['adjust_lifetime'],
                 isset( $request['customer_note'] ) ? (string) $request['customer_note'] : null,
-                isset( $request['adjust_tier'] ) ? (bool) $request['adjust_tier'] : null
-            );
+                isset( $request['adjust_tier'] ) ? (bool) $request['adjust_tier'] : null,
+            ];
+
+            if ( isset( $request['run_id'] ) ) {
+                $outcome = $this->ledger_service->adjust_once( (int) $request['run_id'], ...$adjustment );
+                $entry   = $outcome->get_entry();
+                $is_new  = Outcome::AWARDED === $outcome->get_status();
+            } else {
+                $entry  = $this->ledger_service->adjust( ...$adjustment );
+                $is_new = true;
+            }
         } catch ( \DomainException $erased ) {
             return $this->error_invalid_arguments( __( 'This record was erased by a privacy request, so its points cannot be adjusted.', 'yayloyalty' ) );
         }
 
-        if ( (bool) $request['notify'] ) {
+        if ( $is_new && (bool) $request['notify'] ) {
             Emails::relay_adjustment( $entry );
         }
 
