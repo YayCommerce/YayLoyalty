@@ -9,7 +9,7 @@ picture: confirmed 2026-12-25
 mockup:
 type: fix
 branch: fix/p-43-a-refund-takes-back-points-by-what-the-award
-pr:
+pr: 356
 editions: [pro, lite]
 created: 2026-12-25
 ---
