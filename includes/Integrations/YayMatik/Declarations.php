@@ -244,13 +244,16 @@ final class Declarations {
                         'step' => 'yayloyalty_points_earned',
                     ],
                     [
-                        'id'     => 'email',
-                        'step'   => 'send_email',
-                        'config' => [
-                            'to'      => '{{ customer.email }}',
-                            'subject' => __( 'You earned {{ trigger.points }} points', 'yayloyalty' ),
-                            'heading' => __( 'More points for you', 'yayloyalty' ),
-                            'message' => __( '<p>Hi {{ customer.first_name | default: "there" }},</p><p>You just earned {{ trigger.points }} points. Your balance is now {{ customer.yayloyalty_points }} points.</p><p>{{ site.shop_button }}</p>', 'yayloyalty' ),
+                        'id'     => 'check',
+                        'step'   => 'condition',
+                        'config' => Handover::earned_email_condition(),
+                        'then'   => [
+                            self::email(
+                                'email',
+                                __( 'You earned {{ trigger.points }} points', 'yayloyalty' ),
+                                __( 'More points for you', 'yayloyalty' ),
+                                __( '<p>Hi {{ customer.first_name | default: "there" }},</p><p>You just earned {{ trigger.points }} points. Your balance is now {{ customer.yayloyalty_points }} points.</p><p>{{ site.shop_button }}</p>', 'yayloyalty' )
+                            ),
                         ],
                     ],
                 ],
@@ -403,12 +406,19 @@ final class Declarations {
                                                 __( 'Thanks for sharing', 'yayloyalty' ),
                                                 __( '<p>Hi {{ customer.first_name | default: "there" }},</p><p>Thanks for sharing our store. You earned {{ trigger.points }} points, and your balance is now {{ customer.yayloyalty_points }} points.</p><p>{{ site.shop_button }}</p>', 'yayloyalty' ),
                                                 [
-                                                    self::email(
-                                                        'other_email',
-                                                        __( 'You earned {{ trigger.points }} points', 'yayloyalty' ),
-                                                        __( 'More points for you', 'yayloyalty' ),
-                                                        __( '<p>Hi {{ customer.first_name | default: "there" }},</p><p>You just earned {{ trigger.points }} points. Your balance is now {{ customer.yayloyalty_points }} points.</p><p>{{ site.shop_button }}</p>', 'yayloyalty' )
-                                                    ),
+                                                    [
+                                                        'id'     => 'other',
+                                                        'step'   => 'condition',
+                                                        'config' => Handover::earned_email_condition(),
+                                                        'then'   => [
+                                                            self::email(
+                                                                'other_email',
+                                                                __( 'You earned {{ trigger.points }} points', 'yayloyalty' ),
+                                                                __( 'More points for you', 'yayloyalty' ),
+                                                                __( '<p>Hi {{ customer.first_name | default: "there" }},</p><p>You just earned {{ trigger.points }} points. Your balance is now {{ customer.yayloyalty_points }} points.</p><p>{{ site.shop_button }}</p>', 'yayloyalty' )
+                                                            ),
+                                                        ],
+                                                    ],
                                                 ]
                                             ),
                                         ]

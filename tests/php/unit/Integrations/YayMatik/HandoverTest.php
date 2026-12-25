@@ -240,13 +240,20 @@ final class HandoverTest extends TestCase {
 					'step' => 'yayloyalty_points_earned',
 				],
 				[
-					'id'     => 'email',
-					'step'   => 'send_email',
-					'config' => [
-						'to'      => '{{ customer.email }}',
-						'subject' => '[{{ site.name }}]: You earned {{ trigger.points }} points',
-						'heading' => 'You earned points',
-						'message' => '<p>Hi {{ customer.first_name | default: "there" }},</p><p>You earned <strong>{{ trigger.points }} points</strong>. Your balance is now <strong>{{ customer.yayloyalty_points }} points</strong>.</p><p>{{ site.shop_button }}</p>',
+					'id'     => 'check',
+					'step'   => 'condition',
+					'config' => Handover::earned_email_condition(),
+					'then'   => [
+						[
+							'id'     => 'email',
+							'step'   => 'send_email',
+							'config' => [
+								'to'      => '{{ customer.email }}',
+								'subject' => '[{{ site.name }}]: You earned {{ trigger.points }} points',
+								'heading' => 'You earned points',
+								'message' => '<p>Hi {{ customer.first_name | default: "there" }},</p><p>You earned <strong>{{ trigger.points }} points</strong>. Your balance is now <strong>{{ customer.yayloyalty_points }} points</strong>.</p><p>{{ site.shop_button }}</p>',
+							],
+						],
 					],
 				],
 			],
@@ -262,7 +269,7 @@ final class HandoverTest extends TestCase {
 				'subject'            => '{points} {points_label}, {balance} in all',
 				'additional_content' => 'Thanks from {site_title}',
 			]
-		)[1]['config'];
+		)[1]['then'][0]['config'];
 
 		$this->assertSame( '{{ trigger.points }} Stars, {{ customer.yayloyalty_points }} in all', $config['subject'] );
 		$this->assertStringContainsString( '<strong>{{ trigger.points }} Stars</strong>', $config['message'] );
