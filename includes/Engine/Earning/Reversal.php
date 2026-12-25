@@ -62,6 +62,8 @@ final class Reversal {
         list( $refunds, , $is_fully_refunded ) = self::refund_state( $order );
 
         $outcomes = [];
+        // Also with shipping kept: a line put in after the award is in no row's base, yet its refund can be the last product back.
+        $owes_all = $is_fully_refunded || self::left_nothing_to_earn( $order );
 
         foreach ( $this->ledger->earn_rows_for_order( (int) $order->get_id() ) as $earn ) {
             // A milestone step is taken back whole by Pro's reconcile, not pro rata; without Pro, pro rata like any other row.
@@ -71,7 +73,7 @@ final class Reversal {
 
             list( $original, $refunded ) = self::bases( $order, $refunds, $earn );
 
-            $owed       = ClawbackMath::owed( $earn->get_points(), $refunded, $original, $is_fully_refunded );
+            $owed       = ClawbackMath::owed( $earn->get_points(), $refunded, $original, $owes_all );
             $outcomes[] = $this->writer->refund_earn( $earn, $owed, ReferenceType::REFUND, $refund_id );
         }
 
@@ -215,7 +217,7 @@ final class Reversal {
      * refunds removed, cumulatively. Only what the award counted
      * (PendingPoints::award_basis()), so refunding an excluded product
      * claws back nothing, nor does one added to the order since, unless it puts back a counted product
-     * whose line was removed. A row scored after some refunds loses only what the shopper no longer
+     * whose line was removed. A counted line removed for good keeps its part of the points. A row scored after some refunds loses only what the shopper no longer
      * keeps of what it was scored on, so one of those refunds deleted and entered again takes nothing.
      *
      * @param \WC_Order_Refund[] $refunds Every refund of the order.
@@ -234,10 +236,17 @@ final class Reversal {
         $cent     = get_option( 'woocommerce_currency' ) === $order->get_currency() ? pow( 10, -wc_get_price_decimals() ) : 0.01;
         $original = 0.0;
         $left     = 0.0;
+        $put_back = [];
 
         foreach ( $kept as $item_id => $line ) {
-            if ( null !== $basis && ! isset( $basis['counted'][ $item_id ] ) && ! in_array( $order->get_item( $item_id )->get_product_id(), $removed, true ) ) {
-                continue;
+            if ( null !== $basis && ! isset( $basis['counted'][ $item_id ] ) ) {
+                $product_id = $order->get_item( $item_id )->get_product_id();
+
+                if ( ! in_array( $product_id, array_column( $removed, 'product' ), true ) ) {
+                    continue;
+                }
+
+                $put_back[] = $product_id;
             }
 
             $original += ( $counted['kept'][ $item_id ] ?? $line['total'] ) + ( $with_tax ? $counted['kept_tax'][ $item_id ] ?? $line['tax'] : 0.0 );
@@ -245,6 +254,13 @@ final class Reversal {
 
             // The line may be kept to fractions of a cent and its refund is entered in cents: less than a cent left is rounding.
             $left += isset( $refunded_by_line[ $item_id ] ) && round( abs( $rest ), 6 ) < $cent ? 0.0 : $rest;
+        }
+
+        foreach ( $removed as $line ) {
+            if ( ! in_array( $line['product'], $put_back, true ) ) {
+                $original += $line['amount'];
+                $left     += $line['amount'];
+            }
         }
 
         return [ $original, max( 0.0, $original - $left ) ];

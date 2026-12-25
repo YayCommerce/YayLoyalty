@@ -40,7 +40,7 @@ final class PendingPoints {
     public const META_COUNTED_REFUNDS = '_yayloyalty_counted_refunds';
 
     /**
-     * What each award was worked out on: ledger row id => `counted`, the order items its campaign counted => their product, and `with_tax`.
+     * What each award was worked out on: ledger row id => `counted`, the order items its campaign counted => their `product` and scored `amount`, and `with_tax`.
      * A row that isn't in it counted every line, without tax.
      */
     public const META_AWARD_BASIS = '_yayloyalty_award_basis';
@@ -250,7 +250,7 @@ final class PendingPoints {
      * per awarded row, never for a duplicate, or the sum double counts.
      *
      * @param array{refunds?: int[], kept?: array<int, float>, kept_tax?: array<int, float>} $counted_refunds $entry's META_COUNTED_REFUNDS value; [] when no refund came first.
-     * @param array{counted?: array<int, int>, with_tax?: bool} $basis          $entry's META_AWARD_BASIS value, from BaseCalculator::basis(); [] when every line counts.
+     * @param array{counted?: array<int, array{product: int, amount: float}>, with_tax?: bool} $basis          $entry's META_AWARD_BASIS value, from BaseCalculator::basis(); [] when every line counts.
      */
     public function mark_awarded( int $order_id, LedgerEntry $entry, array $counted_refunds = [], array $basis = [] ): void {
         $order = self::read_from_database( $order_id );
@@ -269,11 +269,13 @@ final class PendingPoints {
         self::set_for_entry( $order, self::META_AWARD_BASIS, (int) $entry->get_id(), $basis );
         self::save_meta( $order );
 
-        foreach ( $order->get_meta_data() as $meta ) {
-            // WooCommerce doesn't report a failed insert. Without the record, a refund would take points for lines that earned none.
-            if ( self::META_AWARD_BASIS === $meta->key && ! $meta->id ) {
-                throw new QueryException( 'insert', '', esc_html( self::META_AWARD_BASIS . ' of order ' . $order_id ) );
-            }
+        // WooCommerce doesn't report a failed write. Without the record, a refund would take points for lines that earned none.
+        $saved = [] === $basis ? null : self::read_from_database( $order_id );
+        // Not left in the cache: the transaction may still roll back.
+        self::forget( $order );
+
+        if ( null !== $saved && null === self::award_basis( $saved, (int) $entry->get_id() ) ) {
+            throw new QueryException( 'write', '', esc_html( self::META_AWARD_BASIS . ' of order ' . $order_id ) );
         }
 
         // Another request may have cached the order as it was before the commit.
@@ -319,14 +321,20 @@ final class PendingPoints {
     /**
      * What an earn row was worked out on, so its refunds are shared the same way whatever its campaign says by then.
      *
-     * @return array{counted: array<int, int>, with_tax: bool}|null Null when every line counts, without tax.
+     * @return array{counted: array<int, array{product: int, amount: float}>, with_tax: bool}|null Null when every line counts, without tax.
      */
     public static function award_basis( \WC_Order $order, int $entry_id ): ?array {
         $by_entry = $order->get_meta( self::META_AWARD_BASIS );
         $row      = is_array( $by_entry ) ? ( $by_entry[ $entry_id ] ?? null ) : null;
 
         return is_array( $row ) && isset( $row['counted'] ) ? [
-            'counted'  => array_map( 'intval', (array) $row['counted'] ),
+            'counted'  => array_map(
+                static fn( $line ): array => [
+                    'product' => (int) ( $line['product'] ?? 0 ),
+                    'amount'  => (float) ( $line['amount'] ?? 0 ),
+                ],
+                (array) $row['counted']
+            ),
             'with_tax' => ! empty( $row['with_tax'] ),
         ] : null;
     }

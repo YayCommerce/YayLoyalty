@@ -259,9 +259,19 @@ final class RefundByAwardBasisTest extends WP_UnitTestCase {
 		$this->assertSame( [ 950 ], $this->taken( $order ) );
 	}
 
-	public function test_an_award_whose_record_cannot_be_saved_is_not_written() {
+	/**
+	 * @testWith ["add_post_metadata", false]
+	 *           ["update_post_metadata_by_mid", true]
+	 */
+	public function test_an_award_whose_record_cannot_be_saved_is_not_written( string $filter, bool $has_another ) {
 		$order = $this->order( [ [ 50, 0 ] ] );
-		add_filter( 'add_post_metadata', static fn( $check, $id, $key ) => PendingPoints::META_AWARD_BASIS === $key ? false : $check, 10, 3 );
+
+		if ( $has_another ) {
+			$order->update_meta_data( PendingPoints::META_AWARD_BASIS, [ 999 => [ 'counted' => [], 'with_tax' => true ] ] );
+			$order->save_meta_data();
+		}
+
+		add_filter( $filter, static fn( $check, $id, $third, $fourth = null ) => PendingPoints::META_AWARD_BASIS === ( $has_another ? $fourth : $third ) ? false : $check, 10, 4 );
 
 		try {
 			EarningService::build()->award( CampaignTrigger::PURCHASE, ContextFactory::from_order( $order ) );
@@ -271,9 +281,34 @@ final class RefundByAwardBasisTest extends WP_UnitTestCase {
 		}
 	}
 
+	/** A is exchanged for another product after 100 points: B still carries only its own 50. */
+	public function test_a_line_exchanged_for_another_product_does_not_raise_the_others_share() {
+		$order = $this->exchange_first_line( $this->order( [ [ 50, 0 ], [ 50, 0 ] ] ), 100 );
+
+		$this->refund( $order, [ 0 => [ 25, 0 ] ] );
+		$this->assertSame( [ 25 ], $this->taken( $order ) );
+
+		$this->refund( $order, [ 0 => [ 25, 0 ] ] );
+		$this->assertSame( [ 50 ], $this->taken( $order ) );
+
+		$this->refund( $order, [ 1 => [ 50, 0 ] ] );
+		$this->assertSame( [ 100 ], $this->taken( $order ), 'Every product is back.' );
+	}
+
+	/** Shipping is kept, so the order isn't fully refunded, but the shopper keeps no product. */
+	public function test_the_only_line_exchanged_and_refunded_takes_everything() {
+		$order = $this->exchange_first_line( $this->order( [ [ 50, 0 ] ] ), 50 );
+		$order->set_total( '60' );
+		$order->save();
+
+		$this->refund( $order, [ 0 => [ 50, 0 ] ] );
+
+		$this->assertSame( [ 50 ], $this->taken( $order ) );
+	}
+
 	public function test_a_second_award_keeps_the_first_ones_record() {
 		$order = $this->order( [ [ 50, 0 ] ] );
-		$other = [ 'counted' => [ 1 => 2 ], 'with_tax' => true ];
+		$other = [ 'counted' => [ 1 => [ 'product' => 2, 'amount' => 5.0 ] ], 'with_tax' => true ];
 		$fresh = new \WC_Order( $order->get_id() );
 		wc_get_order( $order->get_id() );
 		$stale = get_post_meta( $order->get_id() );
@@ -334,6 +369,23 @@ final class RefundByAwardBasisTest extends WP_UnitTestCase {
 		$this->assertSame( [ 50 ], $this->earned( $order ) );
 
 		return $order;
+	}
+
+	/** Completes the order, checks what it earned, then swaps its first line for a new $50 product, which goes last. */
+	private function exchange_first_line( \WC_Order $order, int $earned ): \WC_Order {
+		$this->complete( $order );
+		$this->assertSame( [ $earned ], $this->earned( $order ) );
+
+		$product = new \WC_Product_Simple();
+		$product->set_regular_price( '50' );
+		$product->save();
+
+		$order = wc_get_order( $order->get_id() );
+		$order->remove_item( array_keys( $order->get_items() )[0] );
+		$order->add_product( $product );
+		$order->save();
+
+		return wc_get_order( $order->get_id() );
 	}
 
 	private function campaign() {

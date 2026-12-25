@@ -33,7 +33,7 @@ Done means:
 - **The order remembers what each award left out, not each line's points** (BS-32, the user). The brief asked for line points; the results are the same in its examples.
 - **A campaign that counts tax takes back by the amount with tax** (the user, 2026-12-25), even where 1.1.1 gave another number.
 - **Orders awarded before the update get no special handling** (the user, 2026-12-25). A row without a record counts every line, without tax.
-- **A new order meta `_yayloyalty_award_basis`**, ledger row id => `counted` (order item id => product id) and `with_tax`, instead of more keys in `_yayloyalty_counted_refunds` (developer). That one is also written for referral rows and only when a refund came first. It names the counted items on every award, changed in review from only the ones left out: a product added to the order after the award earned nothing, so refunding it must take nothing. The product id finds a counted line that was removed and added again.
+- **A new order meta `_yayloyalty_award_basis`**, ledger row id => `counted` (order item id => product id and scored amount) and `with_tax`, instead of more keys in `_yayloyalty_counted_refunds` (developer). That one is also written for referral rows and only when a refund came first. It names the counted items on every award, changed in review from only the ones left out: a product added to the order after the award earned nothing, so refunding it must take nothing. The product id finds a counted line that was removed and added again.
 - **The basis is worked out where the points are**, in `BaseCalculator`, from the campaign and lines the award was scored with (developer). `ContextLineItem` gets the order item's id for it, optional because a cart or product line has none.
 - **`Reversal` stops reading campaigns** (developer), so the "campaign is gone" warning and its campaign repository go.
 
@@ -97,6 +97,7 @@ Decided by the user, beyond or against the brief:
 - An award without the record is shared over every line, without tax; a renewal order doesn't copy the meta (integration)
 - A product added to the order after the award takes nothing back; a line refunded to the cent gives back all its points; an order cached while its award was saved is read again (integration)
 - Lines removed and added again keep their part; a foreign order in a store without decimals is read to the cent; an award whose record can't be saved isn't written; a second award keeps the first one's record (integration)
+- A counted product exchanged for another after the award doesn't raise the other lines' share, and refunding every product takes every point even with shipping kept (integration)
 - A manual grant and a referral reward on an order with an excluded product are shared over every line (integration)
 - Renewal orders still earn, and a full and a partial refund take their points back: `renewal-campaign.spec.ts` (e2e)
 - ✅ `composer test` → exit 0

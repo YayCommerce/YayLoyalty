@@ -43,20 +43,24 @@ final class BaseCalculator {
     /**
      * What an award's base counted, for PendingPoints::META_AWARD_BASIS: a later refund is shared by it, not by the campaign as it is then.
      *
-     * @return array{counted: array<int, int>, with_tax: bool} `counted` is order item id => product id.
+     * @return array{counted: array<int, array{product: int, amount: float}>, with_tax: bool} `counted` is order item id => its product and the amount scored.
      */
     public static function basis( Campaign $campaign, Context $ctx ): array {
-        $counted = [];
+        $counted  = [];
+        $with_tax = ! empty( $campaign->get_config()['include_tax'] );
 
         foreach ( $ctx->get_line_items() as $item ) {
             if ( null !== $item->get_item_id() && self::includes_line( $campaign, $item ) ) {
-                $counted[ $item->get_item_id() ] = $item->get_product_id();
+                $counted[ $item->get_item_id() ] = [
+                    'product' => $item->get_product_id(),
+                    'amount'  => $item->get_total() + ( $with_tax ? $item->get_tax_total() : 0.0 ),
+                ];
             }
         }
 
         return [
             'counted'  => $counted,
-            'with_tax' => ! empty( $campaign->get_config()['include_tax'] ),
+            'with_tax' => $with_tax,
         ];
     }
 
