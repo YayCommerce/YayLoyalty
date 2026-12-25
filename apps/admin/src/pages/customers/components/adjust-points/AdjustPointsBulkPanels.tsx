@@ -2,7 +2,6 @@ import { formatPoints } from '@/lib/helpers/points.helper';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Skeleton } from '@/components/ui/skeleton';
 import { BALANCE_RANGE_OPTIONS, EXPIRING_SOON_OPTIONS, type CustomerListFilters } from '../../customers-page.filters';
-import { MAX_MATCHING_ROWS } from '../../customers-page.matching-customers';
 import {
   acknowledgeLiability,
   bulkFilterLine,
@@ -10,7 +9,6 @@ import {
   bulkLiabilityReducesUpTo,
   bulkNotShownOnPage,
   bulkSummaryTitle,
-  bulkTooLargeSelection,
   OUTSTANDING_POINTS_LABEL,
   perCustomerLine,
   pointsTotalBadge,
@@ -54,7 +52,6 @@ export function AdjustPointsBulkPanels({
   liabilityPoints,
   hasNegative,
   hasPreviewError,
-  isOverLimit,
   acknowledged,
   onAcknowledgedChange,
 }: {
@@ -72,7 +69,6 @@ export function AdjustPointsBulkPanels({
   hasNegative: boolean;
   /** The preview errored: `liabilityPoints` can't be trusted, so the liability figures are hidden rather than guessed at. */
   hasPreviewError: boolean;
-  isOverLimit: boolean;
   acknowledged: boolean;
   onAcknowledgedChange: (checked: boolean) => void;
 }) {
@@ -80,7 +76,7 @@ export function AdjustPointsBulkPanels({
   const total = bulkTotalPoints(state, effectiveCount);
   const projection = bulkLiabilityProjection(state.direction, total, liabilityPoints, hasNegative);
   const amount = formatPoints(state.amount);
-  const hasAmount = state.amount > 0 && !isOverLimit;
+  const hasAmount = state.amount > 0;
   const signedTotal = signedPoints({ direction: state.direction, amount: total });
 
   return (
@@ -89,13 +85,12 @@ export function AdjustPointsBulkPanels({
       subtitle={perCustomerLine(amount)}
       badge={hasAmount ? pointsTotalBadge(`${signedTotal > 0 ? '+' : ''}${formatPoints(signedTotal)}`) : undefined}
     >
-      {(summary || (selectionMode === 'all' && notShownOnPage > 0) || isOverLimit) && (
+      {(summary || (selectionMode === 'all' && notShownOnPage > 0)) && (
         <div className="flex flex-col gap-1 text-xs">
           {summary && <p className="text-muted-foreground m-0">{bulkFilterLine(summary)}</p>}
           {selectionMode === 'all' && notShownOnPage > 0 && (
             <p className="text-muted-foreground m-0">{bulkNotShownOnPage(notShownOnPage)}</p>
           )}
-          {isOverLimit && <p className="text-destructive m-0">{bulkTooLargeSelection(MAX_MATCHING_ROWS)}</p>}
         </div>
       )}
 

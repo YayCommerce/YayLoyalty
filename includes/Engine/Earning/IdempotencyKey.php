@@ -172,6 +172,20 @@ final class IdempotencyKey {
     }
 
     /**
+     * A bulk run's adjustment key: one per user per run.
+     *
+     * @throws \InvalidArgumentException When an id is not positive.
+     */
+    public static function for_adjust_run( int $user_id, int $run_id ): string {
+        if ( $user_id < 1 || $run_id < 1 ) {
+            throw new \InvalidArgumentException( 'YayLoyalty: a bulk run key needs a positive user id and run id.' );
+        }
+
+        // `adjust` even for a balance-only row, so a retry with another lifetime choice still collides.
+        return implode( self::SEPARATOR, [ LedgerType::ADJUST, (string) $user_id, 'run', (string) $run_id, 'bulk' ] );
+    }
+
+    /**
      * What an order's earn key claims without its customer, as "order:1234:purchase", for the ledger's order_claim column.
      * Null for any other key.
      */

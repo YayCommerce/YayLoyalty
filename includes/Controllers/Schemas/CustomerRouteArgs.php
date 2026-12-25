@@ -64,6 +64,11 @@ final class CustomerRouteArgs {
                 'description' => __( 'Whether this adjustment counts toward tier points.', 'yayloyalty' ),
                 'type'        => 'boolean',
             ],
+            'run_id'          => [
+                'description' => __( 'Id of the bulk run this adjustment belongs to. Sent again with the same id, it writes nothing for a customer already adjusted.', 'yayloyalty' ),
+                'type'        => 'integer',
+                'minimum'     => 1,
+            ],
             'notify'          => [
                 'description' => __( 'Whether to email the customer about this adjustment.', 'yayloyalty' ),
                 'type'        => 'boolean',

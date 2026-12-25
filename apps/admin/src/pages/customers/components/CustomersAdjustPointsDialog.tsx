@@ -177,7 +177,6 @@ export function CustomersAdjustPointsDialog({
     isStale,
     needsAcknowledgement: !isSingle,
     acknowledged: bulk.acknowledged,
-    isOverLimit: bulk.isOverLimit,
   });
 
   async function handleSubmit() {
@@ -282,7 +281,6 @@ export function CustomersAdjustPointsDialog({
               liabilityPoints={previewData?.selected_liability_points ?? null}
               hasNegative={previewData?.selected_has_negative ?? false}
               hasPreviewError={!!source.error}
-              isOverLimit={bulk.isOverLimit}
               acknowledged={bulk.acknowledged}
               onAcknowledgedChange={bulk.setAcknowledged}
             />

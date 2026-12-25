@@ -1,7 +1,7 @@
 ---
 area: admin-spa
-updated: 2026-12-24
-updated_ref: a73456c8
+updated: 2026-12-25
+updated_ref: 3c1240a1
 covers: [apps/admin/, includes/Engine/Admin/Settings.php, includes/Engine/Register/, includes/Helpers/LocalizeHelper.php]
 ---
 

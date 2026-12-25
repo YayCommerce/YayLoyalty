@@ -128,20 +128,27 @@ export function invalidateCustomerViews(queryClient: QueryClient, userId: number
   void queryClient.invalidateQueries({ queryKey: ['customer', 'store-ledger'] });
 }
 
+export type BulkAdjustTarget = { userId: number; runId: number };
+
 /**
  * One POST /customers/{id}/adjust per customer, through settleInChunks();
- * a failed customer does not abort the rest. Adjustments are not
- * idempotent, so the dialog must never submit this twice.
+ * a failed customer does not abort the rest. Safe to repeat only with
+ * the same `runId`: the server then adjusts each customer once.
  */
 export function useBulkAdjustPointsMutation() {
   const queryClient = useQueryClient();
 
   return useMutation({
     mutationKey: ['customer', 'adjust', 'bulk'],
-    mutationFn: async ({ userIds, input }: { userIds: number[]; input: AdjustPointsInput }) => {
-      const { succeeded, failedItems } = await settleInChunks(userIds, (userId) => adjustCustomerPoints(userId, input));
+    mutationFn: async ({ targets, input }: { targets: BulkAdjustTarget[]; input: AdjustPointsInput }) => {
+      let keptEarlier = 0;
+      const { succeeded, failedItems } = await settleInChunks(targets, async ({ userId, runId }) => {
+        const entry = await adjustCustomerPoints(userId, input, runId);
+        // The server answers a repeated run id with the row it saved then.
+        if (entry.points !== input.points) keptEarlier++;
+      });
 
-      return { succeeded, failed: failedItems.length, failedIds: failedItems };
+      return { adjusted: succeeded - keptEarlier, keptEarlier, failedTargets: failedItems };
     },
     // onSettled: a partly failed batch still moved real balances.
     onSettled: () => {

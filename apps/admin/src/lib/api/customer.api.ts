@@ -42,7 +42,12 @@ export async function getCustomerLedger(userId: number, params: CustomerLedgerPa
   return ledgerEnvelopeSchema.parse(payload);
 }
 
-export async function adjustCustomerPoints(userId: number, input: AdjustPointsInput): Promise<LedgerEntry> {
+/** `runId` names the bulk run this belongs to: sent again with the same id, the server writes nothing new. */
+export async function adjustCustomerPoints(
+  userId: number,
+  input: AdjustPointsInput,
+  runId?: number,
+): Promise<LedgerEntry> {
   const json = {
     points: input.points,
     note: input.note,
@@ -50,6 +55,7 @@ export async function adjustCustomerPoints(userId: number, input: AdjustPointsIn
     notify: input.notify,
     ...(input.adjustTier === undefined ? {} : { adjust_tier: input.adjustTier }),
     ...(input.customerNote === undefined ? {} : { customer_note: input.customerNote }),
+    ...(runId === undefined ? {} : { run_id: runId }),
   };
 
   return ledgerEntrySchema.parse(await api.post(`customers/${userId}/adjust`, { json }).json());

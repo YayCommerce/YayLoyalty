@@ -29,6 +29,12 @@ export async function fetchCustomersForExport(
 ): Promise<CustomerListRow[]> {
   const matching = await getCustomerExportIds({ ...filters, orderBy: sort.by, order: sort.dir }, signal);
   const ids = selection ? matching.filter((id) => isRowSelected(selection, id)) : matching;
+
+  return fetchCustomerRows(ids, signal);
+}
+
+/** These customers' list rows, in the order given; an id with no loyalty record is left out. */
+export async function fetchCustomerRows(ids: number[], signal?: AbortSignal): Promise<CustomerListRow[]> {
   const rows: CustomerListRow[] = [];
 
   // Sequential, like fetchAllPages(): it runs from a click, and parallel reads are worse for the server.

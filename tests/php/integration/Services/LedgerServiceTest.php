@@ -112,6 +112,22 @@ final class LedgerServiceTest extends WP_UnitTestCase {
 		$this->assertSame( 0, $this->open_lot_points() );
 	}
 
+	/** @group P-40 */
+	public function test_a_bulk_run_adjusts_a_customer_once_whatever_the_retry_asks() {
+		$first = $this->ledger->adjust_once( 555, $this->user_id, 30, 'bonus', 1 );
+		$retry = $this->ledger->adjust_once( 555, $this->user_id, 30, 'bonus', 1, false );
+
+		$this->assertSame( Outcome::AWARDED, $first->get_status() );
+		$this->assertSame( Outcome::DUPLICATE, $retry->get_status() );
+		$this->assertSame( $first->get_entry()->get_id(), $retry->get_entry()->get_id() );
+		$this->assertSame( 30, $this->balance() );
+		$this->assertSame( 30, ( new CustomerRepository() )->find_by_user_id( $this->user_id )->get_lifetime_earned() );
+		$this->assertSame( 30, $this->open_lot_points() );
+
+		$this->assertSame( Outcome::AWARDED, $this->ledger->adjust_once( 556, $this->user_id, 30, 'bonus', 1 )->get_status() );
+		$this->assertSame( 60, $this->balance() );
+	}
+
 	private function balance(): int {
 		return ( new CustomerRepository() )->find_by_user_id( $this->user_id )->get_balance();
 	}

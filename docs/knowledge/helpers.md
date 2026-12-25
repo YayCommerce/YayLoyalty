@@ -1,7 +1,7 @@
 ---
 area: helpers
-updated: 2026-12-24
-updated_ref: f9432e7b
+updated: 2026-12-25
+updated_ref: 3c1240a1
 covers: [includes/Utils/, includes/Helpers/, includes/Database/Transaction.php, includes/Access/, includes/Services/, includes/Controllers/AbstractRestController.php, includes/Engine/Earning/, includes/Engine/Expiry/ExpiryRunner.php, includes/Engine/Emails/Emails.php, includes/Engine/Storefront/, includes/Engine/Points/, apps/admin/src/lib/, apps/admin/src/hooks/, apps/admin/src/components/layout/]
 ---
 
@@ -17,8 +17,8 @@ covers: [includes/Utils/, includes/Helpers/, includes/Database/Transaction.php, 
 - `Utils\Json::encode|decode|encode_list|decode_list` (`includes/Utils/Json.php`): versioned JSON columns; never throws on read.
 - `Utils\ConditionMatch::parse|decode|encode|assert_structure|fold` (`includes/Utils/ConditionMatch.php`): a campaign's or reward's `conditions` as `{ match, conditions }`; reads a flat list as `all`. `Campaign|Reward::has_conditions()` asks whether there is a condition.
 - Tier points: `LedgerType::counts_toward_tier()` (PHP) and `LedgerRepository::window_total()` (SQL, any date range; `created_by` for a closed period, `except_ref_*` for the total before one refund). Don't sum `lifetime_earned` for a tier.
-- `Services\LedgerService` (`includes/Services/LedgerService.php`): every points change. `adjust()` / `record()` for manual rows; `earn()`, `refund_earn()`, `restore_refund()`, `expire()`, `redeem()` for keyed system rows; `import()` for a CSV import row (keyed, so a re-upload is a duplicate). `adjust()`'s `$counts_toward_tier` stores a row's tier-points choice (null: by type). Get an instance from an existing composition root, don't construct a new one.
-- `Engine\Earning\IdempotencyKey::compose|for_earn|for_import|for_automation` (`includes/Engine/Earning/IdempotencyKey.php`): the key for any new ledger write.
+- `Services\LedgerService` (`includes/Services/LedgerService.php`): every points change. `adjust()` / `record()` for manual rows; `adjust_once()` for a bulk run's, keyed on its run id; `earn()`, `refund_earn()`, `restore_refund()`, `expire()`, `redeem()` for keyed system rows; `import()` for a CSV import row (keyed, so a re-upload is a duplicate). `adjust()`'s `$counts_toward_tier` stores a row's tier-points choice (null: by type). Get an instance from an existing composition root, don't construct a new one.
+- `Engine\Earning\IdempotencyKey::compose|for_earn|for_import|for_adjust_run|for_automation` (`includes/Engine/Earning/IdempotencyKey.php`): the key for any new ledger write.
 - `IdempotencyKey::milestone_qualifier($campaign_id, $step)` / `parse_milestone($qualifier)`: the `ms_<campaign>_<step>` earn qualifier, so one order can hold several rows of one trigger.
 - `IdempotencyKey::nth_redeem_qualifier($qualifier, $n)`: `reward_5_2`, the qualifier of a redemption's later row of one type; `LedgerService::next_redeem_qualifier()` counts them and gives the next.
 - `IdempotencyKey::order_claim_of($key)`: `order:1234:purchase` for an order's earn key, null for any other; the ledger's `order_claim`.
@@ -118,7 +118,7 @@ covers: [includes/Utils/, includes/Helpers/, includes/Database/Transaction.php, 
 - `useDebouncedSearchCommit` (`hooks/useDebouncedSearchCommit.ts`): search inputs.
 - `formatWPDate`, `formatStoredDate`, `utcToDate`, `dateToStored`, `formatWPCurrency`, `formatStoreNumber` (`lib/helpers/format.helper.ts`): every date and money display.
 - `lib/points-math/points-math.ts`: client copy of `PointsMath`.
-- `settleInChunks` (`lib/helpers/settle-in-chunks.helper.ts`), `setPaginatedRow` (`lib/helpers/paginated-row.helper.ts`), `useCsvExport` (`hooks/`): bulk writes, cache patching, CSV. Reading a CSV: `parseImportCsv`, `importIdForRows` (`pages/tools/tools-import.csv.ts`).
+- `settleInChunks` (`lib/helpers/settle-in-chunks.helper.ts`), `setPaginatedRow` (`lib/helpers/paginated-row.helper.ts`), `useCsvExport` (`hooks/`): bulk writes, cache patching, CSV. `fetchCustomerIdsToAdjust` (`pages/customers/customers-page.matching-customers.ts`): a customer selection's ids, read once before a bulk write; never page the live list for one. Reading a CSV: `parseImportCsv`, `importIdForRows` (`pages/tools/tools-import.csv.ts`).
 
 ## Hooks the plugin exposes
 

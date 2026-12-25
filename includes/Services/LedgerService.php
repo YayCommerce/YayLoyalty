@@ -29,7 +29,7 @@ defined( 'ABSPATH' ) || exit;
  * Engine\Expiry\ExpiryRunner::run(), Engine\Redemption\RedemptionService::build(),
  * Pro\Services\TierEvaluator::build() (the tier entry bonus) and Engine\Privacy\PersonalDataEraser
  * (detach_customer()). Name an eighth here before adding it.
- * Manual rows enter through adjust() and record(). System rows enter through earn(),
+ * Manual rows enter through adjust() and record(), a bulk run's through adjust_once(). System rows enter through earn(),
  * earn_again(), refund_earn(), restore_refund(), expire(), redeem() and import(), which add the idempotency-key duplicate branch.
  * Lock order: the customer row, then, for an earn row, its campaign row shared, which
  * CampaignRestController::delete_item() locks exclusively before deleting.
@@ -90,6 +90,23 @@ final class LedgerService {
      * @throws \DomainException When the record was erased by a privacy request: its points stay as they were.
      */
     public function adjust( int $user_id, int $points, string $note, int $actor_id, bool $adjust_lifetime = true, ?string $customer_note = null, ?bool $counts_toward_tier = null ): LedgerEntry {
+        return $this->record( $this->adjust_draft( $user_id, $points, $note, $actor_id, $adjust_lifetime, $customer_note, $counts_toward_tier, null ) );
+    }
+
+    /**
+     * adjust() as part of a bulk run: a retry of the same run writes each customer's row once.
+     *
+     * @param int $run_id Positive id of the run.
+     * @return Outcome awarded or duplicate.
+     * @throws \InvalidArgumentException When points is zero or the run id is not positive.
+     * @throws \DomainException When the record was erased by a privacy request.
+     */
+    public function adjust_once( int $run_id, int $user_id, int $points, string $note, int $actor_id, bool $adjust_lifetime = true, ?string $customer_note = null, ?bool $counts_toward_tier = null ): Outcome {
+        return $this->write_keyed( $this->adjust_draft( $user_id, $points, $note, $actor_id, $adjust_lifetime, $customer_note, $counts_toward_tier, IdempotencyKey::for_adjust_run( $user_id, $run_id ) ) );
+    }
+
+    /** The row adjust() and adjust_once() write; a null $key leaves it unkeyed. */
+    private function adjust_draft( int $user_id, int $points, string $note, int $actor_id, bool $adjust_lifetime, ?string $customer_note, ?bool $counts_toward_tier, ?string $key ): LedgerEntry {
         if ( 0 === $points ) {
             throw new \InvalidArgumentException( 'YayLoyalty: an adjustment of zero points is meaningless.' );
         }
@@ -98,7 +115,7 @@ final class LedgerService {
             throw new \DomainException( 'YayLoyalty: an erased record cannot be adjusted.' );
         }
 
-        $draft = new LedgerEntry(
+        return new LedgerEntry(
             null,
             $user_id,
             $points,
@@ -113,14 +130,12 @@ final class LedgerService {
             $note,
             $actor_id > 0 ? $actor_id : null,
             Dates::now(),
-            null,
+            $key,
             null === $customer_note || '' === trim( $customer_note ) ? null : trim( $customer_note ),
             null,
             null,
             $counts_toward_tier
         );
-
-        return $this->record( $draft );
     }
 
     /**

@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 
-import { MAX_MATCHING_ROWS } from '../customers-page.matching-customers';
 import { bulkEffectiveCount } from './customers-adjust-points.form-state';
 
 /** Bulk-only derived counts and the liability acknowledgement checkbox. */
@@ -39,7 +38,6 @@ export function useBulkAdjustCounts({
   const usedFilters = !isSingle && selectionMode === 'all';
   const effectiveCount = recountedCount ?? bulkEffectiveCount(usedFilters, count, previewCount, excludedCount);
   const notShownOnPage = usedFilters ? Math.max(0, effectiveCount - rowsOnPage) : 0;
-  const isOverLimit = !isSingle && effectiveCount > MAX_MATCHING_ROWS;
 
   return {
     acknowledged,
@@ -48,6 +46,5 @@ export function useBulkAdjustCounts({
     usedFilters,
     effectiveCount,
     notShownOnPage,
-    isOverLimit,
   };
 }

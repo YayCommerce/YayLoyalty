@@ -139,27 +139,31 @@ export function bulkSubmitLabel(direction: 'add' | 'remove', amount: string, cou
       );
 }
 
-/** `limit` is `MAX_MATCHING_ROWS`; shown by the dialog up front and thrown by the bulk walk. */
-export function bulkTooLargeSelection(limit: number): string {
-  return sprintf(
-    /* translators: %d: the most customers one bulk action can process. */
-    __(
-      'This selection matches too many customers to process in the browser (over %d). Narrow the filters and try again.',
-      'yayloyalty',
-    ),
-    limit,
-  );
-}
-
 /** Shown when the matching set changed since the acknowledgement. */
 export function bulkSelectionChanged(latestCount: number, acknowledgedCount: number): string {
   return sprintf(
     /* translators: 1: number of customers matching now; 2: the number the admin acknowledged. */
-    __(
-      'The selection changed while you were filling this in: %1$d customers now match, not %2$d. Review and confirm again.',
+    _n(
+      '%1$d customer matches now (%2$d before). Continue?',
+      '%1$d customers match now (%2$d before). Continue?',
+      latestCount,
       'yayloyalty',
     ),
     latestCount,
     acknowledgedCount,
+  );
+}
+
+/** Shown when a retry with another amount reached customers whose first adjustment had been saved. */
+export function bulkKeptEarlierAdjustment(count: number): string {
+  return sprintf(
+    /* translators: %d: number of customers. */
+    _n(
+      '%d customer already got the earlier adjustment, so this one was not applied. Check the balance before adjusting again.',
+      '%d customers already got the earlier adjustment, so this one was not applied. Check their balances before adjusting again.',
+      count,
+      'yayloyalty',
+    ),
+    count,
   );
 }
