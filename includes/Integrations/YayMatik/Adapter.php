@@ -4,6 +4,8 @@ namespace YayLoyalty\Integrations\YayMatik;
 use YayLoyalty\Engine\Admin\OrderMissingPoints;
 use YayLoyalty\Engine\Earning\EarningService;
 use YayLoyalty\Engine\Earning\Outcome;
+use YayLoyalty\Engine\Earning\ProgramGate;
+use YayLoyalty\Enums\LedgerSource;
 use YayLoyalty\Helpers\SettingsHelper;
 use YayLoyalty\Models\Customer;
 use YayLoyalty\Repositories\CustomerReader;
@@ -81,6 +83,36 @@ final class Adapter {
         }
 
         return self::tiers_enabled() ? '' : __( 'Turn on tiers in YayLoyalty to use this trigger.', 'yayloyalty' );
+    }
+
+    /** Why "Customer got birthday points" can't run, or '' when it can: birthday points are a PRO campaign. */
+    public function birthday_setup_issue(): string {
+        return $this->is_pro ? '' : __( 'Needs YayLoyalty PRO with a birthday points campaign.', 'yayloyalty' );
+    }
+
+    /** @return array<string, string> The sources that start "Customer earned points" => what the merchant reads; birthday, referral and a workflow's award start their own. */
+    public function source_options(): array {
+        return [
+            LedgerSource::ORDER     => __( 'Order', 'yayloyalty' ),
+            LedgerSource::SIGNUP    => __( 'Sign-up', 'yayloyalty' ),
+            LedgerSource::REVIEW    => __( 'Product review', 'yayloyalty' ),
+            LedgerSource::SOCIAL    => __( 'Social action', 'yayloyalty' ),
+            LedgerSource::MILESTONE => __( 'Milestone', 'yayloyalty' ),
+            LedgerSource::RENEWAL   => __( 'Subscription renewal', 'yayloyalty' ),
+        ];
+    }
+
+    /** Why the referral triggers can't run on this site, or ''. */
+    public function referral_setup_issue(): string {
+        if ( ! $this->is_pro ) {
+            return __( 'Needs YayLoyalty PRO with the referral program turned on.', 'yayloyalty' );
+        }
+
+        if ( ! ProgramGate::program_enabled() ) {
+            return __( 'Turn on the loyalty program in YayLoyalty to use this trigger.', 'yayloyalty' );
+        }
+
+        return true === apply_filters( 'yayloyalty_referral_program_live', false ) ? '' : __( 'Turn on the referral program in YayLoyalty to use this trigger.', 'yayloyalty' );
     }
 
     /**

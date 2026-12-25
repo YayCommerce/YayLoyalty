@@ -36,7 +36,7 @@ final class Declarations {
 
         if ( method_exists( $module, 'feature' ) ) {
             $module->feature(
-                Handover::FEATURE,
+                Handover::EXPIRING_FEATURE,
                 [
                     'label'        => __( 'Points expiring soon email', 'yayloyalty' ),
                     'triggers'     => [ 'yayloyalty_points_expiring' ],
@@ -45,6 +45,32 @@ final class Declarations {
                     'ideas'        => [
                         __( 'Add a coupon when many points are about to expire', 'yayloyalty' ),
                         __( 'Send a second reminder 2 days before they expire', 'yayloyalty' ),
+                        __( 'Give your top tier a different message', 'yayloyalty' ),
+                    ],
+                ]
+            );
+            $module->feature(
+                Handover::REFERRAL_FEATURE,
+                [
+                    'label'        => __( 'Points earned email for referral rewards', 'yayloyalty' ),
+                    'triggers'     => [ 'yayloyalty_referral_points_rewarded' ],
+                    'settings_url' => admin_url( 'admin.php?page=yayloyalty#/referral/settings' ),
+                    'ideas'        => [
+                        __( 'Add a coupon to thank them for the referral', 'yayloyalty' ),
+                        __( 'Invite them to refer another friend', 'yayloyalty' ),
+                    ],
+                ]
+            );
+            $module->feature(
+                Handover::EARNED_FEATURE,
+                [
+                    'label'        => __( 'Points earned email', 'yayloyalty' ),
+                    'triggers'     => [ 'yayloyalty_points_earned' ],
+                    'settings_url' => admin_url( 'admin.php?page=yayloyalty#/settings/emails' ),
+                    'draft'        => [ $handover, 'points_earned_draft' ],
+                    'ideas'        => [
+                        __( 'Thank customers differently for an order, a review or signing up', 'yayloyalty' ),
+                        __( 'Add a coupon when they earn many points at once', 'yayloyalty' ),
                         __( 'Give your top tier a different message', 'yayloyalty' ),
                     ],
                 ]
@@ -74,7 +100,7 @@ final class Declarations {
             'yayloyalty_points_earned',
             [
                 'label'        => __( 'Customer earned points', 'yayloyalty' ),
-                'description'  => __( 'Starts when a customer gets reward points.', 'yayloyalty' ),
+                'description'  => __( 'Starts when a customer earns points for an action: an order, a review, signing up, sharing, a milestone or a renewal. Birthday and referral points have their own triggers.', 'yayloyalty' ),
                 'category'     => 'customer',
                 'icon'         => 'coins',
                 'provides'     => [ 'customer' ],
@@ -83,8 +109,16 @@ final class Declarations {
                         'label' => __( 'Points earned', 'yayloyalty' ),
                         'type'  => 'number',
                     ],
+                    'source' => [
+                        'label'   => __( 'Earned for', 'yayloyalty' ),
+                        'type'    => 'enum',
+                        'options' => [ $this->adapter, 'source_options' ],
+                    ],
                 ],
-                'sample_facts' => [ 'points' => 25 ],
+                'sample_facts' => [
+                    'points' => 25,
+                    'source' => 'order',
+                ],
             ]
         );
         $module->trigger(
@@ -128,6 +162,55 @@ final class Declarations {
                     'points'    => 150,
                     'days_left' => 7,
                 ],
+            ]
+        );
+
+        $module->trigger(
+            'yayloyalty_birthday_points',
+            [
+                'label'        => __( 'Customer got birthday points', 'yayloyalty' ),
+                'description'  => __( 'Starts when a customer gets their birthday points from a birthday campaign. (YayLoyalty PRO)', 'yayloyalty' ),
+                'category'     => 'customer',
+                'icon'         => 'calendar',
+                'provides'     => [ 'customer' ],
+                'facts'        => [
+                    'points' => [
+                        'label' => __( 'Birthday points', 'yayloyalty' ),
+                        'type'  => 'number',
+                    ],
+                ],
+                'sample_facts' => [ 'points' => 100 ],
+                'setup_issue'  => [ $this->adapter, 'birthday_setup_issue' ],
+            ]
+        );
+
+        $module->trigger(
+            'yayloyalty_referred_friend_signed_up',
+            [
+                'label'       => __( 'Referred friend signed up', 'yayloyalty' ),
+                'description' => __( 'Starts when someone creates an account from a customer’s referral link. The customer is the one who referred them. (YayLoyalty PRO)', 'yayloyalty' ),
+                'category'    => 'customer',
+                'icon'        => 'user-plus',
+                'provides'    => [ 'customer' ],
+                'setup_issue' => [ $this->adapter, 'referral_setup_issue' ],
+            ]
+        );
+        $module->trigger(
+            'yayloyalty_referral_points_rewarded',
+            [
+                'label'        => __( 'Referral points rewarded', 'yayloyalty' ),
+                'description'  => __( 'Starts when a customer gets points for a friend they referred. (YayLoyalty PRO)', 'yayloyalty' ),
+                'category'     => 'customer',
+                'icon'         => 'gift',
+                'provides'     => [ 'customer' ],
+                'facts'        => [
+                    'points' => [
+                        'label' => __( 'Points rewarded', 'yayloyalty' ),
+                        'type'  => 'number',
+                    ],
+                ],
+                'sample_facts' => [ 'points' => 1000 ],
+                'setup_issue'  => [ $this->adapter, 'referral_setup_issue' ],
             ]
         );
 
@@ -177,16 +260,12 @@ final class Declarations {
                         'id'   => 'trigger',
                         'step' => 'yayloyalty_points_earned',
                     ],
-                    [
-                        'id'     => 'email',
-                        'step'   => 'send_email',
-                        'config' => [
-                            'to'      => '{{ customer.email }}',
-                            'subject' => __( 'You earned {{ trigger.points }} points', 'yayloyalty' ),
-                            'heading' => __( 'More points for you', 'yayloyalty' ),
-                            'message' => __( '<p>Hi {{ customer.first_name | default: "there" }},</p><p>You just earned {{ trigger.points }} points. Your balance is now {{ customer.yayloyalty_points }} points.</p><p>{{ site.shop_button }}</p>', 'yayloyalty' ),
-                        ],
-                    ],
+                    self::email(
+                        'email',
+                        __( 'You earned {{ trigger.points }} points', 'yayloyalty' ),
+                        __( 'More points for you', 'yayloyalty' ),
+                        __( '<p>Hi {{ customer.first_name | default: "there" }},</p><p>You just earned {{ trigger.points }} points. Your balance is now {{ customer.yayloyalty_points }} points.</p><p>{{ site.shop_button }}</p>', 'yayloyalty' )
+                    ),
                 ],
             ]
         );
@@ -296,5 +375,192 @@ final class Declarations {
                 ],
             ]
         );
+
+        $module->template(
+            'yayloyalty_points_for_action',
+            [
+                'label'            => __( 'Points earned for an action', 'yayloyalty' ),
+                'description'      => __( 'Thank customers in their own words for each way they earn points: an order, a review, signing up or sharing.', 'yayloyalty' ),
+                'library_category' => 'customer_lifecycle',
+                'created'          => '2026-12-25',
+                'steps'            => [
+                    [
+                        'id'   => 'trigger',
+                        'step' => 'yayloyalty_points_earned',
+                    ],
+                    self::source_branch(
+                        'order',
+                        'order',
+                        __( 'You earned {{ trigger.points }} points for your order', 'yayloyalty' ),
+                        __( 'Thanks for your order', 'yayloyalty' ),
+                        __( '<p>Hi {{ customer.first_name | default: "there" }},</p><p>Your order just earned you {{ trigger.points }} points. Your balance is now {{ customer.yayloyalty_points }} points.</p><p>{{ site.shop_button }}</p>', 'yayloyalty' ),
+                        [
+                            self::source_branch(
+                                'review',
+                                'review',
+                                __( 'Thanks for your review: {{ trigger.points }} points', 'yayloyalty' ),
+                                __( 'Thanks for your review', 'yayloyalty' ),
+                                __( '<p>Hi {{ customer.first_name | default: "there" }},</p><p>Thanks for reviewing a product. You earned {{ trigger.points }} points, and your balance is now {{ customer.yayloyalty_points }} points.</p><p>{{ site.shop_button }}</p>', 'yayloyalty' ),
+                                [
+                                    self::source_branch(
+                                        'signup',
+                                        'signup',
+                                        __( 'Welcome: {{ trigger.points }} points to start', 'yayloyalty' ),
+                                        __( 'Welcome aboard', 'yayloyalty' ),
+                                        __( '<p>Hi {{ customer.first_name | default: "there" }},</p><p>Thanks for creating an account. Here are {{ trigger.points }} points to start with. Spend them on your first order.</p><p>{{ site.shop_button }}</p>', 'yayloyalty' ),
+                                        [
+                                            self::source_branch(
+                                                'social',
+                                                'social',
+                                                __( 'Thanks for sharing: {{ trigger.points }} points', 'yayloyalty' ),
+                                                __( 'Thanks for sharing', 'yayloyalty' ),
+                                                __( '<p>Hi {{ customer.first_name | default: "there" }},</p><p>Thanks for sharing our store. You earned {{ trigger.points }} points, and your balance is now {{ customer.yayloyalty_points }} points.</p><p>{{ site.shop_button }}</p>', 'yayloyalty' ),
+                                                [
+                                                    self::email(
+                                                        'other_email',
+                                                        __( 'You earned {{ trigger.points }} points', 'yayloyalty' ),
+                                                        __( 'More points for you', 'yayloyalty' ),
+                                                        __( '<p>Hi {{ customer.first_name | default: "there" }},</p><p>You just earned {{ trigger.points }} points. Your balance is now {{ customer.yayloyalty_points }} points.</p><p>{{ site.shop_button }}</p>', 'yayloyalty' )
+                                                    ),
+                                                ]
+                                            ),
+                                        ]
+                                    ),
+                                ]
+                            ),
+                        ]
+                    ),
+                ],
+            ]
+        );
+
+        $module->template(
+            'yayloyalty_birthday_coupon',
+            [
+                'label'            => __( 'Birthday coupon', 'yayloyalty' ),
+                'description'      => __( 'When customers get their birthday points, add a coupon only they can use. Needs a birthday points campaign in YayLoyalty PRO.', 'yayloyalty' ),
+                'library_category' => 'customer_lifecycle',
+                'created'          => '2026-12-25',
+                'steps'            => [
+                    [
+                        'id'   => 'trigger',
+                        'step' => 'yayloyalty_birthday_points',
+                    ],
+                    [
+                        'id'     => 'coupon',
+                        'step'   => 'generate_coupon',
+                        'config' => [
+                            'discount_type'     => 'percent',
+                            'amount'            => 10,
+                            'expiry_days'       => 30,
+                            'limit_to_customer' => true,
+                            'code_prefix'       => 'BDAY',
+                        ],
+                    ],
+                    self::email(
+                        'email',
+                        __( 'Happy birthday, {{ customer.first_name | default: "there" }}: a gift inside', 'yayloyalty' ),
+                        __( 'Happy birthday', 'yayloyalty' ),
+                        __( '<p>Hi {{ customer.first_name | default: "there" }},</p><p>Happy birthday! You got {{ trigger.points }} points, and here’s a coupon just for you:</p><p>{{ steps.coupon.box }}</p>', 'yayloyalty' )
+                    ),
+                ],
+            ]
+        );
+
+        $module->template(
+            'yayloyalty_referral_friend_joined',
+            [
+                'label'            => __( 'Your friend joined', 'yayloyalty' ),
+                'description'      => __( 'Tell customers when a friend they referred creates an account, so they know the referral counted.', 'yayloyalty' ),
+                'library_category' => 'customer_lifecycle',
+                'created'          => '2026-12-25',
+                'steps'            => [
+                    [
+                        'id'   => 'trigger',
+                        'step' => 'yayloyalty_referred_friend_signed_up',
+                    ],
+                    self::email(
+                        'email',
+                        __( 'A friend joined from your link', 'yayloyalty' ),
+                        __( 'Your friend joined', 'yayloyalty' ),
+                        __( '<p>Hi {{ customer.first_name | default: "there" }},</p><p>A friend you referred just created an account from your link. You can get your referral points once their first qualifying order is confirmed.</p><p>{{ site.shop_button }}</p>', 'yayloyalty' )
+                    ),
+                ],
+            ]
+        );
+
+        $module->template(
+            'yayloyalty_referral_reward',
+            [
+                'label'            => __( 'Referral reward', 'yayloyalty' ),
+                'description'      => __( 'When customers get points for a friend they referred, thank them with a coupon too.', 'yayloyalty' ),
+                'library_category' => 'customer_lifecycle',
+                'created'          => '2026-12-25',
+                'steps'            => [
+                    [
+                        'id'   => 'trigger',
+                        'step' => 'yayloyalty_referral_points_rewarded',
+                    ],
+                    [
+                        'id'     => 'coupon',
+                        'step'   => 'generate_coupon',
+                        'config' => [
+                            'discount_type'     => 'percent',
+                            'amount'            => 10,
+                            'expiry_days'       => 30,
+                            'limit_to_customer' => true,
+                            'code_prefix'       => 'THANKS',
+                        ],
+                    ],
+                    self::email(
+                        'email',
+                        __( 'Thanks for referring a friend', 'yayloyalty' ),
+                        __( 'Your referral paid off', 'yayloyalty' ),
+                        __( '<p>Hi {{ customer.first_name | default: "there" }},</p><p>You got {{ trigger.points }} points for referring a friend. To say thanks, here’s a coupon just for you:</p><p>{{ steps.coupon.box }}</p>', 'yayloyalty' )
+                    ),
+                ],
+            ]
+        );
+    }
+
+    /**
+     * A condition on the points' source: its email when it matches, else the next branch.
+     *
+     * @param array[] $otherwise
+     */
+    private static function source_branch( string $id, string $source, string $subject, string $heading, string $message, array $otherwise ): array {
+        return [
+            'id'        => $id,
+            'step'      => 'condition',
+            'config'    => self::source_is( $source ),
+            'then'      => [ self::email( $id . '_email', $subject, $heading, $message ) ],
+            'otherwise' => $otherwise,
+        ];
+    }
+
+    private static function source_is( string $source ): array {
+        return [
+            'match' => 'all',
+            'rules' => [
+                [
+                    'field'    => 'trigger.source',
+                    'operator' => 'is',
+                    'value'    => $source,
+                ],
+            ],
+        ];
+    }
+
+    private static function email( string $id, string $subject, string $heading, string $message ): array {
+        return [
+            'id'     => $id,
+            'step'   => 'send_email',
+            'config' => [
+                'to'      => '{{ customer.email }}',
+                'subject' => $subject,
+                'heading' => $heading,
+                'message' => $message,
+            ],
+        ];
     }
 }

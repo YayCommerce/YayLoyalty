@@ -144,6 +144,19 @@ class LedgerRepository extends AbstractRepository {
         return $this->select_entries( 'type = %s AND order_id = %d', [ LedgerType::EARN, $order_id ] );
     }
 
+    /** The milestone points $order_id still holds for $user_id, refunds taken off: what one milestone email reports. */
+    public function milestone_points_left( int $order_id, int $user_id ): int {
+        $points = 0;
+
+        foreach ( $this->earn_rows_for_order( $order_id ) as $row ) {
+            if ( LedgerSource::MILESTONE === $row->get_source() && $row->get_user_id() === $user_id ) {
+                $points += max( 0, $row->get_points() - $this->sum_refunded_for( $row, false ) );
+            }
+        }
+
+        return $points;
+    }
+
     /**
      * Earned and net points per order, for the orders that have earn rows; an order with none is absent.
      * Net is what is left after cancels and refunds (REFUND_EARN, and ADJUST rows a deleted refund restored).

@@ -3,30 +3,56 @@ namespace YayLoyalty\Integrations\YayMatik;
 
 use YayLoyalty\Engine\Expiry\ExpiryPolicy;
 use YayLoyalty\Helpers\EmailsHelper;
+use YayLoyalty\Enums\LedgerSource;
+use YayLoyalty\Enums\ReferenceType;
 use YayLoyalty\Helpers\SettingsHelper;
+use YayLoyalty\Models\LedgerEntry;
 
 defined( 'ABSPATH' ) || exit;
 
-/** Lets a YayMatik workflow send the Points expiring soon email in YayLoyalty's place. */
+/** Lets a YayMatik workflow send the Points expiring soon or Points earned email in YayLoyalty's place. */
 final class Handover {
 
-    public const FEATURE = 'yayloyalty_points_expiring_email';
+    public const EXPIRING_FEATURE = 'yayloyalty_points_expiring_email';
 
     /** PointsExpiringSoonEmail::ID, named here so this class loads without WooCommerce's WC_Email. */
-    public const EMAIL_ID = 'yayloyalty_points_expiring_soon';
+    public const EXPIRING_EMAIL_ID = 'yayloyalty_points_expiring_soon';
+
+    public const EARNED_FEATURE = 'yayloyalty_points_earned_email';
+
+    /** PointsEarnedEmail::ID, named here for the same reason. */
+    public const EARNED_EMAIL_ID = 'yayloyalty_points_earned';
+
+    /** The Points earned email for a referral payout only, taken over by a workflow on the referral trigger. */
+    public const REFERRAL_FEATURE = 'yayloyalty_referral_reward_email';
+
+    /** Email id => the feature a workflow takes it over as. */
+    private const FEATURES = [
+        self::EXPIRING_EMAIL_ID => self::EXPIRING_FEATURE,
+        self::EARNED_EMAIL_ID   => self::EARNED_FEATURE,
+    ];
+
+    /** Feature => the trigger its workflows start from. */
+    private const TRIGGERS = [
+        self::EXPIRING_FEATURE => 'yayloyalty_points_expiring',
+        self::EARNED_FEATURE   => 'yayloyalty_points_earned',
+        self::REFERRAL_FEATURE => 'yayloyalty_referral_points_rewarded',
+    ];
 
     /** @var callable */
     private $find_email;
 
-    /** @param callable|null $find_email fn(): ?\WC_Email. Default: the registered Points expiring soon email. */
+    /** @param callable|null $find_email fn( string $email_id ): ?\WC_Email. Default: the registered email. */
     public function __construct( ?callable $find_email = null ) {
-        $this->find_email = $find_email ?? static function () {
-            return EmailsHelper::registered_emails()[ self::EMAIL_ID ] ?? null;
+        $this->find_email = $find_email ?? static function ( string $email_id ) {
+            return EmailsHelper::registered_emails()[ $email_id ] ?? null;
         };
     }
 
     public function register(): void {
-        add_filter( 'woocommerce_email_enabled_' . self::EMAIL_ID, [ $this, 'is_email_enabled' ], 10, 2 );
+        foreach ( array_keys( self::FEATURES ) as $email_id ) {
+            add_filter( 'woocommerce_email_enabled_' . $email_id, [ $this, 'is_email_enabled' ], 10, 3 );
+        }
         add_filter( 'yayloyalty_email_row', [ $this, 'add_email_state' ], 10, 2 );
     }
 
@@ -38,41 +64,70 @@ final class Handover {
      * @return mixed
      */
     public function add_email_state( $row, $email ) {
-        if ( ! is_array( $row ) || ! is_object( $email ) || self::EMAIL_ID !== ( $email->id ?? '' ) ) {
+        $feature = self::feature_of( $email );
+
+        if ( ! is_array( $row ) || null === $feature ) {
             return $row;
         }
 
-        $state = self::state();
+        $state = self::state( $feature );
 
         if ( null !== $state ) {
-            $row['handover'] = $state;
+            // A workflow's sends skip the weekly cap and don't count toward it.
+            $row['handover'] = $state + [ 'capped' => is_callable( [ $email, 'is_capped' ] ) && true === $email->is_capped() ];
         }
 
         return $row;
     }
 
     /**
-     * Skips the send while a workflow sends it instead. Only a send sets the email's object to the customer:
-     * the claim and the Emails page read the merchant's switch, which this leaves alone.
+     * Skips the send while a workflow sends it instead. Only a send sets the email's object, to the customer
+     * or the awarded row: the claim and the Emails page read the merchant's switch, which this leaves alone.
      *
      * @param mixed $is_enabled
      * @param mixed $subject The email's object.
+     * @param mixed $email   The email.
      * @return mixed
      */
-    public function is_email_enabled( $is_enabled, $subject = null ) {
-        if ( ! $is_enabled || ! $subject instanceof \WP_User ) {
+    public function is_email_enabled( $is_enabled, $subject = null, $email = null ) {
+        $feature = self::feature_of( $email );
+
+        if ( ! $is_enabled || null === $feature || ! ( $subject instanceof \WP_User || $subject instanceof LedgerEntry ) ) {
             return $is_enabled;
         }
 
-        return ! self::is_replaced();
+        // "Points earned" doesn't start for a referral payout, so only a workflow on the referral trigger sends its email.
+        if ( self::EARNED_FEATURE === $feature && self::is_referral_payout( $subject ) ) {
+            $feature = self::REFERRAL_FEATURE;
+        }
+
+        return ! self::is_replaced( $feature );
+    }
+
+    /**
+     * A referral payout's row, the one "Referral points rewarded" starts from.
+     *
+     * @param mixed $subject
+     */
+    private static function is_referral_payout( $subject ): bool {
+        return $subject instanceof LedgerEntry && LedgerSource::REFERRAL === $subject->get_source() && ReferenceType::REFERRAL === $subject->get_reference_type();
+    }
+
+    /**
+     * The feature an email is taken over as, or null for any other email.
+     *
+     * @param mixed $email
+     */
+    private static function feature_of( $email ): ?string {
+        return is_object( $email ) ? self::FEATURES[ (string) ( $email->id ?? '' ) ] ?? null : null;
     }
 
     /** False without YayMatik, or when it is unsure, so YayLoyalty sends. */
-    public static function is_replaced(): bool {
+    public static function is_replaced( string $feature ): bool {
         $check = [ 'YayMatik\\Extension\\YayMatik', 'is_replaced' ];
 
         try {
-            return is_callable( $check ) && true === call_user_func( $check, self::FEATURE );
+            return is_callable( $check ) && true === call_user_func( $check, $feature );
         } catch ( \Throwable $e ) {
             return false;
         }
@@ -85,7 +140,7 @@ final class Handover {
      *
      * @return array{replaced: bool, trigger_active: bool, workflows: array<int, array{name: string, url: string, active: bool}>, upgrade_url: string}|null
      */
-    public static function state(): ?array {
+    public static function state( string $feature ): ?array {
         $handover = [ 'YayMatik\\Extension\\YayMatik', 'handover' ];
         $upgrade  = [ 'YayMatik\\Extension\\YayMatik', 'upgrade_url' ];
         $trigger  = [ 'YayMatik\\Extension\\YayMatik', 'is_trigger_active' ];
@@ -95,9 +150,9 @@ final class Handover {
         }
 
         try {
-            $state   = (array) call_user_func( $handover, self::FEATURE );
-            $upgrade = (string) call_user_func( $upgrade, self::FEATURE );
-            $trigger = is_callable( $trigger ) && true === call_user_func( $trigger, 'yayloyalty_points_expiring' );
+            $state   = (array) call_user_func( $handover, $feature );
+            $upgrade = (string) call_user_func( $upgrade, $feature );
+            $trigger = is_callable( $trigger ) && true === call_user_func( $trigger, self::TRIGGERS[ $feature ] ?? '' );
         } catch ( \Throwable $e ) {
             return null;
         }
@@ -127,7 +182,7 @@ final class Handover {
      * @return array[] A template chain; [] when the email isn't registered.
      */
     public function points_expiring_draft(): array {
-        $email = ( $this->find_email )();
+        $email = ( $this->find_email )( self::EXPIRING_EMAIL_ID );
 
         if ( ! $email ) {
             return [];
@@ -147,14 +202,67 @@ final class Handover {
                     'to'      => '{{ customer.email }}',
                     'subject' => self::merge_tags( (string) $email->get_option( 'subject', $email->get_default_subject() ), $email ),
                     'heading' => self::merge_tags( (string) $email->get_option( 'heading', $email->get_default_heading() ), $email ),
-                    'message' => self::message() . ( '' === trim( $additional ) ? '' : wpautop( $additional ) ),
+                    'message' => self::expiring_message() . ( '' === trim( $additional ) ? '' : wpautop( $additional ) ),
                 ],
             ],
         ];
     }
 
+    /**
+     * The Points earned email as a workflow, from its current settings: what "Create with YayMatik" opens.
+     *
+     * @return array[] A template chain; [] when the email isn't registered.
+     */
+    public function points_earned_draft(): array {
+        $email = ( $this->find_email )( self::EARNED_EMAIL_ID );
+
+        if ( ! $email ) {
+            return [];
+        }
+
+        $additional = self::merge_tags( (string) $email->get_option( 'additional_content' ), $email );
+
+        return [
+            [
+                'id'   => 'trigger',
+                'step' => 'yayloyalty_points_earned',
+            ],
+            [
+                'id'     => 'email',
+                'step'   => 'send_email',
+                'config' => [
+                    'to'      => '{{ customer.email }}',
+                    'subject' => self::merge_tags( (string) $email->get_option( 'subject', $email->get_default_subject() ), $email ),
+                    'heading' => self::merge_tags( (string) $email->get_option( 'heading', $email->get_default_heading() ), $email ),
+                    'message' => self::earned_message() . ( '' === trim( $additional ) ? '' : wpautop( $additional ) ),
+                ],
+            ],
+        ];
+    }
+
+    /** The template's body as merge-tag sentences: greeting, what they earned, the balance, the shop button. */
+    private static function earned_message(): string {
+        $label = esc_html( SettingsHelper::points_label_plural() );
+        /* translators: 1: number of points, 2: the store's points label, e.g. "Points". */
+        $earned = '<strong>' . sprintf( _x( '%1$s %2$s', 'points amount', 'yayloyalty' ), '{{ trigger.points }}', $label ) . '</strong>';
+        /* translators: 1: number of points, 2: the store's points label, e.g. "Points". */
+        $balance = sprintf( _x( '%1$s %2$s', 'points amount', 'yayloyalty' ), '{{ customer.yayloyalty_points }}', $label );
+
+        /* translators: %s: points with label, e.g. "50 Points". */
+        $sentence = sprintf( esc_html__( 'You earned %s.', 'yayloyalty' ), $earned ) . ' '
+            /* translators: %s: points with label, e.g. "120 Points". */
+            . sprintf( esc_html__( 'Your balance is now %s.', 'yayloyalty' ), '<strong>' . $balance . '</strong>' );
+
+        return '<p>' . self::greeting() . '</p><p>' . $sentence . '</p><p>{{ site.shop_button }}</p>';
+    }
+
+    private static function greeting(): string {
+        /* translators: %s: customer's first name. */
+        return sprintf( esc_html__( 'Hi %s,', 'yayloyalty' ), '{{ customer.first_name | default: "there" }}' );
+    }
+
     /** The template's body as merge-tag sentences: greeting, what expires, how to keep it, the shop button. */
-    private static function message(): string {
+    private static function expiring_message(): string {
         /* translators: 1: number of points, 2: the store's points label, e.g. "Points". */
         $points_html = '<strong>' . sprintf( _x( '%1$s %2$s', 'points amount', 'yayloyalty' ), '{{ trigger.points }}', esc_html( SettingsHelper::points_label_plural() ) ) . '</strong>';
         $is_batch    = ExpiryPolicy::current()->is_batch();
@@ -165,10 +273,7 @@ final class Handover {
             /* translators: 1: points with label, e.g. "120 Points"; 2: a merge tag for the days left; keep {{ … }} as it is. */
             : sprintf( esc_html__( '%1$s will expire in %2$s days.', 'yayloyalty' ), $points_html, '{{ trigger.days_left }}' ) . ' ' . esc_html__( 'Earn or redeem before then to keep them.', 'yayloyalty' );
 
-        /* translators: %s: customer's first name. */
-        $greeting = sprintf( esc_html__( 'Hi %s,', 'yayloyalty' ), '{{ customer.first_name | default: "there" }}' );
-
-        return '<p>' . $greeting . '</p><p>' . $expiring . '</p><p>{{ site.shop_button }}</p>';
+        return '<p>' . self::greeting() . '</p><p>' . $expiring . '</p><p>{{ site.shop_button }}</p>';
     }
 
     /**
@@ -189,6 +294,7 @@ final class Handover {
                 '{store_email}'  => (string) $email->get_from_address(),
                 '{points}'       => '{{ trigger.points }}',
                 '{points_label}' => SettingsHelper::points_label_plural(),
+                '{balance}'      => '{{ customer.yayloyalty_points }}',
                 /* translators: %s: a merge tag for the days left before points expire; keep {{ … }} as it is. */
                 '{expiry_date}'  => sprintf( __( 'in %s days', 'yayloyalty' ), '{{ trigger.days_left }}' ),
             ]

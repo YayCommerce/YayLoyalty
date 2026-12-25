@@ -10,6 +10,7 @@ const handover = (overrides: Partial<EmailHandover>): EmailHandover => ({
   trigger_active: false,
   workflows: [],
   upgrade_url: 'https://example.test/upgrade',
+  capped: false,
   ...overrides,
 });
 
@@ -20,7 +21,13 @@ describe('toHandoverStatus @P-14', () => {
         handover({ replaced: true, workflows: [workflow('a', false), workflow('b', true), workflow('c', true)] }),
         true,
       ),
-    ).toEqual({ kind: 'sent', names: 'b, c', url: 'https://example.test/wf/b' });
+    ).toEqual({ kind: 'sent', names: 'b, c', url: 'https://example.test/wf/b', uncapped: false });
+  });
+
+  test('a capped email sent by a workflow says the weekly limit no longer applies @P-15', () => {
+    const line = toHandoverStatus(handover({ replaced: true, capped: true, workflows: [workflow('a', true)] }), true);
+
+    expect(line).toMatchObject({ kind: 'sent', uncapped: true });
   });
 
   test('a workflow sends it even with the WooCommerce email switched off', () => {

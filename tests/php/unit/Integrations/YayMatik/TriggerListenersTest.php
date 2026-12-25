@@ -59,13 +59,51 @@ final class TriggerListenersTest extends TestCase {
 
 	public function test_points_earned_fires_for_a_positive_earn_row() {
 		$this->listeners->on_ledger_recorded( $this->row( 'earn', 'order', 25 ) );
-		$this->listeners->on_ledger_recorded( $this->row( 'earn', 'automation', 10 ) );
+		$this->listeners->on_ledger_recorded( $this->row( 'earn', 'review', 10 ) );
 
 		$this->assertSame(
 			[
-				[ 'yayloyalty_points_earned', [ 'user_id' => 7, 'points' => 25, 'event_id' => '1' ] ],
-				[ 'yayloyalty_points_earned', [ 'user_id' => 7, 'points' => 10, 'event_id' => '1' ] ],
+				[ 'yayloyalty_points_earned', [ 'user_id' => 7, 'points' => 25, 'source' => 'order', 'event_id' => '1' ] ],
+				[ 'yayloyalty_points_earned', [ 'user_id' => 7, 'points' => 10, 'source' => 'review', 'event_id' => '1' ] ],
 			],
+			$this->fired
+		);
+	}
+
+	/**
+	 * @group P-15
+	 */
+	public function test_points_earned_leaves_out_the_sources_with_their_own_trigger() {
+		$this->listeners->on_ledger_recorded( $this->row( 'earn', 'automation', 10 ) );
+		$this->listeners->on_ledger_recorded( $this->row( 'earn', 'birthday', 100 ) );
+		$this->listeners->on_ledger_recorded( new LedgerEntry( 3, 7, 1000, 1000, 'earn', 'referral', 'referral', 5 ) );
+
+		$this->assertNotContains( 'yayloyalty_points_earned', array_column( $this->fired, 0 ) );
+	}
+
+	/**
+	 * @group P-15
+	 */
+	public function test_an_orders_milestones_start_points_earned_once_with_their_total() {
+		$listeners = new TriggerListeners(
+			static function (): array {
+				return [];
+			},
+			static function ( int $order_id, int $user_id ): int {
+				return 5516 === $order_id && 7 === $user_id ? 300 : 0;
+			}
+		);
+		$first     = new LedgerEntry( 20, 7, 100, 100, 'earn', 'milestone', 'campaign', 1, 1, null, 5516 );
+		$last      = new LedgerEntry( 21, 7, 200, 300, 'earn', 'milestone', 'campaign', 2, 2, null, 5516 );
+
+		$listeners->on_ledger_recorded( $first );
+		$listeners->on_ledger_recorded( $last );
+		$this->assertSame( [], $this->fired, 'Each milestone row alone starts nothing.' );
+
+		$listeners->on_milestones_awarded( $last );
+		$listeners->on_milestones_awarded( new LedgerEntry( 22, 7, 50, 50, 'earn', 'milestone' ) );
+		$this->assertSame(
+			[ [ 'yayloyalty_points_earned', [ 'user_id' => 7, 'points' => 300, 'source' => 'milestone', 'event_id' => '21' ] ] ],
 			$this->fired
 		);
 	}
@@ -76,8 +114,8 @@ final class TriggerListenersTest extends TestCase {
 
 		$this->assertSame(
 			[
-				[ 'yayloyalty_points_earned', [ 'user_id' => 7, 'points' => 20, 'event_id' => '41' ] ],
-				[ 'yayloyalty_points_earned', [ 'user_id' => 7, 'points' => 20, 'event_id' => '42' ] ],
+				[ 'yayloyalty_points_earned', [ 'user_id' => 7, 'points' => 20, 'source' => 'order', 'event_id' => '41' ] ],
+				[ 'yayloyalty_points_earned', [ 'user_id' => 7, 'points' => 20, 'source' => 'order', 'event_id' => '42' ] ],
 			],
 			$this->fired
 		);
@@ -200,6 +238,7 @@ final class TriggerListenersTest extends TestCase {
 		$this->assertTrue( has_action( 'yayloyalty_tier_changed' ) );
 		$this->assertTrue( has_action( Emails::POINTS_EXPIRING_SOON_ACTION ) );
 		$this->assertTrue( has_filter( ExpiryReminders::CLAIM_FILTER ) );
+		$this->assertTrue( has_action( 'yayloyalty_referral_created' ) );
 	}
 
 	private function register_module( bool $is_ok ): void {
@@ -213,6 +252,152 @@ final class TriggerListenersTest extends TestCase {
 		$registrar->shouldReceive( 'module' )->once()->andReturn( $module );
 
 		( new Declarations( new Adapter( \Mockery::mock( CustomerReader::class ), null, true ) ) )->register( $registrar );
+	}
+
+	/**
+	 * @group P-15
+	 */
+	public function test_a_referral_payout_fires_referral_points_rewarded_for_the_advocate() {
+		$this->listeners->on_ledger_recorded( new LedgerEntry( 3, 7, 1000, 1000, 'earn', 'referral', 'referral', 5 ) );
+
+		$this->assertSame(
+			[
+				[ 'yayloyalty_referral_points_rewarded', [ 'user_id' => 7, 'points' => 1000, 'event_id' => '3' ] ],
+			],
+			$this->fired
+		);
+	}
+
+	/**
+	 * @group P-15
+	 */
+	public function test_birthday_points_fire_their_own_trigger() {
+		$this->listeners->on_ledger_recorded( $this->row( 'earn', 'birthday', 100, 7, 15 ) );
+		$this->listeners->on_ledger_recorded( $this->row( 'earn', 'order', 30, 7, 16 ) );
+
+		$this->assertSame(
+			[
+				[ 'yayloyalty_birthday_points', [ 'user_id' => 7, 'points' => 100, 'event_id' => '15' ] ],
+				[ 'yayloyalty_points_earned', [ 'user_id' => 7, 'points' => 30, 'source' => 'order', 'event_id' => '16' ] ],
+			],
+			$this->fired
+		);
+	}
+
+	/**
+	 * @group P-15
+	 */
+	public function test_only_a_referral_payout_fires_referral_points_rewarded() {
+		$this->listeners->on_ledger_recorded( new LedgerEntry( 3, 7, 50, 50, 'earn', 'referral' ) );
+		$this->listeners->on_ledger_recorded( new LedgerEntry( 4, 7, 50, 50, 'earn', 'order', 'referral', 5 ) );
+
+		$this->assertSame( [ 'yayloyalty_points_earned' ], array_column( $this->fired, 0 ), 'A referral row without its referral fires nothing; an order row with a referral reference is an order.' );
+	}
+
+	/**
+	 * @group P-15
+	 */
+	public function test_a_referral_created_fires_referred_friend_signed_up_for_the_advocate_without_the_friend() {
+		$this->given_settings( [] );
+		$this->given_advocates( [ 7 => [ 'customer' ] ] );
+
+		$this->listeners->on_referral_created( 5, 12, 7 );
+		$this->listeners->on_referral_created( 6, 13, 7 );
+		$this->listeners->on_referral_created( 7, 14, 0 );
+
+		$this->assertSame(
+			[
+				[ 'yayloyalty_referred_friend_signed_up', [ 'user_id' => 7, 'event_id' => '5' ] ],
+				[ 'yayloyalty_referred_friend_signed_up', [ 'user_id' => 7, 'event_id' => '6' ] ],
+			],
+			$this->fired
+		);
+	}
+
+	/**
+	 * @group P-15
+	 */
+	public function test_an_advocate_the_program_would_not_pay_starts_nothing() {
+		$this->given_settings( [ 'excluded_roles' => [ 'wholesale' ] ] );
+		$this->given_advocates(
+			[
+				7 => [ 'customer' ],
+				8 => [ 'wholesale' ],
+				9 => [ 'customer' ],
+			],
+			[ 9 ]
+		);
+
+		$this->listeners->on_referral_created( 1, 12, 8 );
+		$this->listeners->on_referral_created( 2, 12, 9 );
+		$this->listeners->on_referral_created( 3, 12, 404 );
+		$this->assertSame( [], $this->fired, 'Excluded role, opted out, no such user.' );
+
+		$this->listeners->on_referral_created( 4, 12, 7 );
+		$this->assertCount( 1, $this->fired );
+	}
+
+	/**
+	 * @group P-15
+	 */
+	public function test_an_advocate_at_the_referral_reward_limit_starts_nothing() {
+		$this->given_settings( [] );
+		$this->given_advocates( [ 7 => [ 'customer' ] ] );
+		\Brain\Monkey\Filters\expectApplied( 'yayloyalty_referral_advocate_capped' )->once()->with( false, 7 )->andReturn( true );
+
+		$this->listeners->on_referral_created( 4, 12, 7 );
+
+		$this->assertSame( [], $this->fired );
+	}
+
+	/**
+	 * @group P-15
+	 */
+	public function test_a_paused_program_starts_no_referral_sign_up() {
+		$this->given_settings( [ 'enabled' => false ] );
+		$this->given_advocates( [ 7 => [ 'customer' ] ] );
+
+		$this->listeners->on_referral_created( 4, 12, 7 );
+
+		$this->assertSame( [], $this->fired );
+	}
+
+	/**
+	 * @group P-15
+	 */
+	public function test_a_staff_grant_starts_points_earned_only_when_its_admin_asked_to_notify() {
+		$grant = new LedgerEntry( 9, 7, 40, 40, 'earn', 'order', 'order', 5516, null, null, 5516, 'Missing order points', 1 );
+
+		$this->listeners->on_ledger_recorded( $grant );
+		$this->assertSame( [], $this->fired, 'The commit alone starts nothing: the notify choice comes after it.' );
+
+		$this->listeners->on_order_points_granted( $grant, false );
+		$this->assertSame( [], $this->fired, 'Not notified: no email, so no workflow either.' );
+
+		$this->listeners->on_order_points_granted( $grant, true );
+		$this->listeners->on_order_points_granted( 'not a row', true );
+		$this->assertSame(
+			[ [ 'yayloyalty_points_earned', [ 'user_id' => 7, 'points' => 40, 'source' => 'order', 'event_id' => '9' ] ] ],
+			$this->fired
+		);
+	}
+
+
+	/**
+	 * @param array<int, string[]> $roles     User id => roles; any other id is no user.
+	 * @param int[]                $opted_out
+	 */
+	private function given_advocates( array $roles, array $opted_out = [] ): void {
+		\Brain\Monkey\Functions\when( 'get_userdata' )->alias(
+			static function ( $user_id ) use ( $roles ) {
+				return isset( $roles[ $user_id ] ) ? (object) [ 'roles' => $roles[ $user_id ] ] : false;
+			}
+		);
+		\Brain\Monkey\Functions\when( 'get_user_meta' )->alias(
+			static function ( $user_id ) use ( $opted_out ) {
+				return in_array( (int) $user_id, $opted_out, true ) ? '1' : '';
+			}
+		);
 	}
 
 	private function row( string $type, string $source, int $points, int $user_id = 7, int $id = 1 ): LedgerEntry {
