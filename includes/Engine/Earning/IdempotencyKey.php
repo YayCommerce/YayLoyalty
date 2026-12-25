@@ -172,7 +172,7 @@ final class IdempotencyKey {
     }
 
     /**
-     * A bulk run's adjustment key: one per user per run. `adjust` even for a balance-only row, so a retry with another lifetime choice still collides.
+     * A bulk run's adjustment key: one per user per run.
      *
      * @throws \InvalidArgumentException When an id is not positive.
      */
@@ -181,6 +181,7 @@ final class IdempotencyKey {
             throw new \InvalidArgumentException( 'YayLoyalty: a bulk run key needs a positive user id and run id.' );
         }
 
+        // `adjust` even for a balance-only row, so a retry with another lifetime choice still collides.
         return implode( self::SEPARATOR, [ LedgerType::ADJUST, (string) $user_id, 'run', (string) $run_id, 'bulk' ] );
     }
 

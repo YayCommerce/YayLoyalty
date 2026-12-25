@@ -4,10 +4,7 @@ import { fetchCustomerRows } from './customers-page.export';
 import type { CustomerListFilters } from './customers-page.filters';
 import { isRowSelected, type SelectionState } from './customers-page.selection';
 
-/**
- * The customers a bulk adjustment writes to, erased records left out. Read once before the first write, so a
- * balance that changes midway can't repeat or skip a customer.
- */
+/** The customers a bulk adjustment writes to, erased records left out. */
 export async function fetchCustomerIdsToAdjust(
   loadedRows: CustomerListRow[],
   filters: CustomerListFilters,
@@ -15,6 +12,7 @@ export async function fetchCustomerIdsToAdjust(
   signal?: AbortSignal,
 ): Promise<number[]> {
   if (selection.mode === 'all') {
+    // Read once, before the first write: a balance that changes midway can't repeat or skip a customer.
     const matching = await getCustomerExportIds({ ...filters, showErased: false }, signal);
     return matching.filter((id) => isRowSelected(selection, id));
   }

@@ -211,7 +211,7 @@ export function CustomersAdjustPointsDialog({
       return;
     }
 
-    // Bulk re-checks its count in useCustomersBulkActions, which reads the customers again before writing.
+    // Bulk re-checks its count in useCustomersBulkActions, which re-resolves the matching set before writing.
     onSubmit(result.data, bulk.effectiveCount);
   }
 
