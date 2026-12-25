@@ -162,6 +162,18 @@ final class HandoverTest extends TestCase {
 		$this->assertFalse( $handover->add_email_state( [ 'id' => 'x' ], self::email( Handover::EXPIRING_EMAIL_ID ) )['handover']['replaced'] );
 		$this->assertTrue( $handover->add_email_state( [ 'id' => 'x' ], self::email( Handover::EARNED_EMAIL_ID ) )['handover']['replaced'] );
 		$this->assertSame( [ 'id' => 'x' ], $handover->add_email_state( [ 'id' => 'x' ], self::email( 'yayloyalty_points_adjusted' ) ) );
+
+		$capped = new class() {
+
+			/** @var string */
+			public $id = Handover::EARNED_EMAIL_ID;
+
+			public function is_capped(): bool {
+				return true;
+			}
+		};
+		$this->assertTrue( $handover->add_email_state( [ 'id' => 'x' ], $capped )['handover']['capped'], 'The page says a workflow skips the weekly limit.' );
+		$this->assertFalse( $handover->add_email_state( [ 'id' => 'x' ], self::email( Handover::EXPIRING_EMAIL_ID ) )['handover']['capped'] );
 	}
 
 	public function test_the_draft_from_the_default_settings() {

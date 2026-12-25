@@ -10,11 +10,13 @@ export function HandoverLine({ title, handover, enabled }: { title: string; hand
 
   let status: string;
   let link: { url: string; text: string };
+  let note = '';
 
   switch (line.kind) {
     case 'sent':
       status = __('Sent by YayMatik:', 'yayloyalty');
       link = { url: line.url, text: line.names };
+      note = line.uncapped ? __('The weekly email limit doesn’t apply to emails a workflow sends.', 'yayloyalty') : '';
       break;
     case 'stalled':
       status = __('Its YayMatik workflow can’t send it now, so YayLoyalty sends it:', 'yayloyalty');
@@ -25,7 +27,7 @@ export function HandoverLine({ title, handover, enabled }: { title: string; hand
       link = { url: line.url, text: line.name };
       break;
     case 'other_workflow':
-      status = __('Switched off here, but an active YayMatik workflow uses this reminder and may email customers.', 'yayloyalty');
+      status = __('Switched off here, but an active YayMatik workflow uses this email’s trigger and may email customers.', 'yayloyalty');
       link = { url: line.url, text: line.name };
       break;
     case 'switched_off':
@@ -46,6 +48,7 @@ export function HandoverLine({ title, handover, enabled }: { title: string; hand
           {link.text}
         </a>
       )}
+      {note && <span className="opacity-80"> {note}</span>}
     </li>
   );
 }

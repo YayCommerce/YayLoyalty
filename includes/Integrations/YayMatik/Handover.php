@@ -73,7 +73,8 @@ final class Handover {
         $state = self::state( $feature );
 
         if ( null !== $state ) {
-            $row['handover'] = $state;
+            // A workflow's sends skip the weekly cap and don't count toward it.
+            $row['handover'] = $state + [ 'capped' => is_callable( [ $email, 'is_capped' ] ) && true === $email->is_capped() ];
         }
 
         return $row;

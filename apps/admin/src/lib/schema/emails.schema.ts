@@ -46,6 +46,8 @@ export type EmailHandover = {
   trigger_active: boolean;
   workflows: { name: string; url: string; active: boolean }[];
   upgrade_url: string;
+  /** The weekly email limit can stop it; a workflow's sends skip that limit. */
+  capped: boolean;
 };
 
 export type EmailGroup = { group: string; group_label: string; items: EmailItem[] };
