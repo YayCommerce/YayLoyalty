@@ -59,13 +59,51 @@ final class TriggerListenersTest extends TestCase {
 
 	public function test_points_earned_fires_for_a_positive_earn_row() {
 		$this->listeners->on_ledger_recorded( $this->row( 'earn', 'order', 25 ) );
-		$this->listeners->on_ledger_recorded( $this->row( 'earn', 'automation', 10 ) );
+		$this->listeners->on_ledger_recorded( $this->row( 'earn', 'review', 10 ) );
 
 		$this->assertSame(
 			[
 				[ 'yayloyalty_points_earned', [ 'user_id' => 7, 'points' => 25, 'source' => 'order', 'event_id' => '1' ] ],
-				[ 'yayloyalty_points_earned', [ 'user_id' => 7, 'points' => 10, 'source' => 'automation', 'event_id' => '1' ] ],
+				[ 'yayloyalty_points_earned', [ 'user_id' => 7, 'points' => 10, 'source' => 'review', 'event_id' => '1' ] ],
 			],
+			$this->fired
+		);
+	}
+
+	/**
+	 * @group P-15
+	 */
+	public function test_points_earned_leaves_out_the_sources_with_their_own_trigger() {
+		$this->listeners->on_ledger_recorded( $this->row( 'earn', 'automation', 10 ) );
+		$this->listeners->on_ledger_recorded( $this->row( 'earn', 'birthday', 100 ) );
+		$this->listeners->on_ledger_recorded( new LedgerEntry( 3, 7, 1000, 1000, 'earn', 'referral', 'referral', 5 ) );
+
+		$this->assertNotContains( 'yayloyalty_points_earned', array_column( $this->fired, 0 ) );
+	}
+
+	/**
+	 * @group P-15
+	 */
+	public function test_an_orders_milestones_start_points_earned_once_with_their_total() {
+		$listeners = new TriggerListeners(
+			static function (): array {
+				return [];
+			},
+			static function ( int $order_id, int $user_id ): int {
+				return 5516 === $order_id && 7 === $user_id ? 300 : 0;
+			}
+		);
+		$first     = new LedgerEntry( 20, 7, 100, 100, 'earn', 'milestone', 'campaign', 1, 1, null, 5516 );
+		$last      = new LedgerEntry( 21, 7, 200, 300, 'earn', 'milestone', 'campaign', 2, 2, null, 5516 );
+
+		$listeners->on_ledger_recorded( $first );
+		$listeners->on_ledger_recorded( $last );
+		$this->assertSame( [], $this->fired, 'Each milestone row alone starts nothing.' );
+
+		$listeners->on_milestones_awarded( $last );
+		$listeners->on_milestones_awarded( new LedgerEntry( 22, 7, 50, 50, 'earn', 'milestone' ) );
+		$this->assertSame(
+			[ [ 'yayloyalty_points_earned', [ 'user_id' => 7, 'points' => 300, 'source' => 'milestone', 'event_id' => '21' ] ] ],
 			$this->fired
 		);
 	}
@@ -219,12 +257,11 @@ final class TriggerListenersTest extends TestCase {
 	/**
 	 * @group P-15
 	 */
-	public function test_a_referral_payout_also_fires_referral_points_rewarded_for_the_advocate() {
+	public function test_a_referral_payout_fires_referral_points_rewarded_for_the_advocate() {
 		$this->listeners->on_ledger_recorded( new LedgerEntry( 3, 7, 1000, 1000, 'earn', 'referral', 'referral', 5 ) );
 
 		$this->assertSame(
 			[
-				[ 'yayloyalty_points_earned', [ 'user_id' => 7, 'points' => 1000, 'source' => 'referral', 'event_id' => '3' ] ],
 				[ 'yayloyalty_referral_points_rewarded', [ 'user_id' => 7, 'points' => 1000, 'event_id' => '3' ] ],
 			],
 			$this->fired
@@ -234,13 +271,12 @@ final class TriggerListenersTest extends TestCase {
 	/**
 	 * @group P-15
 	 */
-	public function test_birthday_points_also_fire_their_own_trigger() {
+	public function test_birthday_points_fire_their_own_trigger() {
 		$this->listeners->on_ledger_recorded( $this->row( 'earn', 'birthday', 100, 7, 15 ) );
 		$this->listeners->on_ledger_recorded( $this->row( 'earn', 'order', 30, 7, 16 ) );
 
 		$this->assertSame(
 			[
-				[ 'yayloyalty_points_earned', [ 'user_id' => 7, 'points' => 100, 'source' => 'birthday', 'event_id' => '15' ] ],
 				[ 'yayloyalty_birthday_points', [ 'user_id' => 7, 'points' => 100, 'event_id' => '15' ] ],
 				[ 'yayloyalty_points_earned', [ 'user_id' => 7, 'points' => 30, 'source' => 'order', 'event_id' => '16' ] ],
 			],
@@ -255,7 +291,7 @@ final class TriggerListenersTest extends TestCase {
 		$this->listeners->on_ledger_recorded( new LedgerEntry( 3, 7, 50, 50, 'earn', 'referral' ) );
 		$this->listeners->on_ledger_recorded( new LedgerEntry( 4, 7, 50, 50, 'earn', 'order', 'referral', 5 ) );
 
-		$this->assertSame( [ 'yayloyalty_points_earned', 'yayloyalty_points_earned' ], array_column( $this->fired, 0 ) );
+		$this->assertSame( [ 'yayloyalty_points_earned' ], array_column( $this->fired, 0 ), 'A referral row without its referral fires nothing; an order row with a referral reference is an order.' );
 	}
 
 	/**

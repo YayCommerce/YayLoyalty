@@ -92,7 +92,8 @@ final class HandoverTest extends TestCase {
 		$this->assertTrue( $handover->is_email_enabled( true, null, $email ), 'The merchant’s switch keeps its value.' );
 
 		\YayMatik\Extension\YayMatik::$replaced = [ Handover::EARNED_FEATURE ];
-		$this->assertFalse( $handover->is_email_enabled( true, $payout, $email ), 'A points earned workflow sends it too.' );
+		$this->assertTrue( $handover->is_email_enabled( true, $payout, $email ), 'Points earned never starts for a payout, so its workflow can’t send it.' );
+		$this->assertFalse( $handover->is_email_enabled( true, self::award(), $email ) );
 	}
 
 	public function test_no_state_without_yaymatik() {
@@ -271,20 +272,13 @@ final class HandoverTest extends TestCase {
 					'step' => 'yayloyalty_points_earned',
 				],
 				[
-					'id'     => 'check',
-					'step'   => 'condition',
-					'config' => Handover::earned_email_condition(),
-					'then'   => [
-						[
-							'id'     => 'email',
-							'step'   => 'send_email',
-							'config' => [
-								'to'      => '{{ customer.email }}',
-								'subject' => '[{{ site.name }}]: You earned {{ trigger.points }} points',
-								'heading' => 'You earned points',
-								'message' => '<p>Hi {{ customer.first_name | default: "there" }},</p><p>You earned <strong>{{ trigger.points }} points</strong>. Your balance is now <strong>{{ customer.yayloyalty_points }} points</strong>.</p><p>{{ site.shop_button }}</p>',
-							],
-						],
+					'id'     => 'email',
+					'step'   => 'send_email',
+					'config' => [
+						'to'      => '{{ customer.email }}',
+						'subject' => '[{{ site.name }}]: You earned {{ trigger.points }} points',
+						'heading' => 'You earned points',
+						'message' => '<p>Hi {{ customer.first_name | default: "there" }},</p><p>You earned <strong>{{ trigger.points }} points</strong>. Your balance is now <strong>{{ customer.yayloyalty_points }} points</strong>.</p><p>{{ site.shop_button }}</p>',
 					],
 				],
 			],
@@ -300,7 +294,7 @@ final class HandoverTest extends TestCase {
 				'subject'            => '{points} {points_label}, {balance} in all',
 				'additional_content' => 'Thanks from {site_title}',
 			]
-		)[1]['then'][0]['config'];
+		)[1]['config'];
 
 		$this->assertSame( '{{ trigger.points }} Stars, {{ customer.yayloyalty_points }} in all', $config['subject'] );
 		$this->assertStringContainsString( '<strong>{{ trigger.points }} Stars</strong>', $config['message'] );

@@ -90,18 +90,15 @@ final class Adapter {
         return $this->is_pro ? '' : __( 'Needs YayLoyalty PRO with a birthday points campaign.', 'yayloyalty' );
     }
 
-    /** @return array<string, string> The sources that start "Customer earned points" => what the merchant reads. */
+    /** @return array<string, string> The sources that start "Customer earned points" => what the merchant reads; birthday, referral and a workflow's award start their own. */
     public function source_options(): array {
         return [
-            LedgerSource::ORDER      => __( 'Order', 'yayloyalty' ),
-            LedgerSource::SIGNUP     => __( 'Sign-up', 'yayloyalty' ),
-            LedgerSource::REVIEW     => __( 'Product review', 'yayloyalty' ),
-            LedgerSource::SOCIAL     => __( 'Social action', 'yayloyalty' ),
-            LedgerSource::REFERRAL   => __( 'Referral', 'yayloyalty' ),
-            LedgerSource::BIRTHDAY   => __( 'Birthday', 'yayloyalty' ),
-            LedgerSource::MILESTONE  => __( 'Milestone', 'yayloyalty' ),
-            LedgerSource::RENEWAL    => __( 'Subscription renewal', 'yayloyalty' ),
-            LedgerSource::AUTOMATION => __( 'Workflow award', 'yayloyalty' ),
+            LedgerSource::ORDER     => __( 'Order', 'yayloyalty' ),
+            LedgerSource::SIGNUP    => __( 'Sign-up', 'yayloyalty' ),
+            LedgerSource::REVIEW    => __( 'Product review', 'yayloyalty' ),
+            LedgerSource::SOCIAL    => __( 'Social action', 'yayloyalty' ),
+            LedgerSource::MILESTONE => __( 'Milestone', 'yayloyalty' ),
+            LedgerSource::RENEWAL   => __( 'Subscription renewal', 'yayloyalty' ),
         ];
     }
 

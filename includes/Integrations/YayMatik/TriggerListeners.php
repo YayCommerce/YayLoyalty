@@ -11,6 +11,7 @@ use YayLoyalty\Enums\LedgerType;
 use YayLoyalty\Enums\ReferenceType;
 use YayLoyalty\Enums\TierChangeReason;
 use YayLoyalty\Models\LedgerEntry;
+use YayLoyalty\Repositories\LedgerRepository;
 use YayLoyalty\Repositories\TierRepository;
 use YayLoyalty\Utils\Dates;
 
@@ -21,18 +22,33 @@ final class TriggerListeners {
 
     private const SOURCE = 'YayMatik';
 
+    /**
+     * Sources "points earned" leaves out, so it starts only where the Points earned email reports an action:
+     * birthday and referral points have their own triggers, and a workflow's award is the workflow's own.
+     */
+    private const OWN_TRIGGER_SOURCES = [ LedgerSource::BIRTHDAY, LedgerSource::REFERRAL, LedgerSource::AUTOMATION ];
+
     /** The tier changes that start "tier reached". */
     private const TIER_REASONS = [ TierChangeReason::EARN, TierChangeReason::ADJUSTMENT, TierChangeReason::MANUAL ];
 
     /** @var callable */
     private $find_tiers;
 
+    /** @var callable */
+    private $milestone_points;
+
     /** @var int The user of the last ledger row when it was an imported one, else 0. */
     private $imported_user_id = 0;
 
-    /** @param callable|null $find_tiers fn( int[] $ids ): array<int, Tier>. Default: TierRepository::find_many(). */
-    public function __construct( ?callable $find_tiers = null ) {
-        $this->find_tiers = $find_tiers ?? [ new TierRepository(), 'find_many' ];
+    /**
+     * @param callable|null $find_tiers       fn( int[] $ids ): array<int, Tier>. Default: TierRepository::find_many().
+     * @param callable|null $milestone_points fn( int $order_id, int $user_id ): int. Default: LedgerRepository::milestone_points_left().
+     */
+    public function __construct( ?callable $find_tiers = null, ?callable $milestone_points = null ) {
+        $this->find_tiers       = $find_tiers ?? [ new TierRepository(), 'find_many' ];
+        $this->milestone_points = $milestone_points ?? static function ( int $order_id, int $user_id ): int {
+            return ( new LedgerRepository() )->milestone_points_left( $order_id, $user_id );
+        };
     }
 
     public function register(): void {
@@ -43,6 +59,7 @@ final class TriggerListeners {
         add_filter( ExpiryReminders::CLAIM_FILTER, [ $this, 'is_claiming_reminders' ] );
         add_action( 'yayloyalty_referral_created', [ $this, 'on_referral_created' ], 10, 3 );
         add_action( OrderPointsRestController::GRANTED_ACTION, [ $this, 'on_order_points_granted' ], 10, 2 );
+        add_action( Emails::MILESTONES_AWARDED_ACTION, [ $this, 'on_milestones_awarded' ] );
     }
 
     /**
@@ -61,7 +78,10 @@ final class TriggerListeners {
             return;
         }
 
-        self::fire_points_earned( $entry );
+        // An order's milestones start it once, from on_milestones_awarded(), as they get one email.
+        if ( ! in_array( $entry->get_source(), self::OWN_TRIGGER_SOURCES, true ) && LedgerSource::MILESTONE !== $entry->get_source() ) {
+            self::fire_points_earned( $entry, $entry->get_points() );
+        }
 
         if ( LedgerSource::BIRTHDAY === $entry->get_source() ) {
             self::fire(
@@ -191,7 +211,24 @@ final class TriggerListeners {
      */
     public function on_order_points_granted( $entry, $notify ): void {
         if ( true === $notify && $entry instanceof LedgerEntry && self::is_award( $entry ) ) {
-            self::fire_points_earned( $entry );
+            self::fire_points_earned( $entry, $entry->get_points() );
+        }
+    }
+
+    /**
+     * Starts "points earned" once for an order's milestones, with every milestone point the order still holds.
+     *
+     * @param mixed $last The last milestone row; anything else is ignored.
+     */
+    public function on_milestones_awarded( $last ): void {
+        if ( ! $last instanceof LedgerEntry || ! self::is_award( $last ) || null === $last->get_own_order_id() ) {
+            return;
+        }
+
+        $points = (int) ( $this->milestone_points )( (int) $last->get_own_order_id(), $last->get_user_id() );
+
+        if ( $points > 0 ) {
+            self::fire_points_earned( $last, $points );
         }
     }
 
@@ -206,14 +243,14 @@ final class TriggerListeners {
         return LedgerType::EARN === $entry->get_type() && $entry->get_points() > 0 && $entry->get_user_id() > 0;
     }
 
-    private static function fire_points_earned( LedgerEntry $entry ): void {
+    private static function fire_points_earned( LedgerEntry $entry, int $points ): void {
         self::fire(
             'yayloyalty_points_earned',
             $entry->get_user_id(),
-            static function () use ( $entry ): array {
+            static function () use ( $entry, $points ): array {
                 // Not a fact: YayMatik counts equal payloads in one request once, so two equal awards need different ids.
                 return [
-                    'points'   => $entry->get_points(),
+                    'points'   => $points,
                     'source'   => $entry->get_source(),
                     'event_id' => (string) $entry->get_id(),
                 ];

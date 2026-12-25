@@ -4,7 +4,6 @@ namespace YayTests\Unit\Integrations\YayMatik;
 use Brain\Monkey\Functions;
 use YayLoyalty\Integrations\YayMatik\Adapter;
 use YayLoyalty\Integrations\YayMatik\Declarations;
-use YayLoyalty\Integrations\YayMatik\Handover;
 use YayLoyalty\Repositories\CustomerReader;
 use YayTests\Unit\TestCase;
 
@@ -100,7 +99,7 @@ final class DeclarationsCatalogTest extends TestCase {
 
 		$this->assertSame( 'enum', $source['type'] );
 		$this->assertSame( [ $this->adapter, 'source_options' ], $source['options'] );
-		$this->assertSame( [ 'order', 'signup', 'review', 'social', 'referral', 'birthday', 'milestone', 'renewal', 'automation' ], array_keys( $this->adapter->source_options() ) );
+		$this->assertSame( [ 'order', 'signup', 'review', 'social', 'milestone', 'renewal' ], array_keys( $this->adapter->source_options() ) );
 	}
 
 	public function test_the_referral_triggers_run_for_the_advocate_and_carry_no_personal_data() {
@@ -116,39 +115,18 @@ final class DeclarationsCatalogTest extends TestCase {
 		$this->assertSame( 'number', $this->module->declared['trigger']['yayloyalty_referral_points_rewarded']['facts']['points']['type'] );
 	}
 
-	public function test_points_earned_for_an_action_emails_on_every_branch_but_what_the_email_skips() {
+	public function test_every_branch_of_points_earned_for_an_action_emails_the_customer() {
 		$steps = $this->module->declared['template']['yayloyalty_points_for_action']['steps'];
 
 		$this->assertSame( 'yayloyalty_points_earned', $steps[0]['step'] );
+		$this->assertTrue( self::ends_in_email( array_slice( $steps, 1 ) ) );
 		$this->assertSame( [ 'order', 'review', 'signup', 'social' ], self::branch_sources( $steps[1] ) );
-
-		$last = self::last_branch( $steps[1] );
-		$this->assertSame( Handover::earned_email_condition(), $last['config'] );
-		$this->assertTrue( self::ends_in_email( $last['then'] ) );
-		$this->assertArrayNotHasKey( 'otherwise', $last, 'Birthday points and a workflow award send nothing.' );
 	}
 
-	public function test_the_points_balance_email_skips_what_the_email_skips() {
+	public function test_the_points_balance_email_emails_every_award() {
 		$steps = $this->module->declared['template']['yayloyalty_points_balance']['steps'];
 
-		$this->assertSame( Handover::earned_email_condition(), $steps[1]['config'] );
-		$this->assertTrue( self::ends_in_email( $steps[1]['then'] ) );
-	}
-
-	public function test_the_earned_email_condition_skips_birthday_and_workflow_awards() {
-		$this->assertSame(
-			[
-				[ 'trigger.source', 'is_not', 'birthday' ],
-				[ 'trigger.source', 'is_not', 'automation' ],
-			],
-			array_map(
-				static function ( array $rule ): array {
-					return [ $rule['field'], $rule['operator'], $rule['value'] ];
-				},
-				Handover::earned_email_condition()['rules']
-			)
-		);
-		$this->assertSame( 'all', Handover::earned_email_condition()['match'] );
+		$this->assertSame( [ 'yayloyalty_points_earned', 'send_email' ], array_column( $steps, 'step' ) );
 	}
 
 	public function test_the_new_templates_start_from_their_triggers() {
@@ -211,25 +189,16 @@ final class DeclarationsCatalogTest extends TestCase {
 	}
 
 	/**
-	 * @return string[] The source each branch checks, in order, up to the last condition.
+	 * @return string[] The source each nested condition checks, in order.
 	 */
 	private static function branch_sources( array $step ): array {
 		$sources = [];
 
-		while ( isset( $step['otherwise'] ) ) {
+		while ( 'condition' === ( $step['step'] ?? '' ) ) {
 			$sources[] = $step['config']['rules'][0]['value'];
-			$step      = $step['otherwise'][0];
+			$step      = $step['otherwise'][0] ?? [];
 		}
 
 		return $sources;
-	}
-
-	/** The condition every other branch falls through to. */
-	private static function last_branch( array $step ): array {
-		while ( isset( $step['otherwise'] ) ) {
-			$step = $step['otherwise'][0];
-		}
-
-		return $step;
 	}
 }

@@ -96,7 +96,12 @@ final class Handover {
             return $is_enabled;
         }
 
-        return ! self::is_replaced( $feature ) && ! ( self::is_referral_payout( $subject ) && self::is_replaced( self::REFERRAL_FEATURE ) );
+        // "Points earned" doesn't start for a referral payout, so only a workflow on the referral trigger sends its email.
+        if ( self::EARNED_FEATURE === $feature && self::is_referral_payout( $subject ) ) {
+            $feature = self::REFERRAL_FEATURE;
+        }
+
+        return ! self::is_replaced( $feature );
     }
 
     /**
@@ -204,30 +209,6 @@ final class Handover {
     }
 
     /**
-     * The check a workflow sending the Points earned email needs, so it skips what the email never reports:
-     * birthday points, which the Birthday points email reports, and a workflow's own award.
-     *
-     * @return array A condition step's config.
-     */
-    public static function earned_email_condition(): array {
-        return [
-            'match' => 'all',
-            'rules' => [
-                [
-                    'field'    => 'trigger.source',
-                    'operator' => 'is_not',
-                    'value'    => LedgerSource::BIRTHDAY,
-                ],
-                [
-                    'field'    => 'trigger.source',
-                    'operator' => 'is_not',
-                    'value'    => LedgerSource::AUTOMATION,
-                ],
-            ],
-        ];
-    }
-
-    /**
      * The Points earned email as a workflow, from its current settings: what "Create with YayMatik" opens.
      *
      * @return array[] A template chain; [] when the email isn't registered.
@@ -247,20 +228,13 @@ final class Handover {
                 'step' => 'yayloyalty_points_earned',
             ],
             [
-                'id'     => 'check',
-                'step'   => 'condition',
-                'config' => self::earned_email_condition(),
-                'then'   => [
-                    [
-                        'id'     => 'email',
-                        'step'   => 'send_email',
-                        'config' => [
-                            'to'      => '{{ customer.email }}',
-                            'subject' => self::merge_tags( (string) $email->get_option( 'subject', $email->get_default_subject() ), $email ),
-                            'heading' => self::merge_tags( (string) $email->get_option( 'heading', $email->get_default_heading() ), $email ),
-                            'message' => self::earned_message() . ( '' === trim( $additional ) ? '' : wpautop( $additional ) ),
-                        ],
-                    ],
+                'id'     => 'email',
+                'step'   => 'send_email',
+                'config' => [
+                    'to'      => '{{ customer.email }}',
+                    'subject' => self::merge_tags( (string) $email->get_option( 'subject', $email->get_default_subject() ), $email ),
+                    'heading' => self::merge_tags( (string) $email->get_option( 'heading', $email->get_default_heading() ), $email ),
+                    'message' => self::earned_message() . ( '' === trim( $additional ) ? '' : wpautop( $additional ) ),
                 ],
             ],
         ];

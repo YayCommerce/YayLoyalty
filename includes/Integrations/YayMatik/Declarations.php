@@ -100,7 +100,7 @@ final class Declarations {
             'yayloyalty_points_earned',
             [
                 'label'        => __( 'Customer earned points', 'yayloyalty' ),
-                'description'  => __( 'Starts when a customer gets reward points.', 'yayloyalty' ),
+                'description'  => __( 'Starts when a customer earns points for an action: an order, a review, signing up, sharing, a milestone or a renewal. Birthday and referral points have their own triggers.', 'yayloyalty' ),
                 'category'     => 'customer',
                 'icon'         => 'coins',
                 'provides'     => [ 'customer' ],
@@ -260,19 +260,12 @@ final class Declarations {
                         'id'   => 'trigger',
                         'step' => 'yayloyalty_points_earned',
                     ],
-                    [
-                        'id'     => 'check',
-                        'step'   => 'condition',
-                        'config' => Handover::earned_email_condition(),
-                        'then'   => [
-                            self::email(
-                                'email',
-                                __( 'You earned {{ trigger.points }} points', 'yayloyalty' ),
-                                __( 'More points for you', 'yayloyalty' ),
-                                __( '<p>Hi {{ customer.first_name | default: "there" }},</p><p>You just earned {{ trigger.points }} points. Your balance is now {{ customer.yayloyalty_points }} points.</p><p>{{ site.shop_button }}</p>', 'yayloyalty' )
-                            ),
-                        ],
-                    ],
+                    self::email(
+                        'email',
+                        __( 'You earned {{ trigger.points }} points', 'yayloyalty' ),
+                        __( 'More points for you', 'yayloyalty' ),
+                        __( '<p>Hi {{ customer.first_name | default: "there" }},</p><p>You just earned {{ trigger.points }} points. Your balance is now {{ customer.yayloyalty_points }} points.</p><p>{{ site.shop_button }}</p>', 'yayloyalty' )
+                    ),
                 ],
             ]
         );
@@ -423,19 +416,12 @@ final class Declarations {
                                                 __( 'Thanks for sharing', 'yayloyalty' ),
                                                 __( '<p>Hi {{ customer.first_name | default: "there" }},</p><p>Thanks for sharing our store. You earned {{ trigger.points }} points, and your balance is now {{ customer.yayloyalty_points }} points.</p><p>{{ site.shop_button }}</p>', 'yayloyalty' ),
                                                 [
-                                                    [
-                                                        'id'     => 'other',
-                                                        'step'   => 'condition',
-                                                        'config' => Handover::earned_email_condition(),
-                                                        'then'   => [
-                                                            self::email(
-                                                                'other_email',
-                                                                __( 'You earned {{ trigger.points }} points', 'yayloyalty' ),
-                                                                __( 'More points for you', 'yayloyalty' ),
-                                                                __( '<p>Hi {{ customer.first_name | default: "there" }},</p><p>You just earned {{ trigger.points }} points. Your balance is now {{ customer.yayloyalty_points }} points.</p><p>{{ site.shop_button }}</p>', 'yayloyalty' )
-                                                            ),
-                                                        ],
-                                                    ],
+                                                    self::email(
+                                                        'other_email',
+                                                        __( 'You earned {{ trigger.points }} points', 'yayloyalty' ),
+                                                        __( 'More points for you', 'yayloyalty' ),
+                                                        __( '<p>Hi {{ customer.first_name | default: "there" }},</p><p>You just earned {{ trigger.points }} points. Your balance is now {{ customer.yayloyalty_points }} points.</p><p>{{ site.shop_button }}</p>', 'yayloyalty' )
+                                                    ),
                                                 ]
                                             ),
                                         ]
