@@ -16,7 +16,7 @@ created: 2026-12-22
 # P-27 A refused points debit takes the reward off the saved order
 
 <!-- yay:links -->
-[R-38](../roadmap/v1.1.2.md#r-38-a-failed-points-debit-leaves-a-payable-order-with-the-free-product-or-shipping-still-at-0) · [R-38 brief](../briefs/R-38-a-failed-points-debit-leaves-a-payable-order-with.md)
+[PR #328](https://github.com/YayCommerce/YayLoyalty/pull/328) · [R-38](../roadmap/v1.1.2.md#r-38-a-failed-points-debit-leaves-a-payable-order-with-the-free-product-or-shipping-still-at-0) · [R-38 brief](../briefs/R-38-a-failed-points-debit-leaves-a-payable-order-with.md)
 <!-- /yay:links -->
 
 ## Goal

@@ -16,7 +16,7 @@ created: 2026-12-22
 # P-26 A declined payment gives the points back and the retry spends them again
 
 <!-- yay:links -->
-[BS-17](../brainstorms/2026-12-22-a-declined-payment-gives-the-points-back-and-the-r.md) · [R-37](../roadmap/v1.1.2.md#r-37-a-declined-payment-keeps-the-spent-points-and-the-retry-costs-full-price) · [R-37 brief](../briefs/R-37-a-declined-payment-keeps-the-spent-points-and-the.md)
+[PR #329](https://github.com/YayCommerce/YayLoyalty/pull/329) · [BS-17](../brainstorms/2026-12-22-a-declined-payment-gives-the-points-back-and-the-r.md) · [R-37](../roadmap/v1.1.2.md#r-37-a-declined-payment-keeps-the-spent-points-and-the-retry-costs-full-price) · [R-37 brief](../briefs/R-37-a-declined-payment-keeps-the-spent-points-and-the.md)
 <!-- /yay:links -->
 
 ## Goal

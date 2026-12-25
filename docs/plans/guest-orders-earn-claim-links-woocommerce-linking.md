@@ -16,7 +16,7 @@ created: 2026-12-18
 # P-24 Guest orders earn: claim links, WooCommerce linking and a cut-off
 
 <!-- yay:links -->
-[BS-8](../brainstorms/2026-12-01-guest-orders-earn-without-a-hunt-claim-links-wooco.md) · [R-23](../roadmap/v1.1.2.md#r-23-guest-orders-earn-without-a-hunt-claim-links-woocommerce-order-linking-and-a-cut-off) · [R-23 brief](../briefs/R-23-guest-orders-earn-without-a-hunt-claim-links-wooco.md)
+[PR #326](https://github.com/YayCommerce/YayLoyalty/pull/326) · [BS-8](../brainstorms/2026-12-01-guest-orders-earn-without-a-hunt-claim-links-wooco.md) · [R-23](../roadmap/v1.1.2.md#r-23-guest-orders-earn-without-a-hunt-claim-links-woocommerce-order-linking-and-a-cut-off) · [R-23 brief](../briefs/R-23-guest-orders-earn-without-a-hunt-claim-links-wooco.md)
 <!-- /yay:links -->
 
 ## Goal
