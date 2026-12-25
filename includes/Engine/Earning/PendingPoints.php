@@ -3,6 +3,7 @@ namespace YayLoyalty\Engine\Earning;
 
 use Automattic\WooCommerce\Caches\OrderCache;
 use Automattic\WooCommerce\Internal\DataStores\Orders\OrdersTableDataStoreMeta;
+use YayLoyalty\Database\QueryException;
 use YayLoyalty\Database\Transaction;
 use YayLoyalty\Engine\Privacy\ErasedAccount;
 use YayLoyalty\Enums\OrderStatus;
@@ -33,10 +34,16 @@ final class PendingPoints {
     public const META_CAMPAIGN = '_yayloyalty_campaign_id';
 
     /**
-     * What the refunds made before each award left: ledger row id => `refunds`, their ids, and `kept`, order item id =>
-     * the line total scored. A row that isn't in it counted none.
+     * What the refunds made before each award left: ledger row id => `refunds`, their ids, and `kept` and `kept_tax`,
+     * order item id => the line total and tax scored. A row that isn't in it counted none.
      */
     public const META_COUNTED_REFUNDS = '_yayloyalty_counted_refunds';
+
+    /**
+     * What each award was worked out on: ledger row id => `counted`, the order items its campaign counted => their `product` and scored `amount`, and `with_tax`.
+     * A row that isn't in it counted every line, without tax.
+     */
+    public const META_AWARD_BASIS = '_yayloyalty_award_basis';
 
     private CustomerRepository $customers;
 
@@ -242,12 +249,13 @@ final class PendingPoints {
      * trigger's row, META_CAMPAIGN keeps the first row's campaign. Call once
      * per awarded row, never for a duplicate, or the sum double counts.
      *
-     * @param array{refunds?: int[], kept?: array<int, float>} $counted_refunds $entry's META_COUNTED_REFUNDS value; [] when no refund came first.
+     * @param array{refunds?: int[], kept?: array<int, float>, kept_tax?: array<int, float>} $counted_refunds $entry's META_COUNTED_REFUNDS value; [] when no refund came first.
+     * @param array{counted?: array<int, array{product: int, amount: float}>, with_tax?: bool} $basis          $entry's META_AWARD_BASIS value, from BaseCalculator::basis(); [] when every line counts.
      */
-    public function mark_awarded( int $order_id, LedgerEntry $entry, array $counted_refunds = [] ): void {
-        $order = wc_get_order( $order_id );
+    public function mark_awarded( int $order_id, LedgerEntry $entry, array $counted_refunds = [], array $basis = [] ): void {
+        $order = self::read_from_database( $order_id );
 
-        if ( ! $order instanceof \WC_Order ) {
+        if ( null === $order ) {
             return;
         }
 
@@ -257,15 +265,75 @@ final class PendingPoints {
             $order->update_meta_data( self::META_CAMPAIGN, $entry->get_campaign_id() );
         }
 
-        self::set_counted_refunds( $order, (int) $entry->get_id(), $counted_refunds );
+        self::set_for_entry( $order, self::META_COUNTED_REFUNDS, (int) $entry->get_id(), $counted_refunds );
+        self::set_for_entry( $order, self::META_AWARD_BASIS, (int) $entry->get_id(), $basis );
         self::save_meta( $order );
+
+        // WooCommerce doesn't report a failed write. Without the record, a refund would take points for lines that earned none.
+        $saved = [] === $basis ? null : self::read_from_database( $order_id );
+        // Not left in the cache: the transaction may still roll back.
+        self::forget( $order );
+
+        if ( null !== $saved && null === self::award_basis( $saved, (int) $entry->get_id() ) ) {
+            throw new QueryException( 'write', '', esc_html( self::META_AWARD_BASIS . ' of order ' . $order_id ) );
+        }
+
+        // Another request may have cached the order as it was before the commit.
+        Transaction::after_commit( static fn() => self::forget( $order ) );
+
+        if ( [] !== array_filter( array_keys( $basis['counted'] ?? [] ), static fn( int $item_id ): bool => $item_id < 0 ) ) {
+            self::name_lines_once_saved( $order_id, (int) $entry->get_id() );
+        }
+    }
+
+    /**
+     * An order created as completed earns before WooCommerce saves its lines: gives the recorded lines their ids right after.
+     * Until then, and if that save never comes, a refund finds them by product.
+     */
+    private static function name_lines_once_saved( int $order_id, int $entry_id ): void {
+        $listener = static function ( $saved ) use ( &$listener, $order_id, $entry_id ): void {
+            if ( ! $saved instanceof \WC_Order || $saved->get_id() !== $order_id ) {
+                return;
+            }
+
+            $order = self::read_from_database( $order_id );
+            $basis = null === $order ? null : self::award_basis( $order, $entry_id );
+
+            if ( null === $basis ) {
+                remove_action( 'woocommerce_after_order_object_save', $listener );
+                return;
+            }
+
+            $products = array_map( static fn( \WC_Order_Item $item ): int => $item instanceof \WC_Order_Item_Product ? $item->get_product_id() : 0, $order->get_items() );
+            $counted  = [];
+
+            foreach ( $basis['counted'] as $item_id => $line ) {
+                // Lines are saved in the order they were scored, so the first free one of the product is it.
+                $found = $item_id < 0 ? array_search( $line['product'], array_diff_key( $products, $counted ), true ) : $item_id;
+
+                // Another copy of the order was saved before the lines were: wait for theirs.
+                if ( false === $found ) {
+                    return;
+                }
+
+                $counted[ $found ] = $line;
+            }
+
+            remove_action( 'woocommerce_after_order_object_save', $listener );
+
+            self::set_for_entry( $order, self::META_AWARD_BASIS, $entry_id, array_replace( $basis, [ 'counted' => $counted ] ) );
+            self::save_meta( $order );
+            self::forget( $order );
+        };
+
+        add_action( 'woocommerce_after_order_object_save', $listener );
     }
 
     /**
      * Stores the refunds an earn row came after on its order, for counted_refunds() to read. The order is read again first,
      * so another row's refunds stored meanwhile are kept.
      *
-     * @param array{refunds: int[], kept: array<int, float>} $counted_refunds ContextFactory::counted_refunds().
+     * @param array{refunds: int[], kept: array<int, float>, kept_tax: array<int, float>} $counted_refunds ContextFactory::counted_refunds().
      */
     public static function record_counted_refunds( int $order_id, int $entry_id, array $counted_refunds ): void {
         $order = self::read_from_database( $order_id );
@@ -274,37 +342,63 @@ final class PendingPoints {
             return;
         }
 
-        self::set_counted_refunds( $order, $entry_id, $counted_refunds );
+        self::set_for_entry( $order, self::META_COUNTED_REFUNDS, $entry_id, $counted_refunds );
         self::save_meta( $order );
         // Another request may have cached the order as it was before the commit.
         Transaction::after_commit( static fn() => self::forget( $order ) );
     }
 
-    /** @param array{refunds?: int[], kept?: array<int, float>} $counted_refunds [] sets nothing. */
-    private static function set_counted_refunds( \WC_Order $order, int $entry_id, array $counted_refunds ): void {
-        if ( [] === $counted_refunds ) {
+    /**
+     * Sets one ledger row's value in an order meta keyed by row id.
+     *
+     * @param array<string, mixed> $value [] sets nothing.
+     */
+    private static function set_for_entry( \WC_Order $order, string $meta_key, int $entry_id, array $value ): void {
+        if ( [] === $value ) {
             return;
         }
 
-        $counted = $order->get_meta( self::META_COUNTED_REFUNDS );
-        $counted = is_array( $counted ) ? $counted : [];
+        $by_entry = $order->get_meta( $meta_key );
+        $by_entry = is_array( $by_entry ) ? $by_entry : [];
 
-        $counted[ $entry_id ] = $counted_refunds;
-        $order->update_meta_data( self::META_COUNTED_REFUNDS, $counted );
+        $by_entry[ $entry_id ] = $value;
+        $order->update_meta_data( $meta_key, $by_entry );
     }
 
     /**
-     * The refunds an earn row was scored without, so they are not taken from it again, and the line totals it was scored on.
+     * What an earn row was worked out on, so its refunds are shared the same way whatever its campaign says by then.
      *
-     * @return array{refunds: int[], kept: array<int, float>}|null Null when it counted none.
+     * @return array{counted: array<int, array{product: int, amount: float}>, with_tax: bool}|null Null when every line counts, without tax.
+     */
+    public static function award_basis( \WC_Order $order, int $entry_id ): ?array {
+        $by_entry = $order->get_meta( self::META_AWARD_BASIS );
+        $row      = is_array( $by_entry ) ? ( $by_entry[ $entry_id ] ?? null ) : null;
+
+        return is_array( $row ) && isset( $row['counted'] ) ? [
+            'counted'  => array_map(
+                static fn( $line ): array => [
+                    'product' => (int) ( $line['product'] ?? 0 ),
+                    'amount'  => (float) ( $line['amount'] ?? 0 ),
+                ],
+                (array) $row['counted']
+            ),
+            'with_tax' => ! empty( $row['with_tax'] ),
+        ] : null;
+    }
+
+    /**
+     * The refunds an earn row was scored without, so they are not taken from it again, and the line totals and taxes it was scored on.
+     *
+     * @return array{refunds: int[], kept: array<int, float>, kept_tax: array<int, float>}|null Null when it counted none.
      */
     public static function counted_refunds( \WC_Order $order, int $entry_id ): ?array {
         $counted = $order->get_meta( self::META_COUNTED_REFUNDS );
         $row     = is_array( $counted ) ? ( $counted[ $entry_id ] ?? null ) : null;
 
         return is_array( $row ) && isset( $row['refunds'], $row['kept'] ) ? [
-            'refunds' => array_map( 'intval', (array) $row['refunds'] ),
-            'kept'    => array_map( 'floatval', (array) $row['kept'] ),
+            'refunds'  => array_map( 'intval', (array) $row['refunds'] ),
+            'kept'     => array_map( 'floatval', (array) $row['kept'] ),
+            'kept_tax' => array_map( 'floatval', (array) ( $row['kept_tax'] ?? [] ) ),
         ] : null;
     }
 
@@ -314,7 +408,7 @@ final class PendingPoints {
      * HPOS turns save_meta_data() into save() once date_modified is in the
      * past; the filter is WooCommerce's own switch for that.
      */
-    public static function save_meta( \WC_Order $order ): void {
+    public static function save_meta( \WC_Abstract_Order $order ): void {
         add_filter( 'woocommerce_orders_table_datastore_should_save_after_meta_change', '__return_false' );
 
         try {

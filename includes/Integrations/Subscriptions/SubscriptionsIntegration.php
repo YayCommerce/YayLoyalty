@@ -25,6 +25,7 @@ final class SubscriptionsIntegration {
         PendingPoints::META_EARNED,
         PendingPoints::META_CAMPAIGN,
         PendingPoints::META_COUNTED_REFUNDS,
+        PendingPoints::META_AWARD_BASIS,
         CommitWriter::META_POINTS,
         CommitWriter::META_VALUE,
         CommitWriter::META_CLAIM_DUE,

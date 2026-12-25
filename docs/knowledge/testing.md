@@ -1,7 +1,7 @@
 ---
 area: testing
 updated: 2026-12-25
-updated_ref: c0c96a6a
+updated_ref: acb50d0f
 covers: [tests/php/, tests/js/, tests/unit/, tests/integration/, tests/bootstrap.php, phpunit.xml.dist, phpunit-integration.xml.dist, tests/e2e/.wp-env.json]
 ---
 
@@ -117,6 +117,7 @@ Run one test with `vendor/bin/phpunit -c tests/php/unit.xml.dist --filter <Name>
 | Two requests on one order move the pending total once; the lock comes before any read | integration | important | `tests/php/integration/Engine/Earning/PendingPointsOverlapTest.php` @P-36 | `includes/Engine/Earning/PendingPoints.php` |
 | An order moved to another customer earns once; its pending points move with it; refunds and milestones stay with who earned; it uses up no milestone step of its new customer (BL-83) | unit + integration | critical | `tests/php/unit/Engine/Earning/IdempotencyKeyTest.php`, `tests/php/integration/Engine/Earning/MovedOrderEarningTest.php`, `MovedOrderPendingTest.php`, `tests/php/integration/Pro/Milestones/MovedOrderMilestoneTest.php` @P-38 | `includes/Services/LedgerService.php`, `includes/Engine/Earning/PendingPoints.php`, `Listeners/OrderListener.php`, `includes/Pro/Milestones/MilestoneReconcile.php` |
 | Refunds before the award: kept lines, one net row, later refunds, a full refund | integration | critical | `tests/php/integration/Engine/Earning/RefundBeforeAwardTest.php` @P-30 (Pro cases in the renewal, milestone, referral and resume tests) | `includes/Engine/Earning/KeptLines.php`, `Reversal.php` |
+| A refund takes back by what the award counted: exclusions, categories or tax changed since, two awards on one order | unit + integration | critical | `tests/php/unit/Engine/Points/AwardBasisTest.php`, `tests/php/integration/Engine/Earning/RefundByAwardBasisTest.php` @P-43 | `includes/Engine/Points/BaseCalculator.php`, `includes/Engine/Earning/Reversal.php` |
 | `Reversal::gift_target` (free reward refunds) | integration | critical | `tests/php/integration/Engine/Redemption/FreeRewardRefundTest.php` @P-11 | `includes/Engine/Redemption/Reversal.php` |
 | `Reward::config_conflict` (free product targets) | integration | important | `tests/php/integration/Models/RewardFreeProductValidationTest.php` @P-11 @P-22 | `includes/Models/Reward.php` |
 | `lookups/products` with `giveable` (the free product picker) | integration | important | `tests/php/integration/Controllers/LookupRestControllerTest.php` @P-22 | `includes/Controllers/LookupRestController.php` |
