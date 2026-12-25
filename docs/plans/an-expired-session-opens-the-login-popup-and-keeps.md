@@ -1,7 +1,7 @@
 ---
 id: P-41
 title: An expired session opens the login popup and keeps the edits
-status: in-progress
+status: done
 from: BS-30
 roadmap: R-45
 design:
