@@ -9,7 +9,7 @@ picture: confirmed 2026-12-24
 mockup:
 type: fix
 branch: fix/p-39-points-discount-matches-what-woocommerce-allo
-pr:
+pr: 350
 editions: [pro, lite]
 created: 2026-12-24
 ---
