@@ -3,7 +3,6 @@ namespace YayLoyalty\Pro\Helpers;
 
 use YayLoyalty\Controllers\CustomerRowFilters;
 use YayLoyalty\Enums\CustomerFilters;
-use YayLoyalty\Repositories\TierRepository;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -12,9 +11,9 @@ defined( 'ABSPATH' ) || exit;
  * segment is { name, filters }; name is the identity, and a collision is
  * rejected rather than upserted. Filters are whitelisted on read as well as
  * write: the blob is localised straight into the page and drives Select
- * values. `tier` is the one list-valued filter: live tier ids as strings,
- * plus `none`, so a deleted tier drops out on the next read and the rest of
- * the segment still applies. Writes are read-check-write without locking, accepted: a small
+ * values. `tier` is the one list-valued filter: tier ids as strings, plus
+ * `none`. A deleted tier's id stays, so the filter matches no one instead of
+ * disappearing. Writes are read-check-write without locking, accepted: a small
  * admin-edited list where a retry fixes a lost race.
  */
 final class CustomerSegmentsHelper {
@@ -57,10 +56,9 @@ final class CustomerSegmentsHelper {
         $items = isset( $stored['items'] ) && is_array( $stored['items'] ) ? $stored['items'] : $stored;
 
         $segments = [];
-        $tiers    = [] === $items ? [] : self::tier_tokens();
 
         foreach ( $items as $item ) {
-            $segment = self::sanitize_one( $item, $tiers );
+            $segment = self::sanitize_one( $item );
 
             if ( null !== $segment ) {
                 $segments[] = $segment;
@@ -114,7 +112,7 @@ final class CustomerSegmentsHelper {
         $segments   = self::get_segments();
         $segments[] = [
             'name'    => $name,
-            'filters' => self::sanitize_filters( $filters, self::tier_tokens() ),
+            'filters' => self::sanitize_filters( $filters ),
         ];
 
         // Not autoloaded: read on one admin screen only.
@@ -163,11 +161,10 @@ final class CustomerSegmentsHelper {
     }
 
     /**
-     * @param mixed    $item
-     * @param string[] $tiers tier_tokens().
+     * @param mixed $item
      * @return array{name: string, filters: array<string, string|string[]>}|null
      */
-    private static function sanitize_one( $item, array $tiers ): ?array {
+    private static function sanitize_one( $item ): ?array {
         if ( ! is_array( $item ) ) {
             return null;
         }
@@ -182,21 +179,20 @@ final class CustomerSegmentsHelper {
 
         return [
             'name'    => $name,
-            'filters' => self::sanitize_filters( $filters, $tiers ),
+            'filters' => self::sanitize_filters( $filters ),
         ];
     }
 
     /**
      * Whitelists and coerces; always returns every key so the SPA reads a
      * complete CustomerListFilters patch. is_scalar() guards the cast: the REST arg is
-     * an open object, so a value can arrive as an array. `tier` keeps only
-     * tier_tokens() entries, in the stored order, and reads as [] when missing.
+     * an open object, so a value can arrive as an array. `tier` keeps tier ids,
+     * live or not, and `none`, in the stored order, and reads as [] when missing.
      *
      * @param array<string, mixed> $filters
-     * @param string[]             $tiers tier_tokens().
      * @return array<string, string|string[]>
      */
-    private static function sanitize_filters( array $filters, array $tiers ): array {
+    private static function sanitize_filters( array $filters ): array {
         $clean = [];
 
         foreach ( self::FILTER_SCHEMA as $field => $allowed ) {
@@ -213,23 +209,11 @@ final class CustomerSegmentsHelper {
                         static fn( $token ) => is_scalar( $token ) ? (string) $token : '',
                         $tier
                     ),
-                    static fn( $token ) => in_array( $token, $tiers, true )
+                    static fn( $token ) => CustomerRowFilters::TIER_NONE === $token || ( ctype_digit( $token ) && (int) $token >= 1 )
                 )
             )
         );
 
         return $clean;
-    }
-
-    /** @return string[] The values a segment's `tier` may hold: live tier ids as strings, and `none`. */
-    private static function tier_tokens(): array {
-        $tokens = array_map(
-            static fn( $tier ) => (string) $tier->get_id(),
-            ( new TierRepository() )->live()
-        );
-
-        $tokens[] = CustomerRowFilters::TIER_NONE;
-
-        return $tokens;
     }
 }

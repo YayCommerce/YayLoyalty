@@ -23,7 +23,7 @@ const savedSegmentWireSchema = z.object({
   filters: z.object({
     balance_range: balanceRangeSchema,
     expiring_soon: expiringSoonSchema,
-    /** Live tier ids as strings, plus `none`; a segment saved before tiers has no key. */
+    /** Tier ids as strings, a deleted tier's too, plus `none`; a segment saved before tiers has no key. */
     tier: z.array(z.string()).default([]),
   }),
 });
