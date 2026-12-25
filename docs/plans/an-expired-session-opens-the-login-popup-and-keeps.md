@@ -9,14 +9,14 @@ picture: confirmed 2026-12-25
 mockup:
 type: fix
 branch: fix/p-41-an-expired-session-opens-the-login-popup-and
-pr:
+pr: 353
 editions: [free, pro]
 created: 2026-12-25
 ---
 # P-41 An expired session opens the login popup and keeps the edits
 
 <!-- yay:links -->
-[branch `fix/p-41-an-expired-session-opens-the-login-popup-and`](https://github.com/YayCommerce/YayLoyalty/tree/fix/p-41-an-expired-session-opens-the-login-popup-and) · [BS-30](../brainstorms/2026-12-25-an-expired-session-opens-the-wordpress-login-popup.md) · [R-45](../roadmap/v1.1.2.md#r-45-an-expired-session-reloads-the-admin-mid-save-and-loses-unsaved-edits) · [R-45 brief](../briefs/R-45-an-expired-session-reloads-the-admin-mid-save-and.md)
+[PR #353](https://github.com/YayCommerce/YayLoyalty/pull/353) · [BS-30](../brainstorms/2026-12-25-an-expired-session-opens-the-wordpress-login-popup.md) · [R-45](../roadmap/v1.1.2.md#r-45-an-expired-session-reloads-the-admin-mid-save-and-loses-unsaved-edits) · [R-45 brief](../briefs/R-45-an-expired-session-reloads-the-admin-mid-save-and.md)
 <!-- /yay:links -->
 
 ## Goal
