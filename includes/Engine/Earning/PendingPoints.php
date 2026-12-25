@@ -280,6 +280,53 @@ final class PendingPoints {
 
         // Another request may have cached the order as it was before the commit.
         Transaction::after_commit( static fn() => self::forget( $order ) );
+
+        if ( [] !== array_filter( array_keys( $basis['counted'] ?? [] ), static fn( int $item_id ): bool => $item_id < 0 ) ) {
+            self::name_lines_once_saved( $order_id, (int) $entry->get_id() );
+        }
+    }
+
+    /**
+     * An order created as completed earns before WooCommerce saves its lines: gives the recorded lines their ids right after.
+     * Until then, and if that save never comes, a refund finds them by product.
+     */
+    private static function name_lines_once_saved( int $order_id, int $entry_id ): void {
+        $listener = static function ( $saved ) use ( &$listener, $order_id, $entry_id ): void {
+            if ( ! $saved instanceof \WC_Order || $saved->get_id() !== $order_id ) {
+                return;
+            }
+
+            $order = self::read_from_database( $order_id );
+            $basis = null === $order ? null : self::award_basis( $order, $entry_id );
+
+            if ( null === $basis ) {
+                remove_action( 'woocommerce_after_order_object_save', $listener );
+                return;
+            }
+
+            $products = array_map( static fn( \WC_Order_Item $item ): int => $item instanceof \WC_Order_Item_Product ? $item->get_product_id() : 0, $order->get_items() );
+            $counted  = [];
+
+            foreach ( $basis['counted'] as $item_id => $line ) {
+                // Lines are saved in the order they were scored, so the first free one of the product is it.
+                $found = $item_id < 0 ? array_search( $line['product'], array_diff_key( $products, $counted ), true ) : $item_id;
+
+                // Another copy of the order was saved before the lines were: wait for theirs.
+                if ( false === $found ) {
+                    return;
+                }
+
+                $counted[ $found ] = $line;
+            }
+
+            remove_action( 'woocommerce_after_order_object_save', $listener );
+
+            self::set_for_entry( $order, self::META_AWARD_BASIS, $entry_id, array_replace( $basis, [ 'counted' => $counted ] ) );
+            self::save_meta( $order );
+            self::forget( $order );
+        };
+
+        add_action( 'woocommerce_after_order_object_save', $listener );
     }
 
     /**

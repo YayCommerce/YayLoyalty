@@ -405,21 +405,76 @@ final class RefundByAwardBasisTest extends WP_UnitTestCase {
 		$this->assertSame( [ 0 ], $this->taken( $order ) );
 	}
 
-	/** The $50 line is raised to $100 after the award: refunding half of it is half of its 50 points. */
-	public function test_a_line_made_dearer_since_carries_what_it_was_scored_on() {
+	/**
+	 * A line of $50 whose price staff change after the award: a refund of it takes the same share of its 50 points.
+	 *
+	 * @testWith [100, 50, 25]
+	 *           [100, 100, 50]
+	 *           [25, 25, 50]
+	 *           [25, 12.5, 25]
+	 */
+	public function test_a_line_repriced_since_carries_what_it_was_scored_on( float $price, float $refunded, int $taken ) {
 		$order = $this->order( [ [ 50, 0 ], [ 50, 0 ] ] );
 		$this->complete( $order );
 		$order = wc_get_order( $order->get_id() );
 		$item  = array_values( $order->get_items() )[0];
-		$item->set_total( '100' );
+		$item->set_total( (string) $price );
 		$item->save();
 		$order = wc_get_order( $order->get_id() );
-		$order->set_total( '150' );
+		$order->set_total( (string) ( $price + 50 ) );
 		$order->save();
 
-		$this->refund( wc_get_order( $order->get_id() ), [ 0 => [ 50, 0 ] ] );
+		$this->refund( wc_get_order( $order->get_id() ), [ 0 => [ $refunded, 0 ] ] );
 
-		$this->assertSame( [ 25 ], $this->taken( $order ) );
+		$this->assertSame( [ $taken ], $this->taken( $order ) );
+	}
+
+	/**
+	 * $20 of A's $100 is refunded before the award, so A is scored on 80 of 180 points; then its price changes.
+	 *
+	 * @testWith [150, 65, 40]
+	 *           [60, 40, 80]
+	 */
+	public function test_a_line_refunded_before_the_award_and_repriced_since_keeps_its_share( float $price, float $refunded, int $taken ) {
+		$order = $this->order( [ [ 100, 0 ], [ 100, 0 ] ] );
+		$this->refund( $order, [ 0 => [ 20, 0 ] ] );
+		$this->complete( $order );
+		$this->assertSame( [ 180 ], $this->earned( $order ) );
+		$order = wc_get_order( $order->get_id() );
+		$item  = array_values( $order->get_items() )[0];
+		$item->set_total( (string) $price );
+		$item->save();
+		$order = wc_get_order( $order->get_id() );
+		$order->set_total( (string) ( $price + 100 ) );
+		$order->save();
+
+		$this->refund( wc_get_order( $order->get_id() ), [ 0 => [ $refunded, 0 ] ] );
+
+		$this->assertSame( [ $taken ], $this->taken( $order ) );
+	}
+
+	/** $100 less a $20 trade-in: half of each is refunded after a sync. */
+	public function test_part_of_a_trade_in_synced_since_counts_as_that_part() {
+		$order = $this->order( [ [ 100, 0 ], [ 20, 0 ] ] );
+		$item  = array_values( $order->get_items() )[1];
+		$item->set_total( '-20' );
+		$item->save();
+		$order = wc_get_order( $order->get_id() );
+		$order->set_total( '80' );
+		$order->save();
+		$this->complete( $order );
+		$this->assertSame( [ 80 ], $this->earned( $order ) );
+
+		$order    = wc_get_order( $order->get_id() );
+		$products = array_map( static fn( $line ) => $line->get_product(), array_values( $order->get_items() ) );
+		$order->remove_order_items( 'line_item' );
+		$order->add_product( $products[0] );
+		$order->add_product( $products[1], 1, [ 'subtotal' => -20, 'total' => -20 ] );
+		$order->save();
+
+		$this->refund( wc_get_order( $order->get_id() ), [ 0 => [ 50, 0 ], 1 => [ -10, 0 ] ] );
+
+		$this->assertSame( [ 40 ], $this->taken( $order ) );
 	}
 
 	/** An import or another plugin saves a completed order at once: it earns before its lines have ids. */
@@ -446,12 +501,23 @@ final class RefundByAwardBasisTest extends WP_UnitTestCase {
 			$order->add_item( $item );
 		}
 
+		// Another plugin saving its own copy meanwhile, before the lines are stored.
+		add_action( 'woocommerce_new_order', static fn( $order_id ) => wc_get_order( $order_id )->save(), 999 );
 		$order->set_total( '150' );
 		$order->set_status( 'completed' );
 		$order->save();
 		$order = wc_get_order( $order->get_id() );
 		$this->assertSame( [ 100 ], $this->earned( $order ) );
 		$this->configure( [ 'excluded_product_ids' => [] ] );
+		$this->assertSame( array_slice( array_keys( $order->get_items() ), 1 ), $this->counted_items( $order ) );
+
+		// Another line of a product that earned, added later, earned nothing.
+		$order->add_product( $products[1] );
+		$order->set_total( '200' );
+		$order->save();
+		$order = wc_get_order( $order->get_id() );
+		$this->refund( $order, [ 3 => [ 50, 0 ] ] );
+		$this->assertSame( [ 0 ], $this->taken( $order ) );
 
 		$this->refund( $order, [ 0 => [ 50, 0 ] ] );
 		$this->assertSame( [ 0 ], $this->taken( $order ) );
@@ -551,6 +617,13 @@ final class RefundByAwardBasisTest extends WP_UnitTestCase {
 		$order->save();
 
 		return wc_get_order( $order->get_id() );
+	}
+
+	/** @return int[] The order items the first award counted. */
+	private function counted_items( \WC_Order $order ): array {
+		$entry = array_values( ( new LedgerRepository() )->earn_rows_for_order( $order->get_id() ) )[0];
+
+		return array_keys( PendingPoints::award_basis( $order, (int) $entry->get_id() )['counted'] );
 	}
 
 	/** Removes every line and adds the same products again at $50, as an ERP does. */

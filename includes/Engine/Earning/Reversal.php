@@ -239,6 +239,9 @@ final class Reversal {
         $counted    = PendingPoints::counted_refunds( $order, (int) $earn->get_id() );
         $is_counted = static fn( \WC_Order_Refund $refund ): bool => null !== $counted && in_array( (int) $refund->get_id(), $counted['refunds'], true );
 
+        // A refund the award came after, deleted since, gave its amount back to the lines.
+        $is_given_back = [] !== array_diff( $counted['refunds'] ?? [], array_map( static fn( \WC_Order_Refund $refund ): int => (int) $refund->get_id(), $refunds ) );
+
         $now = array_map(
             static fn( array $line ): float => $line['total'] + ( $with_tax ? $line['tax'] : 0.0 ),
             KeptLines::after( $order, array_filter( $refunds, $is_counted ) )
@@ -261,8 +264,9 @@ final class Reversal {
         foreach ( self::refunded_by_line( array_filter( $refunds, static fn( \WC_Order_Refund $refund ): bool => ! $is_counted( $refund ) ), $with_tax ) as $item_id => $line ) {
             if ( isset( $scored[ $item_id ], $now[ $item_id ] ) ) {
                 $amount = $settle( $line['amount'], $now[ $item_id ] );
-                // A line made dearer since carries only what it was scored on.
-                $refunded += null === $counted && $now[ $item_id ] > $scored[ $item_id ] && $scored[ $item_id ] >= 0 ? $amount * $scored[ $item_id ] / $now[ $item_id ] : $amount;
+                // A line repriced since: the same share of what it was scored on.
+                $is_repriced = ! $is_given_back && $now[ $item_id ] > 0 && $scored[ $item_id ] > 0 && $scored[ $item_id ] !== $now[ $item_id ];
+                $refunded   += $is_repriced ? $scored[ $item_id ] * min( 1.0, $amount / $now[ $item_id ] ) : $amount;
             } else {
                 $product_id               = $basis['counted'][ $item_id ]['product'] ?? $line['product'];
                 $from_gone[ $product_id ] = ( $from_gone[ $product_id ] ?? 0.0 ) + $line['amount'];
@@ -270,11 +274,11 @@ final class Reversal {
         }
 
         foreach ( array_intersect_key( $from_gone, $gone ) as $product_id => $amount ) {
-            $refunded += min( $settle( $amount, $gone[ $product_id ] ), $gone[ $product_id ] );
+            $amount    = $settle( $amount, $gone[ $product_id ] );
+            $refunded += $gone[ $product_id ] < 0 ? max( $amount, $gone[ $product_id ] ) : min( $amount, $gone[ $product_id ] );
         }
 
-        // What refunds deleted since the award gave back of the lines it counted.
-        foreach ( null === $counted ? [] : array_intersect_key( $scored, $now ) as $item_id => $amount ) {
+        foreach ( $is_given_back ? array_intersect_key( $scored, $now ) : [] as $item_id => $amount ) {
             $refunded -= max( 0.0, $now[ $item_id ] - $amount );
         }
 
