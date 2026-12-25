@@ -2,12 +2,13 @@
 id: BL-85
 title: What does a list that cannot load say when the session has expired?
 kind: decision
-status: open
+status: decided
 from: R-45
 affects: []
 default: Session expired. Log in, then try again. With a Log in link and Try again, and no popup
-decision:
+decision: A list says "Session expired. Log in, then try again." with a Log in link, and opens no popup (the user, 2026-12-25)
 created: 2026-12-25
+settled: 2026-12-25
 ---
 # BL-85 What does a list that cannot load say when the session has expired?
 

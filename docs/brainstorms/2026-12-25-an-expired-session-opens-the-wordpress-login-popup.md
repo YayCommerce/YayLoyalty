@@ -54,7 +54,7 @@ If the popup is turned off, or was just closed, they use the **Log in** link in 
 - A background refresh that meets an expired session says nothing. WordPress can still open the popup by itself, as today.
 - Closing or reloading the tab with unsaved edits still doesn't warn, as today. Only moving inside YayLoyalty does.
 
-**Sent to the product owner:** BL-84 (the popup), BL-85 (the message on lists), BL-86 (blocked and unreadable answers).
+**Decided by the user as built, 2026-12-25:** BL-84 (the popup), BL-85 (the message on lists), BL-86 (blocked and unreadable answers).
 
 ## Direction
 **Open WordPress's login popup when Save meets a logged-out session, with the brief's message behind it.** Size M, up from the roadmap's S.

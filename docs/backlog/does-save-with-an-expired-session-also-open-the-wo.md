@@ -2,12 +2,13 @@
 id: BL-84
 title: Does Save with an expired session also open the WordPress login popup?
 kind: decision
-status: open
+status: decided
 from: R-45
 affects: []
 default: Yes, with the brief's message and Log in link behind it
-decision:
+decision: Yes: Save opens the WordPress login popup, with the brief's message and Log in link behind it (the user, 2026-12-25)
 created: 2026-12-25
+settled: 2026-12-25
 ---
 # BL-84 Does Save with an expired session also open the WordPress login popup?
 

@@ -27,9 +27,9 @@ Saving in the YayLoyalty admin never reloads the page or loses edits because the
 - A blocked or unreadable answer says so in plain words.
 
 ## Decisions
-- **The popup opens on Save, with the message as fallback** (the user, BS-30). BL-84 is open with the product owner; the plan follows its default.
+- **The popup opens on Save, with the message as fallback** (the user, BS-30). BL-84 is decided that way (the user, 2026-12-25).
 - **The popup over a dialog is a browser test, and what it finds is fixed here** (the user, 2026-12-25).
-- **Lists show their own wording and no popup** (BL-85, open, default). **Blocked and unreadable answers have two texts** (BL-86, open, default).
+- **Lists show their own wording and no popup** (BL-85, decided). **Blocked and unreadable answers have two texts** (BL-86, decided).
 - **A request is sent again once at most** (brief R-45). WordPress refuses the nonce before the route runs, so nothing is saved twice.
 - **A read inside a save counts as the save** (developer): Adjust points re-reads the customer, or the ids in bulk, before it writes. When that read meets the expired session, the popup opens too, and Add works again right after logging in, without Retry.
 - **A read's unreadable answer says "Try again."** (developer), since nothing was being saved.
@@ -74,7 +74,7 @@ If the popup is turned off, or was just closed, they use the **Log in** link in 
 - A background refresh that meets an expired session says nothing. WordPress can still open the popup by itself, as today.
 - Closing or reloading the tab with unsaved edits still doesn't warn, as today. Only moving inside YayLoyalty does.
 
-**Sent to the product owner:** BL-84 (the popup), BL-85 (the message on lists), BL-86 (blocked and unreadable answers).
+**Decided by the user as built, 2026-12-25:** BL-84 (the popup), BL-85 (the message on lists), BL-86 (blocked and unreadable answers).
 
 ## Tasks
 - [x] T1 Renew the nonce and send a refused request again once, instead of reloading; tell blocked and unreadable answers apart — `apps/admin/src/lib/api/api.ts`, `apps/admin/src/lib/api/session.ts` (new), `tests/js/lib/api/session.test.ts` (new) [size: M]

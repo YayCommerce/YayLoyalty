@@ -2,12 +2,13 @@
 id: BL-86
 title: What do blocked and unreadable answers from the server say?
 kind: decision
-status: open
+status: decided
 from: R-45
 affects: []
 default: Blocked: Your host or a security plugin blocked this request. Try again, or ask them to allow it. Unreadable success: The server's answer could not be read. Check whether your change was saved.
-decision:
+decision: As built: one text for a blocked request, one for an unreadable success (the user, 2026-12-25)
 created: 2026-12-25
+settled: 2026-12-25
 ---
 # BL-86 What do blocked and unreadable answers from the server say?
 
