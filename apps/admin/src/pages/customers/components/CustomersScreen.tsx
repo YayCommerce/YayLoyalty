@@ -5,6 +5,7 @@ import { useAdjustPointsPreviewQuery, useCustomerQuery } from '@/lib/queries/cus
 import type { AdjustPointsPreviewInput, CustomerListRow } from '@/lib/schema/customer.schema';
 import { Card, CardContent } from '@/components/ui/card';
 import { NumberedPagination } from '@/components/ui/custom/numbered-pagination';
+import { CustomersTierFilterNote } from '@/pro';
 import { useCustomersBulkActions } from '../customers-page.bulk-actions';
 import {
   countActiveFilters,
@@ -134,6 +135,8 @@ export function CustomersScreen({
             sort={sort}
             showTiers={showTiers}
           />
+
+          {IS_PRO_BUILD ? isNoMatch && <CustomersTierFilterNote value={queryFilters.tier} /> : null}
 
           <CustomersTable
             rows={rows}

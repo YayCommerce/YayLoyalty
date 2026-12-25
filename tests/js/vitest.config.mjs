@@ -13,6 +13,7 @@ export default defineConfig( {
 			...Object.fromEntries( [ 'blocks', 'block-editor', 'components', 'server-side-render' ].map( ( name ) => [ `@wordpress/${ name }`, fileURLToPath( new URL( './stubs/wordpress-global.ts', import.meta.url ) ) ] ) ),
 			react: fileURLToPath( new URL( '../../apps/admin/node_modules/react', import.meta.url ) ),
 			'react-dom': fileURLToPath( new URL( '../../apps/admin/node_modules/react-dom', import.meta.url ) ),
+			'react-router': fileURLToPath( new URL( '../../apps/admin/node_modules/react-router', import.meta.url ) ),
 			sonner: fileURLToPath( new URL( '../../apps/admin/node_modules/sonner', import.meta.url ) ),
 			'react-hook-form': fileURLToPath( new URL( '../../apps/admin/node_modules/react-hook-form', import.meta.url ) ),
 		},
