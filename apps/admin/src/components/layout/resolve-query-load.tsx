@@ -23,7 +23,7 @@ export function resolveQueryLoad<T>(
     return {
       screen: (
         <PageLayout className={screens.className} title={screens.title}>
-          <ErrorState message={screens.errorMessage} onRetry={() => query.refetch()} />
+          <ErrorState message={screens.errorMessage} error={query.error} onRetry={() => query.refetch()} />
         </PageLayout>
       ),
     };

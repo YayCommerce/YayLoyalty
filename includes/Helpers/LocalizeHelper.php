@@ -40,6 +40,7 @@ class LocalizeHelper {
                 'homeUrl'      => esc_url_raw( home_url() ),
                 'adminUrl'     => esc_url_raw( admin_url() ),
                 'ajaxUrl'      => esc_url_raw( admin_url( 'admin-ajax.php' ) ),
+                'loginUrl'     => esc_url_raw( wp_login_url() ),
 
                 'restRoot'     => esc_url_raw( rest_url() ),
                 'restBase'     => BaseRestController::REST_NAMESPACE,

@@ -11,11 +11,11 @@ import { TableCell, TableHead, TableRow } from '@/components/ui/table';
 import { CustomerDrawerStat } from '@/pages/customers/drawer/CustomerDrawerStat';
 import { DRAWER_ROW_CLASS, DrawerTable } from '@/pages/customers/drawer/tabs/DrawerTable';
 import { DRAWER_PAGE_SIZE, DrawerTabPager } from '@/pages/customers/drawer/tabs/DrawerTabPager';
+import { discountText } from '../referral-discount';
 import { useCustomerReferralsQuery } from '../referral.queries';
+import { REFERRALS_COPY } from '../referrals.copy';
 import { toReferralRow } from '../referrals/referral-row';
 import { CUSTOMER_REFERRALS_COPY as COPY } from './customer-referrals.copy';
-import { discountText } from '../referral-discount';
-import { REFERRALS_COPY } from '../referrals.copy';
 import { pointsShare, toAdvocateCell, toFriendCell } from './customer-referrals.rows';
 
 /** The drawer's Referrals tab: one customer as advocate, with their link. */
@@ -35,7 +35,7 @@ export function CustomerReferralsTab({
   const data = query.data;
 
   if (query.isLoadingError) {
-    return <ErrorState message={REFERRALS_COPY.loadError()} onRetry={() => query.refetch()} />;
+    return <ErrorState message={REFERRALS_COPY.loadError()} error={query.error} onRetry={() => query.refetch()} />;
   }
 
   async function copyLink() {

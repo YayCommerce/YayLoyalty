@@ -6,6 +6,8 @@ declare global {
     yayLoyaltyAdmin: AdminData;
     // eslint-disable-next-line @typescript-eslint/no-explicit-any -- WordPress's global ships without types
     wp: any;
+    /** WordPress loads it on every admin screen. */
+    jQuery?: (target: Document) => { on(events: string, handler: (event: unknown, data: unknown) => void): void };
   }
 }
 

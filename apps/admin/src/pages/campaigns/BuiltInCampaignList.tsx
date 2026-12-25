@@ -33,7 +33,7 @@ const BUILTIN_TRIGGER_ORDER: Campaign['trigger'][] = ['purchase', 'signup', 'rev
  * draft); config fields are a draft until "Save changes".
  */
 export default function BuiltInCampaignList() {
-  const { data, isPending, isLoadingError, refetch } = useCampaignsQuery({ perPage: 100 });
+  const { data, isPending, isLoadingError, error, refetch } = useCampaignsQuery({ perPage: 100 });
   const [expandedId, setExpandedId] = useState<number | undefined>();
 
   if (isPending) {
@@ -41,7 +41,9 @@ export default function BuiltInCampaignList() {
   }
 
   if (isLoadingError) {
-    return <ErrorState message={__('Could not load campaigns.', 'yayloyalty')} onRetry={() => refetch()} />;
+    return (
+      <ErrorState message={__('Could not load campaigns.', 'yayloyalty')} error={error} onRetry={() => refetch()} />
+    );
   }
 
   const campaigns = data.data

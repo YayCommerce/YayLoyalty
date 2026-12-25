@@ -47,7 +47,7 @@ const tierLimitMessage = () =>
  * Rank follows threshold, so there is no drag; changing a threshold moves the row.
  */
 export function TierCatalog() {
-  const { data: tiers, isPending, isLoadingError, refetch } = useTiersQuery();
+  const { data: tiers, isPending, isLoadingError, error, refetch } = useTiersQuery();
   const [formTarget, setFormTarget] = useState<TierFormTarget>();
   const [deleteTarget, setDeleteTarget] = useState<Tier>();
   const [search, setSearch] = useState('');
@@ -94,7 +94,9 @@ export function TierCatalog() {
         </div>
       </div>
 
-      {isLoadingError && <ErrorState message={__('Could not load tiers.', 'yayloyalty')} onRetry={() => refetch()} />}
+      {isLoadingError && (
+        <ErrorState message={__('Could not load tiers.', 'yayloyalty')} error={error} onRetry={() => refetch()} />
+      )}
 
       {!isLoadingError && (
         <div className="overflow-hidden rounded-lg border">

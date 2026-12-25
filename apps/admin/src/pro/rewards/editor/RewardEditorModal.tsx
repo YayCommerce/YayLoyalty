@@ -38,11 +38,14 @@ export function RewardEditorModalHeader({ title }: { title: ReactNode }) {
 export function RewardEditorModalState({
   title,
   error,
+  cause,
   onRetry,
 }: {
   title: string;
   /** Absent while loading. */
   error?: string;
+  /** What the request failed with, for ErrorState. */
+  cause?: unknown;
   onRetry?: () => void;
 }) {
   return (
@@ -50,7 +53,7 @@ export function RewardEditorModalState({
       <RewardEditorModalHeader title={title} />
       <div className="flex flex-col gap-5 overflow-y-auto px-6 py-5">
         {error ? (
-          <ErrorState message={error} onRetry={onRetry} />
+          <ErrorState message={error} error={cause} onRetry={onRetry} />
         ) : (
           [0, 1, 2].map((key) => (
             <div key={key} className="flex flex-col gap-3">

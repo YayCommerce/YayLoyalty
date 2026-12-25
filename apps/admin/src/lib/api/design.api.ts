@@ -1,4 +1,5 @@
 import { api, wordpressApi } from '@/lib/api/api';
+import { READ_ONLY } from '@/lib/api/session';
 import { Design, DesignPreview, designPreviewSchema } from '@/lib/schema/design.schema';
 
 export function getDesign() {
@@ -40,7 +41,9 @@ export type DesignPreviewInput = Pick<Design, 'launcher'> & {
 
 /** The storefront launcher drawn with an unsaved design; nothing is saved. */
 export async function previewDesign(design: DesignPreviewInput, viewer: DesignPreviewViewer): Promise<DesignPreview> {
-  return designPreviewSchema.parse(await api.post('design/preview', { json: { design, viewer } }).json());
+  return designPreviewSchema.parse(
+    await api.post('design/preview', { json: { design, viewer }, context: READ_ONLY }).json(),
+  );
 }
 
 export type WpPageOption = { id: number; title: { rendered: string } };

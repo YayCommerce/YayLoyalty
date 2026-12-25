@@ -52,7 +52,11 @@ export function DashboardProPanels({
         extraSeries,
         // A failed Pro request must not masquerade as "no campaigns yet".
         sidePanels: query.isLoadingError ? (
-          <ErrorState message={__('Could not load the Pro panels.', 'yayloyalty')} onRetry={() => query.refetch()} />
+          <ErrorState
+            message={__('Could not load the Pro panels.', 'yayloyalty')}
+            error={query.error}
+            onRetry={() => query.refetch()}
+          />
         ) : query.isPending ? (
           <ProSidePanelsSkeleton />
         ) : (

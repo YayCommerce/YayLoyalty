@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { api } from '@/lib/api/api';
 import { toDrawerSearchParams, type DrawerPageParams } from '@/lib/api/customer-drawer.api';
 import { paginatedSchema } from '@/lib/api/paginated';
+import { READ_ONLY } from '@/lib/api/session';
 import {
   AdjustPointsInput,
   AdjustPointsPreview,
@@ -84,7 +85,9 @@ export async function previewAdjustPoints(
     exclude_ids: input.excludeIds ?? [],
   };
 
-  return adjustPointsPreviewSchema.parse(await api.post('customers/adjust/preview', { json, signal }).json());
+  return adjustPointsPreviewSchema.parse(
+    await api.post('customers/adjust/preview', { json, signal, context: READ_ONLY }).json(),
+  );
 }
 
 /** App-side params for getCustomers(); the wire spelling exists only in the request builder. */
@@ -132,7 +135,7 @@ export async function getCustomerExportIds(
 export async function getCustomerExportRows(userIds: number[], signal?: AbortSignal): Promise<CustomerListRow[]> {
   // It only reads, so retry it as ky does a GET: one failed answer would lose the whole export.
   const payload = await api
-    .post('customers/export', { json: { user_ids: userIds }, signal, retry: { methods: ['post'] } })
+    .post('customers/export', { json: { user_ids: userIds }, signal, retry: { methods: ['post'] }, context: READ_ONLY })
     .json();
 
   return customerExportRowsSchema.parse(payload).rows;

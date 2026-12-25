@@ -88,6 +88,7 @@ export function RewardEditorTier() {
           {tiersQuery.isError && (
             <ErrorState
               message={__('Could not load the tiers.', 'yayloyalty')}
+              error={tiersQuery.error}
               onRetry={() => void tiersQuery.refetch()}
             />
           )}

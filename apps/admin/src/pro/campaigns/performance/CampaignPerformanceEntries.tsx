@@ -148,7 +148,11 @@ export function CampaignPerformanceEntries({
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
         {query.isLoadingError ? (
-          <ErrorState message={__('Could not load these entries.', 'yayloyalty')} onRetry={() => query.refetch()} />
+          <ErrorState
+            message={__('Could not load these entries.', 'yayloyalty')}
+            error={query.error}
+            onRetry={() => query.refetch()}
+          />
         ) : (
           <>
             <div

@@ -306,7 +306,7 @@ export function ReferralSettingsPage() {
   }
 
   if (query.isLoadingError) {
-    return <ErrorState message={COPY.loadFailed()} onRetry={() => query.refetch()} />;
+    return <ErrorState message={COPY.loadFailed()} error={query.error} onRetry={() => query.refetch()} />;
   }
 
   return <ReferralSettingsForm settings={query.data} />;

@@ -59,6 +59,7 @@ function RewardEditorContent({ id }: { id: number }) {
       <RewardEditorModalState
         title={EDIT_TITLE()}
         error={__('Could not load this reward.', 'yayloyalty')}
+        cause={rewardQuery.error}
         onRetry={() => rewardQuery.refetch()}
       />
     );

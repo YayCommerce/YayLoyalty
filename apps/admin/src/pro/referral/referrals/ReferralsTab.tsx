@@ -92,11 +92,14 @@ export function ReferralsTab() {
           </div>
 
           {query.isLoadingError ? (
-            <ErrorState message={REFERRALS_COPY.loadError()} onRetry={() => query.refetch()} />
+            <ErrorState message={REFERRALS_COPY.loadError()} error={query.error} onRetry={() => query.refetch()} />
           ) : (
             <>
               <div
-                className={cn('overflow-x-auto rounded-md border transition-opacity', query.isPlaceholderData && 'opacity-60')}
+                className={cn(
+                  'overflow-x-auto rounded-md border transition-opacity',
+                  query.isPlaceholderData && 'opacity-60',
+                )}
               >
                 <ReferralsTable
                   items={query.data?.data ?? []}

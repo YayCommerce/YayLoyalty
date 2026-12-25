@@ -19,7 +19,7 @@ import { TIER_KEY, useTierSettingsQuery, useUpdateTierSettingsMutation } from '.
  */
 export function TierSwitchCard() {
   const queryClient = useQueryClient();
-  const { data: settings, isPending, isLoadingError, refetch } = useTierSettingsQuery();
+  const { data: settings, isPending, isLoadingError, error, refetch } = useTierSettingsQuery();
   const updateSettings = useUpdateTierSettingsMutation();
   const [confirming, setConfirming] = useState<'on' | 'off'>();
 
@@ -39,7 +39,11 @@ export function TierSwitchCard() {
   if (isLoadingError) {
     return (
       <div className="border-b p-4">
-        <ErrorState message={__('Could not load the tier settings.', 'yayloyalty')} onRetry={() => refetch()} />
+        <ErrorState
+          message={__('Could not load the tier settings.', 'yayloyalty')}
+          error={error}
+          onRetry={() => refetch()}
+        />
       </div>
     );
   }

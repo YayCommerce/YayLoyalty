@@ -127,7 +127,11 @@ export default function CustomersPage() {
     >
       {customersQuery.isLoadingError ? (
         // No empty state underneath: that would claim the request both failed and answered.
-        <ErrorState message={__('Could not load customers.', 'yayloyalty')} onRetry={() => customersQuery.refetch()} />
+        <ErrorState
+          message={__('Could not load customers.', 'yayloyalty')}
+          error={customersQuery.error}
+          onRetry={() => customersQuery.refetch()}
+        />
       ) : (
         <CustomersScreen
           list={{

@@ -31,6 +31,9 @@ Saving in the YayLoyalty admin never reloads the page or loses edits because the
 - **The popup over a dialog is a browser test, and what it finds is fixed here** (the user, 2026-12-25).
 - **Lists show their own wording and no popup** (BL-85, open, default). **Blocked and unreadable answers have two texts** (BL-86, open, default).
 - **A request is sent again once at most** (brief R-45). WordPress refuses the nonce before the route runs, so nothing is saved twice.
+- **A read inside a save counts as the save** (developer): Adjust points re-reads the customer, or the ids in bulk, before it writes. When that read meets the expired session, the popup opens too, and Add works again right after logging in, without Retry.
+- **A read's unreadable answer says "Try again."** (developer), since nothing was being saved.
+- **The message sits under the popup** (developer), so it never covers the login form.
 
 **Keeps working:** the once-only toast for a refused capability, CSV import's and bulk Adjust points' own reports, WordPress opening the popup by itself.
 
@@ -72,10 +75,10 @@ If the popup is turned off, or was just closed, they use the **Log in** link in 
 **Sent to the product owner:** BL-84 (the popup), BL-85 (the message on lists), BL-86 (blocked and unreadable answers).
 
 ## Tasks
-- [ ] T1 Renew the nonce and send a refused request again once, instead of reloading; tell blocked and unreadable answers apart — `apps/admin/src/lib/api/api.ts`, `apps/admin/src/lib/api/session.ts` (new), `tests/js/lib/api/session.test.ts` (new) [size: M]
-- [ ] T2 On a logged-out save, open WordPress's popup and show one lasting message with a Log in link — `apps/admin/src/lib/api/session-notice.tsx` (new), `includes/Helpers/LocalizeHelper.php`, `apps/admin/src/types/localize.type.ts` [size: M]
-- [ ] T3 Make the popup and the message usable over an open dialog without closing it — `apps/admin/src/lib/api/session-notice.tsx`, `apps/admin/src/styles/` [size: M]
-- [ ] T4 Show the session, blocked and unreadable messages where a list can't load — `apps/admin/src/components/ui/custom/error-state.tsx`, `apps/admin/src/components/layout/resolve-query-load.tsx` and the screens that use them [size: S]
+- [x] T1 Renew the nonce and send a refused request again once, instead of reloading; tell blocked and unreadable answers apart — `apps/admin/src/lib/api/api.ts`, `apps/admin/src/lib/api/session.ts` (new), `tests/js/lib/api/session.test.ts` (new) [size: M]
+- [x] T2 On a logged-out save, open WordPress's popup and show one lasting message with a Log in link — `apps/admin/src/lib/api/session-notice.tsx` (new), `includes/Helpers/LocalizeHelper.php`, `apps/admin/src/types/localize.type.ts` [size: M]
+- [x] T3 Make the popup and the message usable over an open dialog without closing it — `apps/admin/src/lib/api/session-notice.tsx`, `apps/admin/src/main.css`, `apps/admin/src/pages/customers/components/CustomersAdjustPointsDialog.tsx`, `apps/admin/src/pages/customers/customers-page.bulk-actions.ts` [size: M]
+- [x] T4 Show the session, blocked and unreadable messages where a list can't load — `apps/admin/src/components/ui/custom/error-state.tsx`, `apps/admin/src/components/layout/resolve-query-load.tsx` and the screens that use them [size: S]
 - [ ] T5 Browser spec for the session flows — `tests/e2e/specs/session-expired.spec.ts` (new) [size: M]
 - [ ] T6 Update the docs — `docs/knowledge/admin-spa.md`, `docs/knowledge/e2e.md`, `docs/knowledge/testing.md` [size: S]
 

@@ -2,33 +2,94 @@ import ky, { HTTPError, Options, ResponsePromise } from 'ky';
 import { toast } from 'sonner';
 
 import { FORBIDDEN_ERROR_CODES } from '@/lib/access';
+import {
+  adoptNonce,
+  BlockedRequestError,
+  currentNonce,
+  ReadableApiError,
+  renewNonce,
+  SessionExpiredError,
+  UnreadableAnswerError,
+} from '@/lib/api/session';
+import { announceExpiredSave, clearSessionExpired, showSessionExpired } from '@/lib/api/session-notice';
+
+const TIMEOUT = 20000;
 
 const _ky = ky.create({
   prefixUrl: window.yayLoyaltyMeta.wpMeta.restRoot,
-  headers: {
-    'X-WP-Nonce': window.yayLoyaltyMeta.wpMeta.restNonce,
-  },
   hooks: {
+    beforeRequest: [(request) => request.headers.set('X-WP-Nonce', currentNonce())],
     afterResponse: [
       async (request, options, response) => {
-        if (response.status === 403) {
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any -- an error body of unknown shape, read defensively below
-          const body: any = await response.json();
+        const isSave = request.method !== 'GET' && !options.context.readOnly;
+        const answer = (await isNonceRefused(response)) ? await sendAgain(request, isSave) : response;
 
-          if (body?.code === 'rest_cookie_invalid_nonce') {
-            location.reload();
-          }
+        await checkAnswer(answer.clone(), isSave);
 
-          // One readable notice for a capability refusal; the error still propagates.
-          if (FORBIDDEN_ERROR_CODES.includes(body?.code) && typeof body?.message === 'string') {
-            toast.error(body.message);
-          }
-        }
+        return answer;
       },
     ],
   },
-  timeout: 20000,
+  retry: {
+    // These need the merchant, not another try.
+    shouldRetry: ({ error }) => (error instanceof ReadableApiError ? false : undefined),
+  },
+  timeout: TIMEOUT,
 });
+
+/** WordPress refuses an expired nonce before it runs the route, so nothing was saved. */
+async function isNonceRefused(response: Response): Promise<boolean> {
+  return response.status === 403 && (await readJson(response.clone()))?.code === 'rest_cookie_invalid_nonce';
+}
+
+async function sendAgain(request: Request, isSave: boolean): Promise<Response> {
+  if (await renewNonce(request.headers.get('X-WP-Nonce'))) {
+    const answer = await ky(request, {
+      headers: { 'X-WP-Nonce': currentNonce() },
+      retry: 0,
+      throwHttpErrors: false,
+      timeout: TIMEOUT,
+    });
+
+    if (!(await isNonceRefused(answer))) return answer;
+  }
+
+  if (isSave) announceExpiredSave();
+  throw new SessionExpiredError(isSave);
+}
+
+async function checkAnswer(response: Response, isSave: boolean): Promise<void> {
+  const body = await readJson(response);
+
+  if (response.ok) {
+    if (body === undefined) throw new UnreadableAnswerError(isSave);
+
+    adoptNonce(response.headers.get('X-WP-Nonce'));
+    clearSessionExpired(isSave);
+    return;
+  }
+
+  // A 404 page keeps its status for isNotFoundError(); a 5xx page is a crash, not a block.
+  if (body === undefined && response.status < 500 && response.status !== 404) throw new BlockedRequestError();
+
+  // One readable notice for a capability refusal; the error still propagates.
+  if (response.status === 403 && FORBIDDEN_ERROR_CODES.includes(body?.code) && typeof body?.message === 'string') {
+    toast.error(body.message);
+  }
+}
+
+/** The parsed body, null when it is empty, undefined when it is not JSON. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- a body of unknown shape, read defensively by each caller
+async function readJson(response: Response): Promise<any> {
+  const text = await response.text();
+  if (!text) return null;
+
+  try {
+    return JSON.parse(text);
+  } catch {
+    return undefined;
+  }
+}
 
 interface AbstractApi {
   get(input?: string, options?: Options): ResponsePromise;
@@ -160,10 +221,15 @@ export async function getApiErrorMessage(error: unknown, fallback: string): Prom
 
 /**
  * Toasts a failed request, unless afterResponse already toasted it as a
- * capability refusal. Other 403s, such as a built-in campaign refusing to be
- * archived, carry their own message and still need one.
+ * capability refusal or a save with an expired session. Other 403s, such as a
+ * built-in campaign refusing to be archived, carry their own message and still need one.
  */
 export async function toastApiError(error: unknown, fallback: string): Promise<void> {
+  if (error instanceof SessionExpiredError) {
+    if (!error.isSave) showSessionExpired(error);
+    return;
+  }
+
   if (error instanceof HTTPError && error.response.status === 403) {
     // A clone: getApiErrorMessage() reads the same body afterwards.
     const body: { code?: unknown } | null = await error.response
