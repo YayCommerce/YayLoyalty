@@ -40,6 +40,28 @@ final class BaseCalculator {
         return (float) apply_filters( 'yayloyalty_earning_base_amount', $base, $campaign, $ctx );
     }
 
+    /**
+     * What an award's base left out, for PendingPoints::META_AWARD_BASIS: a later refund is shared by it, not by the campaign as it is then.
+     *
+     * @return array{left_out: int[], with_tax: bool}|array{} Order item ids; empty when every line counted, without tax.
+     */
+    public static function basis( Campaign $campaign, Context $ctx ): array {
+        $left_out = [];
+
+        foreach ( $ctx->get_line_items() as $item ) {
+            if ( null !== $item->get_item_id() && ! self::includes_line( $campaign, $item ) ) {
+                $left_out[] = $item->get_item_id();
+            }
+        }
+
+        $with_tax = ! empty( $campaign->get_config()['include_tax'] );
+
+        return [] === $left_out && ! $with_tax ? [] : [
+            'left_out' => $left_out,
+            'with_tax' => $with_tax,
+        ];
+    }
+
     /** Whether a line counts toward the campaign's base: not an excluded product, not in an excluded category. Also decides a refund's clawback share. */
     public static function includes_line( Campaign $campaign, ContextLineItem $item ): bool {
         $config = $campaign->get_config();

@@ -169,7 +169,8 @@ final class ContextFactory {
             (int) $item->get_quantity(),
             (float) $item->get_subtotal(),
             $kept['total'] ?? (float) $item->get_total(),
-            $kept['tax'] ?? (float) $item->get_total_tax()
+            $kept['tax'] ?? (float) $item->get_total_tax(),
+            (int) $item->get_id()
         );
     }
 

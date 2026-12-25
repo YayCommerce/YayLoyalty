@@ -30,6 +30,9 @@ final class ContextLineItem {
     /** @var float */
     private $tax_total;
 
+    /** @var int|null The order item's id; null for a line not ordered yet. */
+    private $item_id;
+
     /**
      * @param int[] $category_ids
      */
@@ -40,7 +43,8 @@ final class ContextLineItem {
         int $quantity,
         float $subtotal,
         float $total,
-        float $tax_total = 0.0
+        float $tax_total = 0.0,
+        ?int $item_id = null
     ) {
         $this->product_id   = $product_id;
         $this->variation_id = $variation_id;
@@ -49,6 +53,7 @@ final class ContextLineItem {
         $this->subtotal     = $subtotal;
         $this->total        = $total;
         $this->tax_total    = $tax_total;
+        $this->item_id      = $item_id;
     }
 
     public function get_product_id(): int {
@@ -78,5 +83,9 @@ final class ContextLineItem {
 
     public function get_tax_total(): float {
         return $this->tax_total;
+    }
+
+    public function get_item_id(): ?int {
+        return $this->item_id;
     }
 }
