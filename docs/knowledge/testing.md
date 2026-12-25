@@ -132,6 +132,7 @@ Run one test with `vendor/bin/phpunit -c tests/php/unit.xml.dist --filter <Name>
 | `ToolsImportRestController` preview and apply | integration | critical | `tests/php/integration/Controllers/ToolsImportRestControllerTest.php` @P-8 | `includes/Controllers/ToolsImportRestController.php` |
 | `parseImportCsv`, `importIdForRows` | js | important | `tests/js/lib/tools-import.csv.test.ts` @P-8 | `apps/admin/src/pages/tools/tools-import.csv.ts` |
 | Saved settings and design still shown 10 and 60 minutes later | js | important | `tests/js/lib/queries/saved-settings-stay.test.tsx` @P-32 | `apps/admin/src/lib/queries/settings.queries.ts`, `design.queries.ts` |
+| Expired session: nonce renewed and sent again once, one message for many failed saves, blocked and unreadable answers | js | critical | `tests/js/lib/api/session.test.ts` @P-41 | `apps/admin/src/lib/api/api.ts`, `session.ts`, `session-notice.tsx` |
 | `LedgerService::refund_earn`, `expire`, `restore_refund` | integration | critical | candidate | `includes/Services/LedgerService.php` |
 | `EarningService` award-points clamp, `points_left_today` | unit | critical | candidate | `includes/Engine/Earning/EarningService.php` |
 | `AbstractRestController::get_write_args` (mass assignment) | unit | critical | candidate | `includes/Controllers/AbstractRestController.php` |

@@ -79,6 +79,7 @@ A second wp-env site, http://localhost:9290, for testing a built zip as a store 
 |---|---|---|---|---|
 | General settings save and reload | admin | important | `specs/settings-general.spec.ts` @flow-settings-general | `apps/admin/src/pages/settings/GeneralSettingsPage.tsx` |
 | Adjust a customer's points | admin | critical | `specs/customer-adjust-points.spec.ts` @flow-customer-adjust-points | `apps/admin/src/pages/customers/components/CustomersAdjustPointsDialog.tsx` |
+| Expired session: Save keeps the edits, the login popup works on the page and over the Adjust points dialog | admin | critical | `specs/session-expired.spec.ts` @P-41 @flow-session-expired (logs out by clearing the browser's cookies, so the shared admin session stays valid) | `apps/admin/src/lib/api/session-notice.tsx` |
 | Redeem points at block cart and checkout | customer | critical | `specs/redeem-block-checkout.spec.ts` @flow-redeem-block-checkout | `includes/Engine/Redemption/Adapters/StoreApiAdapter.php` |
 | Redeem points at classic cart and checkout | customer | critical | `specs/redeem-classic-checkout.spec.ts` @flow-redeem-classic-checkout | `includes/Engine/Redemption/Adapters/ClassicCheckoutAdapter.php` |
 | A declined payment keeps the points discount; the retry spends once, on classic, block and the Pay page | customer | critical | `specs/redeem-declined-payment.spec.ts` @P-26 @flow-redeem-declined-payment | `includes/Engine/Redemption/RedemptionService.php`, `Adapters/` |

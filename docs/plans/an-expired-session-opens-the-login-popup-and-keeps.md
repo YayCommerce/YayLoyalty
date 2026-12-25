@@ -80,7 +80,7 @@ If the popup is turned off, or was just closed, they use the **Log in** link in 
 - [x] T3 Make the popup and the message usable over an open dialog without closing it — `apps/admin/src/lib/api/session-notice.tsx`, `apps/admin/src/main.css`, `apps/admin/src/pages/customers/components/CustomersAdjustPointsDialog.tsx`, `apps/admin/src/pages/customers/customers-page.bulk-actions.ts` [size: M]
 - [x] T4 Show the session, blocked and unreadable messages where a list can't load — `apps/admin/src/components/ui/custom/error-state.tsx`, `apps/admin/src/components/layout/resolve-query-load.tsx` and the screens that use them [size: S]
 - [x] T5 Browser spec for the session flows — `tests/e2e/specs/session-expired.spec.ts` (new) [size: M]
-- [ ] T6 Update the docs — `docs/knowledge/admin-spa.md`, `docs/knowledge/e2e.md`, `docs/knowledge/testing.md` [size: S]
+- [x] T6 Update the docs — `docs/knowledge/admin-spa.md`, `docs/knowledge/e2e.md`, `docs/knowledge/testing.md` [size: S]
 
 ## Verify
 - A refused nonce is renewed and the same body sent again once; requests that fail together share one renewal (js)

@@ -24,7 +24,11 @@ React 18, TypeScript, Vite, react-router (hash router), TanStack Query, react-ho
 
 `src/lib/api/api.ts`: ky with `prefixUrl` = `restRoot`, header `X-WP-Nonce`, 20 s timeout.
 - With plain permalinks (`?rest_route=`) `createApi` returns `UglyApi`, which moves the path into the query string. Never build REST URLs by hand.
-- A 403 `rest_cookie_invalid_nonce` reloads the page (unsaved form state is lost). A 403 `yayloyalty_forbidden` is toasted once by the `afterResponse` hook.
+- The nonce is `currentNonce()` (`src/lib/api/session.ts`), renewed from each answer's `X-WP-Nonce` header and WordPress's heartbeat. A 403 `rest_cookie_invalid_nonce` fetches a new one (`admin-ajax.php?action=rest-nonce`) and sends the request again once; the page never reloads.
+- Logged out, the request throws `SessionExpiredError`. A save also opens WordPress's own login popup (`wp-auth-check`) and shows one lasting message with a Log in link (`src/lib/api/session-notice.tsx`); a read shows it only on its own screen, unless it is the first step of a save (Adjust points), which calls `announceExpiredSave()`. A POST that only reads (a preview) must pass `context: READ_ONLY`, or it counts as a save.
+- `keepUsableOverDialogs()` keeps the popup and that message usable over an open Radix dialog, which would otherwise take the focus back or close.
+- An HTML 4xx throws `BlockedRequestError` (a 404 keeps its status); a success that isn't JSON throws `UnreadableAnswerError`, since it may have been saved. Their messages are ready to show: pass the query's `error` to `ErrorState`.
+- A 403 `yayloyalty_forbidden` is toasted once by the `afterResponse` hook.
 - Casing is not converted: item and settings bodies are snake_case, the paginated envelope is camelCase (`currentPage`, `totalPages`, `totalItems`, `perPage`, `data`; `src/lib/api/paginated.ts`).
 - Responses are parsed with zod (`reward.api.ts`); `settings.api.ts` still casts with `.json<Settings>()`.
 
