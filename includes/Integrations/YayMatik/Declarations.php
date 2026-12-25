@@ -473,7 +473,7 @@ final class Declarations {
                         'email',
                         __( 'A friend joined from your link', 'yayloyalty' ),
                         __( 'Your friend joined', 'yayloyalty' ),
-                        __( '<p>Hi {{ customer.first_name | default: "there" }},</p><p>A friend you referred just created an account from your link. Once their first order is complete, you get your referral points.</p><p>{{ site.shop_button }}</p>', 'yayloyalty' )
+                        __( '<p>Hi {{ customer.first_name | default: "there" }},</p><p>A friend you referred just created an account from your link. You can get your referral points once their first qualifying order is confirmed.</p><p>{{ site.shop_button }}</p>', 'yayloyalty' )
                     ),
                 ],
             ]
