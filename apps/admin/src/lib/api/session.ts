@@ -1,4 +1,8 @@
+import ky from 'ky';
 import { __ } from '@wordpress/i18n';
+
+/** Milliseconds any request may take. */
+export const TIMEOUT = 20000;
 
 /** Marks a POST that only reads, such as a preview: ky's `context` for it. */
 export const READ_ONLY = { readOnly: true };
@@ -71,11 +75,11 @@ async function fetchNonce(): Promise<boolean> {
   const url = new URL(window.yayLoyaltyMeta.wpMeta.ajaxUrl);
   url.searchParams.set('action', 'rest-nonce');
 
-  const response = await fetch(url, { credentials: 'same-origin', cache: 'no-store' });
+  const response = await ky.get(url, { cache: 'no-store', retry: 0, throwHttpErrors: false, timeout: TIMEOUT });
   const body = (await response.text()).trim();
 
-  // admin-ajax.php answers "0" to a visitor who is not logged in.
-  if (body === '0') return false;
+  // admin-ajax.php answers "0" to a visitor who is not logged in; plugins that hide the login page redirect instead.
+  if (body === '0' || response.redirected) return false;
   if (!response.ok || !/^[\w-]+$/.test(body)) throw new BlockedRequestError();
 
   newerNonce = body;

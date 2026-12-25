@@ -9,11 +9,14 @@ import {
   ReadableApiError,
   renewNonce,
   SessionExpiredError,
+  TIMEOUT,
   UnreadableAnswerError,
 } from '@/lib/api/session';
 import { announceExpiredSave, clearSessionExpired, showSessionExpired } from '@/lib/api/session-notice';
 
-const TIMEOUT = 20000;
+
+/** HTML error pages that keep their status: isNotFoundError() reads the 404, and ky retries the rest. */
+const NOT_BLOCKED = [404, 408, 413, 429];
 
 const _ky = ky.create({
   prefixUrl: window.yayLoyaltyMeta.wpMeta.restRoot,
@@ -44,7 +47,8 @@ async function isNonceRefused(response: Response): Promise<boolean> {
 
 async function sendAgain(request: Request, isSave: boolean): Promise<Response> {
   if (await renewNonce(request.headers.get('X-WP-Nonce'))) {
-    const answer = await ky(request, {
+    // A copy: ky keeps this request for its own retries.
+    const answer = await ky(request.clone(), {
       headers: { 'X-WP-Nonce': currentNonce() },
       retry: 0,
       throwHttpErrors: false,
@@ -69,8 +73,7 @@ async function checkAnswer(response: Response, isSave: boolean): Promise<void> {
     return;
   }
 
-  // A 404 page keeps its status for isNotFoundError(); a 5xx page is a crash, not a block.
-  if (body === undefined && response.status < 500 && response.status !== 404) throw new BlockedRequestError();
+  if (body === undefined && response.status < 500 && !NOT_BLOCKED.includes(response.status)) throw new BlockedRequestError();
 
   // One readable notice for a capability refusal; the error still propagates.
   if (response.status === 403 && FORBIDDEN_ERROR_CODES.includes(body?.code) && typeof body?.message === 'string') {

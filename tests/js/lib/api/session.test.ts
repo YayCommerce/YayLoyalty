@@ -17,6 +17,7 @@ let renewals: number;
 /** What an accepted request gets back. */
 let answer: () => Response;
 const connectNow = vi.fn();
+const isRenewal = (request: Request) => request.url.includes('admin-ajax.php');
 
 let api: typeof import('@/lib/api/api');
 let session: typeof import('@/lib/api/session');
@@ -40,8 +41,8 @@ beforeEach(async () => {
     },
   });
   vi.stubGlobal('wp', { heartbeat: { connectNow } });
-  vi.stubGlobal('fetch', async (input: Request | URL) => {
-    if (input instanceof URL) {
+  vi.stubGlobal('fetch', async (input: Request) => {
+    if (isRenewal(input)) {
       renewals++;
       return new Response(valid ?? '0', { status: valid ? 200 : 400 });
     }
@@ -95,9 +96,9 @@ describe('an expired nonce while logged in @P-41', () => {
 
   it('is not sent a third time when the new nonce is refused too', async () => {
     const renewed = vi.mocked(fetch);
-    vi.stubGlobal('fetch', async (input: Request | URL) => {
-      if (input instanceof URL) valid = 'fresh';
-      const response = await renewed(input as Request);
+    vi.stubGlobal('fetch', async (input: Request) => {
+      if (isRenewal(input)) valid = 'fresh';
+      const response = await renewed(input);
       valid = 'never';
       return response;
     });
@@ -107,9 +108,46 @@ describe('an expired nonce while logged in @P-41', () => {
   });
 });
 
+describe('a server that is busy @P-41', () => {
+  it('still gets its usual retry after the nonce was renewed', async () => {
+    let busy = true;
+    answer = () => {
+      const response = busy ? new Response('{}', { status: 503, ...JSON_TYPE }) : new Response('{"saved":true}', JSON_TYPE);
+      busy = false;
+      return response;
+    };
+
+    expect(await api.api.put('rewards/1', { json: { name: 'Star' } }).json()).toEqual({ saved: true });
+    expect(sent.at(-1)).toEqual({ method: 'PUT', nonce: 'fresh', body: '{"name":"Star"}' });
+  });
+
+  it('gets another try after an HTML "too many requests" page, which is not a block', async () => {
+    valid = 'old';
+    let busy = true;
+    answer = () => {
+      const response = busy ? new Response(HTML, { status: 429 }) : new Response('{}', JSON_TYPE);
+      busy = false;
+      return response;
+    };
+
+    expect(await api.api.get('customers').json()).toEqual({});
+  });
+});
+
 describe('a logged-out session @P-41', () => {
   beforeEach(() => {
     valid = null;
+  });
+
+  it('is recognised when a plugin redirects admin-ajax.php to a page', async () => {
+    const answered = vi.mocked(fetch);
+    vi.stubGlobal('fetch', async (input: Request) =>
+      isRenewal(input)
+        ? Object.defineProperty(new Response(HTML), 'redirected', { value: true })
+        : answered(input),
+    );
+
+    expect(await failure(save())).toBeInstanceOf(session.SessionExpiredError);
   });
 
   it('opens the login popup and shows one lasting message for many saves', async () => {

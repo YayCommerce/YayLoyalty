@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
-import { toast } from 'sonner';
 import { __, _n, sprintf } from '@wordpress/i18n';
 
+import { toastApiError } from '@/lib/api/api';
 import { useDismissNoticeMutation } from '@/lib/queries/dashboard.queries';
 import { type DashboardNotice, type DismissableNoticeKey } from '@/lib/schema/dashboard.schema';
 import { Button } from '@/components/ui/button';
@@ -35,7 +35,7 @@ export function DashboardNoticeStrip({ notices }: { notices: DashboardNotice[] }
   const onDismiss = (notice: DashboardNotice) => {
     dismiss.mutate(
       { key: notice.key as DismissableNoticeKey, fingerprint: notice.fingerprint },
-      { onError: () => toast.error(__('Could not dismiss the notice. Please try again.', 'yayloyalty')) },
+      { onError: (error) => toastApiError(error, __('Could not dismiss the notice. Please try again.', 'yayloyalty')) },
     );
   };
 
