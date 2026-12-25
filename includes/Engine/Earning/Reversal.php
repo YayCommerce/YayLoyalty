@@ -17,6 +17,8 @@ defined( 'ABSPATH' ) || exit;
  * is reversed by what its own award counted. An order is not re-awarded after a reversal: the earn key is spent.
  */
 final class Reversal {
+    /** On a refund: order item id => [ total, tax ] of the line when the refund was made. */
+    private const META_LINE_WORTH = '_yayloyalty_line_worth';
 
     private LedgerService $writer;
 
@@ -60,6 +62,8 @@ final class Reversal {
      */
     public function refund( \WC_Order $order, int $refund_id ): array {
         list( $refunds, , $is_fully_refunded ) = self::refund_state( $order );
+
+        self::record_line_worth( $order, $refunds, $refund_id );
 
         $outcomes = [];
         // Also with shipping kept: a line put in after the award is in no row's base, yet its refund can be the last product back.
@@ -195,6 +199,28 @@ final class Reversal {
         return get_option( 'woocommerce_currency' ) === $order->get_currency() ? wc_get_price_decimals() : 2;
     }
 
+    /** Stores on a refund what the lines it names were worth: staff and ERPs reprice lines later, which must not change its share. */
+    private static function record_line_worth( \WC_Order $order, array $refunds, int $refund_id ): void {
+        foreach ( $refunds as $refund ) {
+            if ( (int) $refund->get_id() !== $refund_id || $refund->meta_exists( self::META_LINE_WORTH ) ) {
+                continue;
+            }
+
+            $worth = [];
+
+            foreach ( $refund->get_items() as $line ) {
+                $item = $order->get_item( (int) $line->get_meta( '_refunded_item_id' ) );
+
+                if ( $item instanceof \WC_Order_Item_Product ) {
+                    $worth[ $item->get_id() ] = [ (float) $item->get_total(), (float) $item->get_total_tax() ];
+                }
+            }
+
+            $refund->update_meta_data( self::META_LINE_WORTH, $worth );
+            $refund->save_meta_data();
+        }
+    }
+
     /**
      * Amount refunded per original line, across every refund. Refund lines
      * point at the original through `_refunded_item_id` and carry negative totals;
@@ -202,20 +228,24 @@ final class Reversal {
      *
      * @param \WC_Order_Refund[] $refunds
      * @param bool               $with_tax Whether the amount includes the line's refunded tax.
-     * @return array<int, array{product: int, amount: float}> item id => its product and refunded amount
+     * @return array<int, array{product: int, amount: float, parts: array<int, array{0: float, 1: float|null}>}> item id => its product, refunded amount, and each refund's amount with what the line was worth then, null when not recorded
      */
     private static function refunded_by_line( array $refunds, bool $with_tax ): array {
         $refunded = [];
 
         foreach ( $refunds as $refund ) {
+            $worth = (array) $refund->get_meta( self::META_LINE_WORTH );
+
             foreach ( $refund->get_items() as $line ) {
                 $item_id = (int) $line->get_meta( '_refunded_item_id' );
+                $then    = isset( $worth[ $item_id ] ) ? $worth[ $item_id ][0] + ( $with_tax ? $worth[ $item_id ][1] : 0.0 ) : null;
                 $amount  = - (float) $line->get_total() - ( $with_tax ? (float) $line->get_total_tax() : 0.0 );
 
                 $refunded[ $item_id ] = [
                     // The stored id: the item answers 0 once its product is deleted. The original line may be gone too.
                     'product' => (int) wc_get_order_item_meta( $item_id, '_product_id' ) ?: (int) wc_get_order_item_meta( $line->get_id(), '_product_id' ), // phpcs:ignore Universal.Operators.DisallowShortTernary.Found -- both are read once.
                     'amount'  => ( $refunded[ $item_id ]['amount'] ?? 0.0 ) + $amount,
+                    'parts'   => array_merge( $refunded[ $item_id ]['parts'] ?? [], [ [ $amount, $then ] ] ),
                 ];
             }
         }
@@ -263,10 +293,22 @@ final class Reversal {
 
         foreach ( self::refunded_by_line( array_filter( $refunds, static fn( \WC_Order_Refund $refund ): bool => ! $is_counted( $refund ) ), $with_tax ) as $item_id => $line ) {
             if ( isset( $scored[ $item_id ], $now[ $item_id ] ) ) {
-                $amount = $settle( $line['amount'], $now[ $item_id ] );
-                // A line repriced since: the same share of what it was scored on.
-                $is_repriced = ! $is_given_back && $now[ $item_id ] > 0 && $scored[ $item_id ] > 0 && $scored[ $item_id ] !== $now[ $item_id ];
-                $refunded   += $is_repriced ? $scored[ $item_id ] * min( 1.0, $amount / $now[ $item_id ] ) : $amount;
+                $item        = $order->get_item( $item_id );
+                $today       = (float) $item->get_total() + ( $with_tax ? (float) $item->get_total_tax() : 0.0 );
+                $is_repriced = abs( $scored[ $item_id ] - $now[ $item_id ] ) > 0.000001;
+                $share       = 0.0;
+
+                foreach ( $line['parts'] as list( $amount, $then ) ) {
+                    $change      = null === $then ? 0.0 : $then - $today;
+                    $worth       = $now[ $item_id ] + $change;
+                    $is_repriced = $is_repriced || abs( $change ) > 0.000001;
+                    $share      += abs( $worth ) > 0 ? $amount / $worth : 0.0;
+                }
+
+                // A line repriced since the award: each refund's share of what it was worth then, taken of what it was scored on.
+                $refunded += $is_repriced && null !== $basis && ! $is_given_back
+                    ? $settle( $scored[ $item_id ] * min( 1.0, $share ), $scored[ $item_id ] )
+                    : $settle( $line['amount'], $now[ $item_id ] );
             } else {
                 $product_id               = $basis['counted'][ $item_id ]['product'] ?? $line['product'];
                 $from_gone[ $product_id ] = ( $from_gone[ $product_id ] ?? 0.0 ) + $line['amount'];

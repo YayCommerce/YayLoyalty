@@ -52,7 +52,8 @@ final class BaseCalculator {
         foreach ( $ctx->get_line_items() as $item ) {
             if ( null !== $item->get_item_id() && self::includes_line( $campaign, $item ) ) {
                 $counted[ $item->get_item_id() > 0 ? $item->get_item_id() : -1 - count( $counted ) ] = [
-                    'product' => $item->get_product_id(),
+                    // The item answers 0 once its product is deleted; the stored id stays.
+                    'product' => $item->get_product_id() > 0 ? $item->get_product_id() : (int) wc_get_order_item_meta( $item->get_item_id(), '_product_id' ),
                     'amount'  => $item->get_total() + ( $with_tax ? $item->get_tax_total() : 0.0 ),
                 ];
             }
