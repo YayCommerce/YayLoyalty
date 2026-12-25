@@ -59,7 +59,7 @@ Run one test with `vendor/bin/phpunit -c tests/php/unit.xml.dist --filter <Name>
 | unit | layer | priority | tests | source |
 |---|---|---|---|---|
 | `ClawbackMath::owed` | unit | critical | `tests/php/unit/Engine/Earning/ClawbackMathTest.php` @baseline | `includes/Engine/Earning/ClawbackMath.php` |
-| `IdempotencyKey::compose`, `for_earn`, `for_import`, `for_automation`, `qualifier_of` | unit | critical | `tests/php/unit/Engine/Earning/IdempotencyKeyTest.php` @baseline @P-8 @P-13 | `includes/Engine/Earning/IdempotencyKey.php` |
+| `IdempotencyKey::compose`, `for_earn`, `for_import`, `for_adjust_run`, `for_automation`, `qualifier_of` | unit | critical | `tests/php/unit/Engine/Earning/IdempotencyKeyTest.php` @baseline @P-8 @P-13 | `includes/Engine/Earning/IdempotencyKey.php` |
 | `ExpiryPolicy` date maths and `customer_expires_at` | unit | critical | `tests/php/unit/Engine/Expiry/ExpiryPolicyTest.php` @baseline | `includes/Engine/Expiry/ExpiryPolicy.php` |
 | `LotService::record` open and take order | unit | critical | `tests/php/unit/Services/LotServiceTest.php` @baseline | `includes/Services/LotService.php` |
 | `RewardCoupons::percent_for_cap`, `in_currency` | unit | critical | `tests/php/unit/Engine/Redemption/RewardCouponsTest.php` @baseline | `includes/Engine/Redemption/RewardCoupons.php` (fix `6342a296`) |
@@ -68,7 +68,7 @@ Run one test with `vendor/bin/phpunit -c tests/php/unit.xml.dist --filter <Name>
 | `GuestOrders::is_past_limit` | unit | critical | `tests/php/unit/Engine/Earning/GuestOrdersTest.php` @P-24 | `includes/Engine/Earning/GuestOrders.php` |
 | `GuestOrders::settle`, the claim link and the guest line | integration | critical | `tests/php/integration/Engine/Earning/GuestOrderEarningTest.php` @P-24 | `includes/Engine/Earning/GuestOrders.php`, `includes/Engine/Storefront/` |
 | The claim form's proof: confirmation link, limits, one answer, weekly cap | integration | critical | `tests/php/integration/Engine/Storefront/GuestOrderClaimConfirmTest.php` @P-25 | `includes/Engine/Storefront/GuestOrderClaimRequest.php`, `includes/Engine/Storefront/AccountClaimOrder.php`, `includes/Engine/Emails/GuestOrderConfirmEmail.php` |
-| `LedgerService` lot invariant, idempotent earn, correction, `import` | integration | critical | `tests/php/integration/Services/LedgerServiceTest.php` @baseline @P-8 | `includes/Services/LedgerService.php` |
+| `LedgerService` lot invariant, idempotent earn, correction, `import`, `adjust_once` | integration | critical | `tests/php/integration/Services/LedgerServiceTest.php` @baseline @P-8 | `includes/Services/LedgerService.php` |
 | Tier points: `window_total()` override, before-refund total, closed period with restores | integration | critical | `tests/integration/Repositories/LedgerWindowTotalTest.php` @P-9 | `includes/Repositories/LedgerRepository.php` |
 | Pro tier refund rule (`refund_move`, `ledger_policy`) and the evaluator per mode | unit + integration | critical | `tests/unit/Pro/TierDecisionTest.php`, `tests/integration/Services/TierEvaluatorTest.php` @P-9 (older suites: run one file at a time in wp-env) | `includes/Pro/Services/TierDecision.php`, `TierEvaluator.php` |
 | The daily tier run clears gone customers, never blocks real ones, rechecks a floor's end | integration | critical | `tests/php/integration/Pro/Tiers/TierRunnerTest.php` @P-34 | `includes/Pro/Services/TierRunner.php`, `TierEvaluator.php` |
@@ -122,6 +122,8 @@ Run one test with `vendor/bin/phpunit -c tests/php/unit.xml.dist --filter <Name>
 | `lookups/products` with `giveable` (the free product picker) | integration | important | `tests/php/integration/Controllers/LookupRestControllerTest.php` @P-22 | `includes/Controllers/LookupRestController.php` |
 | Settings › Emails during a licence pause shows and saves the merchant's own switches | integration | critical | `tests/php/integration/Pro/Licence/PausedEmailsPageTest.php` @P-33 | `includes/Helpers/EmailsHelper.php` |
 | `customers/export` (ids in list order, then their rows) | integration | important | `tests/php/integration/Controllers/CustomerExportRestControllerTest.php` @P-23 | `includes/Controllers/CustomerExportRestController.php` |
+| Bulk Adjust points: each customer once, a changed count confirmed again, a retry under the same run id | js | critical | `tests/js/pages/customers/bulk-adjust-once.test.tsx` @P-40 | `apps/admin/src/pages/customers/customers-page.matching-customers.ts`, `customers-page.bulk-actions.ts` |
+| `POST customers/{id}/adjust` with a repeated `run_id`: one row, one email | integration | critical | `tests/php/integration/Controllers/CustomerRestControllerTest.php` @P-40 | `includes/Controllers/CustomerRestController.php` |
 | `fetchCustomersForExport` (every customer once, past 50,000) | js | important | `tests/js/pages/customers/customers-page.export.test.ts` @P-23 | `apps/admin/src/pages/customers/customers-page.export.ts` |
 | `csvField` (formulas written as text) | js | important | `tests/js/lib/helpers/csv.helper.test.ts` @BL-60 | `apps/admin/src/lib/helpers/csv.helper.ts` |
 | `CouponProvider::drop_stale_rewards` | integration | important | `tests/php/integration/Engine/Redemption/RewardShippingTest.php` @P-11 | `includes/Engine/Redemption/CouponProvider.php` |
