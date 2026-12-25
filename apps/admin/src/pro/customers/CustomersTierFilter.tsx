@@ -23,10 +23,7 @@ function useTierFilterOptions(value: string) {
   const deleted = tiers ? chosen.filter((token) => !live.some((option) => option.value === token)) : [];
 
   return {
-    options: [
-      ...live,
-      ...deleted.map((token) => ({ value: token, label: __('Tier no longer exists', 'yayloyalty') })),
-    ],
+    options: [...live, ...deleted.map((token) => ({ value: token, label: __('Tier no longer exists', 'yayloyalty') }))],
     allDeleted: chosen.length > 0 && deleted.length === chosen.length,
   };
 }
