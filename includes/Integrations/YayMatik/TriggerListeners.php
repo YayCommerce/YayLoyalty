@@ -63,6 +63,19 @@ final class TriggerListeners {
 
         self::fire_points_earned( $entry );
 
+        if ( LedgerSource::BIRTHDAY === $entry->get_source() ) {
+            self::fire(
+                'yayloyalty_birthday_points',
+                $entry->get_user_id(),
+                static function () use ( $entry ): array {
+                    return [
+                        'points'   => $entry->get_points(),
+                        'event_id' => (string) $entry->get_id(),
+                    ];
+                }
+            );
+        }
+
         if ( LedgerSource::REFERRAL !== $entry->get_source() || ReferenceType::REFERRAL !== $entry->get_reference_type() || null === $entry->get_reference_id() ) {
             return;
         }

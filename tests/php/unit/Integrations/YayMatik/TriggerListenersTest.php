@@ -234,6 +234,23 @@ final class TriggerListenersTest extends TestCase {
 	/**
 	 * @group P-15
 	 */
+	public function test_birthday_points_also_fire_their_own_trigger() {
+		$this->listeners->on_ledger_recorded( $this->row( 'earn', 'birthday', 100, 7, 15 ) );
+		$this->listeners->on_ledger_recorded( $this->row( 'earn', 'order', 30, 7, 16 ) );
+
+		$this->assertSame(
+			[
+				[ 'yayloyalty_points_earned', [ 'user_id' => 7, 'points' => 100, 'source' => 'birthday', 'event_id' => '15' ] ],
+				[ 'yayloyalty_birthday_points', [ 'user_id' => 7, 'points' => 100, 'event_id' => '15' ] ],
+				[ 'yayloyalty_points_earned', [ 'user_id' => 7, 'points' => 30, 'source' => 'order', 'event_id' => '16' ] ],
+			],
+			$this->fired
+		);
+	}
+
+	/**
+	 * @group P-15
+	 */
 	public function test_only_a_referral_payout_fires_referral_points_rewarded() {
 		$this->listeners->on_ledger_recorded( new LedgerEntry( 3, 7, 50, 50, 'earn', 'referral' ) );
 		$this->listeners->on_ledger_recorded( new LedgerEntry( 4, 7, 50, 50, 'earn', 'order', 'referral', 5 ) );

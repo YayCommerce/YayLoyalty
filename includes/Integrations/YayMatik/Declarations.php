@@ -154,6 +154,25 @@ final class Declarations {
         );
 
         $module->trigger(
+            'yayloyalty_birthday_points',
+            [
+                'label'        => __( 'Customer got birthday points', 'yayloyalty' ),
+                'description'  => __( 'Starts when a customer gets their birthday points from a birthday campaign. (YayLoyalty PRO)', 'yayloyalty' ),
+                'category'     => 'customer',
+                'icon'         => 'calendar',
+                'provides'     => [ 'customer' ],
+                'facts'        => [
+                    'points' => [
+                        'label' => __( 'Birthday points', 'yayloyalty' ),
+                        'type'  => 'number',
+                    ],
+                ],
+                'sample_facts' => [ 'points' => 100 ],
+                'setup_issue'  => [ $this->adapter, 'birthday_setup_issue' ],
+            ]
+        );
+
+        $module->trigger(
             'yayloyalty_referred_friend_signed_up',
             [
                 'label'       => __( 'Referred friend signed up', 'yayloyalty' ),
@@ -427,32 +446,25 @@ final class Declarations {
                 'steps'            => [
                     [
                         'id'   => 'trigger',
-                        'step' => 'yayloyalty_points_earned',
+                        'step' => 'yayloyalty_birthday_points',
                     ],
                     [
-                        'id'     => 'check',
-                        'step'   => 'condition',
-                        'config' => self::source_is( 'birthday' ),
-                        'then'   => [
-                            [
-                                'id'     => 'coupon',
-                                'step'   => 'generate_coupon',
-                                'config' => [
-                                    'discount_type'     => 'percent',
-                                    'amount'            => 10,
-                                    'expiry_days'       => 30,
-                                    'limit_to_customer' => true,
-                                    'code_prefix'       => 'BDAY',
-                                ],
-                            ],
-                            self::email(
-                                'email',
-                                __( 'Happy birthday, {{ customer.first_name | default: "there" }}: a gift inside', 'yayloyalty' ),
-                                __( 'Happy birthday', 'yayloyalty' ),
-                                __( '<p>Hi {{ customer.first_name | default: "there" }},</p><p>Happy birthday! You got {{ trigger.points }} points, and here’s a coupon just for you:</p><p>{{ steps.coupon.box }}</p>', 'yayloyalty' )
-                            ),
+                        'id'     => 'coupon',
+                        'step'   => 'generate_coupon',
+                        'config' => [
+                            'discount_type'     => 'percent',
+                            'amount'            => 10,
+                            'expiry_days'       => 30,
+                            'limit_to_customer' => true,
+                            'code_prefix'       => 'BDAY',
                         ],
                     ],
+                    self::email(
+                        'email',
+                        __( 'Happy birthday, {{ customer.first_name | default: "there" }}: a gift inside', 'yayloyalty' ),
+                        __( 'Happy birthday', 'yayloyalty' ),
+                        __( '<p>Hi {{ customer.first_name | default: "there" }},</p><p>Happy birthday! You got {{ trigger.points }} points, and here’s a coupon just for you:</p><p>{{ steps.coupon.box }}</p>', 'yayloyalty' )
+                    ),
                 ],
             ]
         );

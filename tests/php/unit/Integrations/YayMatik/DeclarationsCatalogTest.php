@@ -154,16 +154,23 @@ final class DeclarationsCatalogTest extends TestCase {
 	public function test_the_new_templates_start_from_their_triggers() {
 		$templates = $this->module->declared['template'];
 
-		$this->assertSame( 'yayloyalty_points_earned', $templates['yayloyalty_birthday_coupon']['steps'][0]['step'] );
-		$this->assertSame( 'birthday', $templates['yayloyalty_birthday_coupon']['steps'][1]['config']['rules'][0]['value'] );
+		$this->assertSame( 'yayloyalty_birthday_points', $templates['yayloyalty_birthday_coupon']['steps'][0]['step'] );
 		$this->assertSame( 'yayloyalty_referred_friend_signed_up', $templates['yayloyalty_referral_friend_joined']['steps'][0]['step'] );
 		$this->assertSame( 'yayloyalty_referral_points_rewarded', $templates['yayloyalty_referral_reward']['steps'][0]['step'] );
 
-		$this->assertTrue( self::ends_in_email( $templates['yayloyalty_birthday_coupon']['steps'][1]['then'] ) );
-
-		foreach ( [ 'yayloyalty_referral_friend_joined', 'yayloyalty_referral_reward' ] as $id ) {
+		foreach ( [ 'yayloyalty_birthday_coupon', 'yayloyalty_referral_friend_joined', 'yayloyalty_referral_reward' ] as $id ) {
 			$this->assertTrue( self::ends_in_email( array_slice( $templates[ $id ]['steps'], 1 ) ), $id );
 		}
+	}
+
+	public function test_birthday_points_have_their_own_trigger_outside_the_hand_over() {
+		$trigger = $this->module->declared['trigger']['yayloyalty_birthday_points'];
+
+		$this->assertSame( [ 'points' ], array_keys( $trigger['facts'] ) );
+		$this->assertSame( [ $this->adapter, 'birthday_setup_issue' ], $trigger['setup_issue'] );
+		$this->assertStringEndsWith( '(YayLoyalty PRO)', $trigger['description'] );
+		$this->assertSame( '', $this->adapter->birthday_setup_issue() );
+		$this->assertSame( 'Needs YayLoyalty PRO with a birthday points campaign.', ( new Adapter( \Mockery::mock( CustomerReader::class ), null, false ) )->birthday_setup_issue() );
 	}
 
 	public function test_no_text_names_the_paid_edition_except_as_pro() {

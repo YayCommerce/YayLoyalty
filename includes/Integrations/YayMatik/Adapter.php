@@ -85,6 +85,11 @@ final class Adapter {
         return self::tiers_enabled() ? '' : __( 'Turn on tiers in YayLoyalty to use this trigger.', 'yayloyalty' );
     }
 
+    /** Why "Customer got birthday points" can't run, or '' when it can: birthday points are a PRO campaign. */
+    public function birthday_setup_issue(): string {
+        return $this->is_pro ? '' : __( 'Needs YayLoyalty PRO with a birthday points campaign.', 'yayloyalty' );
+    }
+
     /** @return array<string, string> The sources that start "Customer earned points" => what the merchant reads. */
     public function source_options(): array {
         return [
