@@ -1,7 +1,7 @@
 ---
 area: architecture
 updated: 2026-12-25
-updated_ref: 3c1240a1
+updated_ref: c0c96a6a
 covers: [yayloyalty.php, YayLoyaltyPluginAdapter.php, includes/YayLoyalty.php, includes/Access/, includes/Database/, includes/Models/, includes/Repositories/, includes/Services/, includes/Controllers/, includes/Engine/, includes/Enums/, includes/Pro/YayLoyaltyPro.php, includes/Pro/Referrals/, includes/Pro/Social/, includes/Pro/Repositories/, includes/Pro/Database/, includes/Pro/Controllers/, includes/Pro/Enums/, includes/Pro/Models/, includes/Pro/Birthday/, includes/Pro/Milestones/, includes/Pro/Helpers/, includes/Pro/Emails/, includes/Pro/Services/, includes/Pro/Storefront/, includes/Pro/Privacy/, assets/storefront/]
 ---
 
@@ -108,6 +108,8 @@ Namespace `yayloyalty/v1`. Every route's `permission_callback` is `$this->requir
 | signed-in shopper | `StorefrontActivityRestController` |
 
 Pro adds controllers through `yayloyalty_rest_controllers` (campaign preview and performance, segments, Pro dashboard, store ledger, `referral/settings`: GET under VIEW, POST under MANAGE_CAMPAIGNS; `referrals` list with search, status and `counts` under VIEW, and `referrals/{id}/approve|reject` under MANAGE_CAMPAIGNS, 409 `yayloyalty_referral_changed` once the referral left `on_hold`; `customers/{id}/referrals` for the drawer under VIEW, which creates a member's missing referral code; `tiers` GET and `customers/{id}/tier` GET under VIEW, `tiers` writes, `tiers/settings` and `customers/{id}/tier` writes under MANAGE_TIERS).
+
+**The Customers filters** (`Controllers/CustomerRowFilters.php`) serve the list, the export and the Adjust points preview. In `tier`, only live tiers count: customers keep a deleted tier's id until the sweep reaches them. A tier filter with nothing left, or any while tiers are off, sets `tier_match_none` and matches no one, because an empty `tier_ids` means no filter. A saved segment (`Pro/Helpers/CustomerSegmentsHelper.php`) keeps a deleted tier's id for that reason.
 
 - Writes go through `exec_write()` (inside `Transaction::run`; a returned `WP_Error` rolls back). Any `Throwable` becomes a generic 500 with a 12-char correlation id; the real message goes only to `Log::error` (`BaseRestController.php`).
 - Write args come from the item schema minus read-only props; `ALWAYS_READONLY` (id, timestamps, `is_builtin`, `balance_after`, `actor_id`) can't be mass-assigned, even through `yayloyalty_rest_item_schema`.

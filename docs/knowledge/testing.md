@@ -1,7 +1,7 @@
 ---
 area: testing
 updated: 2026-12-25
-updated_ref: 164457e4
+updated_ref: c0c96a6a
 covers: [tests/php/, tests/js/, tests/unit/, tests/integration/, tests/bootstrap.php, phpunit.xml.dist, phpunit-integration.xml.dist, tests/e2e/.wp-env.json]
 ---
 
@@ -121,6 +121,9 @@ Run one test with `vendor/bin/phpunit -c tests/php/unit.xml.dist --filter <Name>
 | `Reward::config_conflict` (free product targets) | integration | important | `tests/php/integration/Models/RewardFreeProductValidationTest.php` @P-11 @P-22 | `includes/Models/Reward.php` |
 | `lookups/products` with `giveable` (the free product picker) | integration | important | `tests/php/integration/Controllers/LookupRestControllerTest.php` @P-22 | `includes/Controllers/LookupRestController.php` |
 | Settings › Emails during a licence pause shows and saves the merchant's own switches | integration | critical | `tests/php/integration/Pro/Licence/PausedEmailsPageTest.php` @P-33 | `includes/Helpers/EmailsHelper.php` |
+| A tier filter on a deleted tier, with tiers off or with an unusable value matches no one: list, export, Adjust points preview | integration | critical | `tests/php/integration/Controllers/CustomerTierFilterTest.php` @P-42 | `includes/Controllers/CustomerRowFilters.php` |
+| A saved segment keeps a deleted tier through later saves and removes | integration | critical | `tests/php/integration/Pro/Helpers/CustomerSegmentsHelperTest.php` @P-42 | `includes/Pro/Helpers/CustomerSegmentsHelper.php` |
+| A segment on a deleted tier, or with tiers off: its tier is sent, the page says why it is empty; the Delete tier dialog lists it | js | important | `tests/js/pro/customers/segment-deleted-tier.test.tsx`, `tests/js/pro/tiers/tier-delete-segments.test.tsx` @P-42 | `CustomersPage.tsx`, `CustomersTierFilter.tsx`, `TierCatalog.tsx` |
 | `customers/export` (ids in list order, then their rows) | integration | important | `tests/php/integration/Controllers/CustomerExportRestControllerTest.php` @P-23 | `includes/Controllers/CustomerExportRestController.php` |
 | Bulk Adjust points: each customer once, a changed count confirmed again, a retry under the same run id | js | critical | `tests/js/pages/customers/bulk-adjust-once.test.tsx` @P-40 | `apps/admin/src/pages/customers/customers-page.matching-customers.ts`, `customers-page.bulk-actions.ts` |
 | `POST customers/{id}/adjust` with a repeated `run_id`: one row, one email | integration | critical | `tests/php/integration/Controllers/CustomerRestControllerTest.php` @P-40 | `includes/Controllers/CustomerRestController.php` |
@@ -149,7 +152,7 @@ Run one test with `vendor/bin/phpunit -c tests/php/unit.xml.dist --filter <Name>
 | `DesignCoercion::coerce`, `DesignHelper::update_design` | unit | important | candidate | `includes/Helpers/` |
 | `LauncherVisibility::is_visible` | unit | important | candidate | `includes/Engine/Storefront/LauncherVisibility.php` |
 | `EmailThrottle` | unit | important | candidate | `includes/Engine/Emails/EmailThrottle.php` |
-| `CustomerSegmentsHelper` validation | unit | important | candidate | `includes/Pro/Helpers/CustomerSegmentsHelper.php` |
+| `CustomerSegmentsHelper` names: duplicates, limit, length | unit | important | candidate | `includes/Pro/Helpers/CustomerSegmentsHelper.php` |
 | `Installer::maybe_upgrade` lock | integration | important | candidate | `includes/Database/Installer.php` |
 | `Capabilities::migrate`, `defaults` | integration | important | candidate | `includes/Access/Capabilities.php` |
 | SPA `api.ts` plain-permalink URLs, error messages | js | important | candidate | `apps/admin/src/lib/api/api.ts` |

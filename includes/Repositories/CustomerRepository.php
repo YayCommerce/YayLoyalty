@@ -1002,6 +1002,10 @@ class CustomerRepository extends AbstractRepository implements CustomerReader {
             );
         }
 
+        if ( ! empty( $criteria['tier_match_none'] ) ) {
+            $where[] = '1 = 0';
+        }
+
         $tier_where = $this->tier_where( (array) ( $criteria['tier_ids'] ?? [] ), ! empty( $criteria['tier_none'] ) );
 
         if ( '' !== $tier_where ) {

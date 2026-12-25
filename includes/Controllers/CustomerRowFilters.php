@@ -2,6 +2,8 @@
 namespace YayLoyalty\Controllers;
 
 use YayLoyalty\Enums\CustomerFilters;
+use YayLoyalty\Helpers\SettingsHelper;
+use YayLoyalty\Repositories\TierRepository;
 use YayLoyalty\Utils\Dates;
 
 defined( 'ABSPATH' ) || exit;
@@ -55,13 +57,14 @@ final class CustomerRowFilters {
      *     expires_is_null: bool,
      *     tier_ids: int[],
      *     tier_none: bool,
+     *     tier_match_none: bool,
      *     include_erased: bool,
      * }
      */
     public static function to_criteria( array $filters ): array {
         [ $balance_min, $balance_max ]                   = self::balance_bounds( (string) ( $filters['balance_range'] ?? self::DEFAULTS['balance_range'] ) );
         [ $expires_from, $expires_to, $expires_is_null ] = self::expiry_window( (string) ( $filters['expiring_soon'] ?? self::DEFAULTS['expiring_soon'] ) );
-        [ $tier_ids, $tier_none ]                        = self::tier_tokens( (string) ( $filters['tier'] ?? self::DEFAULTS['tier'] ) );
+        [ $tier_ids, $tier_none, $tier_match_none ]      = self::tier_tokens( (string) ( $filters['tier'] ?? self::DEFAULTS['tier'] ) );
 
         return [
             'search'          => strtolower( trim( (string) ( $filters['search'] ?? self::DEFAULTS['search'] ) ) ),
@@ -72,6 +75,7 @@ final class CustomerRowFilters {
             'expires_is_null' => $expires_is_null,
             'tier_ids'        => $tier_ids,
             'tier_none'       => $tier_none,
+            'tier_match_none' => $tier_match_none,
             'include_erased'  => self::SHOW_ERASED === ( $filters['erased'] ?? '' ),
         ];
     }
@@ -130,12 +134,21 @@ final class CustomerRowFilters {
     }
 
     /**
-     * `tier` is comma-separated tier ids and/or `none`; anything else is dropped. An id needn't be a
-     * live tier: an unknown one matches no row.
+     * `tier` is comma-separated tier ids and/or `none`; anything else is dropped, and so is a tier that
+     * isn't live, which customers keep until the sweep reaches them. A filter left with nothing, or any
+     * filter while tiers are off, matches no row: never the same as no filter.
      *
-     * @return array{0: int[], 1: bool} [tier ids, include tierless].
+     * @return array{0: int[], 1: bool, 2: bool} [live tier ids, include tierless, match no row].
      */
     private static function tier_tokens( string $value ): array {
+        if ( '' === trim( $value ) ) {
+            return [ [], false, false ];
+        }
+
+        if ( true !== ( SettingsHelper::get_settings()['tiers_enabled'] ?? false ) ) {
+            return [ [], false, true ];
+        }
+
         $ids  = [];
         $none = false;
 
@@ -149,7 +162,10 @@ final class CustomerRowFilters {
             }
         }
 
-        return [ array_values( array_unique( $ids ) ), $none ];
+        $live = array_map( static fn( $tier ) => (int) $tier->get_id(), ( new TierRepository() )->live() );
+        $ids  = array_values( array_intersect( $live, $ids ) );
+
+        return [ $ids, $none, [] === $ids && ! $none ];
     }
 
     /**

@@ -20,7 +20,7 @@ const PER_PAGE = 10;
 const useShowTiers: () => boolean = IS_PRO_BUILD ? useTiersEnabled : () => false;
 const useTierLabel: (value: string) => string | null = IS_PRO_BUILD ? useTierFilterLabel : () => null;
 
-/** While tiers are off the tier filter and sort are inert: nothing shows them, so nothing sends them. */
+/** Lite has no tiers. Pro sends the tier filter even while tiers are off: the server then matches no one. */
 function withoutTier(filters: CustomerListFilters): CustomerListFilters {
   return filters.tier === '' ? filters : { ...filters, tier: '' };
 }
@@ -42,10 +42,10 @@ export default function CustomersPage() {
   const [sortDir, setSortDir] = useState<SortDirection>('desc');
 
   const showTiers = useShowTiers();
-  const filters = showTiers ? liveFilters : withoutTier(liveFilters);
+  const filters = IS_PRO_BUILD ? liveFilters : withoutTier(liveFilters);
   const queryFilters = useMemo(
-    () => (showTiers ? liveQueryFilters : withoutTier(liveQueryFilters)),
-    [showTiers, liveQueryFilters],
+    () => (IS_PRO_BUILD ? liveQueryFilters : withoutTier(liveQueryFilters)),
+    [liveQueryFilters],
   );
   const sortBy: SortKey = !showTiers && liveSortBy === 'tier' ? 'balance' : liveSortBy;
   const tierLabel = useTierLabel(queryFilters.tier);

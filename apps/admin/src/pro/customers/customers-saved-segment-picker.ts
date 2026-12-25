@@ -4,7 +4,8 @@ import { __ } from '@wordpress/i18n';
 
 import { toastApiError } from '@/lib/api/api';
 import { DEFAULT_CUSTOMER_LIST_FILTERS, type CustomerListFilters } from '@/pages/customers/customers-page.filters';
-import { readSegmentsFromLocalize, removeSegment, type SavedSegment } from './customer-segments.api';
+import { removeSegment, type SavedSegment } from './customer-segments.api';
+import { useSavedSegments, useSetSavedSegments } from './customer-segments.queries';
 
 /** The virtual "no segment" default; never stored. */
 export const ALL_SEGMENTS_VALUE = 'all';
@@ -34,7 +35,8 @@ export function useSavedSegmentPicker({
   filters: CustomerListFilters;
   onFiltersChange: (patch: Partial<CustomerListFilters>) => void;
 }) {
-  const [segments, setSegments] = useState<SavedSegment[]>(() => readSegmentsFromLocalize());
+  const segments = useSavedSegments();
+  const setSegments = useSetSavedSegments();
   const [selected, setSelected] = useState(ALL_SEGMENTS_VALUE);
   const [dialogOpen, setDialogOpen] = useState(false);
 
