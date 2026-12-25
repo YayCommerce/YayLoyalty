@@ -1,7 +1,7 @@
 ---
 id: P-42
 title: A tier filter with no live tier matches no one
-status: in-progress
+status: done
 from: BS-31
 roadmap: R-52
 design:
@@ -97,9 +97,9 @@ Where the code differs from the brief:
 - Picking a segment on a deleted tier sends its id, shows "Tier no longer exists" and "No customers match until you pick another tier."; nothing is labelled while the tier list is loading or failed (js)
 - Tiers off: the picked segment stays selected, its tier is sent, and the page shows "Tiers are off. Turn them on to use this segment." (js)
 - The Delete tier dialog lists a segment saved in the same visit, and Delete still sends the request (js)
-- `pnpm --filter @yayloyalty/admin-page exec tsc --noEmit` → exit 0
-- `vendor/bin/phpcs -n includes/Controllers/CustomerRowFilters.php includes/Repositories/CustomerRepository.php includes/Pro/Helpers/CustomerSegmentsHelper.php` → exit 0
-- `./scripts/run.sh build lite` → exit 0
+- ✅ `pnpm --filter @yayloyalty/admin-page exec tsc --noEmit` → exit 0
+- ✅ `vendor/bin/phpcs -n includes/Controllers/CustomerRowFilters.php includes/Repositories/CustomerRepository.php includes/Pro/Helpers/CustomerSegmentsHelper.php` → exit 0
+- ✅ `./scripts/run.sh build lite` → exit 0
 - On a Pro test site, save "Gold members" (Tier: Gold) and "Gold and Silver", then open Tiers and delete Gold → the dialog names both segments and the delete works. In Customers, "Gold members" is empty with the note, and "Gold and Silver" lists Silver members with "Silver" and "Tier no longer exists" in the Filter panel. Turn tiers off → "Gold and Silver" is empty with the tiers-off note; turn them on → its Silver members are back.
 
 ## Risks
