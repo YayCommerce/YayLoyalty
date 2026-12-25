@@ -9,7 +9,7 @@ picture: confirmed 2026-12-25
 mockup:
 type: fix
 branch: fix/p-42-a-tier-filter-with-no-live-tier-matches-no-on
-pr:
+pr: 355
 editions: [pro, lite]
 created: 2026-12-25
 ---
