@@ -17,7 +17,7 @@ use YayTests\Unit\TestCase;
 final class AwardBasisTest extends TestCase {
 
 	/** @dataProvider campaigns */
-	public function test_names_what_the_campaign_left_out( array $config, array $expected ) {
+	public function test_names_what_the_campaign_counted( array $config, array $expected ) {
 		$campaign = new Campaign( 1, 'Orders', 'orders', CampaignTrigger::PURCHASE, Status::ACTIVE, 0, $config );
 		$lines    = [
 			new ContextLineItem( 10, null, [ 3 ], 1, 50.0, 50.0, 0.0, 101 ),
@@ -30,12 +30,12 @@ final class AwardBasisTest extends TestCase {
 
 	public static function campaigns(): array {
 		return [
-			'nothing left out, no tax' => [ [], [] ],
-			'an exclusion not ordered' => [ [ 'excluded_product_ids' => [ 99 ] ], [] ],
-			'a product'                => [ [ 'excluded_product_ids' => [ 10 ] ], [ 'left_out' => [ 101 ], 'with_tax' => false ] ],
-			'a category'               => [ [ 'excluded_category_ids' => [ 4 ] ], [ 'left_out' => [ 102 ], 'with_tax' => false ] ],
-			'tax counted'              => [ [ 'include_tax' => true ], [ 'left_out' => [], 'with_tax' => true ] ],
-			'a product and tax'        => [ [ 'include_tax' => true, 'excluded_product_ids' => [ 10 ] ], [ 'left_out' => [ 101 ], 'with_tax' => true ] ],
+			'nothing left out, no tax' => [ [], [ 'counted' => [ 101, 102 ], 'with_tax' => false ] ],
+			'an exclusion not ordered' => [ [ 'excluded_product_ids' => [ 99 ] ], [ 'counted' => [ 101, 102 ], 'with_tax' => false ] ],
+			'a product'                => [ [ 'excluded_product_ids' => [ 10 ] ], [ 'counted' => [ 102 ], 'with_tax' => false ] ],
+			'a category'               => [ [ 'excluded_category_ids' => [ 4 ] ], [ 'counted' => [ 101 ], 'with_tax' => false ] ],
+			'tax counted'              => [ [ 'include_tax' => true ], [ 'counted' => [ 101, 102 ], 'with_tax' => true ] ],
+			'a product and tax'        => [ [ 'include_tax' => true, 'excluded_product_ids' => [ 10 ] ], [ 'counted' => [ 102 ], 'with_tax' => true ] ],
 		];
 	}
 }

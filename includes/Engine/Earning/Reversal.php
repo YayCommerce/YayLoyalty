@@ -214,7 +214,7 @@ final class Reversal {
      * The base an earn row was scored on and how much of it the order's
      * refunds removed, cumulatively. Only what the award counted
      * (PendingPoints::award_basis()), so refunding an excluded product
-     * claws back nothing. A row scored after some refunds loses only what the shopper no longer
+     * claws back nothing, nor does one added to the order since. A row scored after some refunds loses only what the shopper no longer
      * keeps of what it was scored on, so one of those refunds deleted and entered again takes nothing.
      *
      * @param \WC_Order_Refund[] $refunds Every refund of the order.
@@ -222,26 +222,26 @@ final class Reversal {
      */
     private static function bases( \WC_Order $order, array $refunds, LedgerEntry $earn ): array {
         $basis      = PendingPoints::award_basis( $order, (int) $earn->get_id() );
+        $with_tax   = null !== $basis && $basis['with_tax'];
         $counted    = PendingPoints::counted_refunds( $order, (int) $earn->get_id() );
         $is_counted = static fn( \WC_Order_Refund $refund ): bool => null !== $counted && in_array( (int) $refund->get_id(), $counted['refunds'], true );
 
         $kept             = KeptLines::after( $order, array_filter( $refunds, $is_counted ) );
-        $refunded_by_line = self::refunded_by_line( array_filter( $refunds, static fn( \WC_Order_Refund $refund ): bool => ! $is_counted( $refund ) ), $basis['with_tax'] );
+        $refunded_by_line = self::refunded_by_line( array_filter( $refunds, static fn( \WC_Order_Refund $refund ): bool => ! $is_counted( $refund ) ), $with_tax );
+        $cent             = pow( 10, -wc_get_price_decimals() );
         $original         = 0.0;
         $left             = 0.0;
 
         foreach ( $kept as $item_id => $line ) {
-            if ( in_array( (int) $item_id, $basis['left_out'], true ) ) {
+            if ( null !== $basis && ! in_array( (int) $item_id, $basis['counted'], true ) ) {
                 continue;
             }
 
-            $original += $counted['kept'][ $item_id ] ?? $line['total'];
-            $left     += $line['total'] - ( $refunded_by_line[ $item_id ] ?? 0.0 );
+            $original += ( $counted['kept'][ $item_id ] ?? $line['total'] ) + ( $with_tax ? $counted['kept_tax'][ $item_id ] ?? $line['tax'] : 0.0 );
+            $rest      = $line['total'] + ( $with_tax ? $line['tax'] : 0.0 ) - ( $refunded_by_line[ $item_id ] ?? 0.0 );
 
-            if ( $basis['with_tax'] ) {
-                $original += $counted['kept_tax'][ $item_id ] ?? $line['tax'];
-                $left     += $line['tax'];
-            }
+            // The line may be kept to fractions of a cent and its refund is entered in cents: less than a cent left is rounding.
+            $left += isset( $refunded_by_line[ $item_id ] ) && round( abs( $rest ), 6 ) < $cent ? 0.0 : $rest;
         }
 
         return [ $original, max( 0.0, $original - $left ) ];

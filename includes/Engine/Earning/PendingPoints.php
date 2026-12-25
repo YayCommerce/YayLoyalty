@@ -39,7 +39,7 @@ final class PendingPoints {
     public const META_COUNTED_REFUNDS = '_yayloyalty_counted_refunds';
 
     /**
-     * What each award was worked out on: ledger row id => `left_out`, the order items its campaign didn't count, and `with_tax`.
+     * What each award was worked out on: ledger row id => `counted`, the order items its campaign counted, and `with_tax`.
      * A row that isn't in it counted every line, without tax.
      */
     public const META_AWARD_BASIS = '_yayloyalty_award_basis';
@@ -249,7 +249,7 @@ final class PendingPoints {
      * per awarded row, never for a duplicate, or the sum double counts.
      *
      * @param array{refunds?: int[], kept?: array<int, float>, kept_tax?: array<int, float>} $counted_refunds $entry's META_COUNTED_REFUNDS value; [] when no refund came first.
-     * @param array{left_out?: int[], with_tax?: bool}         $basis           $entry's META_AWARD_BASIS value, from BaseCalculator::basis().
+     * @param array{counted?: int[], with_tax?: bool}          $basis           $entry's META_AWARD_BASIS value, from BaseCalculator::basis(); [] when every line counts.
      */
     public function mark_awarded( int $order_id, LedgerEntry $entry, array $counted_refunds = [], array $basis = [] ): void {
         $order = wc_get_order( $order_id );
@@ -267,6 +267,8 @@ final class PendingPoints {
         self::set_for_entry( $order, self::META_COUNTED_REFUNDS, (int) $entry->get_id(), $counted_refunds );
         self::set_for_entry( $order, self::META_AWARD_BASIS, (int) $entry->get_id(), $basis );
         self::save_meta( $order );
+        // Another request may have cached the order as it was before the commit.
+        Transaction::after_commit( static fn() => self::forget( $order ) );
     }
 
     /**
@@ -308,16 +310,16 @@ final class PendingPoints {
     /**
      * What an earn row was worked out on, so its refunds are shared the same way whatever its campaign says by then.
      *
-     * @return array{left_out: int[], with_tax: bool}
+     * @return array{counted: int[], with_tax: bool}|null Null when every line counts, without tax.
      */
-    public static function award_basis( \WC_Order $order, int $entry_id ): array {
+    public static function award_basis( \WC_Order $order, int $entry_id ): ?array {
         $by_entry = $order->get_meta( self::META_AWARD_BASIS );
-        $row      = is_array( $by_entry ) ? (array) ( $by_entry[ $entry_id ] ?? [] ) : [];
+        $row      = is_array( $by_entry ) ? ( $by_entry[ $entry_id ] ?? null ) : null;
 
-        return [
-            'left_out' => array_map( 'intval', (array) ( $row['left_out'] ?? [] ) ),
+        return is_array( $row ) && isset( $row['counted'] ) ? [
+            'counted'  => array_map( 'intval', (array) $row['counted'] ),
             'with_tax' => ! empty( $row['with_tax'] ),
-        ];
+        ] : null;
     }
 
     /**

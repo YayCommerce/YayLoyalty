@@ -33,7 +33,7 @@ Done means:
 - **The order remembers what each award left out, not each line's points** (BS-32, the user). The brief asked for line points; the results are the same in its examples.
 - **A campaign that counts tax takes back by the amount with tax** (the user, 2026-12-25), even where 1.1.1 gave another number.
 - **Orders awarded before the update get no special handling** (the user, 2026-12-25). A row without a record counts every line, without tax.
-- **A new order meta `_yayloyalty_award_basis`**, ledger row id => `left_out` (order item ids) and `with_tax`, instead of more keys in `_yayloyalty_counted_refunds` (developer). That one is also written for referral rows and only when a refund came first. Nothing is stored when the award left no line out and counted no tax.
+- **A new order meta `_yayloyalty_award_basis`**, ledger row id => `counted` (order item ids) and `with_tax`, instead of more keys in `_yayloyalty_counted_refunds` (developer). That one is also written for referral rows and only when a refund came first. It names the counted items on every award, changed in review from only the ones left out: a product added to the order after the award earned nothing, so refunding it must take nothing.
 - **The basis is worked out where the points are**, in `BaseCalculator`, from the campaign and lines the award was scored with (developer). `ContextLineItem` gets the order item's id for it, optional because a cart or product line has none.
 - **`Reversal` stops reading campaigns** (developer), so the "campaign is gone" warning and its campaign repository go.
 
@@ -82,19 +82,20 @@ Decided by the user, beyond or against the brief:
 - Orders awarded before the update get no special handling: every line counts, without tax. The plugin is new and has few users.
 
 ## Tasks
-- [x] T1 Say what an award was worked out on: `ContextLineItem` gets an optional order item id, set by `ContextFactory::line_item()`; a new `BaseCalculator` method returns the item ids the campaign left out and whether it counted tax, or `[]` when neither applies — `includes/Engine/Points/ContextLineItem.php`, `includes/Engine/Points/ContextFactory.php`, `includes/Engine/Points/BaseCalculator.php`, `tests/php/unit/Engine/Points/AwardBasisTest.php` (new) [size: S]
+- [x] T1 Say what an award was worked out on: `ContextLineItem` gets an optional order item id, set by `ContextFactory::line_item()`; a new `BaseCalculator` method returns the item ids the campaign counted and whether it counted tax — `includes/Engine/Points/ContextLineItem.php`, `includes/Engine/Points/ContextFactory.php`, `includes/Engine/Points/BaseCalculator.php`, `tests/php/unit/Engine/Points/AwardBasisTest.php` (new) [size: S]
 - [x] T2 Store it with the award: `EarningService::write_award()` passes it to `PendingPoints::mark_awarded()`, which saves it under the row's id in `_yayloyalty_award_basis`, with a reader beside `counted_refunds()`; subscriptions don't copy the meta to renewals — `includes/Engine/Earning/EarningService.php`, `includes/Engine/Earning/PendingPoints.php`, `includes/Integrations/Subscriptions/SubscriptionsIntegration.php` [size: S]
 - [x] T3 Refund by it: `Reversal::bases()` and `refunded_by_line()` use the stored basis, with line tax when it counted; `ContextFactory::counted_refunds()` and `PendingPoints::counted_refunds()` carry each kept line's tax too; `product_lines()` and the campaign repository go from `Reversal` — `includes/Engine/Earning/Reversal.php`, `includes/Engine/Earning/PendingPoints.php`, `includes/Engine/Points/ContextFactory.php`, `includes/Engine/Points/BaseCalculator.php`, `tests/php/integration/Engine/Earning/RefundByAwardBasisTest.php` (new), `tests/php/integration/Pro/Referrals/ReferralReversalTest.php` [size: M]
 - [x] T4 Update the docs: the new order meta and the clawback rule, the decision, the test rows — `docs/knowledge/architecture.md`, `docs/knowledge/decisions.md`, `docs/knowledge/helpers.md`, `docs/knowledge/testing.md` [size: S]
 
 ## Verify
-- The basis lists the lines left out by product and by category, says whether tax counted, and is empty when neither applies (unit)
+- The basis lists the lines counted, without those excluded by product or by category, and says whether tax counted (unit)
 - After the award, X's exclusion is removed: refunding X takes back 0. Y is excluded, or moved to an excluded category: refunding Y takes back all 50, and half of Y takes back 25 (integration)
 - Tax counted, two tax rates: refunding B with its tax takes back 120 of 220, refunding A takes back 100, refunding B's $100 without its tax takes back 100; the same after the tax switch is turned off, and an award without tax is unchanged after it is turned on (integration)
 - Tax counted and a refund made before the award: a later refund takes only its own share, and deleting it gives the points back (integration)
 - A purchase and a second campaign's award on one order: each row loses only its own share, and the refunds together never take more than each award (integration)
 - The campaign row is gone from the database: refunding an excluded line takes back 0 (integration)
-- An award with nothing left out and no tax stores no `_yayloyalty_award_basis`, and its refunds take back the same as before; a renewal order doesn't copy the meta (integration)
+- An award without the record is shared over every line, without tax; a renewal order doesn't copy the meta (integration)
+- A product added to the order after the award takes nothing back; a line refunded to the cent gives back all its points; an order cached while its award was saved is read again (integration)
 - A manual grant and a referral reward on an order with an excluded product are shared over every line (integration)
 - Renewal orders still earn, and a full and a partial refund take their points back: `renewal-campaign.spec.ts` (e2e)
 - `composer test` → exit 0

@@ -2,6 +2,7 @@
 namespace YayTests\Integration\Engine\Earning;
 
 use WP_UnitTestCase;
+use YayLoyalty\Database\Transaction;
 use YayLoyalty\Engine\Earning\EarningService;
 use YayLoyalty\Engine\Earning\PendingPoints;
 use YayLoyalty\Engine\Points\ContextFactory;
@@ -179,14 +180,85 @@ final class RefundByAwardBasisTest extends WP_UnitTestCase {
 		$this->assertSame( [ 50 ], $this->taken( $order ) );
 	}
 
-	public function test_an_award_that_counted_every_line_without_tax_stores_nothing() {
-		$order = $this->order( [ [ 50, 0 ], [ 50, 5 ] ] );
+	/** As before the update: no record, so every line counts, without tax. */
+	public function test_an_award_with_no_record_is_shared_over_every_line_without_tax() {
+		$this->configure( [ 'include_tax' => true ] );
+		$order = $this->order( [ [ 100, 0 ], [ 100, 20 ] ] );
+		$this->complete( $order );
+		$order = wc_get_order( $order->get_id() );
+		$order->delete_meta_data( PendingPoints::META_AWARD_BASIS );
+		$order->save_meta_data();
+
+		$this->refund( $order, [ 1 => [ 100, 20 ] ] );
+
+		$this->assertSame( [ 110 ], $this->taken( $order ) );
+	}
+
+	/**
+	 * A product added once the order earned got no points, whether the campaign excludes it or not.
+	 *
+	 * @testWith [true]
+	 *           [false]
+	 */
+	public function test_a_line_added_after_the_award_takes_nothing( bool $is_excluded ) {
+		$order   = $this->excluded();
+		$product = new \WC_Product_Simple();
+		$product->set_regular_price( '50' );
+		$product->save();
+
+		if ( $is_excluded ) {
+			$this->configure( [ 'excluded_product_ids' => [ $this->product_id( $order, self::X ), $product->get_id() ] ] );
+		}
+
+		$order = wc_get_order( $order->get_id() );
+		$order->add_product( $product );
+		$order->set_total( '150' );
+		$order->save();
+		$order = wc_get_order( $order->get_id() );
+
+		$this->refund( $order, [ 2 => [ 50, 0 ] ] );
+		$this->assertSame( [ 0 ], $this->taken( $order ) );
+
+		$this->refund( $order, [ self::Y => [ 25, 0 ] ] );
+		$this->assertSame( [ 25 ], $this->taken( $order ) );
+	}
+
+	/** $48 at 7.3% keeps $3.504 of tax, refunded as $3.50; the other line stays, so the order isn't fully refunded. */
+	public function test_a_line_refunded_to_the_cent_gives_back_all_its_points() {
+		update_option( 'woocommerce_tax_round_at_subtotal', 'yes' );
+		$order = $this->order( [ [ 48, 3.504 ], [ 50, 0 ] ] );
+		$this->configure( [ 'include_tax' => true, 'excluded_product_ids' => [ $this->product_id( $order, 1 ) ] ] );
+		$this->complete( $order );
+		$this->assertSame( [ 51 ], $this->earned( $order ) );
+
+		$this->refund( $order, [ 0 => [ 48, 3.5 ] ] );
+
+		$this->assertSame( [ 51 ], $this->taken( $order ) );
+	}
+
+	/** One cent kept is an amount, not rounding. */
+	public function test_a_cent_kept_is_not_rounding() {
+		$order = $this->order( [ [ 50, 0 ], [ 50, 0 ] ] );
+		$this->configure( [ 'excluded_product_ids' => [ $this->product_id( $order, 1 ) ] ] );
 		$this->complete( $order );
 
-		$this->assertSame( '', wc_get_order( $order->get_id() )->get_meta( PendingPoints::META_AWARD_BASIS ) );
+		$this->refund( $order, [ 0 => [ 49.99, 0 ] ] );
 
-		$this->refund( $order, [ 0 => [ 25, 0 ] ] );
-		$this->assertSame( [ 25 ], $this->taken( $order ) );
+		$this->assertSame( [ 49 ], $this->taken( $order ) );
+	}
+
+	public function test_an_order_cached_before_the_award_commits_is_dropped() {
+		$order = $this->order( [ [ 50, 0 ] ] );
+		$stale = get_post_meta( $order->get_id() );
+
+		Transaction::run(
+			function () use ( $order, $stale ) {
+				EarningService::build()->award( CampaignTrigger::PURCHASE, ContextFactory::from_order( $order ) );
+				wp_cache_set( $order->get_id(), $stale, 'post_meta' );
+			}
+		);
+
+		$this->assertNotSame( '', get_post_meta( $order->get_id(), PendingPoints::META_AWARD_BASIS, true ) );
 	}
 
 	/** A completed order of X, excluded, and Y at $50 each: 50 points. */

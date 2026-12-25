@@ -68,7 +68,7 @@ covers: [includes/Utils/, includes/Helpers/, includes/Database/Transaction.php, 
 - `Engine\Earning\PendingPoints::unreleased($order)` (`includes/Engine/Earning/PendingPoints.php`): points staged on an order.
 - `Engine\Earning\PendingPoints::is_held_by_another($order)`: whether the staged points sit in the total of someone other than the order's customer.
 - `Engine\Earning\PendingPoints::record_counted_refunds($order_id, $entry_id, $counted)`: notes the refunds an earn row came after on a fresh copy of the order, so `Reversal::refund()` doesn't take them from it. `ContextFactory::counted_refunds($refunds, $kept)` builds `$counted`.
-- `Engine\Earning\PendingPoints::award_basis($order, $entry_id)`: the order items an award didn't count and whether it counted tax. Read this for a past award, never its campaign's config.
+- `Engine\Earning\PendingPoints::award_basis($order, $entry_id)`: the order items an award counted and whether it counted tax, or null when every line counts, without tax. Read this for a past award, never its campaign's config.
 - `Engine\Earning\PendingPoints::save_meta($order)`: saves an order's meta only, with HPOS's should-save filter off, so a hook on `woocommerce_new_order` adds meta without a second save storm.
 - `Engine\Points\Context::is_loyalty_code|loyalty_codes` (`includes/Engine/Points/Context.php`): recognise our virtual coupon codes.
 - `Engine\Earning\Listeners\ListenerGuard::run|for_order` (`includes/Engine/Earning/Listeners/ListenerGuard.php`): wrap every new WooCommerce hook handler.

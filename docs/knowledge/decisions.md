@@ -60,8 +60,8 @@ covers: [includes/YayLoyalty.php, includes/Services/LedgerService.php, includes/
 **Rejected:** awarding in full and clawing back at once with `settle_earlier_refunds()`: the history shows two rows, and the note and email state the full figure (BS-20). A manual grant worked that way at first; it is net too since review, because a refund of an amount only was never taken off it.
 **Evidence:** `includes/Engine/Earning/KeptLines.php`, `Reversal.php` (`bases()`), `PendingPoints.php` (`counted_refunds()`), P-30.
 
-### 2026-12-25 The order remembers what each award left out
-**Why:** a refund read the campaign's exclusions and the products' categories as they were by then, so an edit after the award took back points for a line that never earned, or none for one that did. The order now keeps, per earn row, the items left out and whether tax counted. A campaign that counts tax also takes back by the amount with tax, although 1.1.1 did not: a right number matters more than the same one.
+### 2026-12-25 The order remembers what each award counted
+**Why:** a refund read the campaign's exclusions and the products' categories as they were by then, so an edit after the award took back points for a line that never earned, or none for one that did. The order now keeps, per earn row, the items counted and whether tax was. It names the counted ones, not those left out, so a product added to the order after the award takes nothing back. A campaign that counts tax also takes back by the amount with tax, although 1.1.1 did not: a right number matters more than the same one.
 **Rejected:** each line's points (tier multipliers, limits and rounding would have to be split over the lines for the same result) and a copy of the campaign's settings (needs every product's categories too). Orders awarded before the update get no special handling: few stores use the plugin yet (BS-32).
 **Evidence:** `includes/Engine/Points/BaseCalculator.php` (`basis()`), `includes/Engine/Earning/PendingPoints.php` (`award_basis()`), `Reversal.php` (`bases()`), P-43.
 
