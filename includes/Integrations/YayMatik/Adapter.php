@@ -4,6 +4,7 @@ namespace YayLoyalty\Integrations\YayMatik;
 use YayLoyalty\Engine\Admin\OrderMissingPoints;
 use YayLoyalty\Engine\Earning\EarningService;
 use YayLoyalty\Engine\Earning\Outcome;
+use YayLoyalty\Enums\LedgerSource;
 use YayLoyalty\Helpers\SettingsHelper;
 use YayLoyalty\Models\Customer;
 use YayLoyalty\Repositories\CustomerReader;
@@ -81,6 +82,30 @@ final class Adapter {
         }
 
         return self::tiers_enabled() ? '' : __( 'Turn on tiers in YayLoyalty to use this trigger.', 'yayloyalty' );
+    }
+
+    /** @return array<string, string> The sources that start "Customer earned points" => what the merchant reads. */
+    public function source_options(): array {
+        return [
+            LedgerSource::ORDER      => __( 'Order', 'yayloyalty' ),
+            LedgerSource::SIGNUP     => __( 'Sign-up', 'yayloyalty' ),
+            LedgerSource::REVIEW     => __( 'Product review', 'yayloyalty' ),
+            LedgerSource::SOCIAL     => __( 'Social action', 'yayloyalty' ),
+            LedgerSource::REFERRAL   => __( 'Referral', 'yayloyalty' ),
+            LedgerSource::BIRTHDAY   => __( 'Birthday', 'yayloyalty' ),
+            LedgerSource::MILESTONE  => __( 'Milestone', 'yayloyalty' ),
+            LedgerSource::RENEWAL    => __( 'Subscription renewal', 'yayloyalty' ),
+            LedgerSource::AUTOMATION => __( 'Workflow award', 'yayloyalty' ),
+        ];
+    }
+
+    /** Why the referral triggers can't run on this site, or ''. */
+    public function referral_setup_issue(): string {
+        if ( ! $this->is_pro ) {
+            return __( 'Needs YayLoyalty PRO with the referral program turned on.', 'yayloyalty' );
+        }
+
+        return true === apply_filters( 'yayloyalty_referral_program_live', false ) ? '' : __( 'Turn on the referral program in YayLoyalty to use this trigger.', 'yayloyalty' );
     }
 
     /**

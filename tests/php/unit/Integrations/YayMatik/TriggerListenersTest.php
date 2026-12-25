@@ -63,8 +63,8 @@ final class TriggerListenersTest extends TestCase {
 
 		$this->assertSame(
 			[
-				[ 'yayloyalty_points_earned', [ 'user_id' => 7, 'points' => 25, 'event_id' => '1' ] ],
-				[ 'yayloyalty_points_earned', [ 'user_id' => 7, 'points' => 10, 'event_id' => '1' ] ],
+				[ 'yayloyalty_points_earned', [ 'user_id' => 7, 'points' => 25, 'source' => 'order', 'event_id' => '1' ] ],
+				[ 'yayloyalty_points_earned', [ 'user_id' => 7, 'points' => 10, 'source' => 'automation', 'event_id' => '1' ] ],
 			],
 			$this->fired
 		);
@@ -76,8 +76,8 @@ final class TriggerListenersTest extends TestCase {
 
 		$this->assertSame(
 			[
-				[ 'yayloyalty_points_earned', [ 'user_id' => 7, 'points' => 20, 'event_id' => '41' ] ],
-				[ 'yayloyalty_points_earned', [ 'user_id' => 7, 'points' => 20, 'event_id' => '42' ] ],
+				[ 'yayloyalty_points_earned', [ 'user_id' => 7, 'points' => 20, 'source' => 'order', 'event_id' => '41' ] ],
+				[ 'yayloyalty_points_earned', [ 'user_id' => 7, 'points' => 20, 'source' => 'order', 'event_id' => '42' ] ],
 			],
 			$this->fired
 		);
@@ -200,6 +200,7 @@ final class TriggerListenersTest extends TestCase {
 		$this->assertTrue( has_action( 'yayloyalty_tier_changed' ) );
 		$this->assertTrue( has_action( Emails::POINTS_EXPIRING_SOON_ACTION ) );
 		$this->assertTrue( has_filter( ExpiryReminders::CLAIM_FILTER ) );
+		$this->assertTrue( has_action( 'yayloyalty_referral_created' ) );
 	}
 
 	private function register_module( bool $is_ok ): void {
@@ -213,6 +214,64 @@ final class TriggerListenersTest extends TestCase {
 		$registrar->shouldReceive( 'module' )->once()->andReturn( $module );
 
 		( new Declarations( new Adapter( \Mockery::mock( CustomerReader::class ), null, true ) ) )->register( $registrar );
+	}
+
+	/**
+	 * @group P-15
+	 */
+	public function test_a_referral_payout_also_fires_referral_points_rewarded_for_the_advocate() {
+		$this->given_users( [ 12 => 'Anna' ] );
+		\Brain\Monkey\Filters\expectApplied( 'yayloyalty_referral_friend_user_id' )->once()->with( 0, 5 )->andReturn( 12 );
+
+		$this->listeners->on_ledger_recorded( new LedgerEntry( 3, 7, 1000, 1000, 'earn', 'referral', 'referral', 5 ) );
+
+		$this->assertSame(
+			[
+				[ 'yayloyalty_points_earned', [ 'user_id' => 7, 'points' => 1000, 'source' => 'referral', 'event_id' => '3' ] ],
+				[ 'yayloyalty_referral_points_rewarded', [ 'user_id' => 7, 'points' => 1000, 'friend_first_name' => 'Anna', 'event_id' => '3' ] ],
+			],
+			$this->fired
+		);
+	}
+
+	/**
+	 * @group P-15
+	 */
+	public function test_only_a_referral_payout_fires_referral_points_rewarded() {
+		$this->listeners->on_ledger_recorded( new LedgerEntry( 3, 7, 50, 50, 'earn', 'referral' ) );
+		$this->listeners->on_ledger_recorded( new LedgerEntry( 4, 7, 50, 50, 'earn', 'order', 'referral', 5 ) );
+
+		$this->assertSame( [ 'yayloyalty_points_earned', 'yayloyalty_points_earned' ], array_column( $this->fired, 0 ) );
+	}
+
+	/**
+	 * @group P-15
+	 */
+	public function test_a_referral_created_fires_referred_friend_signed_up_for_the_advocate() {
+		$this->given_users( [ 12 => 'Anna', 13 => '' ] );
+
+		$this->listeners->on_referral_created( 5, 12, 7 );
+		$this->listeners->on_referral_created( 6, 13, 7 );
+		$this->listeners->on_referral_created( 7, 14, 0 );
+
+		$this->assertSame(
+			[
+				[ 'yayloyalty_referred_friend_signed_up', [ 'user_id' => 7, 'friend_first_name' => 'Anna', 'event_id' => '5' ] ],
+				[ 'yayloyalty_referred_friend_signed_up', [ 'user_id' => 7, 'friend_first_name' => '', 'event_id' => '6' ] ],
+			],
+			$this->fired
+		);
+	}
+
+	/**
+	 * @param array<int, string> $first_names User id => first name.
+	 */
+	private function given_users( array $first_names ): void {
+		\Brain\Monkey\Functions\when( 'get_userdata' )->alias(
+			static function ( $user_id ) use ( $first_names ) {
+				return isset( $first_names[ $user_id ] ) ? (object) [ 'first_name' => $first_names[ $user_id ], 'user_email' => 'friend@example.test' ] : false;
+			}
+		);
 	}
 
 	private function row( string $type, string $source, int $points, int $user_id = 7, int $id = 1 ): LedgerEntry {

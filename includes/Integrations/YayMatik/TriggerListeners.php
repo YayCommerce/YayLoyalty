@@ -6,6 +6,7 @@ use YayLoyalty\Engine\Emails\Emails;
 use YayLoyalty\Engine\Expiry\ExpiryReminders;
 use YayLoyalty\Enums\LedgerSource;
 use YayLoyalty\Enums\LedgerType;
+use YayLoyalty\Enums\ReferenceType;
 use YayLoyalty\Enums\TierChangeReason;
 use YayLoyalty\Models\LedgerEntry;
 use YayLoyalty\Repositories\TierRepository;
@@ -38,6 +39,7 @@ final class TriggerListeners {
         add_action( 'yayloyalty_tier_changed', [ $this, 'on_tier_changed' ], 10, 4 );
         add_action( Emails::POINTS_EXPIRING_SOON_ACTION, [ $this, 'on_points_expiring' ], 10, 3 );
         add_filter( ExpiryReminders::CLAIM_FILTER, [ $this, 'is_claiming_reminders' ] );
+        add_action( 'yayloyalty_referral_created', [ $this, 'on_referral_created' ], 10, 3 );
     }
 
     /**
@@ -62,10 +64,60 @@ final class TriggerListeners {
                 // Not a fact: YayMatik counts equal payloads in one request once, so two equal awards need different ids.
                 return [
                     'points'   => $entry->get_points(),
+                    'source'   => $entry->get_source(),
                     'event_id' => (string) $entry->get_id(),
                 ];
             }
         );
+
+        if ( LedgerSource::REFERRAL !== $entry->get_source() || ReferenceType::REFERRAL !== $entry->get_reference_type() || null === $entry->get_reference_id() ) {
+            return;
+        }
+
+        $referral_id = $entry->get_reference_id();
+
+        self::fire(
+            'yayloyalty_referral_points_rewarded',
+            $entry->get_user_id(),
+            static function () use ( $entry, $referral_id ): array {
+                return [
+                    'points'            => $entry->get_points(),
+                    'friend_first_name' => self::first_name( (int) apply_filters( 'yayloyalty_referral_friend_user_id', 0, $referral_id ) ),
+                    'event_id'          => (string) $entry->get_id(),
+                ];
+            }
+        );
+    }
+
+    /**
+     * @param mixed $referral_id
+     * @param mixed $friend_user_id
+     * @param mixed $advocate_user_id
+     */
+    public function on_referral_created( $referral_id, $friend_user_id, $advocate_user_id = 0 ): void {
+        $advocate_user_id = (int) $advocate_user_id;
+
+        if ( $advocate_user_id < 1 ) {
+            return;
+        }
+
+        self::fire(
+            'yayloyalty_referred_friend_signed_up',
+            $advocate_user_id,
+            static function () use ( $referral_id, $friend_user_id ): array {
+                return [
+                    'friend_first_name' => self::first_name( (int) $friend_user_id ),
+                    'event_id'          => (string) (int) $referral_id,
+                ];
+            }
+        );
+    }
+
+    /** The user's first name, or '' for none; never their email or login. */
+    private static function first_name( int $user_id ): string {
+        $user = $user_id > 0 ? get_userdata( $user_id ) : false;
+
+        return $user ? (string) $user->first_name : '';
     }
 
     /**
