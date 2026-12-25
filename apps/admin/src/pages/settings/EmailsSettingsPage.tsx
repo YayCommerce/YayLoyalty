@@ -11,9 +11,9 @@ import { emailsFormSchema, EmailsFormValues, EmailsResponse, toEmailsFormValues 
 import { useEditorSave } from '@/hooks/useEditorSave';
 import { LoadingButton } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { HandoverBanner } from '@/components/integrated/YayMatik/HandoverBanner';
 import { ErrorState } from '@/components/ui/custom/error-state';
 import { UnsavedChangeDialog } from '@/components/ui/custom/unsaved-changed-dialog';
-import { HandoverBanner } from '@/components/integrated/YayMatik/HandoverBanner';
 import { EmailsMoreInProCard } from './EmailsMoreInProCard';
 import { EmailsSettingsSkeleton } from './EmailsSettingsSkeleton';
 import { EmailsTable } from './EmailsTable';

@@ -11,7 +11,6 @@ export type Meta = {
     adminUrl: string;
     ajaxUrl: string;
 
-    /** wp_login_url(), which plugins that move the login page filter. */
     loginUrl: string;
 
     restRoot: string;

@@ -53,10 +53,7 @@ export function watchSession(): void {
   keepUsableOverDialogs();
 }
 
-/**
- * An open Radix dialog takes back the focus, closes on a click or Escape outside it, and hides the
- * rest of the page from screen readers. The login popup and our message are outside it.
- */
+/** Keeps the login popup and our message usable while a Radix dialog is open. */
 function keepUsableOverDialogs(): void {
   const popup = document.querySelector(POPUP_SELECTOR);
   const isPopupOpen = () => !!popup && !popup.classList.contains('hidden');

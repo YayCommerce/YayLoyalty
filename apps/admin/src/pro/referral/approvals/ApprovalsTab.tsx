@@ -3,8 +3,8 @@ import { HTTPError } from 'ky';
 import { Outlet } from 'react-router';
 import { toast } from 'sonner';
 
-import { can, CAP } from '@/lib/access';
 import { toastApiError } from '@/lib/api/api';
+import { can, CAP } from '@/lib/access';
 import { settleInChunks } from '@/lib/helpers/settle-in-chunks.helper';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -24,10 +24,7 @@ const PAGE_SIZE = 20;
 async function isChanged(error: unknown): Promise<boolean> {
   if (!(error instanceof HTTPError) || error.response.status !== 409) return false;
 
-  const body: { code?: unknown } | null = await error.response
-    .clone()
-    .json()
-    .catch(() => null);
+  const body: { code?: unknown } | null = await error.response.clone().json().catch(() => null);
 
   return body?.code === 'yayloyalty_referral_changed';
 }

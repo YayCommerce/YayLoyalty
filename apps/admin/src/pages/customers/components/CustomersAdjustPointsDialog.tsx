@@ -168,13 +168,14 @@ export function CustomersAdjustPointsDialog({
     onOpenChange(next);
   }
 
+  const isSessionExpired = source.error instanceof SessionExpiredError;
+
   // Fail closed: without a record neither guard below can run. Bulk has no
   // per-customer record to verify against and is not covered by this rule.
-  // An expired session leaves the button on: the submit re-reads the record and stops when that fails.
-  const isSessionExpired = source.error instanceof SessionExpiredError;
   const isUnverified =
     isSingle &&
     !source.isLoading &&
+    // An expired session leaves the button on: the submit re-reads the record and stops when that fails.
     (!singleCustomer || (!!source.error && !(isSessionExpired && baseline.hasBaseline)));
   const isNegativeStart = isSingle && !!singleCustomer && singleCustomer.balance < 0;
   const balanceAfter = singleCustomer ? newBalance(state, singleCustomer.balance) : 0;
