@@ -281,7 +281,7 @@ function TierDeleteDialog({ tier, onClose }: { tier: Tier; onClose: () => void }
         {!blockers && segments.length > 0 && (
           <div className="flex flex-col gap-2 text-sm">
             <p>{__('These saved segments filter on this tier:', 'yayloyalty')}</p>
-            <ul className="list-disc pl-5">
+            <ul className="max-h-60 list-disc overflow-y-auto pl-5">
               {segments.map((segment) => (
                 <li key={segment.name}>{segment.name}</li>
               ))}
