@@ -76,6 +76,25 @@ final class HandoverTest extends TestCase {
 		$this->assertTrue( $handover->is_email_enabled( true, new \WP_User(), self::email( Handover::EXPIRING_EMAIL_ID ) ), 'The other email still sends.' );
 	}
 
+	/**
+	 * @runInSeparateProcess
+	 * @preserveGlobalState disabled
+	 */
+	public function test_a_referral_workflow_takes_over_only_the_referral_payouts_email() {
+		require_once __DIR__ . '/FakeYayMatik.php';
+		$handover = new Handover();
+		$email    = self::email( Handover::EARNED_EMAIL_ID );
+		$payout   = new LedgerEntry( 8, 3, 1000, 1150, LedgerType::EARN, LedgerSource::REFERRAL, 'referral', 5 );
+
+		\YayMatik\Extension\YayMatik::$replaced = [ Handover::REFERRAL_FEATURE ];
+		$this->assertFalse( $handover->is_email_enabled( true, $payout, $email ), 'The referral workflow sends it.' );
+		$this->assertTrue( $handover->is_email_enabled( true, self::award(), $email ), 'An order award still gets the email.' );
+		$this->assertTrue( $handover->is_email_enabled( true, null, $email ), 'The merchant’s switch keeps its value.' );
+
+		\YayMatik\Extension\YayMatik::$replaced = [ Handover::EARNED_FEATURE ];
+		$this->assertFalse( $handover->is_email_enabled( true, $payout, $email ), 'A points earned workflow sends it too.' );
+	}
+
 	public function test_no_state_without_yaymatik() {
 		$this->assertNull( Handover::state( Handover::EARNED_FEATURE ) );
 	}

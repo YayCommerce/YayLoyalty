@@ -50,6 +50,18 @@ final class Declarations {
                 ]
             );
             $module->feature(
+                Handover::REFERRAL_FEATURE,
+                [
+                    'label'        => __( 'Points earned email for referral rewards', 'yayloyalty' ),
+                    'triggers'     => [ 'yayloyalty_referral_points_rewarded' ],
+                    'settings_url' => admin_url( 'admin.php?page=yayloyalty#/referral/settings' ),
+                    'ideas'        => [
+                        __( 'Add a coupon to thank them for the referral', 'yayloyalty' ),
+                        __( 'Invite them to refer another friend', 'yayloyalty' ),
+                    ],
+                ]
+            );
+            $module->feature(
                 Handover::EARNED_FEATURE,
                 [
                     'label'        => __( 'Points earned email', 'yayloyalty' ),

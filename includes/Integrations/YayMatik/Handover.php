@@ -4,6 +4,7 @@ namespace YayLoyalty\Integrations\YayMatik;
 use YayLoyalty\Engine\Expiry\ExpiryPolicy;
 use YayLoyalty\Helpers\EmailsHelper;
 use YayLoyalty\Enums\LedgerSource;
+use YayLoyalty\Enums\ReferenceType;
 use YayLoyalty\Helpers\SettingsHelper;
 use YayLoyalty\Models\LedgerEntry;
 
@@ -22,6 +23,9 @@ final class Handover {
     /** PointsEarnedEmail::ID, named here for the same reason. */
     public const EARNED_EMAIL_ID = 'yayloyalty_points_earned';
 
+    /** The Points earned email for a referral payout only, taken over by a workflow on the referral trigger. */
+    public const REFERRAL_FEATURE = 'yayloyalty_referral_reward_email';
+
     /** Email id => the feature a workflow takes it over as. */
     private const FEATURES = [
         self::EXPIRING_EMAIL_ID => self::EXPIRING_FEATURE,
@@ -32,6 +36,7 @@ final class Handover {
     private const TRIGGERS = [
         self::EXPIRING_FEATURE => 'yayloyalty_points_expiring',
         self::EARNED_FEATURE   => 'yayloyalty_points_earned',
+        self::REFERRAL_FEATURE => 'yayloyalty_referral_points_rewarded',
     ];
 
     /** @var callable */
@@ -90,7 +95,16 @@ final class Handover {
             return $is_enabled;
         }
 
-        return ! self::is_replaced( $feature );
+        return ! self::is_replaced( $feature ) && ! ( self::is_referral_payout( $subject ) && self::is_replaced( self::REFERRAL_FEATURE ) );
+    }
+
+    /**
+     * A referral payout's row, the one "Referral points rewarded" starts from.
+     *
+     * @param mixed $subject
+     */
+    private static function is_referral_payout( $subject ): bool {
+        return $subject instanceof LedgerEntry && LedgerSource::REFERRAL === $subject->get_source() && ReferenceType::REFERRAL === $subject->get_reference_type();
     }
 
     /**

@@ -47,7 +47,7 @@ final class DeclarationsTest extends TestCase {
 
 		$this->register( $module );
 
-		$this->assertSame( [ Handover::EXPIRING_FEATURE, Handover::EARNED_FEATURE ], array_keys( $module->features ) );
+		$this->assertSame( [ Handover::EXPIRING_FEATURE, Handover::REFERRAL_FEATURE, Handover::EARNED_FEATURE ], array_keys( $module->features ) );
 
 		$expected = [
 			Handover::EXPIRING_FEATURE => [ 'yayloyalty_points_expiring', 'points_expiring_draft', Handover::EXPIRING_EMAIL_ID ],
@@ -65,6 +65,36 @@ final class DeclarationsTest extends TestCase {
 			$this->assertDoesNotMatchRegularExpression( '/\bpro\b/i', $feature['label'] . implode( ' ', $feature['ideas'] ) );
 			$this->assertNotFalse( has_filter( 'woocommerce_email_enabled_' . $email_id ), $email_id );
 		}
+	}
+
+	public function test_a_referral_payout_email_is_a_feature_of_the_referral_trigger() {
+		$module = new class() {
+
+			/** @var array<string, array> */
+			public $features = [];
+
+			public function ok(): bool {
+				return true;
+			}
+
+			public function feature( string $id, array $args ): bool {
+				$this->features[ $id ] = $args;
+
+				return true;
+			}
+
+			public function __call( $name, $args ) {
+				return true;
+			}
+		};
+
+		$this->register( $module );
+
+		$feature = $module->features[ Handover::REFERRAL_FEATURE ];
+		$this->assertSame( [ 'yayloyalty_referral_points_rewarded' ], $feature['triggers'] );
+		$this->assertSame( 'https://example.test/wp-admin/admin.php?page=yayloyalty#/referral/settings', $feature['settings_url'] );
+		$this->assertArrayNotHasKey( 'draft', $feature );
+		$this->assertDoesNotMatchRegularExpression( '/\bpro\b/i', $feature['label'] . implode( ' ', $feature['ideas'] ) );
 	}
 
 	public function test_a_yaymatik_without_features_still_loads_the_module() {
