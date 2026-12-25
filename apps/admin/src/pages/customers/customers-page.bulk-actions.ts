@@ -3,6 +3,8 @@ import { toast } from 'sonner';
 import { __, _n, sprintf } from '@wordpress/i18n';
 
 import { isAbortError, toastApiError } from '@/lib/api/api';
+import { SessionExpiredError } from '@/lib/api/session';
+import { announceExpiredSave } from '@/lib/api/session-notice';
 import { useBulkAdjustPointsMutation } from '@/lib/queries/customer.queries';
 import type { AdjustPointsInput, CustomerListRow } from '@/lib/schema/customer.schema';
 import { useCsvExport } from '@/hooks/useCsvExport';
@@ -137,6 +139,10 @@ export function useCustomersBulkActions({
     } catch (error) {
       // An abort can only happen during resolve, so the mutation never fired.
       if (isAbortError(error)) return;
+      if (error instanceof SessionExpiredError) {
+        announceExpiredSave();
+        return;
+      }
       await toastApiError(error, __('Could not adjust points for the selected customers.', 'yayloyalty'));
     } finally {
       setIsAdjustSubmitting(false);

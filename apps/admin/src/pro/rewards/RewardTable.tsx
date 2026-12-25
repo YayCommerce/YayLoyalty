@@ -31,7 +31,7 @@ const PER_PAGE = 10;
 export function RewardTable() {
   const navigate = useNavigate();
 
-  const { data, isPending, isLoadingError, refetch } = useRewardsQuery({ perPage: 100 });
+  const { data, isPending, isLoadingError, error, refetch } = useRewardsQuery({ perPage: 100 });
   const ready = !isPending && !isLoadingError;
 
   const reorderMutation = useReorderRewardsMutation();
@@ -122,7 +122,7 @@ export function RewardTable() {
           </div>
 
           {isLoadingError && (
-            <ErrorState message={__('Could not load rewards.', 'yayloyalty')} onRetry={() => refetch()} />
+            <ErrorState message={__('Could not load rewards.', 'yayloyalty')} error={error} onRetry={() => refetch()} />
           )}
 
           {isPending && <RewardTableSkeleton />}

@@ -1,4 +1,5 @@
 import { api } from '@/lib/api/api';
+import { READ_ONLY } from '@/lib/api/session';
 import {
   importApplyResponseSchema,
   ImportApplyRow,
@@ -28,7 +29,9 @@ export async function previewImport(
 ): Promise<ImportPreviewRow[]> {
   const json = { import_id: importId, rows };
 
-  return importPreviewResponseSchema.parse(await api.post('tools/import/preview', { json, signal }).json()).rows;
+  return importPreviewResponseSchema.parse(
+    await api.post('tools/import/preview', { json, signal, context: READ_ONLY }).json(),
+  ).rows;
 }
 
 /** `POST /tools/import/apply`: writes the rows; a row already written for this import comes back `duplicate`. */

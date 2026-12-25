@@ -60,7 +60,9 @@ export function ConditionsPreview({
         </Button>
       </div>
 
-      {preview.isError && <ErrorState message={__('Could not evaluate conditions for that user.', 'yayloyalty')} />}
+      {preview.isError && (
+        <ErrorState message={__('Could not evaluate conditions for that user.', 'yayloyalty')} error={preview.error} />
+      )}
 
       {preview.data && (
         <div className="flex flex-col gap-2">

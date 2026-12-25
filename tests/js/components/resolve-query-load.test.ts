@@ -46,6 +46,14 @@ describe('resolveQueryLoad (B-7)', () => {
     expect(resolveQueryLoad(await resultAfter(timeout), screens)).toHaveProperty('screen');
   });
 
+  it('hands the error to the error screen, which says when the session expired @P-41', async () => {
+    const { screen } = resolveQueryLoad(await resultAfter(timeout), screens) as {
+      screen: ReactElement<{ children: ReactElement }>;
+    };
+
+    expect(screen.props.children.props).toMatchObject({ error: new Error('504') });
+  });
+
   it('shows Not found when a refetch finds the record deleted', async () => {
     expect(resolveQueryLoad(await resultAfter(loaded, notFound), screens)).toHaveProperty('screen');
   });

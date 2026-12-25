@@ -73,6 +73,7 @@ export default function CustomerDrawer() {
                   ? __('This customer could not be found.', 'yayloyalty')
                   : __('Could not load this customer.', 'yayloyalty')
               }
+              error={query.error}
               onRetry={isValidId ? () => query.refetch() : undefined}
             />
           </div>

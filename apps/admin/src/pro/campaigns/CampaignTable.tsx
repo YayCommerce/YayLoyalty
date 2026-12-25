@@ -103,7 +103,7 @@ interface CampaignGroup {
 export function CampaignTable() {
   const navigate = useNavigate();
 
-  const { data, isPending, isLoadingError, refetch } = useCampaignsQuery({ perPage: 100 });
+  const { data, isPending, isLoadingError, error, refetch } = useCampaignsQuery({ perPage: 100 });
   const allRows = useMemo(() => (data?.data ?? []).map(toDisplayCampaign), [data]);
 
   const [statusFilter, setStatusFilter] = useState<DisplayStatus | undefined>();
@@ -385,7 +385,11 @@ export function CampaignTable() {
           {isPending && <CampaignTableSkeleton />}
 
           {isLoadingError && (
-            <ErrorState message={__('Could not load campaigns.', 'yayloyalty')} onRetry={() => refetch()} />
+            <ErrorState
+              message={__('Could not load campaigns.', 'yayloyalty')}
+              error={error}
+              onRetry={() => refetch()}
+            />
           )}
 
           {!isPending && !isLoadingError && groups.length === 0 && (

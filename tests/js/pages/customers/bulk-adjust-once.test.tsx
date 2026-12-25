@@ -17,6 +17,7 @@ const { get, post, toast } = vi.hoisted(() => ({
 vi.mock('@/lib/api/api', () => ({ api: { get, post }, isAbortError: () => false, toastApiError: vi.fn() }));
 vi.mock('sonner', () => ({ toast }));
 
+import { SessionExpiredError } from '@/lib/api/session';
 import { fetchCustomerIdsToAdjust } from '@/pages/customers/customers-page.matching-customers';
 import { useCustomersBulkActions } from '@/pages/customers/customers-page.bulk-actions';
 
@@ -170,6 +171,18 @@ describe('a bulk adjustment run @P-40', () => {
     await submit(3);
 
     expect(adjusted.map(({ userId }) => userId)).toEqual([1, 2, 3]);
+  });
+
+  it('says to log in and save again when the session expired while reading the ids @P-41', async () => {
+    get.mockReturnValue({ json: () => Promise.reject(new SessionExpiredError(false)) });
+
+    await submit();
+
+    expect(adjusted).toEqual([]);
+    expect(toast.error.mock.calls.map(([message]) => message)).toEqual([
+      'Session expired. Log in, then save again. Nothing was lost.',
+    ]);
+    expect(actions.isAdjustDialogOpen).toBe(true);
   });
 
   it('retries only the failed customers under the same run id, then starts a new run', async () => {

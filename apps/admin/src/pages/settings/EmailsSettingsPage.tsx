@@ -35,6 +35,7 @@ export default function EmailsSettingsPage() {
     return (
       <ErrorState
         message={__('Email settings could not be loaded.', 'yayloyalty')}
+        error={emailsQuery.error}
         onRetry={() => emailsQuery.refetch()}
       />
     );

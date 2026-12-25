@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { __ } from '@wordpress/i18n';
 
+import { ReadableApiError, SessionExpiredError } from '@/lib/api/session';
+import { announceExpiredSave } from '@/lib/api/session-notice';
 import { IS_PRO_BUILD } from '@/lib/is-pro-build';
 import {
   adjustPointsSchema,
@@ -11,6 +13,7 @@ import {
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent } from '@/components/ui/custom/dialog';
+import { LoginLink } from '@/components/ui/custom/login-link';
 import { FieldError } from '@/components/ui/field';
 import { useTiersEnabled } from '@/pro';
 import { DEFAULT_CUSTOMER_LIST_FILTERS, type CustomerListFilters } from '../customers-page.filters';
@@ -165,9 +168,15 @@ export function CustomersAdjustPointsDialog({
     onOpenChange(next);
   }
 
+  const isSessionExpired = source.error instanceof SessionExpiredError;
+
   // Fail closed: without a record neither guard below can run. Bulk has no
   // per-customer record to verify against and is not covered by this rule.
-  const isUnverified = isSingle && !source.isLoading && (!!source.error || !singleCustomer);
+  const isUnverified =
+    isSingle &&
+    !source.isLoading &&
+    // An expired session leaves the button on: the submit re-reads the record and stops when that fails.
+    (!singleCustomer || (!!source.error && !(isSessionExpired && baseline.hasBaseline)));
   const isNegativeStart = isSingle && !!singleCustomer && singleCustomer.balance < 0;
   const balanceAfter = singleCustomer ? newBalance(state, singleCustomer.balance) : 0;
 
@@ -203,6 +212,8 @@ export function CustomersAdjustPointsDialog({
       const fresh = await target.customer.refetch().finally(() => setIsCheckingBeforeSubmit(false));
       const latest = fresh.data ?? null;
 
+      if (openRef.current && fresh.error instanceof SessionExpiredError) announceExpiredSave();
+
       // Check `fresh.error` (see LiveRead). Abort on a failed read, a missing record,
       // or a balance that moved since the acknowledged baseline.
       if (!openRef.current || fresh.error || !latest || baseline.isStaleAgainst(latest)) return;
@@ -234,7 +245,10 @@ export function CustomersAdjustPointsDialog({
             <Alert variant="outline" destructive>
               <AlertTitle>{COULD_NOT_VERIFY_TITLE()}</AlertTitle>
               <AlertDescription>
-                <p>{COULD_NOT_VERIFY_BODY()}</p>
+                <p>
+                  {source.error instanceof ReadableApiError ? source.error.message : COULD_NOT_VERIFY_BODY()}{' '}
+                  {isSessionExpired && <LoginLink />}
+                </p>
                 <Button variant="outline" size="sm" onClick={() => source.refetch()}>
                   {RETRY_LABEL()}
                 </Button>

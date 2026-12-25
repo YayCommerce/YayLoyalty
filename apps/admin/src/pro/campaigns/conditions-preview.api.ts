@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { api } from '@/lib/api/api';
+import { READ_ONLY } from '@/lib/api/session';
 
 /**
  * Mirrors YayLoyalty\Pro\Controllers\CampaignPreviewRestController::preview(), the source of truth.
@@ -31,7 +32,9 @@ export type ConditionResult = z.infer<typeof conditionResultSchema>;
 export type ConditionsPreview = z.infer<typeof conditionsPreviewSchema>;
 
 export async function previewConditions(campaignId: number, userId: number): Promise<ConditionsPreview> {
-  const payload = await api.post(`campaigns/${campaignId}/preview-conditions`, { json: { user_id: userId } }).json();
+  const payload = await api
+    .post(`campaigns/${campaignId}/preview-conditions`, { json: { user_id: userId }, context: READ_ONLY })
+    .json();
 
   return conditionsPreviewSchema.parse(payload);
 }

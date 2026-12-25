@@ -11,6 +11,8 @@ export type Meta = {
     adminUrl: string;
     ajaxUrl: string;
 
+    loginUrl: string;
+
     restRoot: string;
     restBase: string;
     restNonce: string;

@@ -154,11 +154,11 @@ export function useBulkCampaignWritesMutation() {
         ...statuses,
         ...deletes.map((id) => ({ id })),
       ];
-      const { succeeded, failedItems } = await settleInChunks(writes, ({ id, status }) =>
+      const { succeeded, errors } = await settleInChunks(writes, ({ id, status }) =>
         status ? updateCampaignStatus(id, status) : deleteCampaign(id),
       );
 
-      return { succeeded, failed: failedItems.length };
+      return { succeeded, errors };
     },
     // onSettled: a partly failed batch still changed real campaigns.
     onSettled: (_data, _error, { statuses, deletes }) => {

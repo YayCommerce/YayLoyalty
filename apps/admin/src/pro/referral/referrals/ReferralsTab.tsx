@@ -92,7 +92,7 @@ export function ReferralsTab() {
           </div>
 
           {query.isLoadingError ? (
-            <ErrorState message={REFERRALS_COPY.loadError()} onRetry={() => query.refetch()} />
+            <ErrorState message={REFERRALS_COPY.loadError()} error={query.error} onRetry={() => query.refetch()} />
           ) : (
             <>
               <div

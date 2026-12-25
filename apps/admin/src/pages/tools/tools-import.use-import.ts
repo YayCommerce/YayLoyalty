@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 
 import { getApiErrorMessage, isAbortError } from '@/lib/api/api';
+import { SessionExpiredError } from '@/lib/api/session';
 import { APPLY_CHUNK, applyImport, ImportRowInput, PREVIEW_CHUNK, previewImport } from '@/lib/api/tools.api';
 import type { ImportPreviewRow } from '@/lib/schema/tools-import.schema';
 import { ImportCsvRow, importIdForRows, parseImportCsv } from './tools-import.csv';
@@ -17,6 +18,8 @@ interface Previewed {
   importId: number;
   fileName: string;
   rows: PreviewRow[];
+  /** What this file already imported before the session expired: sent again, those rows come back `duplicate`. */
+  before?: { imported: number; points: number };
 }
 
 export type ImportState =
@@ -92,14 +95,20 @@ export function useToolsImport() {
     });
   }
 
+  /** Even a partly failed import moved real balances. */
+  function refreshBalances() {
+    void queryClient.invalidateQueries({ queryKey: ['customer'] });
+    void queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+  }
+
   /** `includeEarlier` also imports the customers already imported from another file. */
   async function apply(includeEarlier: boolean) {
     if (state.step !== 'previewed') return;
 
-    const { importId, fileName, rows } = state;
+    const { importId, fileName, rows, before } = state;
     const ready = rows.filter((row) => isToApply(row, includeEarlier));
-    let imported = 0;
-    let points = 0;
+    let imported = before?.imported ?? 0;
+    let points = before?.points ?? 0;
     let refused = 0;
     let failed = 0;
     let unconfirmed = 0;
@@ -122,16 +131,21 @@ export function useToolsImport() {
             failed++;
           }
         });
-      } catch {
+      } catch (error) {
+        if (error instanceof SessionExpiredError) {
+          refreshBalances();
+          // Refused before anything ran, so the same preview can be imported after logging in.
+          setState({ step: 'previewed', importId, fileName, rows, before: { imported, points } });
+          return;
+        }
+
         // The server may have written some of this chunk before the reply was lost; re-uploading the same file sorts it out.
         unconfirmed = ready.length - i;
         break;
       }
     }
 
-    // Even a partly failed import moved real balances.
-    void queryClient.invalidateQueries({ queryKey: ['customer'] });
-    void queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+    refreshBalances();
     setState({ step: 'applied', imported, points, refused, failed, unconfirmed });
   }
 

@@ -13,3 +13,14 @@
 .yay-ui {
   @import 'tailwindcss/utilities.css';
 }
+
+/* WordPress's login popup and our message stay clickable while an open dialog blocks the page. */
+#wp-auth-check-wrap,
+.yay-session-notice {
+  pointer-events: auto;
+}
+
+/* Under the popup, not over its login form. */
+body:has(#wp-auth-check-wrap:not(.hidden)) .yay-toaster {
+  z-index: 1000009 !important;
+}

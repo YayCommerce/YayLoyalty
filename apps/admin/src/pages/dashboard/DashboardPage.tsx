@@ -72,7 +72,11 @@ export default function DashboardPage() {
       {data && <DashboardNoticeStrip notices={data.notices} />}
 
       {query.isLoadingError && (
-        <ErrorState message={__('Could not load the dashboard.', 'yayloyalty')} onRetry={() => query.refetch()} />
+        <ErrorState
+          message={__('Could not load the dashboard.', 'yayloyalty')}
+          error={query.error}
+          onRetry={() => query.refetch()}
+        />
       )}
 
       {query.isPending && <DashboardSkeleton />}

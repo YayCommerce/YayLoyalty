@@ -35,7 +35,7 @@ export function CustomerReferralsTab({
   const data = query.data;
 
   if (query.isLoadingError) {
-    return <ErrorState message={REFERRALS_COPY.loadError()} onRetry={() => query.refetch()} />;
+    return <ErrorState message={REFERRALS_COPY.loadError()} error={query.error} onRetry={() => query.refetch()} />;
   }
 
   async function copyLink() {

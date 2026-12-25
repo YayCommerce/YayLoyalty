@@ -4,6 +4,7 @@ import { createInterpolateElement } from '@wordpress/element';
 import { __, _n, _x, sprintf } from '@wordpress/i18n';
 
 import { toastApiError } from '@/lib/api/api';
+import { SessionExpiredError } from '@/lib/api/session';
 import {
   CampaignBulkWrites,
   useBulkCampaignWritesMutation,
@@ -170,7 +171,14 @@ export function CampaignBulkArchiveDialog({
     setPendingAction(action);
 
     try {
-      const { succeeded, failed } = await bulkMutation.mutateAsync(writes);
+      const { succeeded, errors } = await bulkMutation.mutateAsync(writes);
+      const failed = errors.length;
+
+      // The expired session has its own message already.
+      if (failed > 0 && succeeded === 0 && errors.every((error) => error instanceof SessionExpiredError)) {
+        setPendingAction(undefined);
+        return;
+      }
 
       if (failed > 0) {
         toast.error(

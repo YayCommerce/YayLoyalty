@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createRoot } from 'react-dom/client';
 import { RouterProvider } from 'react-router';
 
+import { watchSession } from '@/lib/api/session-notice';
 import { registerPro } from '@/pro';
 import { getManagerRouter } from '@/router';
 
@@ -26,6 +27,8 @@ const queryClient = new QueryClient({
     },
   },
 });
+
+watchSession();
 
 createRoot(document.getElementById('yayloyalty') as HTMLElement).render(
   <React.StrictMode>

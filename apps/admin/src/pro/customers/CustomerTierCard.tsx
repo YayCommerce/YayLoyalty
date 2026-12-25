@@ -33,7 +33,13 @@ export function CustomerTierCard({ customer }: { customer: Customer }) {
   }
 
   if (query.isLoadingError) {
-    return <ErrorState message={__('Could not load the tier.', 'yayloyalty')} onRetry={() => query.refetch()} />;
+    return (
+      <ErrorState
+        message={__('Could not load the tier.', 'yayloyalty')}
+        error={query.error}
+        onRetry={() => query.refetch()}
+      />
+    );
   }
 
   if (query.isPending) {
