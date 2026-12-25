@@ -16,7 +16,7 @@ created: 2026-12-23
 # P-32 Saved settings and design stay in memory for the whole visit
 
 <!-- yay:links -->
-[BS-22](../brainstorms/2026-12-23-saved-settings-and-design-stay-in-memory-for-the-w.md) · [R-40](../roadmap/v1.1.2.md#r-40-settings-and-design-show-old-values-after-a-save-and-the-next-save-undoes-it) · [R-40 brief](../briefs/R-40-settings-and-design-show-old-values-after-a-save-a.md)
+[PR #339](https://github.com/YayCommerce/YayLoyalty/pull/339) · [BS-22](../brainstorms/2026-12-23-saved-settings-and-design-stay-in-memory-for-the-w.md) · [R-40](../roadmap/v1.1.2.md#r-40-settings-and-design-show-old-values-after-a-save-and-the-next-save-undoes-it) · [R-40 brief](../briefs/R-40-settings-and-design-show-old-values-after-a-save-a.md)
 <!-- /yay:links -->
 
 ## Goal

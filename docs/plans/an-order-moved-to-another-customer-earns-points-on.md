@@ -16,7 +16,7 @@ created: 2026-12-24
 # P-38 An order moved to another customer earns points once
 
 <!-- yay:links -->
-[BS-28](../brainstorms/2026-12-24-an-order-s-points-are-claimed-once-by-the-order-it.md) · [R-47](../roadmap/v1.1.2.md#r-47-an-order-moved-to-another-customer-earns-points-a-second-time) · [R-47 brief](../briefs/R-47-an-order-moved-to-another-customer-earns-points-a.md)
+[PR #348](https://github.com/YayCommerce/YayLoyalty/pull/348) · [BS-28](../brainstorms/2026-12-24-an-order-s-points-are-claimed-once-by-the-order-it.md) · [R-47](../roadmap/v1.1.2.md#r-47-an-order-moved-to-another-customer-earns-points-a-second-time) · [R-47 brief](../briefs/R-47-an-order-moved-to-another-customer-earns-points-a.md)
 <!-- /yay:links -->
 
 ## Goal

@@ -16,7 +16,7 @@ created: 2026-12-24
 # P-37 A partial refund during the hold keeps the referral
 
 <!-- yay:links -->
-[BS-27](../brainstorms/2026-12-24-a-partial-refund-during-the-hold-keeps-the-referra.md) · [R-43](../roadmap/v1.1.2.md#r-43-a-small-partial-refund-during-the-referral-hold-rejects-the-whole-referral) · [R-43 brief](../briefs/R-43-a-small-partial-refund-during-the-referral-hold-re.md)
+[PR #345](https://github.com/YayCommerce/YayLoyalty/pull/345) · [BS-27](../brainstorms/2026-12-24-a-partial-refund-during-the-hold-keeps-the-referra.md) · [R-43](../roadmap/v1.1.2.md#r-43-a-small-partial-refund-during-the-referral-hold-rejects-the-whole-referral) · [R-43 brief](../briefs/R-43-a-small-partial-refund-during-the-referral-hold-re.md)
 <!-- /yay:links -->
 
 ## Goal

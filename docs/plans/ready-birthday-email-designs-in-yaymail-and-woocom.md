@@ -16,7 +16,7 @@ created: 2026-12-22
 # P-29 Ready Birthday and Points earned email designs, 2 each
 
 <!-- yay:links -->
-[BS-19](../brainstorms/2026-12-22-ready-birthday-designs-for-yaymail-and-woocommerce.md) · [R-31](../roadmap/v1.1.2.md#r-31-pre-designed-birthday-points-email-in-the-yaymail-template-library) · [R-31 brief](../briefs/R-31-pre-designed-birthday-points-email-in-the-yaymail.md)
+[PR #332](https://github.com/YayCommerce/YayLoyalty/pull/332) · [BS-19](../brainstorms/2026-12-22-ready-birthday-designs-for-yaymail-and-woocommerce.md) · [R-31](../roadmap/v1.1.2.md#r-31-pre-designed-birthday-points-email-in-the-yaymail-template-library) · [R-31 brief](../briefs/R-31-pre-designed-birthday-points-email-in-the-yaymail.md)
 <!-- /yay:links -->
 
 ## Goal

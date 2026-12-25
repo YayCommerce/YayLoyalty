@@ -16,7 +16,7 @@ created: 2026-12-23
 # P-31 Reward and campaign names are saved and shown as plain text
 
 <!-- yay:links -->
-[BS-21](../brainstorms/2026-12-23-reward-and-campaign-names-are-saved-and-shown-as-p.md) · [R-35](../roadmap/v1.1.2.md#r-35-reward-names-print-unescaped-in-the-classic-cart-and-checkout-totals) · [R-35 brief](../briefs/R-35-reward-names-print-unescaped-in-the-classic-cart-a.md)
+[PR #337](https://github.com/YayCommerce/YayLoyalty/pull/337) · [BS-21](../brainstorms/2026-12-23-reward-and-campaign-names-are-saved-and-shown-as-p.md) · [R-35](../roadmap/v1.1.2.md#r-35-reward-names-print-unescaped-in-the-classic-cart-and-checkout-totals) · [R-35 brief](../briefs/R-35-reward-names-print-unescaped-in-the-classic-cart-a.md)
 <!-- /yay:links -->
 
 ## Goal

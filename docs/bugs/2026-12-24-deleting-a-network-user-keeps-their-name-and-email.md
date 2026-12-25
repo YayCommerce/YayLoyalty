@@ -13,7 +13,7 @@ created: 2026-12-24
 # B-23 Deleting a network user keeps their name and email on one site only
 
 <!-- yay:links -->
-[branch `fix/b-23-deleting-a-network-user-keeps-their-name-and`](https://github.com/YayCommerce/YayLoyalty/tree/fix/b-23-deleting-a-network-user-keeps-their-name-and)
+[PR #341](https://github.com/YayCommerce/YayLoyalty/pull/341)
 <!-- /yay:links -->
 
 ## Symptoms

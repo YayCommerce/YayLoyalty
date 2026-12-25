@@ -16,7 +16,7 @@ created: 2026-12-24
 # P-35 A failed order clears its pending points
 
 <!-- yay:links -->
-[BS-25](../brainstorms/2026-12-24-a-failed-order-clears-its-pending-points-and-count.md) · [R-42](../roadmap/v1.1.2.md#r-42-failed-and-abandoned-orders-keep-their-pending-points-forever) · [R-42 brief](../briefs/R-42-failed-and-abandoned-orders-keep-their-pending-poi.md)
+[PR #343](https://github.com/YayCommerce/YayLoyalty/pull/343) · [BS-25](../brainstorms/2026-12-24-a-failed-order-clears-its-pending-points-and-count.md) · [R-42](../roadmap/v1.1.2.md#r-42-failed-and-abandoned-orders-keep-their-pending-points-forever) · [R-42 brief](../briefs/R-42-failed-and-abandoned-orders-keep-their-pending-poi.md)
 <!-- /yay:links -->
 
 ## Goal

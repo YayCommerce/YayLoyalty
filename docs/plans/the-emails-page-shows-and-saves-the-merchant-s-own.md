@@ -16,7 +16,7 @@ created: 2026-12-23
 # P-33 The Emails page shows and saves the merchant's own switch
 
 <!-- yay:links -->
-[BS-23](../brainstorms/2026-12-23-the-emails-page-shows-and-saves-the-merchant-s-own.md) · [R-39](../roadmap/v1.1.2.md#r-39-saving-the-emails-page-during-a-licence-pause-turns-every-loyalty-email-off-for-good) · [R-39 brief](../briefs/R-39-saving-the-emails-page-during-a-licence-pause-turn.md)
+[PR #340](https://github.com/YayCommerce/YayLoyalty/pull/340) · [BS-23](../brainstorms/2026-12-23-the-emails-page-shows-and-saves-the-merchant-s-own.md) · [R-39](../roadmap/v1.1.2.md#r-39-saving-the-emails-page-during-a-licence-pause-turns-every-loyalty-email-off-for-good) · [R-39 brief](../briefs/R-39-saving-the-emails-page-during-a-licence-pause-turn.md)
 <!-- /yay:links -->
 
 ## Goal

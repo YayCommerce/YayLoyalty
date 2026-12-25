@@ -16,7 +16,7 @@ created: 2026-12-24
 # P-39 Points discount matches what WooCommerce allows on tax-inclusive prices
 
 <!-- yay:links -->
-[BS-29](../brainstorms/2026-12-24-points-discount-matches-what-woocommerce-allows-on.md) · [R-48](../roadmap/v1.1.2.md#r-48-vat-exempt-shoppers-cant-check-out-with-the-auto-max-points-discount) · [R-48 brief](../briefs/R-48-vat-exempt-shoppers-can-t-check-out-with-the-auto.md)
+[PR #350](https://github.com/YayCommerce/YayLoyalty/pull/350) · [BS-29](../brainstorms/2026-12-24-points-discount-matches-what-woocommerce-allows-on.md) · [R-48](../roadmap/v1.1.2.md#r-48-vat-exempt-shoppers-cant-check-out-with-the-auto-max-points-discount) · [R-48 brief](../briefs/R-48-vat-exempt-shoppers-can-t-check-out-with-the-auto.md)
 <!-- /yay:links -->
 
 ## Goal

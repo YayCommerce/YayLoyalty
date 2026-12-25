@@ -16,7 +16,7 @@ created: 2026-12-22
 # P-28 Referral link and tier progress shortcodes and blocks
 
 <!-- yay:links -->
-[BS-18](../brainstorms/2026-12-22-referral-link-and-tier-progress-shortcodes-and-blo.md) · [R-30](../roadmap/v1.1.2.md#r-30-referral-link-and-tier-progress-shortcodes-and-blocks) · [R-30 brief](../briefs/R-30-referral-link-and-tier-progress-shortcodes-and-blo.md)
+[PR #330](https://github.com/YayCommerce/YayLoyalty/pull/330) · [BS-18](../brainstorms/2026-12-22-referral-link-and-tier-progress-shortcodes-and-blo.md) · [R-30](../roadmap/v1.1.2.md#r-30-referral-link-and-tier-progress-shortcodes-and-blocks) · [R-30 brief](../briefs/R-30-referral-link-and-tier-progress-shortcodes-and-blo.md)
 <!-- /yay:links -->
 
 ## Goal

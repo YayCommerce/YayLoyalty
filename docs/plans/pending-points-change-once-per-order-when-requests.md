@@ -16,7 +16,7 @@ created: 2026-12-24
 # P-36 Pending points change once per order when requests overlap
 
 <!-- yay:links -->
-[BS-26](../brainstorms/2026-12-24-pending-points-change-once-per-order-under-the-cus.md) · [R-60](../roadmap/v1.1.2.md#r-60-pending-points-can-be-counted-twice-when-two-requests-overlap) · [R-60 brief](../briefs/R-60-pending-points-can-be-counted-twice-when-two-reque.md)
+[PR #344](https://github.com/YayCommerce/YayLoyalty/pull/344) · [BS-26](../brainstorms/2026-12-24-pending-points-change-once-per-order-under-the-cus.md) · [R-60](../roadmap/v1.1.2.md#r-60-pending-points-can-be-counted-twice-when-two-requests-overlap) · [R-60 brief](../briefs/R-60-pending-points-can-be-counted-twice-when-two-reque.md)
 <!-- /yay:links -->
 
 ## Goal

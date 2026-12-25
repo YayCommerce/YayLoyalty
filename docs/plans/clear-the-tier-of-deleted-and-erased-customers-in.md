@@ -16,7 +16,7 @@ created: 2026-12-24
 # P-34 Clear the tier of deleted and erased customers in the daily review
 
 <!-- yay:links -->
-[BS-24](../brainstorms/2026-12-24-the-daily-tier-review-clears-the-tier-of-customers.md) · [R-41](../roadmap/v1.1.2.md#r-41-the-daily-tier-job-gets-stuck-on-deleted-or-erased-customers) · [R-41 brief](../briefs/R-41-the-daily-tier-job-gets-stuck-on-deleted-or-erased.md)
+[PR #342](https://github.com/YayCommerce/YayLoyalty/pull/342) · [BS-24](../brainstorms/2026-12-24-the-daily-tier-review-clears-the-tier-of-customers.md) · [R-41](../roadmap/v1.1.2.md#r-41-the-daily-tier-job-gets-stuck-on-deleted-or-erased-customers) · [R-41 brief](../briefs/R-41-the-daily-tier-job-gets-stuck-on-deleted-or-erased.md)
 <!-- /yay:links -->
 
 ## Goal

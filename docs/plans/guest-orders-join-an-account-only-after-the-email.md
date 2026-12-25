@@ -16,7 +16,7 @@ created: 2026-12-18
 # P-25 Guest orders join an account only after the email is confirmed
 
 <!-- yay:links -->
-[R-49](../roadmap/v1.1.2.md#r-49-a-guest-order-can-be-claimed-by-changing-the-account-email-to-the-buyers) · [R-49 brief](../briefs/R-49-a-guest-order-can-be-claimed-by-changing-the-accou.md)
+[PR #327](https://github.com/YayCommerce/YayLoyalty/pull/327) · [R-49](../roadmap/v1.1.2.md#r-49-a-guest-order-can-be-claimed-by-changing-the-account-email-to-the-buyers) · [R-49 brief](../briefs/R-49-a-guest-order-can-be-claimed-by-changing-the-accou.md)
 <!-- /yay:links -->
 
 ## Goal
