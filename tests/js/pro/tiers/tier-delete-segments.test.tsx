@@ -108,6 +108,6 @@ describe('the Delete tier dialog @P-42', () => {
 
     await click(dialog(), 'Delete');
     expect(remove).toHaveBeenCalledWith('tiers/3');
-    expect(client.getQueryState(['customer', 'list', { tier: '3' }])!.isInvalidated).toBe(true);
+    expect(client.getQueryData(['customer', 'list', { tier: '3' }])).toBeUndefined();
   });
 });
