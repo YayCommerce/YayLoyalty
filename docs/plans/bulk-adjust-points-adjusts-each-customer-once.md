@@ -9,7 +9,7 @@ picture: confirmed 2026-12-25
 mockup:
 type: fix
 branch: fix/p-40-bulk-adjust-points-adjusts-each-customer-once
-pr:
+pr: 352
 editions: [pro]
 created: 2026-12-25
 ---
