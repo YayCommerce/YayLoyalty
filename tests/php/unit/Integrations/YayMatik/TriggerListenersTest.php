@@ -266,6 +266,26 @@ final class TriggerListenersTest extends TestCase {
 	/**
 	 * @param array<int, string> $first_names User id => first name.
 	 */
+	/**
+	 * @group P-15
+	 */
+	public function test_a_staff_grant_starts_points_earned_only_when_its_admin_asked_to_notify() {
+		$grant = new LedgerEntry( 9, 7, 40, 40, 'earn', 'order', 'order', 5516, null, null, 5516, 'Missing order points', 1 );
+
+		$this->listeners->on_ledger_recorded( $grant );
+		$this->assertSame( [], $this->fired, 'The commit alone starts nothing: the notify choice comes after it.' );
+
+		$this->listeners->on_order_points_granted( $grant, false );
+		$this->assertSame( [], $this->fired, 'Not notified: no email, so no workflow either.' );
+
+		$this->listeners->on_order_points_granted( $grant, true );
+		$this->listeners->on_order_points_granted( 'not a row', true );
+		$this->assertSame(
+			[ [ 'yayloyalty_points_earned', [ 'user_id' => 7, 'points' => 40, 'source' => 'order', 'event_id' => '9' ] ] ],
+			$this->fired
+		);
+	}
+
 	private function given_users( array $first_names ): void {
 		\Brain\Monkey\Functions\when( 'get_userdata' )->alias(
 			static function ( $user_id ) use ( $first_names ) {

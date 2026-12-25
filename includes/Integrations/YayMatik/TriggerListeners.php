@@ -1,6 +1,7 @@
 <?php
 namespace YayLoyalty\Integrations\YayMatik;
 
+use YayLoyalty\Controllers\OrderPointsRestController;
 use YayLoyalty\Engine\Earning\Listeners\ListenerGuard;
 use YayLoyalty\Engine\Emails\Emails;
 use YayLoyalty\Engine\Expiry\ExpiryReminders;
@@ -40,6 +41,7 @@ final class TriggerListeners {
         add_action( Emails::POINTS_EXPIRING_SOON_ACTION, [ $this, 'on_points_expiring' ], 10, 3 );
         add_filter( ExpiryReminders::CLAIM_FILTER, [ $this, 'is_claiming_reminders' ] );
         add_action( 'yayloyalty_referral_created', [ $this, 'on_referral_created' ], 10, 3 );
+        add_action( OrderPointsRestController::GRANTED_ACTION, [ $this, 'on_order_points_granted' ], 10, 2 );
     }
 
     /**
@@ -53,22 +55,12 @@ final class TriggerListeners {
 
         $this->imported_user_id = LedgerSource::IMPORT === $entry->get_source() ? $entry->get_user_id() : 0;
 
-        if ( LedgerType::EARN !== $entry->get_type() || $entry->get_points() < 1 || $entry->get_user_id() < 1 ) {
+        // A staff grant waits for on_order_points_granted(), which knows whether its admin asked to notify.
+        if ( ! self::is_award( $entry ) || null !== $entry->get_actor_id() ) {
             return;
         }
 
-        self::fire(
-            'yayloyalty_points_earned',
-            $entry->get_user_id(),
-            static function () use ( $entry ): array {
-                // Not a fact: YayMatik counts equal payloads in one request once, so two equal awards need different ids.
-                return [
-                    'points'   => $entry->get_points(),
-                    'source'   => $entry->get_source(),
-                    'event_id' => (string) $entry->get_id(),
-                ];
-            }
-        );
+        self::fire_points_earned( $entry );
 
         if ( LedgerSource::REFERRAL !== $entry->get_source() || ReferenceType::REFERRAL !== $entry->get_reference_type() || null === $entry->get_reference_id() ) {
             return;
@@ -185,6 +177,37 @@ final class TriggerListeners {
         $to    = $tiers[ $to_tier_id ] ?? null;
 
         return null !== $to && $to->get_threshold() > ( null === $from ? 0 : $from->get_threshold() );
+    }
+
+    /**
+     * Starts "points earned" for a staff grant only when its admin asked to notify, as the Points earned email does.
+     *
+     * @param mixed $entry  Expected to be a LedgerEntry; anything else is ignored.
+     * @param mixed $notify
+     */
+    public function on_order_points_granted( $entry, $notify ): void {
+        if ( true === $notify && $entry instanceof LedgerEntry && self::is_award( $entry ) ) {
+            self::fire_points_earned( $entry );
+        }
+    }
+
+    private static function is_award( LedgerEntry $entry ): bool {
+        return LedgerType::EARN === $entry->get_type() && $entry->get_points() > 0 && $entry->get_user_id() > 0;
+    }
+
+    private static function fire_points_earned( LedgerEntry $entry ): void {
+        self::fire(
+            'yayloyalty_points_earned',
+            $entry->get_user_id(),
+            static function () use ( $entry ): array {
+                // Not a fact: YayMatik counts equal payloads in one request once, so two equal awards need different ids.
+                return [
+                    'points'   => $entry->get_points(),
+                    'source'   => $entry->get_source(),
+                    'event_id' => (string) $entry->get_id(),
+                ];
+            }
+        );
     }
 
     /**
