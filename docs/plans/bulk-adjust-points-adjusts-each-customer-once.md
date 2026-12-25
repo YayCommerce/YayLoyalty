@@ -1,7 +1,7 @@
 ---
 id: P-40
 title: Bulk Adjust points adjusts each customer once
-status: in-progress
+status: done
 from: R-44
 roadmap: R-44
 design:
