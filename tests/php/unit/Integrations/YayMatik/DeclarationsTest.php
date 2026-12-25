@@ -10,6 +10,7 @@ use YayTests\Unit\TestCase;
 
 /**
  * @group P-14
+ * @group P-15
  */
 final class DeclarationsTest extends TestCase {
 
@@ -23,7 +24,7 @@ final class DeclarationsTest extends TestCase {
 		);
 	}
 
-	public function test_the_expiring_email_is_a_feature_a_workflow_can_take_over() {
+	public function test_the_expiring_and_earned_emails_are_features_a_workflow_can_take_over() {
 		$module = new class() {
 
 			/** @var array<string, array> */
@@ -46,16 +47,24 @@ final class DeclarationsTest extends TestCase {
 
 		$this->register( $module );
 
-		$feature = $module->features[ Handover::FEATURE ];
-		$this->assertSame( [ Handover::FEATURE ], array_keys( $module->features ) );
-		$this->assertSame( [ 'yayloyalty_points_expiring' ], $feature['triggers'] );
-		$this->assertSame( 'https://example.test/wp-admin/admin.php?page=yayloyalty#/settings/emails', $feature['settings_url'] );
-		$this->assertInstanceOf( Handover::class, $feature['draft'][0] );
-		$this->assertSame( 'points_expiring_draft', $feature['draft'][1] );
-		$this->assertCount( 3, $feature['ideas'] );
-		$this->assertArrayNotHasKey( 'docs_url', $feature );
-		$this->assertDoesNotMatchRegularExpression( '/\bpro\b/i', $feature['label'] . implode( ' ', $feature['ideas'] ) );
-		$this->assertNotFalse( has_filter( 'woocommerce_email_enabled_' . Handover::EMAIL_ID ) );
+		$this->assertSame( [ Handover::EXPIRING_FEATURE, Handover::EARNED_FEATURE ], array_keys( $module->features ) );
+
+		$expected = [
+			Handover::EXPIRING_FEATURE => [ 'yayloyalty_points_expiring', 'points_expiring_draft', Handover::EXPIRING_EMAIL_ID ],
+			Handover::EARNED_FEATURE   => [ 'yayloyalty_points_earned', 'points_earned_draft', Handover::EARNED_EMAIL_ID ],
+		];
+
+		foreach ( $expected as $key => list( $trigger, $draft, $email_id ) ) {
+			$feature = $module->features[ $key ];
+			$this->assertSame( [ $trigger ], $feature['triggers'], $key );
+			$this->assertSame( 'https://example.test/wp-admin/admin.php?page=yayloyalty#/settings/emails', $feature['settings_url'] );
+			$this->assertInstanceOf( Handover::class, $feature['draft'][0] );
+			$this->assertSame( $draft, $feature['draft'][1] );
+			$this->assertCount( 3, $feature['ideas'] );
+			$this->assertArrayNotHasKey( 'docs_url', $feature );
+			$this->assertDoesNotMatchRegularExpression( '/\bpro\b/i', $feature['label'] . implode( ' ', $feature['ideas'] ) );
+			$this->assertNotFalse( has_filter( 'woocommerce_email_enabled_' . $email_id ), $email_id );
+		}
 	}
 
 	public function test_a_yaymatik_without_features_still_loads_the_module() {
@@ -65,7 +74,7 @@ final class DeclarationsTest extends TestCase {
 
 		$this->register( $module );
 
-		$this->assertNotFalse( has_filter( 'woocommerce_email_enabled_' . Handover::EMAIL_ID ) );
+		$this->assertNotFalse( has_filter( 'woocommerce_email_enabled_' . Handover::EARNED_EMAIL_ID ) );
 	}
 
 	public function test_nothing_is_hooked_unless_the_module_registered() {
@@ -74,7 +83,7 @@ final class DeclarationsTest extends TestCase {
 
 		$this->register( $module );
 
-		$this->assertFalse( has_filter( 'woocommerce_email_enabled_' . Handover::EMAIL_ID ) );
+		$this->assertFalse( has_filter( 'woocommerce_email_enabled_' . Handover::EARNED_EMAIL_ID ) );
 	}
 
 	/**

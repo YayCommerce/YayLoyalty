@@ -36,7 +36,7 @@ final class Declarations {
 
         if ( method_exists( $module, 'feature' ) ) {
             $module->feature(
-                Handover::FEATURE,
+                Handover::EXPIRING_FEATURE,
                 [
                     'label'        => __( 'Points expiring soon email', 'yayloyalty' ),
                     'triggers'     => [ 'yayloyalty_points_expiring' ],
@@ -45,6 +45,20 @@ final class Declarations {
                     'ideas'        => [
                         __( 'Add a coupon when many points are about to expire', 'yayloyalty' ),
                         __( 'Send a second reminder 2 days before they expire', 'yayloyalty' ),
+                        __( 'Give your top tier a different message', 'yayloyalty' ),
+                    ],
+                ]
+            );
+            $module->feature(
+                Handover::EARNED_FEATURE,
+                [
+                    'label'        => __( 'Points earned email', 'yayloyalty' ),
+                    'triggers'     => [ 'yayloyalty_points_earned' ],
+                    'settings_url' => admin_url( 'admin.php?page=yayloyalty#/settings/emails' ),
+                    'draft'        => [ $handover, 'points_earned_draft' ],
+                    'ideas'        => [
+                        __( 'Thank customers differently for an order, a review or signing up', 'yayloyalty' ),
+                        __( 'Add a coupon when they earn many points at once', 'yayloyalty' ),
                         __( 'Give your top tier a different message', 'yayloyalty' ),
                     ],
                 ]
@@ -353,7 +367,7 @@ final class Declarations {
             'yayloyalty_points_for_action',
             [
                 'label'            => __( 'Points earned for an action', 'yayloyalty' ),
-                'description'      => __( 'Thank customers in their own words for each way they earn points: an order, a review, signing up or sharing. Turn off the Points earned email in YayLoyalty so they get one email.', 'yayloyalty' ),
+                'description'      => __( 'Thank customers in their own words for each way they earn points: an order, a review, signing up or sharing.', 'yayloyalty' ),
                 'library_category' => 'customer_lifecycle',
                 'created'          => '2026-12-25',
                 'steps'            => [

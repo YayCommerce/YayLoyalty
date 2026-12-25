@@ -2,13 +2,17 @@
 namespace YayTests\Unit\Integrations\YayMatik;
 
 use Brain\Monkey\Functions;
+use YayLoyalty\Enums\LedgerSource;
+use YayLoyalty\Enums\LedgerType;
 use YayLoyalty\Integrations\YayMatik\Handover;
+use YayLoyalty\Models\LedgerEntry;
 use YayTests\Unit\TestCase;
 
 require_once __DIR__ . '/FakeWpUser.php';
 
 /**
  * @group P-14
+ * @group P-15
  */
 final class HandoverTest extends TestCase {
 
@@ -26,8 +30,9 @@ final class HandoverTest extends TestCase {
 	public function test_without_yaymatik_the_email_sends() {
 		$handover = new Handover();
 
-		$this->assertTrue( $handover->is_email_enabled( true, new \WP_User() ) );
-		$this->assertFalse( $handover->is_email_enabled( false, new \WP_User() ) );
+		$this->assertTrue( $handover->is_email_enabled( true, new \WP_User(), self::email( Handover::EXPIRING_EMAIL_ID ) ) );
+		$this->assertFalse( $handover->is_email_enabled( false, new \WP_User(), self::email( Handover::EXPIRING_EMAIL_ID ) ) );
+		$this->assertTrue( $handover->is_email_enabled( true, self::award(), self::email( Handover::EARNED_EMAIL_ID ) ) );
 	}
 
 	/**
@@ -39,22 +44,40 @@ final class HandoverTest extends TestCase {
 	public function test_only_a_send_is_skipped_and_only_while_replaced() {
 		require_once __DIR__ . '/FakeYayMatik.php';
 		$handover = new Handover();
+		$email    = self::email( Handover::EXPIRING_EMAIL_ID );
 
-		\YayMatik\Extension\YayMatik::$replaced = [ Handover::FEATURE ];
-		$this->assertFalse( $handover->is_email_enabled( true, new \WP_User() ), 'A workflow sends it.' );
-		$this->assertTrue( $handover->is_email_enabled( true, null ), 'The merchant’s switch keeps its value.' );
-		$this->assertFalse( $handover->is_email_enabled( false, null ), 'Switched off stays off.' );
-		$this->assertFalse( $handover->is_email_enabled( false, new \WP_User() ), 'Switched off stays off.' );
+		\YayMatik\Extension\YayMatik::$replaced = [ Handover::EXPIRING_FEATURE ];
+		$this->assertFalse( $handover->is_email_enabled( true, new \WP_User(), $email ), 'A workflow sends it.' );
+		$this->assertTrue( $handover->is_email_enabled( true, null, $email ), 'The merchant’s switch keeps its value.' );
+		$this->assertFalse( $handover->is_email_enabled( false, null, $email ), 'Switched off stays off.' );
+		$this->assertFalse( $handover->is_email_enabled( false, new \WP_User(), $email ), 'Switched off stays off.' );
+		$this->assertTrue( $handover->is_email_enabled( true, self::award(), self::email( Handover::EARNED_EMAIL_ID ) ), 'The other email still sends.' );
+		$this->assertTrue( $handover->is_email_enabled( true, new \WP_User(), self::email( 'yayloyalty_points_adjusted' ) ), 'An email no feature covers sends.' );
 
 		\YayMatik\Extension\YayMatik::$replaced = [ 'another_feature' ];
-		$this->assertTrue( $handover->is_email_enabled( true, new \WP_User() ) );
+		$this->assertTrue( $handover->is_email_enabled( true, new \WP_User(), $email ) );
 
 		\YayMatik\Extension\YayMatik::$throws = true;
-		$this->assertTrue( $handover->is_email_enabled( true, new \WP_User() ), 'A YayMatik error sends.' );
+		$this->assertTrue( $handover->is_email_enabled( true, new \WP_User(), $email ), 'A YayMatik error sends.' );
+	}
+
+	/**
+	 * @runInSeparateProcess
+	 * @preserveGlobalState disabled
+	 */
+	public function test_the_earned_email_skips_its_send_of_an_award_while_replaced() {
+		require_once __DIR__ . '/FakeYayMatik.php';
+		$handover = new Handover();
+		$email    = self::email( Handover::EARNED_EMAIL_ID );
+
+		\YayMatik\Extension\YayMatik::$replaced = [ Handover::EARNED_FEATURE ];
+		$this->assertFalse( $handover->is_email_enabled( true, self::award(), $email ), 'A workflow sends it.' );
+		$this->assertTrue( $handover->is_email_enabled( true, null, $email ), 'The merchant’s switch keeps its value.' );
+		$this->assertTrue( $handover->is_email_enabled( true, new \WP_User(), self::email( Handover::EXPIRING_EMAIL_ID ) ), 'The other email still sends.' );
 	}
 
 	public function test_no_state_without_yaymatik() {
-		$this->assertNull( Handover::state() );
+		$this->assertNull( Handover::state( Handover::EARNED_FEATURE ) );
 	}
 
 	/**
@@ -65,9 +88,9 @@ final class HandoverTest extends TestCase {
 		require_once __DIR__ . '/FakeYayMatik.php';
 		Functions\when( 'esc_url_raw' )->returnArg();
 
-		\YayMatik\Extension\YayMatik::$replaced  = [ Handover::FEATURE ];
+		\YayMatik\Extension\YayMatik::$replaced  = [ Handover::EXPIRING_FEATURE ];
 		\YayMatik\Extension\YayMatik::$workflows = [
-			Handover::FEATURE => [
+			Handover::EXPIRING_FEATURE => [
 				[
 					'id'     => 4,
 					'name'   => 'Expiry reminder',
@@ -88,35 +111,38 @@ final class HandoverTest extends TestCase {
 						'active' => true,
 					],
 				],
-				'upgrade_url'    => 'https://example.test/upgrade/' . Handover::FEATURE,
+				'upgrade_url'    => 'https://example.test/upgrade/' . Handover::EXPIRING_FEATURE,
 			],
-			Handover::state()
+			Handover::state( Handover::EXPIRING_FEATURE )
 		);
 
 		\YayMatik\Extension\YayMatik::$replaced  = [];
 		\YayMatik\Extension\YayMatik::$workflows = [];
 		\YayMatik\Extension\YayMatik::$active    = [ 'yayloyalty_points_expiring' ];
 
-		$this->assertTrue( Handover::state()['trigger_active'], 'A workflow that was not handed the email still uses the trigger.' );
+		$this->assertTrue( Handover::state( Handover::EXPIRING_FEATURE )['trigger_active'], 'A workflow that was not handed the email still uses the trigger.' );
 	}
 
 	public function test_without_yaymatik_the_row_is_unchanged() {
-		$row = [ 'id' => Handover::EMAIL_ID ];
+		$row = [ 'id' => Handover::EXPIRING_EMAIL_ID ];
 
-		$this->assertSame( $row, ( new Handover() )->add_email_state( $row, (object) [ 'id' => Handover::EMAIL_ID ] ) );
+		$this->assertSame( $row, ( new Handover() )->add_email_state( $row, self::email( Handover::EXPIRING_EMAIL_ID ) ) );
 	}
 
 	/**
 	 * @runInSeparateProcess
 	 * @preserveGlobalState disabled
 	 */
-	public function test_only_the_expiring_email_row_gets_the_state() {
+	public function test_only_the_expiring_and_earned_email_rows_get_the_state() {
 		require_once __DIR__ . '/FakeYayMatik.php';
 		Functions\when( 'esc_url_raw' )->returnArg();
 		$handover = new Handover();
 
-		$this->assertArrayHasKey( 'handover', $handover->add_email_state( [ 'id' => 'x' ], (object) [ 'id' => Handover::EMAIL_ID ] ) );
-		$this->assertSame( [ 'id' => 'x' ], $handover->add_email_state( [ 'id' => 'x' ], (object) [ 'id' => 'yayloyalty_points_earned' ] ) );
+		\YayMatik\Extension\YayMatik::$replaced = [ Handover::EARNED_FEATURE ];
+
+		$this->assertFalse( $handover->add_email_state( [ 'id' => 'x' ], self::email( Handover::EXPIRING_EMAIL_ID ) )['handover']['replaced'] );
+		$this->assertTrue( $handover->add_email_state( [ 'id' => 'x' ], self::email( Handover::EARNED_EMAIL_ID ) )['handover']['replaced'] );
+		$this->assertSame( [ 'id' => 'x' ], $handover->add_email_state( [ 'id' => 'x' ], self::email( 'yayloyalty_points_adjusted' ) ) );
 	}
 
 	public function test_the_draft_from_the_default_settings() {
@@ -194,19 +220,96 @@ final class HandoverTest extends TestCase {
 				}
 			) )->points_expiring_draft()
 		);
+		$this->assertSame(
+			[],
+			( new Handover(
+				static function () {
+					return null;
+				}
+			) )->points_earned_draft()
+		);
+	}
+
+	public function test_the_earned_draft_from_the_default_settings() {
+		$this->given_settings( [] );
+
+		$this->assertSame(
+			[
+				[
+					'id'   => 'trigger',
+					'step' => 'yayloyalty_points_earned',
+				],
+				[
+					'id'     => 'email',
+					'step'   => 'send_email',
+					'config' => [
+						'to'      => '{{ customer.email }}',
+						'subject' => '[{{ site.name }}]: You earned {{ trigger.points }} points',
+						'heading' => 'You earned points',
+						'message' => '<p>Hi {{ customer.first_name | default: "there" }},</p><p>You earned <strong>{{ trigger.points }} points</strong>. Your balance is now <strong>{{ customer.yayloyalty_points }} points</strong>.</p><p>{{ site.shop_button }}</p>',
+					],
+				],
+			],
+			$this->earned_draft( [] )
+		);
+	}
+
+	public function test_the_earned_draft_maps_the_balance_and_the_merchants_text() {
+		$this->given_settings( [ 'points_label_plural' => 'Stars' ] );
+
+		$config = $this->earned_draft(
+			[
+				'subject'            => '{points} {points_label}, {balance} in all',
+				'additional_content' => 'Thanks from {site_title}',
+			]
+		)[1]['config'];
+
+		$this->assertSame( '{{ trigger.points }} Stars, {{ customer.yayloyalty_points }} in all', $config['subject'] );
+		$this->assertStringContainsString( '<strong>{{ trigger.points }} Stars</strong>', $config['message'] );
+		$this->assertStringEndsWith( '<p>{{ site.shop_button }}</p><p>Thanks from {{ site.name }}</p>', $config['message'] );
+	}
+
+	private static function email( string $id ): object {
+		return (object) [ 'id' => $id ];
+	}
+
+	private static function award(): LedgerEntry {
+		return new LedgerEntry( 7, 3, 50, 150, LedgerType::EARN, LedgerSource::ORDER );
 	}
 
 	/**
 	 * @param array<string, string> $saved The email's saved WooCommerce settings.
 	 */
 	private function draft( array $saved ): array {
-		$email = new class( $saved ) {
+		return ( new Handover( $this->find_email( $saved, '[{site_title}]: Your {points_label} expire soon', 'Your {points_label} expire soon' ) ) )->points_expiring_draft();
+	}
+
+	/**
+	 * @param array<string, string> $saved The email's saved WooCommerce settings.
+	 */
+	private function earned_draft( array $saved ): array {
+		return ( new Handover( $this->find_email( $saved, '[{site_title}]: You earned {points} {points_label}', 'You earned {points_label}' ) ) )->points_earned_draft();
+	}
+
+	/**
+	 * @param array<string, string> $saved The email's saved WooCommerce settings.
+	 */
+	private function find_email( array $saved, string $subject, string $heading ): callable {
+		$email = new class( $saved, $subject, $heading ) {
 
 			/** @var array<string, string> */
 			private $saved;
 
-			public function __construct( array $saved ) {
-				$this->saved = $saved;
+			/** @var string */
+			private $subject;
+
+			/** @var string */
+			private $heading;
+
+			public function __construct( array $saved, string $subject, string $heading ) {
+				$this->saved   = $saved;
+				$this->subject = $subject;
+				$this->heading = $heading;
 			}
 
 			public function get_option( $key, $empty_value = null ) {
@@ -220,19 +323,17 @@ final class HandoverTest extends TestCase {
 			}
 
 			public function get_default_subject() {
-				return '[{site_title}]: Your {points_label} expire soon';
+				return $this->subject;
 			}
 
 			public function get_default_heading() {
-				return 'Your {points_label} expire soon';
+				return $this->heading;
 			}
 		};
 
-		return ( new Handover(
-			static function () use ( $email ) {
-				return $email;
-			}
-		) )->points_expiring_draft();
+		return static function () use ( $email ) {
+			return $email;
+		};
 	}
 }
 
