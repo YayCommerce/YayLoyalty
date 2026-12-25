@@ -202,15 +202,21 @@ final class Reversal {
      *
      * @param \WC_Order_Refund[] $refunds
      * @param bool               $with_tax Whether the amount includes the line's refunded tax.
-     * @return array<int, float> item id => refunded amount
+     * @return array<int, array{product: int, amount: float}> item id => its product and refunded amount
      */
     private static function refunded_by_line( array $refunds, bool $with_tax ): array {
         $refunded = [];
 
         foreach ( $refunds as $refund ) {
             foreach ( $refund->get_items() as $line ) {
-                $item_id              = (int) $line->get_meta( '_refunded_item_id' );
-                $refunded[ $item_id ] = ( $refunded[ $item_id ] ?? 0.0 ) - (float) $line->get_total() - ( $with_tax ? (float) $line->get_total_tax() : 0.0 );
+                $item_id = (int) $line->get_meta( '_refunded_item_id' );
+                $amount  = - (float) $line->get_total() - ( $with_tax ? (float) $line->get_total_tax() : 0.0 );
+
+                $refunded[ $item_id ] = [
+                    // The stored id: the item answers 0 once its product is deleted. The original line may be gone too.
+                    'product' => (int) wc_get_order_item_meta( $item_id, '_product_id' ) ?: (int) wc_get_order_item_meta( $line->get_id(), '_product_id' ), // phpcs:ignore Universal.Operators.DisallowShortTernary.Found -- both are read once.
+                    'amount'  => ( $refunded[ $item_id ]['amount'] ?? 0.0 ) + $amount,
+                ];
             }
         }
 
@@ -218,12 +224,11 @@ final class Reversal {
     }
 
     /**
-     * The base an earn row was scored on and how much of it the order's
-     * refunds removed, cumulatively. Only what the award counted
-     * (PendingPoints::award_basis()), so refunding an excluded product
-     * claws back nothing, nor does one added to the order since, unless it puts back a counted product
-     * whose line was removed. A counted line removed for good keeps its part of the points. A row scored after some refunds loses only what the shopper no longer
-     * keeps of what it was scored on, so one of those refunds deleted and entered again takes nothing.
+     * The base an earn row was scored on and how much of it the order's refunds removed, cumulatively. The base is
+     * what the award recorded (PendingPoints::award_basis()), whatever the order's lines are by now; without a record it is
+     * every line. A refund of a line it didn't count takes nothing, unless a counted line of the same product
+     * is gone from the order: an ERP sync removes lines and adds them again. A row scored after some refunds loses only
+     * what the shopper no longer keeps of it, so one of those refunds deleted and entered again takes nothing.
      *
      * @param \WC_Order_Refund[] $refunds Every refund of the order.
      * @return float[] [ original, refunded ]
@@ -234,45 +239,45 @@ final class Reversal {
         $counted    = PendingPoints::counted_refunds( $order, (int) $earn->get_id() );
         $is_counted = static fn( \WC_Order_Refund $refund ): bool => null !== $counted && in_array( (int) $refund->get_id(), $counted['refunds'], true );
 
-        $kept             = KeptLines::after( $order, array_filter( $refunds, $is_counted ) );
-        $refunded_by_line = self::refunded_by_line( array_filter( $refunds, static fn( \WC_Order_Refund $refund ): bool => ! $is_counted( $refund ) ), $with_tax );
-        $removed          = null === $basis ? [] : array_diff_key( $basis['counted'], $kept );
-        $original         = 0.0;
-        $left             = 0.0;
-        $put_back         = [];
+        $now = array_map(
+            static fn( array $line ): float => $line['total'] + ( $with_tax ? $line['tax'] : 0.0 ),
+            KeptLines::after( $order, array_filter( $refunds, $is_counted ) )
+        );
+
+        $scored = null !== $basis ? array_map( static fn( array $line ): float => $line['amount'], $basis['counted'] ) : array_replace( $now, array_intersect_key( $counted['kept'] ?? [], $now ) );
+        $gone   = []; // Product id => what its counted lines that left the order were scored on.
+
+        foreach ( array_diff_key( $scored, $now ) as $item_id => $amount ) {
+            $product_id          = $basis['counted'][ $item_id ]['product'];
+            $gone[ $product_id ] = ( $gone[ $product_id ] ?? 0.0 ) + $amount;
+        }
+
         // A line may be kept to fractions of a cent and its refund is entered in cents: less than a cent left is rounding.
-        $cent = pow( 10, -self::decimals( $order ) );
-        $rest = static function ( float $amount, ?float $refunded ) use ( $cent ): float {
-            $rest = $amount - (float) $refunded;
+        $cent      = pow( 10, -self::decimals( $order ) );
+        $settle    = static fn( float $amount, float $worth ): float => round( abs( $worth - $amount ), 6 ) < $cent ? $worth : $amount;
+        $refunded  = 0.0;
+        $from_gone = [];
 
-            return null !== $refunded && round( abs( $rest ), 6 ) < $cent ? 0.0 : $rest;
-        };
-
-        foreach ( $kept as $item_id => $line ) {
-            if ( null !== $basis && ! isset( $basis['counted'][ $item_id ] ) ) {
-                $product_id = $order->get_item( $item_id )->get_product_id();
-
-                if ( ! in_array( $product_id, array_column( $removed, 'product' ), true ) ) {
-                    continue;
-                }
-
-                $put_back[] = $product_id;
+        foreach ( self::refunded_by_line( array_filter( $refunds, static fn( \WC_Order_Refund $refund ): bool => ! $is_counted( $refund ) ), $with_tax ) as $item_id => $line ) {
+            if ( isset( $scored[ $item_id ], $now[ $item_id ] ) ) {
+                $amount = $settle( $line['amount'], $now[ $item_id ] );
+                // A line made dearer since carries only what it was scored on.
+                $refunded += null === $counted && $now[ $item_id ] > $scored[ $item_id ] && $scored[ $item_id ] >= 0 ? $amount * $scored[ $item_id ] / $now[ $item_id ] : $amount;
+            } else {
+                $product_id               = $basis['counted'][ $item_id ]['product'] ?? $line['product'];
+                $from_gone[ $product_id ] = ( $from_gone[ $product_id ] ?? 0.0 ) + $line['amount'];
             }
-
-            $original += ( $counted['kept'][ $item_id ] ?? $line['total'] ) + ( $with_tax ? $counted['kept_tax'][ $item_id ] ?? $line['tax'] : 0.0 );
-            $left     += $rest( $line['total'] + ( $with_tax ? $line['tax'] : 0.0 ), $refunded_by_line[ $item_id ] ?? null );
         }
 
-        foreach ( $removed as $item_id => $line ) {
-            if ( in_array( $line['product'], $put_back, true ) ) {
-                $left -= $refunded_by_line[ $item_id ] ?? 0.0;
-                continue;
-            }
-
-            $original += $line['amount'];
-            $left     += $rest( $line['amount'], $refunded_by_line[ $item_id ] ?? null );
+        foreach ( array_intersect_key( $from_gone, $gone ) as $product_id => $amount ) {
+            $refunded += min( $settle( $amount, $gone[ $product_id ] ), $gone[ $product_id ] );
         }
 
-        return [ $original, max( 0.0, $original - $left ) ];
+        // What refunds deleted since the award gave back of the lines it counted.
+        foreach ( null === $counted ? [] : array_intersect_key( $scored, $now ) as $item_id => $amount ) {
+            $refunded -= max( 0.0, $now[ $item_id ] - $amount );
+        }
+
+        return [ array_sum( $scored ), max( 0.0, $refunded ) ];
     }
 }

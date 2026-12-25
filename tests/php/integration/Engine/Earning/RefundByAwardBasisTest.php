@@ -330,6 +330,98 @@ final class RefundByAwardBasisTest extends WP_UnitTestCase {
 		$this->assertSame( [ 100 ], $this->taken( $order ) );
 	}
 
+	/** Each sync gives every line a new id; the refund made between two of them still counts. */
+	public function test_a_refund_between_two_syncs_still_counts() {
+		$order = $this->order( [ [ 50, 0 ], [ 50, 0 ] ] );
+		$this->complete( $order );
+
+		$order = $this->sync( $order );
+		$this->refund( $order, [ 0 => [ 50, 0 ] ] );
+		$this->assertSame( [ 50 ], $this->taken( $order ) );
+
+		$order = $this->sync( $order );
+		$this->refund( $order, [ 1 => [ 25, 0 ] ] );
+		$this->assertSame( [ 75 ], $this->taken( $order ) );
+	}
+
+	public function test_a_refunded_line_put_back_at_what_is_left_is_not_taken_twice() {
+		$order = $this->order( [ [ 100, 0 ], [ 100, 0 ] ] );
+		$this->complete( $order );
+		$product = wc_get_product( $this->product_id( $order, 0 ) );
+		$this->refund( $order, [ 0 => [ 50, 0 ] ] );
+
+		$order = wc_get_order( $order->get_id() );
+		$order->remove_item( array_keys( $order->get_items() )[0] );
+		$order->add_product( $product, 1, [ 'subtotal' => 50, 'total' => 50 ] );
+		$order->save();
+		$this->refund( wc_get_order( $order->get_id() ), [ 0 => [ 10, 0 ] ] );
+
+		$this->assertSame( [ 60 ], $this->taken( $order ) );
+	}
+
+	/** Two lines of one product, of which one is put back: the other product still carries a third. */
+	public function test_one_of_two_lines_of_a_product_put_back_leaves_the_others_share() {
+		$order   = $this->order( [ [ 50, 0 ], [ 50, 0 ] ] );
+		$product = wc_get_product( $this->product_id( $order, 0 ) );
+		$order->add_product( $product );
+		$order->set_total( '150' );
+		$order->save();
+		$this->complete( $order );
+		$this->assertSame( [ 150 ], $this->earned( $order ) );
+
+		$order = wc_get_order( $order->get_id() );
+		$ids   = array_keys( $order->get_items() );
+		$order->remove_item( $ids[0] );
+		$order->remove_item( $ids[2] );
+		$order->add_product( $product );
+		$order->save();
+		$order = wc_get_order( $order->get_id() );
+
+		$this->refund( $order, [ 0 => [ 50, 0 ] ] );
+		$this->assertSame( [ 50 ], $this->taken( $order ) );
+	}
+
+	public function test_a_deleted_product_is_still_found_on_a_synced_order() {
+		$order = $this->order( [ [ 50, 0 ], [ 50, 0 ] ] );
+		$this->complete( $order );
+		$order = $this->sync( $order );
+		wc_get_product( $this->product_id( $order, 0 ) )->delete( true );
+
+		$this->refund( wc_get_order( $order->get_id() ), [ 0 => [ 50, 0 ] ] );
+
+		$this->assertSame( [ 50 ], $this->taken( $order ) );
+	}
+
+	/** A second line of a product that earned, added later, while the first is still on the order. */
+	public function test_another_line_of_a_counted_product_takes_nothing() {
+		$order = $this->order( [ [ 50, 0 ], [ 50, 0 ] ] );
+		$this->complete( $order );
+		$order = wc_get_order( $order->get_id() );
+		$order->add_product( wc_get_product( $this->product_id( $order, 0 ) ) );
+		$order->save();
+
+		$this->refund( wc_get_order( $order->get_id() ), [ 2 => [ 50, 0 ] ] );
+
+		$this->assertSame( [ 0 ], $this->taken( $order ) );
+	}
+
+	/** The $50 line is raised to $100 after the award: refunding half of it is half of its 50 points. */
+	public function test_a_line_made_dearer_since_carries_what_it_was_scored_on() {
+		$order = $this->order( [ [ 50, 0 ], [ 50, 0 ] ] );
+		$this->complete( $order );
+		$order = wc_get_order( $order->get_id() );
+		$item  = array_values( $order->get_items() )[0];
+		$item->set_total( '100' );
+		$item->save();
+		$order = wc_get_order( $order->get_id() );
+		$order->set_total( '150' );
+		$order->save();
+
+		$this->refund( wc_get_order( $order->get_id() ), [ 0 => [ 50, 0 ] ] );
+
+		$this->assertSame( [ 25 ], $this->taken( $order ) );
+	}
+
 	/** An import or another plugin saves a completed order at once: it earns before its lines have ids. */
 	public function test_an_order_created_completed_shares_by_its_lines() {
 		$products = [];
@@ -456,6 +548,21 @@ final class RefundByAwardBasisTest extends WP_UnitTestCase {
 		$order = wc_get_order( $order->get_id() );
 		$order->remove_item( array_keys( $order->get_items() )[0] );
 		$order->add_product( $product );
+		$order->save();
+
+		return wc_get_order( $order->get_id() );
+	}
+
+	/** Removes every line and adds the same products again at $50, as an ERP does. */
+	private function sync( \WC_Order $order ): \WC_Order {
+		$order    = wc_get_order( $order->get_id() );
+		$products = array_map( static fn( $item ) => $item->get_product(), array_values( $order->get_items() ) );
+		$order->remove_order_items( 'line_item' );
+
+		foreach ( $products as $product ) {
+			$order->add_product( $product );
+		}
+
 		$order->save();
 
 		return wc_get_order( $order->get_id() );
