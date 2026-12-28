@@ -3,6 +3,7 @@ namespace YayLoyalty\Engine\Redemption\Adapters;
 
 use Automattic\WooCommerce\StoreApi\Exceptions\RouteException;
 use Automattic\WooCommerce\StoreApi\Schemas\V1\CartSchema;
+use YayLoyalty\Engine\Points\Context as EarnContext;
 use YayLoyalty\Engine\Redemption\RedemptionService;
 use YayLoyalty\Engine\Redemption\SessionIntent;
 use YayLoyalty\Engine\Storefront\RedeemCard;
@@ -90,6 +91,7 @@ final class StoreApiAdapter {
         );
 
         add_action( 'woocommerce_store_api_cart_errors', [ $this, 'validate' ], 10, 2 );
+        add_action( 'woocommerce_store_api_checkout_update_order_meta', [ $this, 'refresh_coupon_lines' ] );
         add_action( 'woocommerce_store_api_checkout_order_processed', [ $this, 'on_order_processed' ] );
         add_action( 'woocommerce_blocks_enqueue_cart_block_scripts_after', [ $this, 'enqueue' ] );
         add_action( 'woocommerce_blocks_enqueue_checkout_block_scripts_after', [ $this, 'enqueue' ] );
@@ -326,6 +328,30 @@ final class StoreApiAdapter {
 
         if ( null !== $key ) {
             $errors->add( 'yayloyalty_redeem_' . $key, RedemptionService::message_for( $key ) );
+        }
+    }
+
+    /**
+     * Gives the draft order's loyalty coupon lines the cart's amounts, which the commit reads the points from: WooCommerce
+     * before 11.0 rewrites the lines only when the list of codes changes. Public for the hook only.
+     */
+    public function refresh_coupon_lines( \WC_Order $order ): void {
+        $cart = RedemptionService::cart();
+
+        if ( null === $cart ) {
+            return;
+        }
+
+        foreach ( $order->get_items( 'coupon' ) as $line ) {
+            $code = $line->get_code();
+
+            if ( ! EarnContext::is_loyalty_code( $code ) || ! $cart->has_discount( $code ) ) {
+                continue;
+            }
+
+            $line->set_discount( $cart->get_coupon_discount_amount( $code ) );
+            $line->set_discount_tax( $cart->get_coupon_discount_tax_amount( $code ) );
+            $line->save();
         }
     }
 
