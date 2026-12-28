@@ -6,7 +6,7 @@ import { CSS } from '@dnd-kit/utilities';
 import { GripVertical, InfoIcon, Lock, Search } from 'lucide-react';
 import { useNavigate } from 'react-router';
 import { toast } from 'sonner';
-import { __, sprintf } from '@wordpress/i18n';
+import { __, _n, sprintf } from '@wordpress/i18n';
 
 import { toastApiError } from '@/lib/api/api';
 import {
@@ -103,7 +103,7 @@ interface CampaignGroup {
 export function CampaignTable() {
   const navigate = useNavigate();
 
-  const { data, isPending, isLoadingError, error, refetch } = useCampaignsQuery({ perPage: 100 });
+  const { data, isPending, isLoadingError, error, refetch } = useCampaignsQuery();
   const allRows = useMemo(() => (data?.data ?? []).map(toDisplayCampaign), [data]);
 
   const [statusFilter, setStatusFilter] = useState<DisplayStatus | undefined>();
@@ -282,11 +282,7 @@ export function CampaignTable() {
 
             {!isPending && (
               <p className="text-foreground flex-1 text-sm">
-                {sprintf(
-                  /* translators: %d: total number of campaigns, archived ones included. */
-                  __('%d campaigns', 'yayloyalty'),
-                  rows.length,
-                )}
+                {campaignCountLabel(rows.length)}
                 {archivedCount > 0 && (
                   <>
                     {' - '}
@@ -297,7 +293,7 @@ export function CampaignTable() {
                     >
                       {sprintf(
                         /* translators: %d: number of archived campaigns in the list. */
-                        __('%d archived', 'yayloyalty'),
+                        _n('%d archived', '%d archived', archivedCount, 'yayloyalty'),
                         archivedCount,
                       )}
                     </button>
@@ -891,13 +887,9 @@ function isSelectable(row: DisplayCampaign): boolean {
 }
 
 function campaignCountLabel(count: number): string {
-  if (count === 1) {
-    return __('1 campaign', 'yayloyalty');
-  }
-
   return sprintf(
-    /* translators: %d: number of campaigns in this priority group. */
-    __('%d campaigns', 'yayloyalty'),
+    /* translators: %d: number of campaigns, in the table or in one priority group. */
+    _n('%d campaign', '%d campaigns', count, 'yayloyalty'),
     count,
   );
 }

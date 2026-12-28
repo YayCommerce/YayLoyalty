@@ -3,8 +3,11 @@ namespace YayLoyalty\Engine\Redemption\Adapters;
 
 use Automattic\WooCommerce\StoreApi\Exceptions\RouteException;
 use Automattic\WooCommerce\StoreApi\Schemas\V1\CartSchema;
+use Automattic\WooCommerce\StoreApi\Schemas\V1\CheckoutSchema;
+use YayLoyalty\Engine\Points\Context as EarnContext;
 use YayLoyalty\Engine\Redemption\RedemptionService;
 use YayLoyalty\Engine\Redemption\SessionIntent;
+use YayLoyalty\Engine\Redemption\ShownDiscount;
 use YayLoyalty\Engine\Storefront\RedeemCard;
 use YayLoyalty\Helpers\DesignHelper;
 
@@ -42,6 +45,9 @@ final class StoreApiAdapter {
 
     /** Whether the running REST request places an order from the cart. */
     private bool $is_placing_order = false;
+
+    /** The points discount the page showed, sent with that request; null when it doesn't say. */
+    private ?ShownDiscount $shown = null;
 
     /** Whether the running REST request pays for an existing order. */
     private bool $is_paying_order = false;
@@ -82,6 +88,16 @@ final class StoreApiAdapter {
             ]
         );
 
+        // The Store API drops extension data no schema declares.
+        woocommerce_store_api_register_endpoint_data(
+            [
+                'endpoint'        => CheckoutSchema::IDENTIFIER,
+                'namespace'       => self::EXT_NAMESPACE,
+                'schema_callback' => [ $this, 'checkout_schema' ],
+                'schema_type'     => ARRAY_A,
+            ]
+        );
+
         woocommerce_store_api_register_update_callback(
             [
                 'namespace' => self::CALLBACK,
@@ -90,6 +106,7 @@ final class StoreApiAdapter {
         );
 
         add_action( 'woocommerce_store_api_cart_errors', [ $this, 'validate' ], 10, 2 );
+        add_action( 'woocommerce_store_api_checkout_update_order_meta', [ $this, 'refresh_coupon_lines' ] );
         add_action( 'woocommerce_store_api_checkout_order_processed', [ $this, 'on_order_processed' ] );
         add_action( 'woocommerce_blocks_enqueue_cart_block_scripts_after', [ $this, 'enqueue' ] );
         add_action( 'woocommerce_blocks_enqueue_checkout_block_scripts_after', [ $this, 'enqueue' ] );
@@ -127,8 +144,23 @@ final class StoreApiAdapter {
     public function watch_place_order( $response, $handler, $request ) {
         $this->is_placing_order = self::is_store_request( $request, 'POST', 'checkout' );
         $this->is_paying_order  = self::is_store_request( $request, 'POST', 'checkout/\d+' );
+        $this->shown            = $this->is_placing_order ? self::shown( $request ) : null;
 
         return $response;
+    }
+
+    private static function shown( \WP_REST_Request $request ): ?ShownDiscount {
+        $extensions = $request->get_param( 'extensions' );
+
+        $data = is_array( $extensions ) ? $extensions[ self::EXT_NAMESPACE ] ?? null : null;
+
+        return ShownDiscount::from_request(
+            [
+                'points'   => $data['shown_points'] ?? null,
+                'value'    => $data['shown_value'] ?? null,
+                'currency' => $data['shown_currency'] ?? null,
+            ]
+        );
     }
 
     /** @param mixed $request */
@@ -299,6 +331,29 @@ final class StoreApiAdapter {
     }
 
     /**
+     * What the checkout request may carry for the plugin. Public for the hook only.
+     *
+     * @return array<string, array>
+     */
+    public function checkout_schema(): array {
+        // Not one nested object: WooCommerce fills its properties with 0 and '' when the request doesn't send it.
+        $property = static function ( string $type, string $description ): array {
+            return [
+                'description' => $description,
+                'type'        => [ $type, 'null' ],
+                'context'     => [],
+                'optional'    => true,
+            ];
+        };
+
+        return [
+            'shown_points'   => $property( 'integer', __( 'Points the page showed as applied when the order was placed.', 'yayloyalty' ) ),
+            'shown_value'    => $property( 'string', __( 'Discount the page showed for those points, as a decimal string.', 'yayloyalty' ) ),
+            'shown_currency' => $property( 'string', __( 'Currency code of that discount.', 'yayloyalty' ) ),
+        ];
+    }
+
+    /**
      * Precondition: the block posted `{ points }`, `{ rewards }` or both
      * through the update callback. Postcondition: SessionIntent::apply() with
      * whichever key is present; the Store API then recalculates and
@@ -322,10 +377,52 @@ final class StoreApiAdapter {
      */
     public function validate( \WP_Error $errors, \WC_Cart $cart ): void {
         $user_id = RedemptionService::shopper_id();
-        $key     = $this->is_placing_order ? $this->service->refuse_checkout( $cart, $user_id ) : $this->service->checkout_error( $cart, $user_id );
+
+        if ( $this->is_placing_order ) {
+            $shown = $this->shown;
+            // Compared once: a request that stops validates again for the cart it answers with, which has the new discount.
+            $this->shown = null;
+            $refusal     = $this->service->refuse_checkout( $cart, $user_id, $shown );
+
+            if ( null !== $refusal ) {
+                $errors->add( 'yayloyalty_redeem_' . $refusal['key'], $refusal['message'] );
+            }
+
+            return;
+        }
+
+        $key = $this->service->checkout_error( $cart, $user_id );
 
         if ( null !== $key ) {
             $errors->add( 'yayloyalty_redeem_' . $key, RedemptionService::message_for( $key ) );
+        }
+    }
+
+    /**
+     * Gives the draft order's loyalty coupon lines the cart's amounts, which the commit reads the points from: WooCommerce
+     * before 11.0 rewrites the lines only when the list of codes changes. Public for the hook only.
+     */
+    public function refresh_coupon_lines( \WC_Order $order ): void {
+        $cart = RedemptionService::cart();
+
+        if ( null === $cart ) {
+            return;
+        }
+
+        $coupons = $cart->get_coupons();
+
+        foreach ( $order->get_items( 'coupon' ) as $line ) {
+            $code = $line->get_code();
+
+            if ( ! EarnContext::is_loyalty_code( $code ) || ! isset( $coupons[ $code ] ) ) {
+                continue;
+            }
+
+            $line->set_discount( $cart->get_coupon_discount_amount( $code ) );
+            $line->set_discount_tax( $cart->get_coupon_discount_tax_amount( $code ) );
+            // ContextFactory::points_discount_of() wins a rounded-off cent back from it.
+            $line->update_meta_data( 'coupon_info', $coupons[ $code ]->get_short_info() );
+            $line->save();
         }
     }
 

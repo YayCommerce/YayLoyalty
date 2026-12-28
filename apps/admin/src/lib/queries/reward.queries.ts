@@ -1,5 +1,6 @@
 import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
+import { fetchAllPages, listTooLong } from '@/lib/api/paginated';
 import {
   createReward,
   deleteReward,
@@ -21,6 +22,15 @@ export const REWARD_QUERIES = {
       queryFn: () => getRewards(params),
     }),
 
+  /** Every reward; the table searches and pages in the browser. Under the 'list' key and as `{ data }`, so list writes reach it. */
+  all: () =>
+    queryOptions({
+      queryKey: ['reward', 'list', 'all'],
+      queryFn: async () => ({
+        data: await fetchAllPages((page, perPage) => getRewards({ page, perPage }), listTooLong),
+      }),
+    }),
+
   detail: (id: number) =>
     queryOptions({
       queryKey: ['reward', 'detail', id],
@@ -33,6 +43,10 @@ export const REWARD_QUERIES = {
 
 export function useRewardsQuery(params: RewardListParams = {}) {
   return useQuery(REWARD_QUERIES.list(params));
+}
+
+export function useAllRewardsQuery() {
+  return useQuery(REWARD_QUERIES.all());
 }
 
 export function useRewardQuery(id: number) {

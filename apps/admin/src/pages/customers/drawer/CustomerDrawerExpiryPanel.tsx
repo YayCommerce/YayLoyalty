@@ -28,11 +28,7 @@ export function CustomerDrawerExpiryPanel({ customer, expiry }: { customer: Cust
         <TriangleAlert className="text-muted-foreground mt-0.5 size-4 shrink-0" />
         <div className="flex flex-col gap-1">
           <p className="text-sm font-medium">
-            {expiringBannerTitle(
-              formatPoints(expiry.expiring_points),
-              formatPoints(customer.balance),
-              formatWPDate(expiresAt),
-            )}
+            {expiringBannerTitle(expiry.expiring_points, formatPoints(customer.balance), formatWPDate(expiresAt))}
           </p>
           <p className="text-muted-foreground text-xs">
             {expiringBannerBody(daysRemaining, pointsPhrase(expiry.expiring_points), sharePercent)}

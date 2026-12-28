@@ -39,7 +39,7 @@ export function AdjustPointsFields({
 
   const balanceAfter = newBalance(state, balance);
   const delta = liabilityDelta(balance, balanceAfter);
-  const deltaPoints = formatPoints(Math.abs(delta));
+  const deltaPoints = Math.abs(delta);
   const signed = balanceAfter - balance;
 
   return (
@@ -54,7 +54,7 @@ export function AdjustPointsFields({
           <AdjustPointsBeforeAfter caption={BALANCE_LABEL()} before={balance} after={balanceAfter} />
           {balanceAfter < 0 && (
             <p className="text-muted-foreground m-0 text-xs">
-              {negativeOutcomeSpendable(customerName, formatPoints(pointsToClearDeficit(balanceAfter)))}
+              {negativeOutcomeSpendable(customerName, pointsToClearDeficit(balanceAfter))}
             </p>
           )}
           {delta !== 0 && (

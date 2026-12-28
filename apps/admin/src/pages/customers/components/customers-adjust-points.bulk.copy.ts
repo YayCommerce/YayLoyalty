@@ -1,11 +1,14 @@
 import { __, _n, sprintf } from '@wordpress/i18n';
 
+import { formatSignedPoints } from '@/lib/helpers/ledger.helper';
+import { formatPoints, pointsPhrase } from '@/lib/helpers/points.helper';
+
 /** The bulk Adjust-points strings. Functions, not constants: `__()` must run after the locale loads. */
 
 export function bulkHeaderTitle(count: number): string {
   return sprintf(
     /* translators: %d: number of customers. */
-    __('Adjust points for %d customers', 'yayloyalty'),
+    _n('Adjust points for %d customer', 'Adjust points for %d customers', count, 'yayloyalty'),
     count,
   );
 }
@@ -47,55 +50,75 @@ export function bulkSummaryTitle(direction: 'add' | 'remove', count: number): st
 }
 
 /** "2 points per customer" */
-export function perCustomerLine(amount: string): string {
+export function perCustomerLine(amount: number): string {
   return sprintf(
     /* translators: %s: points per customer, formatted. */
-    __('%s points per customer', 'yayloyalty'),
-    amount,
+    _n('%s point per customer', '%s points per customer', amount, 'yayloyalty'),
+    formatPoints(amount),
   );
 }
 
 /** "+6 points total" / "-6 points total" */
-export function pointsTotalBadge(signedTotal: string): string {
+export function pointsTotalBadge(signedTotal: number): string {
   return sprintf(
     /* translators: %s: the signed total in points, e.g. "+6". */
-    __('%s points total', 'yayloyalty'),
-    signedTotal,
+    _n('%s point total', '%s points total', Math.abs(signedTotal), 'yayloyalty'),
+    formatSignedPoints(signedTotal),
   );
 }
 
 export const OUTSTANDING_POINTS_LABEL = () => __('Outstanding points of these customers', 'yayloyalty');
 
 /** "To reverse this, remove 2 points from each customer." */
-export function reverseHint(direction: 'add' | 'remove', amount: string): string {
+export function reverseHint(direction: 'add' | 'remove', amount: number): string {
   return direction === 'remove'
     ? sprintf(
         /* translators: %s: points per customer, formatted. */
-        __('To reverse this, add %s points to each customer.', 'yayloyalty'),
-        amount,
+        _n(
+          'To reverse this, add %s point to each customer.',
+          'To reverse this, add %s points to each customer.',
+          amount,
+          'yayloyalty',
+        ),
+        formatPoints(amount),
       )
     : sprintf(
         /* translators: %s: points per customer, formatted. */
-        __('To reverse this, remove %s points from each customer.', 'yayloyalty'),
-        amount,
+        _n(
+          'To reverse this, remove %s point from each customer.',
+          'To reverse this, remove %s points from each customer.',
+          amount,
+          'yayloyalty',
+        ),
+        formatPoints(amount),
       );
 }
 
 /** Add is an upper bound while a selected balance is below zero: points count only once it passes 0. */
-export function bulkLiabilityAddsUpTo(points: string): string {
+export function bulkLiabilityAddsUpTo(points: number): string {
   return sprintf(
     /* translators: %s: number of points, formatted. */
-    __('Adds up to %s points to your outstanding liability.', 'yayloyalty'),
-    points,
+    _n(
+      'Adds up to %s point to your outstanding liability.',
+      'Adds up to %s points to your outstanding liability.',
+      points,
+      'yayloyalty',
+    ),
+    formatPoints(points),
   );
 }
 
 /** Remove is always an upper bound: a balance that crosses zero stops counting as liability. */
-export function bulkLiabilityReducesUpTo(points: string): string {
+export function bulkLiabilityReducesUpTo(points: number): string {
   return sprintf(
     /* translators: %s: number of points, formatted. */
-    __('Reduces your outstanding liability by up to %s points.', 'yayloyalty'),
-    points,
+    _n(
+      'Reduces your outstanding liability by up to %s point.',
+      'Reduces your outstanding liability by up to %s points.',
+      points,
+      'yayloyalty',
+    ),
+    formatPoints(points),
   );
 }
 
@@ -107,34 +130,44 @@ export function bulkNotifyByEmailCount(count: number): string {
   );
 }
 
-export function acknowledgeLiability(direction: 'add' | 'remove', points: string, count: number): string {
+export function acknowledgeLiability(direction: 'add' | 'remove', points: number, count: number): string {
   return direction === 'remove'
     ? sprintf(
-        /* translators: 1: total points, formatted; 2: number of customers. */
-        __('I understand this removes %1$s points of liability across %2$d customers', 'yayloyalty'),
-        points,
+        /* translators: 1: the total, as "500 points"; 2: number of customers. */
+        _n(
+          'I understand this removes %1$s of liability across %2$d customer',
+          'I understand this removes %1$s of liability across %2$d customers',
+          count,
+          'yayloyalty',
+        ),
+        pointsPhrase(points),
         count,
       )
     : sprintf(
-        /* translators: 1: total points, formatted; 2: number of customers. */
-        __('I understand this adds %1$s points of liability across %2$d customers', 'yayloyalty'),
-        points,
+        /* translators: 1: the total, as "500 points"; 2: number of customers. */
+        _n(
+          'I understand this adds %1$s of liability across %2$d customer',
+          'I understand this adds %1$s of liability across %2$d customers',
+          count,
+          'yayloyalty',
+        ),
+        pointsPhrase(points),
         count,
       );
 }
 
-export function bulkSubmitLabel(direction: 'add' | 'remove', amount: string, count: number): string {
+export function bulkSubmitLabel(direction: 'add' | 'remove', amount: number, count: number): string {
   return direction === 'remove'
     ? sprintf(
-        /* translators: 1: points per customer, formatted; 2: number of customers. */
-        __('Remove %1$s points from %2$d customers', 'yayloyalty'),
-        amount,
+        /* translators: 1: points per customer, as "500 points"; 2: number of customers. */
+        _n('Remove %1$s from %2$d customer', 'Remove %1$s from %2$d customers', count, 'yayloyalty'),
+        pointsPhrase(amount),
         count,
       )
     : sprintf(
-        /* translators: 1: points per customer, formatted; 2: number of customers. */
-        __('Add %1$s points to %2$d customers', 'yayloyalty'),
-        amount,
+        /* translators: 1: points per customer, as "500 points"; 2: number of customers. */
+        _n('Add %1$s to %2$d customer', 'Add %1$s to %2$d customers', count, 'yayloyalty'),
+        pointsPhrase(amount),
         count,
       );
 }

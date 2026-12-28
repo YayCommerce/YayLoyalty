@@ -84,11 +84,41 @@
     });
   };
 
-  /** The applied rewards from the cart store: WooCommerce runs the `coupons` filter without the cart's extensions. */
-  function appliedRewards() {
+  /** The plugin's cart extension data from the cart store, or undefined. */
+  function cartExtension() {
     var store = window.wp.data && window.wp.data.select("wc/store/cart");
     var cart = store && store.getCartData ? store.getCartData() : null;
-    var data = cart && cart.extensions && cart.extensions[config.namespace];
+
+    return (cart && cart.extensions && cart.extensions[config.namespace]) || undefined;
+  }
+
+  var shown = null;
+
+  /** Place Order sends the discount the page shows, so the server can tell when the discount changed since. */
+  function sendShown() {
+    var data = cartExtension();
+    var checkoutStore = window.wp.data.dispatch("wc/store/checkout");
+
+    if (!data || !checkoutStore || !checkoutStore.setExtensionData) {
+      return;
+    }
+
+    if (shown && shown.shown_points === data.applied && shown.shown_value === data.value && shown.shown_currency === data.currency) {
+      return;
+    }
+
+    // Before the call: it notifies the subscribers again.
+    shown = { shown_points: data.applied, shown_value: data.value, shown_currency: data.currency };
+    checkoutStore.setExtensionData(config.namespace, shown);
+  }
+
+  if (window.wp.data) {
+    window.wp.data.subscribe(sendShown);
+  }
+
+  /** The applied rewards from the cart store: WooCommerce runs the `coupons` filter without the cart's extensions. */
+  function appliedRewards() {
+    var data = cartExtension();
 
     return data && Array.isArray(data.rewards) ? data.rewards : [];
   }

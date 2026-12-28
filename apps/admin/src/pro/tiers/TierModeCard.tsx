@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { toast } from 'sonner';
-import { __, sprintf } from '@wordpress/i18n';
+import { __, _n, sprintf } from '@wordpress/i18n';
 
 import { toastApiError } from '@/lib/api/api';
 import {
@@ -148,8 +148,10 @@ function TierModeForm({ settings }: { settings: TierSettings }) {
       title: __('Switch to rolling qualification?', 'yayloyalty'),
       description: sprintf(
         /* translators: %1$s: the rolling window's length in months. */
-        __(
+        _n(
+          'Every current member keeps their tier for %1$s month. After that, they move to the tier their last %1$s month of points qualifies for.',
           'Every current member keeps their tier for %1$s months. After that, they move to the tier their last %1$s months of points qualify for.',
+          months,
           'yayloyalty',
         ),
         String(months),
@@ -232,7 +234,7 @@ function TierModeForm({ settings }: { settings: TierSettings }) {
                   <SelectItem key={value} value={String(value)}>
                     {sprintf(
                       /* translators: %s: a number of months. */
-                      __('%s months', 'yayloyalty'),
+                      _n('%s month', '%s months', value, 'yayloyalty'),
                       String(value),
                     )}
                   </SelectItem>

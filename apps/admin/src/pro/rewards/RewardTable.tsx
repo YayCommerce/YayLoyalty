@@ -7,7 +7,7 @@ import { useNavigate } from 'react-router';
 import { __, _n, sprintf } from '@wordpress/i18n';
 
 import { toastApiError } from '@/lib/api/api';
-import { useReorderRewardsMutation, useRewardsQuery } from '@/lib/queries/reward.queries';
+import { useAllRewardsQuery, useReorderRewardsMutation } from '@/lib/queries/reward.queries';
 import { Reward } from '@/lib/schema/reward.schema';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -31,7 +31,7 @@ const PER_PAGE = 10;
 export function RewardTable() {
   const navigate = useNavigate();
 
-  const { data, isPending, isLoadingError, error, refetch } = useRewardsQuery({ perPage: 100 });
+  const { data, isPending, isLoadingError, error, refetch } = useAllRewardsQuery();
   const ready = !isPending && !isLoadingError;
 
   const reorderMutation = useReorderRewardsMutation();
@@ -207,12 +207,20 @@ function RewardTableTitle({
   onViewChange: (view: 'catalog' | 'archived') => void;
 }) {
   const archivedCount = screen.archivedRows.length;
+  const count = showArchived ? archivedCount : screen.rows.length;
 
   return (
     <div className="flex flex-wrap items-baseline gap-2">
       <h2 className="m-0 text-base font-semibold">
         {showArchived ? __('Archived rewards', 'yayloyalty') : __('All rewards', 'yayloyalty')}
       </h2>
+      <span className="text-muted-foreground text-sm">
+        {sprintf(
+          /* translators: %d: number of rewards in this view. */
+          _n('%d reward', '%d rewards', count, 'yayloyalty'),
+          count,
+        )}
+      </span>
       {showArchived ? (
         <button
           type="button"

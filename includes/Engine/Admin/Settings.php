@@ -38,6 +38,9 @@ class Settings {
             return;
         }
 
+        // It swaps emoji for images inside the app's own markup, and React then crashes on a node it no longer finds.
+        remove_action( 'admin_print_scripts', 'print_emoji_detection_script' );
+
         wp_localize_script(
             ScriptName::PAGE_SETTINGS,
             LocalizeHelper::VAR_ADMIN,

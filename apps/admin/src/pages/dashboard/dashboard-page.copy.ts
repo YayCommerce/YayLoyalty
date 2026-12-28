@@ -31,7 +31,7 @@ export function rangeSubline(range: DashboardRange): string {
 export function ordersSubline(withRedemption: number, total: number): string {
   return sprintf(
     /* translators: 1: orders on which points were redeemed, formatted; 2: all orders in the range, formatted. */
-    __('%1$s of %2$s orders', 'yayloyalty'),
+    _n('%1$s of %2$s order', '%1$s of %2$s orders', total, 'yayloyalty'),
     formatCount(withRedemption),
     formatCount(total),
   );

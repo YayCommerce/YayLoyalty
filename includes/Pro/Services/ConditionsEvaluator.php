@@ -8,6 +8,7 @@ use YayLoyalty\Models\CampaignCondition;
 use YayLoyalty\Models\CampaignConditionSet;
 use YayLoyalty\Utils\ConditionMatch;
 use YayLoyalty\Utils\Log;
+use YayLoyalty\Utils\Roles;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -99,7 +100,7 @@ final class ConditionsEvaluator {
 
         switch ( $type ) {
             case CampaignConditionType::USER_ROLE:
-                return $this->apply_set( $result, $ctx->get_user_roles(), $operator, $value );
+                return $this->apply_set( $result, Roles::keys( $ctx->get_user_roles() ), $operator, $value );
 
             case CampaignConditionType::CUSTOMER_IDS:
                 return $this->apply_set( $result, [ (string) $ctx->get_user_id() ], $operator, $value );

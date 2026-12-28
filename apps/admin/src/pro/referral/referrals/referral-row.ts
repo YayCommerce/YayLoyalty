@@ -1,6 +1,12 @@
 import type { VariantProps } from 'class-variance-authority';
 
-import { decimalsFor, formatStoreNumber, formatWPCurrency, formatWPDate, storeCurrency } from '@/lib/helpers/format.helper';
+import {
+  decimalsFor,
+  formatStoreNumber,
+  formatWPCurrency,
+  formatWPDate,
+  storeCurrency,
+} from '@/lib/helpers/format.helper';
 import { shortPoints } from '@/lib/helpers/points.helper';
 import type { badgeVariants } from '@/components/ui/badge';
 import { REFERRAL_STATUS_LABEL, REFERRALS_COPY, REJECT_REASON_LABEL } from '../referrals.copy';

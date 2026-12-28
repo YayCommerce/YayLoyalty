@@ -2,7 +2,7 @@ import { Controller, useWatch } from 'react-hook-form';
 import { __, sprintf } from '@wordpress/i18n';
 
 import { formatWPCurrency, storeCurrency } from '@/lib/helpers/format.helper';
-import { formatPoints } from '@/lib/helpers/points.helper';
+import { pointsPhrase } from '@/lib/helpers/points.helper';
 import { MoneyInput, PointsInput } from '@/components/ui/custom/amount-inputs';
 import { NumberInputInput, NumberInputRoot, NumberInputUnit } from '@/components/ui/number-input';
 import { DEFAULT_REDEMPTION_INCREMENT, valueOfPoints, type WizardStepProps } from './setup-wizard.form';
@@ -45,9 +45,9 @@ export function SpendPointsStep({ form }: WizardStepProps) {
         </div>
         <WizardPreview>
           {sprintf(
-            /* translators: 1: a points amount, formatted; 2: the discount it buys, formatted. */
-            __('%1$s points = %2$s off', 'yayloyalty'),
-            formatPoints(samplePoints),
+            /* translators: 1: a points amount, as "500 points"; 2: the discount it buys, formatted. */
+            __('%1$s = %2$s off', 'yayloyalty'),
+            pointsPhrase(samplePoints),
             formatWPCurrency(5),
           )}
         </WizardPreview>

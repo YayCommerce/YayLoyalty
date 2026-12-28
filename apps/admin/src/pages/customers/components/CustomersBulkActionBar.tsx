@@ -1,5 +1,5 @@
 import { CheckCheck, XIcon } from 'lucide-react';
-import { __, sprintf } from '@wordpress/i18n';
+import { __, _n, sprintf } from '@wordpress/i18n';
 
 import { Can, CAP } from '@/lib/access';
 import { Button } from '@/components/ui/button';
@@ -32,7 +32,7 @@ export function CustomersBulkActionBar({
         <CheckCheck className="text-muted-foreground size-4" />
         {sprintf(
           /* translators: %d: number of selected customers. */
-          __('%d selected', 'yayloyalty'),
+          _n('%d selected', '%d selected', count, 'yayloyalty'),
           count,
         )}
       </span>
@@ -57,7 +57,12 @@ export function CustomersBulkActionBar({
         <Button variant="link" size="sm" className="font-normal" onClick={onSelectAllMatching}>
           {sprintf(
             /* translators: %d: number of customers matching the current filters. */
-            __('Select all %d matching these filters', 'yayloyalty'),
+            _n(
+              'Select %d matching these filters',
+              'Select all %d matching these filters',
+              selectAllCount,
+              'yayloyalty',
+            ),
             selectAllCount,
           )}
         </Button>

@@ -1,4 +1,4 @@
-import { __, sprintf } from '@wordpress/i18n';
+import { __, _n, sprintf } from '@wordpress/i18n';
 
 import { Button } from '@/components/ui/button';
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from '@/components/ui/empty';
@@ -20,7 +20,7 @@ export function CustomersNoMatchState({
     activeCount > 1
       ? sprintf(
           /* translators: %d: number of active filters. */
-          __('No customers match all %d filters', 'yayloyalty'),
+          _n('No customers match %d filter', 'No customers match all %d filters', activeCount, 'yayloyalty'),
           activeCount,
         )
       : __('No customers match this filter', 'yayloyalty');

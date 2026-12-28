@@ -3,6 +3,7 @@ namespace YayLoyalty\Engine\Earning;
 
 use YayLoyalty\Engine\Points\Context;
 use YayLoyalty\Helpers\SettingsHelper;
+use YayLoyalty\Utils\Roles;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -67,7 +68,7 @@ final class ProgramGate implements Gate {
             return self::REASON_OPTED_OUT;
         }
 
-        if ( array_intersect( $roles, SettingsHelper::get_settings()['excluded_roles'] ) ) {
+        if ( Roles::intersects( $roles, SettingsHelper::get_settings()['excluded_roles'] ) ) {
             return self::REASON_EXCLUDED_ROLE;
         }
 

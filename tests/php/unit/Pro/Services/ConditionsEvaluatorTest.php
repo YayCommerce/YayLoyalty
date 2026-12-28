@@ -53,7 +53,33 @@ final class ConditionsEvaluatorTest extends TestCase {
         $this->assertSame( 'all', $evaluator->explain( $flat, $this->context( 'US', 0.0, 4 ) )['match'] );
     }
 
-    private function context( string $billing_country, float $spend, int $orders ): Context {
+    /** @return array<string, array{0: string, 1: string, 2: bool}> */
+    public function role_operators(): array {
+        return [
+            'is one of'         => [ 'in', 'wholesale_vip', true ],
+            'is none of'        => [ 'not_in', 'wholesale_vip', false ],
+            'is another'        => [ 'in', 'wholesale', false ],
+            'is none of others' => [ 'not_in', 'wholesale', true ],
+            'no Latin letters'  => [ 'in', 'оптовик', true ],
+            'a dot'             => [ 'not_in', 'vip.gold', false ],
+        ];
+    }
+
+    /**
+     * @group P-56
+     * @dataProvider role_operators
+     */
+    public function test_a_role_with_capitals_is_compared_with_its_stored_form( string $operator, string $role, bool $expected ) {
+        $condition = [
+            'type'     => 'user_role',
+            'operator' => $operator,
+            'value'    => [ $role ],
+        ];
+
+        $this->assertSame( $expected, ( new ConditionsEvaluator() )->evaluate( [ $condition ], $this->context( 'US', 0.0, 0, [ 'Wholesale_VIP', 'оптовик', 'VIP.gold' ] ) ) );
+    }
+
+    private function context( string $billing_country, float $spend, int $orders, array $roles = [ 'customer' ] ): Context {
         return new Context(
             7,
             '2026-11-13 00:00:00',
@@ -63,7 +89,7 @@ final class ConditionsEvaluatorTest extends TestCase {
             0.0,
             0.0,
             [],
-            [ 'customer' ],
+            $roles,
             99,
             null,
             [ Context::EXTRA_BILLING_COUNTRY => $billing_country ],

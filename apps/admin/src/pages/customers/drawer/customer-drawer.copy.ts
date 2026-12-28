@@ -95,7 +95,7 @@ export const DATE_RANGE_RESET = () => __('Reset', 'yayloyalty');
 export function pagerSummary(from: number, to: number, total: number): string {
   return sprintf(
     /* translators: 1: number of the first entry shown; 2: number of the last entry shown; 3: total entries. */
-    __('%1$s–%2$s of %3$s entries · newest first', 'yayloyalty'),
+    _n('%1$s–%2$s of %3$s entry · newest first', '%1$s–%2$s of %3$s entries · newest first', total, 'yayloyalty'),
     formatStoreNumber(from, 0),
     formatStoreNumber(to, 0),
     formatStoreNumber(total, 0),

@@ -33,7 +33,11 @@ export function CampaignEditorEarnSocial() {
   function patchConfig(patch: Partial<SocialConfig>) {
     const next = { ...config, ...patch };
 
-    setValue('config', { ...next, action: socialActionFor(next.url ?? '') }, { shouldDirty: true, shouldValidate: true });
+    setValue(
+      'config',
+      { ...next, action: socialActionFor(next.url ?? '') },
+      { shouldDirty: true, shouldValidate: true },
+    );
   }
 
   return (

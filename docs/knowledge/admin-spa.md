@@ -1,7 +1,7 @@
 ---
 area: admin-spa
 updated: 2026-12-28
-updated_ref: d06c19b5
+updated_ref: cac9f8a8
 covers: [apps/admin/, includes/Engine/Admin/Settings.php, includes/Engine/Register/, includes/Helpers/LocalizeHelper.php]
 ---
 
@@ -70,6 +70,14 @@ React 18, TypeScript, Vite, react-router (hash router), TanStack Query, react-ho
 - **Settings field:** add it to `SettingsHelper` (defaults, `validate`) → mirror in `lib/schema/settings.schema.ts` → form schema, defaults and `build…Update` in `pages/settings/general-settings.form.ts` → copy in `general-settings.copy.ts` → render with `Controller` + `Field` like the cards in `GeneralSettingsPage.tsx`.
 - **Page:** `pages/<x>/XPage.tsx` → route in `router.tsx` with `guarded(CAP.…)` → matching `components/layout/HeaderMenu.tsx` item → `use…Query` + `resolveQueryLoad` → `PageLayout`. Copy the rewards routes.
 - **API call:** zod schema → `lib/api/<x>.api.ts` (`api.get(path, { searchParams }).json()` then `.parse`) → `lib/queries/<x>.queries.ts`. Copy `reward.api.ts` and `reward.queries.ts`.
+
+## Counts
+
+A string with a count uses `_n()`, and the copy function takes the number and formats it itself, since `_n()` can't pick a form from "1,200". A sentence with a second count takes the points as `pointsPhrase()` ("500 points").
+
+## The emoji script
+
+`Settings::admin_enqueue_scripts()` takes WordPress's emoji script off the app's page: it swaps emoji for images inside React's markup, and React then crashes on the missing node.
 
 ## Tests and lint
 

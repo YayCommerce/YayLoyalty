@@ -1,5 +1,4 @@
 import { formatStoredDate } from '@/lib/helpers/format.helper';
-import { formatCount } from '@/lib/helpers/points.helper';
 import { deletedBannerBody, deletedBannerTitle } from './customer-drawer.panels.copy';
 
 /** The deletion date, then why the ledger survives it. */
@@ -7,7 +6,7 @@ export function CustomerDrawerDeletedBanner({ deletedAt, keptEntries }: { delete
   return (
     <div className="bg-muted/50 flex flex-col gap-1 rounded-md border px-3.5 py-2.5">
       <p className="text-sm font-medium">{deletedBannerTitle(formatStoredDate(deletedAt))}</p>
-      <p className="text-muted-foreground text-xs">{deletedBannerBody(formatCount(keptEntries))}</p>
+      <p className="text-muted-foreground text-xs">{deletedBannerBody(keptEntries)}</p>
     </div>
   );
 }

@@ -2,6 +2,7 @@
 namespace YayLoyalty\Engine\Storefront;
 
 use YayLoyalty\Helpers\DesignSchema;
+use YayLoyalty\Utils\Roles;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -19,7 +20,7 @@ final class LauncherVisibility {
      * @param string[] $roles        The signed-in user's roles; empty for a guest.
      */
     public static function is_visible( array $visibility, bool $is_shop_page, int $page_id, array $roles ): bool {
-        if ( array_intersect( $roles, (array) ( $visibility['hide_for_roles'] ?? [] ) ) ) {
+        if ( Roles::intersects( $roles, (array) ( $visibility['hide_for_roles'] ?? [] ) ) ) {
             return false;
         }
 

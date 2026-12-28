@@ -4,10 +4,10 @@ import { formatPoints } from '@/lib/helpers/points.helper';
 import { Button } from '@/components/ui/button';
 import {
   RELOAD_BALANCE_LABEL,
-  staleBannerBody,
-  staleBannerTitle,
   STALE_BLOCKS_SAVING,
   STALE_KEEPS_VALUES,
+  staleBannerBody,
+  staleBannerTitle,
 } from '../customers-adjust-points.copy';
 
 /** The balance moved since the dialog opened. Saving stays blocked until `onReload` succeeds and re-baselines. */

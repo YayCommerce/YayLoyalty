@@ -130,7 +130,12 @@ export function useCustomersBulkActions({
         toast.error(
           sprintf(
             /* translators: 1: number of customers adjusted; 2: number of customers whose adjustment failed. */
-            __('%1$d succeeded, %2$d failed. Only the failed customers are still selected.', 'yayloyalty'),
+            _n(
+              '%1$d succeeded, %2$d failed. Only the failed customer is still selected.',
+              '%1$d succeeded, %2$d failed. Only the failed customers are still selected.',
+              failedTargets.length,
+              'yayloyalty',
+            ),
             adjusted,
             failedTargets.length,
           ),

@@ -7,7 +7,7 @@ import { DRAWER_PAGE_SIZE } from './tabs/DrawerTabPager';
 
 /**
  * Filter, search, date range and page state for a paged drawer tab.
- * Any filter change resets to page 1 and cancels a pending search commit, which would otherwise overwrite it.
+ * Any filter change resets to page 1 and commits a search still waiting for its debounce.
  * `pageParams` is the request-ready slice; the caller adds its own filter key.
  */
 export function useDrawerTabQueryState<F extends string>(initialFilter: F) {
@@ -17,7 +17,7 @@ export function useDrawerTabQueryState<F extends string>(initialFilter: F) {
   const [querySearch, setQuerySearch] = useState('');
   const [page, setPage] = useState(1);
 
-  const { commit: commitSearch, cancelPending: cancelPendingSearch } = useDebouncedSearchCommit(setQuerySearch);
+  const { commit: commitSearch, flush: flushSearch } = useDebouncedSearchCommit(setQuerySearch);
 
   function setSearch(value: string) {
     setSearchState(value);
@@ -26,13 +26,13 @@ export function useDrawerTabQueryState<F extends string>(initialFilter: F) {
   }
 
   function setFilter(value: F) {
-    cancelPendingSearch();
+    flushSearch();
     setFilterState(value);
     setPage(1);
   }
 
   function setRange(value: DateRange | undefined) {
-    cancelPendingSearch();
+    flushSearch();
     setRangeState(value);
     setPage(1);
   }

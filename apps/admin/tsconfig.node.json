@@ -1,19 +1,12 @@
 {
-    "compilerOptions": {
-        "composite": true,
-        "target": "ESNext",
-        "module": "ESNext",
-        "moduleResolution": "bundler",
-        "allowSyntheticDefaultImports": true,
-        "strict": true
-    },
-    "include": [
-        "vite.config.ts",
-        "vite.lite-without-pro.ts",
-        "vite.storefront.config.ts",
-        "vite.blocks.config.ts"
-    ],
-    "exclude": [
-        "node_modules"
-    ]
+  "compilerOptions": {
+    "composite": true,
+    "target": "ESNext",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "allowSyntheticDefaultImports": true,
+    "strict": true
+  },
+  "include": ["vite.config.ts", "vite.lite-without-pro.ts", "vite.storefront.config.ts", "vite.blocks.config.ts"],
+  "exclude": ["node_modules"]
 }

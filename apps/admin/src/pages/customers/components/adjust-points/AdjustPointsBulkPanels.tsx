@@ -1,4 +1,3 @@
-import { formatPoints } from '@/lib/helpers/points.helper';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Skeleton } from '@/components/ui/skeleton';
 import { BALANCE_RANGE_OPTIONS, EXPIRING_SOON_OPTIONS, type CustomerListFilters } from '../../customers-page.filters';
@@ -75,15 +74,14 @@ export function AdjustPointsBulkPanels({
   const summary = selectionMode === 'all' ? filterSummary(filters, tierLabel) : null;
   const total = bulkTotalPoints(state, effectiveCount);
   const projection = bulkLiabilityProjection(state.direction, total, liabilityPoints, hasNegative);
-  const amount = formatPoints(state.amount);
   const hasAmount = state.amount > 0;
   const signedTotal = signedPoints({ direction: state.direction, amount: total });
 
   return (
     <AdjustPointsSummaryCard
       title={isCountLoading ? <Skeleton className="h-5 w-48" /> : bulkSummaryTitle(state.direction, effectiveCount)}
-      subtitle={perCustomerLine(amount)}
-      badge={hasAmount ? pointsTotalBadge(`${signedTotal > 0 ? '+' : ''}${formatPoints(signedTotal)}`) : undefined}
+      subtitle={perCustomerLine(state.amount)}
+      badge={hasAmount ? pointsTotalBadge(signedTotal) : undefined}
     >
       {(summary || (selectionMode === 'all' && notShownOnPage > 0)) && (
         <div className="flex flex-col gap-1 text-xs">
@@ -100,17 +98,17 @@ export function AdjustPointsBulkPanels({
       {hasAmount && !hasPreviewError && projection.kind === 'delta' && (
         <p className="text-muted-foreground m-0 text-xs">
           {state.direction === 'remove'
-            ? bulkLiabilityReducesUpTo(formatPoints(projection.delta))
-            : bulkLiabilityAddsUpTo(formatPoints(projection.delta))}
+            ? bulkLiabilityReducesUpTo(projection.delta)
+            : bulkLiabilityAddsUpTo(projection.delta)}
         </p>
       )}
 
       {hasAmount && (
         <>
-          <p className="text-muted-foreground m-0 text-xs">{reverseHint(state.direction, amount)}</p>
+          <p className="text-muted-foreground m-0 text-xs">{reverseHint(state.direction, state.amount)}</p>
           <label className="flex items-start gap-2.5 border-t pt-3 text-sm">
             <Checkbox checked={acknowledged} onCheckedChange={(checked) => onAcknowledgedChange(checked === true)} />
-            <span>{acknowledgeLiability(state.direction, formatPoints(total), effectiveCount)}</span>
+            <span>{acknowledgeLiability(state.direction, total, effectiveCount)}</span>
           </label>
         </>
       )}

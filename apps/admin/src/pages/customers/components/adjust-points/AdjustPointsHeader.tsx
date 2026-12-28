@@ -1,4 +1,3 @@
-import { formatPoints } from '@/lib/helpers/points.helper';
 import { DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/custom/dialog';
 import { Skeleton } from '@/components/ui/skeleton';
 import { BULK_HEADER_SUBTITLE, bulkHeaderTitle } from '../customers-adjust-points.bulk.copy';
@@ -24,8 +23,8 @@ export function AdjustPointsHeader({
   function description() {
     if (isSingle && isLoading) return <Skeleton className="h-4 w-40" />;
     if (isSingle && singleCustomer) {
-      const line = singleCustomerHeader(singleCustomer.name, formatPoints(singleCustomer.balance));
-      return isStale && openedBalance !== null ? `${line} · ${staleHeaderSubtitle(formatPoints(openedBalance))}` : line;
+      const line = singleCustomerHeader(singleCustomer.name, singleCustomer.balance);
+      return isStale && openedBalance !== null ? `${line} · ${staleHeaderSubtitle(openedBalance)}` : line;
     }
     return BULK_HEADER_SUBTITLE();
   }

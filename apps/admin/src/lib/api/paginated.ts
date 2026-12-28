@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { __, sprintf } from '@wordpress/i18n';
 
 import { PaginatedResponse } from '@/lib/api/api.type';
 
@@ -19,15 +20,23 @@ export function parsePaginated<T extends z.ZodTypeAny>(item: T, payload: unknown
 }
 
 /** Mirrors AbstractRepository::MAX_PER_PAGE, the source of truth. The server's per_page cap, so a full walk takes the fewest requests. */
-export const MAX_PER_PAGE = 100;
+const MAX_PER_PAGE = 100;
 
 /** Ceiling on pages one walk fetches; beyond that, fail fast rather than hang the tab. */
 export const MAX_PAGES = 500;
 
+/** fetchAllPages()'s `tooLarge` for a list on screen. */
+export function listTooLong(maxRows: number): string {
+  return sprintf(
+    /* translators: %d: the most rows a list can show. */
+    __('This list has more than %d rows, too many to show.', 'yayloyalty'),
+    maxRows,
+  );
+}
+
 /**
  * Every row of a paginated route, page by page at MAX_PER_PAGE. Sequential, not
- * parallel: it runs from a click, and N concurrent list requests are worse for
- * the server. Throws `tooLarge(MAX_PAGES * MAX_PER_PAGE)` past MAX_PAGES pages.
+ * parallel: N concurrent list requests are worse for the server. Throws `tooLarge(MAX_PAGES * MAX_PER_PAGE)` past MAX_PAGES pages.
  */
 export async function fetchAllPages<T>(
   fetchPage: (page: number, perPage: number) => Promise<{ data: T[]; totalPages: number }>,

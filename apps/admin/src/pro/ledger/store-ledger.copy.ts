@@ -1,4 +1,4 @@
-import { __, sprintf } from '@wordpress/i18n';
+import { __, _n, sprintf } from '@wordpress/i18n';
 
 import { formatStoreNumber } from '@/lib/helpers/format.helper';
 
@@ -10,7 +10,7 @@ export const LOAD_ERROR = () => __('Could not load the ledger.', 'yayloyalty');
 export function pageDescription(total: number): string {
   return sprintf(
     /* translators: %s: total number of ledger entries in the store. */
-    __('%s entries across every customer', 'yayloyalty'),
+    _n('%s entry across every customer', '%s entries across every customer', total, 'yayloyalty'),
     formatStoreNumber(total, 0),
   );
 }

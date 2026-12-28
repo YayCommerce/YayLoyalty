@@ -1,8 +1,8 @@
 import { api } from '@/lib/api/api';
 import { toDrawerSearchParams, type DrawerPageParams } from '@/lib/api/customer-drawer.api';
-import { ReferralSettings, referralSettingsSchema, ReferralSettingsUpdate } from './referral-settings.schema';
 import type { AdminRejectReason } from './approvals/approvals.copy';
 import { customerReferralsSchema } from './drawer/customer-referrals.schema';
+import { ReferralSettings, referralSettingsSchema, ReferralSettingsUpdate } from './referral-settings.schema';
 import { referralListEnvelopeSchema, type ReferralStatus } from './referrals.schema';
 
 export type ReferralListParams = Pick<DrawerPageParams, 'page' | 'perPage' | 'search'> & {

@@ -1,4 +1,6 @@
-import { __, sprintf } from '@wordpress/i18n';
+import { __, _n, sprintf } from '@wordpress/i18n';
+
+import { formatPoints } from '@/lib/helpers/points.helper';
 
 /** The Activity log tab's strings. Functions, not constants: `__()` must run after the locale loads. */
 
@@ -13,13 +15,6 @@ export const ACTIVITY_TITLE_EXPIRING_SOON_EMAIL_SENT = () => __('Expiring soon e
 export const ACTIVITY_TITLE_EARNING_LIMITED = () => __('Earning limited', 'yayloyalty');
 export const ACTIVITY_TITLE_ACCOUNT_DELETED = () => __('Account deleted', 'yayloyalty');
 
-export function activityMembershipStartedSubLine(points: string): string {
-  return sprintf(
-    /* translators: %s: number of points, formatted. */
-    __('%s points', 'yayloyalty'),
-    points,
-  );
-}
 export function activityPointsAdjustedSubLine(points: string, note: string): string {
   if ('' === note) return points;
   return sprintf(
@@ -49,13 +44,28 @@ export function activityRewardRedeemedSubLine(reward: string, orderId: string): 
 /** "150 of 200 points held back · order #4098", or "· signup" for an award with no order. */
 export function activityEarningLimitedSubLine(
   heldBack: string,
-  evaluated: string,
+  evaluated: number,
   orderId: string,
   trigger: string,
 ): string {
   return orderId
-    ? sprintf(__('%1$s of %2$s points held back · order #%3$s', 'yayloyalty'), heldBack, evaluated, orderId)
-    : sprintf(__('%1$s of %2$s points held back · %3$s', 'yayloyalty'), heldBack, evaluated, trigger);
+    ? sprintf(
+        _n(
+          '%1$s of %2$s point held back · order #%3$s',
+          '%1$s of %2$s points held back · order #%3$s',
+          evaluated,
+          'yayloyalty',
+        ),
+        heldBack,
+        formatPoints(evaluated),
+        orderId,
+      )
+    : sprintf(
+        _n('%1$s of %2$s point held back · %3$s', '%1$s of %2$s points held back · %3$s', evaluated, 'yayloyalty'),
+        heldBack,
+        formatPoints(evaluated),
+        trigger,
+      );
 }
 export function activityBalanceEmailSubLine(subject: string): string {
   return sprintf(
@@ -73,12 +83,12 @@ export function activityExpiringSoonEmailSubLine(reminderDays: string, deadline:
   );
 }
 /** "member@example.com · 1,200 points frozen" */
-export function activityAccountDeletedSubLine(email: string, balanceAtDeletion: string): string {
+export function activityAccountDeletedSubLine(email: string, balanceAtDeletion: number): string {
   return sprintf(
     /* translators: 1: the customer's email address; 2: their balance at deletion, formatted. */
-    __('%1$s · %2$s points frozen', 'yayloyalty'),
+    _n('%1$s · %2$s point frozen', '%1$s · %2$s points frozen', Math.abs(balanceAtDeletion), 'yayloyalty'),
     email,
-    balanceAtDeletion,
+    formatPoints(balanceAtDeletion),
   );
 }
 

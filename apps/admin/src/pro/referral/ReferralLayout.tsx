@@ -27,7 +27,7 @@ export function ReferralLayout() {
                 to={tab.to}
                 className={({ isActive }) =>
                   cn(
-                    'hover:text-foreground focus-visible:ring-ring/50 inline-flex h-full items-center gap-1.5 rounded-full px-3 text-sm font-medium whitespace-nowrap outline-none transition focus:shadow-none focus-visible:ring-[3px]',
+                    'hover:text-foreground focus-visible:ring-ring/50 inline-flex h-full items-center gap-1.5 rounded-full px-3 text-sm font-medium whitespace-nowrap transition outline-none focus:shadow-none focus-visible:ring-[3px]',
                     isActive && 'bg-background text-foreground shadow-sm focus:shadow-sm',
                   )
                 }
