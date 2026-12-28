@@ -78,4 +78,63 @@ test.describe( 'Referral approvals', { tag: [ '@P-5', '@flow-referral-approvals'
 		await expect( page.getByRole( 'textbox', { name: 'Referral link' } ) ).toHaveValue( /\?yl_ref=[A-Z2-9]{8}$/ );
 		await expect( page.getByText( 'Revenue referred' ) ).toBeVisible();
 	} );
+
+	test( 'approving two advocates updates the screens already seen, without a reload', { tag: '@P-52' }, async ( { page } ) => {
+		const settings = wp( 'option', 'get', 'yayloyalty_settings', '--format=json' );
+		wp( 'eval', '\\YayLoyalty\\Helpers\\SettingsHelper::update_settings( [ "tiers_enabled" => true ] );' );
+		const names = [ 'Ada', 'Bea' ].map( ( name ) => `${ name } ${ Date.now() }` );
+		for ( const name of names ) {
+			const login = name.replace( ' ', '-' ).toLowerCase();
+			heldReferral( Number( wp( 'user', 'create', login, `${ login }@example.test`, '--role=customer', `--display_name=${ name }`, '--porcelain' ) ) );
+		}
+
+		const menu = ( name: string ) => page.locator( '#yayloyalty' ).getByRole( 'link', { name } ).first();
+		const drawer = page.getByRole( 'dialog' );
+		const openDrawer = async ( name: string ) => {
+			await page.getByRole( 'link', { name, exact: true } ).click();
+			await drawer.getByRole( 'tab', { name: /Activity log/ } ).click();
+		};
+		const pointsIssued = async () => {
+			await menu( 'Dashboard' ).click();
+			const text = await page.getByText( /^Points issued$/ ).locator( 'xpath=ancestor::*[contains(., "/ day avg")][1]' ).innerText();
+			return Number( text.match( /Points issued\s+([\d,]+)/ )![ 1 ].replace( /,/g, '' ) );
+		};
+
+		try {
+			await page.goto( '/wp-admin/admin.php?page=yayloyalty#/dashboard' );
+			const before = await pointsIssued();
+			await menu( 'Referral' ).click();
+			await page.getByRole( 'link', { name: /^Approvals/ } ).click();
+			for ( const name of names ) {
+				await openDrawer( name );
+				await expect( drawer.getByText( 'Nothing recorded yet' ) ).toBeVisible();
+				await expect( drawer.getByText( 'No tier' ) ).toBeVisible();
+				await drawer.getByRole( 'tab', { name: /Points ledger/ } ).click();
+				await expect( drawer.getByText( 'No points activity yet' ) ).toBeVisible();
+				await page.keyboard.press( 'Escape' );
+				await expect( drawer ).toBeHidden();
+				await page.getByRole( 'row' ).filter( { hasText: name } ).getByRole( 'checkbox' ).click();
+			}
+			await page.evaluate( () => Object.assign( window, { notReloaded: true } ) );
+
+			await page.getByRole( 'button', { name: 'Approve selected' } ).click();
+			await expect( page.getByText( /Paid 2/ ) ).toBeVisible();
+
+			await expect.poll( pointsIssued ).toBe( before + 2000 );
+			await menu( 'Referral' ).click();
+			await page.getByRole( 'link', { name: 'Referrals', exact: true } ).click();
+			for ( const name of names ) {
+				await openDrawer( name );
+				await expect( drawer.getByText( 'Tier changed' ) ).toBeVisible();
+				await expect( drawer.getByText( 'Silver tier' ) ).toBeVisible();
+				await drawer.getByRole( 'tab', { name: /Points ledger/ } ).click();
+				await expect( drawer.getByText( 'Earned from a referral' ) ).toBeVisible();
+				await page.keyboard.press( 'Escape' );
+				await expect( drawer ).toBeHidden();
+			}
+			expect( await page.evaluate( () => 'notReloaded' in window ) ).toBe( true );
+		} finally {
+			wp( 'option', 'update', 'yayloyalty_settings', settings, '--format=json' );
+		}
+	} );
 } );
