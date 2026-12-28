@@ -1,7 +1,7 @@
 ---
 id: P-44
 title: The referral discount stays on one unpaid order
-status: in-progress
+status: done
 from: BS-33
 roadmap: R-59
 design:
@@ -90,23 +90,23 @@ Assumptions, confirmed by the user:
 
 ## Verify
 The discount is $10 off and the first order is $60 unless said otherwise.
-- With order #1 `pending`, a changed cart carries no referral code; cancelled, failed or trashed, it does again; an abandoned `checkout-draft` never counts. On both order storages (integration)
-- A refunded order that carried the discount keeps the use, and shows no notice (integration)
-- A `pending` order with the same cart keeps the code, also when the session lost the order. A changed quantity, another product, or another variation of the same product drops it; the same variation, and one product split over two lines, keep it (integration)
-- A guest whose billing email is the friend's gets no referral discount (integration)
-- The notice names order #1 and links to it; none when the friend removed the discount, when the cart is under the minimum, or when an individual-use coupon is on it (integration)
-- Order #1 can be paid with its discount while order #2, at full price, is unpaid or paid (integration)
-- Same products with another shipping method: checkout creates a second order with the discount. Once one is paid, paying the other takes its discount off first, with an error and the new total (integration)
-- A `failed` order is paid after another order used the discount: the first try removes it and charges nothing, the second pays the full price, on the Pay page and through the Store API. On both order storages (integration)
-- The same on an order that also has a points discount: the points discount stays, and the stopped click writes no row to the points history (integration)
-- An admin editing a completed order that carries the code keeps its discount (integration)
-- In classic and block checkout: leave order #1 at the gateway, add an item, see one notice and the full price, reload and still see one, visit the shop and see none, cancel order #1 and see the discount again (e2e)
-- In classic and block checkout: leave order #1 at the gateway and place the same cart again: it keeps its discount (e2e)
-- `yayh test run unit` → exit 0
-- `yayh test run integration` → exit 0
-- `yayh e2e run --grep "@flow-referral-checkout|@flow-redeem-declined-payment|@flow-redeem-classic-checkout|@flow-redeem-block-checkout|@smoke"` → exit 0
-- `vendor/bin/phpcs includes/Pro/Referrals includes/Pro/YayLoyaltyPro.php includes/Engine/Redemption/Adapters` → exit 0
-- The notice and the Pay page message read well at 375px wide, in classic and block checkout (manual)
+- ✅ With order #1 `pending`, a changed cart carries no referral code; cancelled, failed or trashed, it does again; an abandoned `checkout-draft` never counts. On both order storages (integration) — proof: `yayh test run integration` → 965 tests, no failure, 1 skipped
+- ✅ A refunded order that carried the discount keeps the use, and shows no notice (integration) — proof: `yayh test run integration` → 965 tests, no failure, 1 skipped
+- ✅ A `pending` order with the same cart keeps the code, also when the session lost the order. A changed quantity, another product, or another variation of the same product drops it; the same variation, and one product split over two lines, keep it (integration) — proof: `yayh test run integration` → 965 tests, no failure, 1 skipped
+- ✅ A guest whose billing email is the friend's gets no referral discount (integration) — proof: `yayh test run integration` → 965 tests, no failure, 1 skipped
+- ✅ The notice names order #1 and links to it; none when the friend removed the discount, when the cart is under the minimum, or when an individual-use coupon is on it (integration) — proof: `yayh test run integration` → 965 tests, no failure, 1 skipped
+- ✅ Order #1 can be paid with its discount while order #2, at full price, is unpaid or paid (integration) — proof: `yayh test run integration` → 965 tests, no failure, 1 skipped
+- ✅ Same products with another shipping method: checkout creates a second order with the discount. Once one is paid, paying the other takes its discount off first, with an error and the new total (integration) — proof: `yayh test run integration` → 965 tests, no failure, 1 skipped
+- ✅ A `failed` order is paid after another order used the discount: the first try removes it and charges nothing, the second pays the full price, on the Pay page and through the Store API. On both order storages (integration) — proof: `yayh test run integration` → 965 tests, no failure, 1 skipped
+- ✅ The same on an order that also has a points discount: the points discount stays, and the stopped click writes no row to the points history (integration) — proof: `yayh test run integration` → 965 tests, no failure, 1 skipped
+- ✅ An admin editing a completed order that carries the code keeps its discount (integration) — proof: `yayh test run integration` → 965 tests, no failure, 1 skipped
+- ✅ In classic and block checkout: leave order #1 at the gateway, add an item, see one notice and the full price, reload and still see one, visit the shop and see none, cancel order #1 and see the discount again (e2e) — proof: `yayh e2e run --grep "@flow-referral-checkout|…"` → exit 0, both checkouts
+- ✅ In classic and block checkout: leave order #1 at the gateway and place the same cart again: it keeps its discount (e2e) — proof: `yayh e2e run --grep "@flow-referral-checkout|…"` → exit 0, both checkouts
+- ✅ `yayh test run unit` → exit 0
+- ✅ `yayh test run integration` → exit 0
+- ✅ `yayh e2e run --grep "@flow-referral-checkout|@flow-redeem-declined-payment|@flow-redeem-classic-checkout|@flow-redeem-block-checkout|@smoke"` → exit 0
+- ✅ `vendor/bin/phpcs includes/Pro/Referrals includes/Pro/YayLoyaltyPro.php includes/Engine/Redemption/Adapters` → exit 0
+- ✅ The notice and the Pay page message read well at 375px wide, in classic and block checkout (manual) — proof: Playwright screenshots at 375px of cart, checkout and the Pay page → message readable, no sideways scroll
 
 ## Risks
 - **An ordinary retry loses the discount.** The likeliest regression: a plugin that adds or swaps order lines makes an unchanged cart look changed. The shopper then sees the notice and the full price; order #1 can still be paid with its discount.
