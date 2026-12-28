@@ -9,7 +9,7 @@ picture: confirmed 2026-12-28
 mockup:
 type: fix
 branch: fix/p-52-every-change-to-points-refreshes-the-same-scr
-pr:
+pr: 365
 editions: [pro, lite]
 created: 2026-12-28
 ---
