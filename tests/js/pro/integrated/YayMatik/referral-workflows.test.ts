@@ -63,6 +63,14 @@ describe('toReferralWorkflowLines @P-15', () => {
     });
   });
 
+  test('an active workflow that was not handed the payout email is not offered the template again', () => {
+    const lines = toReferralWorkflowLines(
+      data({ reward: { replaced: false, trigger_active: true, workflows: [], upgrade_url: '' } }),
+    );
+
+    expect(lines.reward).toEqual({ kind: 'active', url: 'https://example.test/workflows' });
+  });
+
   test('a handed-over workflow that is off lets YayLoyalty send again', () => {
     const lines = toReferralWorkflowLines(
       data({

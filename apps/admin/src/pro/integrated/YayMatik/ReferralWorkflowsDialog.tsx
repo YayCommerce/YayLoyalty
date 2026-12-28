@@ -30,7 +30,7 @@ export function ReferralWorkflowsDialog() {
           title: __('Your friend joined', 'yayloyalty'),
           icon: UserPlus,
           description: __(
-            'When a referred friend signs up, tell the advocate their points are on the way.',
+            'When a referred friend signs up, tell the advocate they can get points once the friend’s first qualifying order is confirmed.',
             'yayloyalty',
           ),
           line: lines.friendJoined,
