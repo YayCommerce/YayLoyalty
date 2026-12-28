@@ -110,7 +110,7 @@ export function useAssignCustomerTierMutation(userId: number) {
 
   return useMutation({
     mutationFn: (input: AssignCustomerTierInput) => assignCustomerTier(userId, input),
-    onSuccess: () => invalidatePointsViews(queryClient),
+    onSettled: () => invalidatePointsViews(queryClient),
   });
 }
 
@@ -119,6 +119,6 @@ export function useRemoveCustomerTierMutation(userId: number) {
 
   return useMutation({
     mutationFn: () => removeCustomerTier(userId),
-    onSuccess: () => invalidatePointsViews(queryClient),
+    onSettled: () => invalidatePointsViews(queryClient),
   });
 }

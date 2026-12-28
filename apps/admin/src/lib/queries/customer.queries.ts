@@ -112,7 +112,8 @@ export function useAdjustPointsMutation(userId: number) {
   return useMutation({
     mutationKey: ['customer', 'adjust', userId],
     mutationFn: (input: AdjustPointsInput) => adjustCustomerPoints(userId, input),
-    onSuccess: () => invalidatePointsViews(queryClient),
+    // onSettled: when the answer is lost, the server may still have saved the points.
+    onSettled: () => invalidatePointsViews(queryClient),
   });
 }
 

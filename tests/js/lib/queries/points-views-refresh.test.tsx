@@ -116,6 +116,14 @@ describe('screens refreshed after points move @P-52', () => {
     expect(outOfDate()).toEqual(ALL_POINTS);
   });
 
+  it('refreshes them all when the answer to Adjust points is lost', async () => {
+    server.adjust.mockRejectedValue(new TypeError('Failed to fetch'));
+    const adjust = await open(() => useAdjustPointsMutation(CUSTOMER));
+    await act(() => adjust.current.mutateAsync({ points: 900 } as never).catch(() => undefined));
+
+    expect(outOfDate()).toEqual(ALL_POINTS);
+  });
+
   it('refreshes them all after a bulk Adjust points where one customer failed', async () => {
     server.adjust.mockImplementation(async (userId: number) => {
       if (userId === 8) throw new Error('500');

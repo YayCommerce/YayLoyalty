@@ -33,7 +33,7 @@ Done means:
 - **The brief's "with the drawer open, Approve adds the row" is checked as close, approve, open again** (the user, BS-40). The drawer covers the page and blocks the Approve button.
 - **It refreshes by group, not by customer id** (BS-40): everything under `['customer']`, `['tier']` and `['dashboard']`. Only open screens send a request. A trial build passed 63 of 63 browser checks, against 39 today.
 - `['tier']` is written as a plain string in `lib/`, because `TIER_KEY` lives in `src/pro/` and must not reach Lite. `['customer', 'store-ledger']` is already written that way (developer).
-- The refresh runs when a bulk run, an import or an approval fails as well as when it succeeds, as today. The approval still waits for the referral lists before its toast, and does not wait for the rest (developer).
+- The refresh runs when an action fails as well as when it succeeds. Bulk runs, import and approvals already did; adjusting one customer and removing a tier did not, so a save whose answer was lost left the old balance and invited a second one (added after the browser checks, 2026-12-28). The approval still waits for the referral lists before its toast, and does not wait for the rest (developer).
 
 **Keeps working:** the unsent rows an expired session leaves ticked in Approvals and in the import preview; the bulk adjust preview, which already reloads after a run; removing a manual tier, which is right today; Lite, where `['tier']` matches nothing.
 
@@ -66,6 +66,7 @@ The js checks run the real mutations on a real query cache with only the API cli
 - ✅ An approval the server refuses with a 409 marks the same screens (js) — proof: `yayh test run js --id=P-52` → 6 passed; 5 of them failed without the fix
 - ✅ Rejecting a referral marks the drawer's Referrals tab and the referral lists (js) — proof: `yayh test run js --id=P-52` → 6 passed; this one also passes without the fix, it guards what already worked
 - ✅ Adjusting one customer marks the tier card and the Dashboard as well as the customer's screens (js) — proof: `yayh test run js --id=P-52` → 6 passed; 5 of them failed without the fix
+- ✅ Adjusting one customer whose answer is lost still marks all of them (js) — proof: `yayh test run js --id=P-52` → 7 passed; this one failed without the fix
 - ✅ Adjusting several, with one of them failing, still marks all of them (js) — proof: `yayh test run js --id=P-52` → 6 passed; 5 of them failed without the fix
 - ✅ An import that stops halfway still marks the tier card, the customer screens and the Dashboard (js) — proof: `yayh test run js --id=P-52` → 6 passed; 5 of them failed without the fix
 - ✅ Unrelated cached data, such as campaigns and settings, is left alone (js) — proof: `yayh test run js --id=P-52` → 6 passed; 5 of them failed without the fix
@@ -76,9 +77,10 @@ The js checks run the real mutations on a real query cache with only the API cli
 - ✅ `./scripts/run.sh build pro` → exit 0
 - ✅ With the Lite build on the test site: open the Dashboard, then Customers › a customer › Adjust points, add 900, and go back to the Dashboard by its menu link. Points issued is 900 higher, and no request to `/tiers` or `/customers/<id>/tier` was sent. — proof: Playwright on the Lite build → 6,090 before, 6,990 after, 0 tier requests of 12
 - ✅ With the Pro build on the test site, repeat BS-40's seven actions (approve one, approve two, reject, adjust one, adjust two, import two, remove a manual tier): every screen shows the new figures. — proof: Playwright on the Pro build → 63 of 63 screen checks right, against 39 of 63 on the old build
+- ✅ With every request 3 seconds slower, approve, adjust and import, also leaving the page or opening the drawer before the answer: each screen ends on the new figures. — proof: Playwright with the Pro build → right 2.5 to 6.3 seconds later; the old figures show until the reload answers
 
 ## Risks
-- A screen seen before shows its old figures for a moment while it reloads: under 0.2 seconds locally, longer on a slow host.
+- A screen seen before shows its old figures for a moment while it reloads: under 0.2 seconds locally, about 3 seconds when each request takes 3.
 - Adjust points in an open drawer sends three more small requests (tier card, tier list, Referrals tab).
 - A later write that moves points can still forget the call; the note in `admin-spa.md` is the only guard.
 - P-51 (CSV import) is being built at the same time and changes `tools-import.use-import.ts` and the same docs tables. It leaves `refreshBalances()` alone, so whichever merges second has small conflicts to settle, then runs both plans' import tests.
