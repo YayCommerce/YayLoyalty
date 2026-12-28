@@ -91,7 +91,6 @@ export const columnEmail = () => __('Email', 'yayloyalty');
 export const columnPoints = () => __('Points', 'yayloyalty');
 export const columnBalance = () => __('Balance now → after', 'yayloyalty');
 export const columnStatus = () => __('Status', 'yayloyalty');
-export const columnReason = () => __('Reason', 'yayloyalty');
 
 /* translators: 1: rows shown, 2: rows matching the filter. */
 export const showingFirst = (shown: number, total: number) =>

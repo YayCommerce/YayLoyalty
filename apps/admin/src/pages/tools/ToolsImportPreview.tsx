@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 
-import { downloadCsv, toCsv } from '@/lib/helpers/csv.helper';
+import { downloadCsv, toCsv, type CsvSeparator } from '@/lib/helpers/csv.helper';
 import { formatSignedPoints } from '@/lib/helpers/ledger.helper';
 import { formatPoints } from '@/lib/helpers/points.helper';
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -21,12 +21,14 @@ const MAX_SHOWN = 500;
 /** The import preview: the summary, the filtered rows, the errors CSV, and Import behind a confirm. */
 export function ToolsImportPreview({
   fileName,
+  separator,
   rows,
   progress,
   onImport,
   onCancel,
 }: {
   fileName: string;
+  separator: CsvSeparator;
   rows: PreviewRow[];
   /** Set while applying. */
   progress?: { done: number; total: number };
@@ -53,8 +55,9 @@ export function ToolsImportPreview({
     downloadCsv(
       'yayloyalty-import-errors',
       toCsv(
-        [copy.columnRow(), copy.columnEmail(), copy.columnPoints(), copy.columnReason()],
-        errors.map((row) => [row.row, row.email, row.points, copy.rowError(row.reason)]),
+        ['row', 'email', 'points', 'note', 'reason'],
+        errors.map((row) => [row.row, row.email, row.points, row.note, copy.rowError(row.reason)]),
+        separator,
       ),
     );
   }
