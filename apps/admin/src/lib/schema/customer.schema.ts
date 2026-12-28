@@ -152,9 +152,12 @@ export type CustomerExpiringSoon = 'off' | '30' | '90' | 'no_expiry';
 export type CustomerSortKey = 'name' | 'balance' | 'pending' | 'lifetime' | 'last_activity' | 'expires' | 'tier';
 export type CustomerSortDirection = 'asc' | 'desc';
 
+/** Mirrors `PointsMath::MAX_MANUAL_POINTS`, the source of truth. */
+export const MAX_MANUAL_POINTS = 999999999;
+
 /** Request body for POST /customers/{id}/adjust — `adjustLifetime`, `adjustTier` and `customerNote` map to the wire's `adjust_lifetime`, `adjust_tier` and `customer_note` in customer.api.ts; `notify` goes as is. */
 export const adjustPointsSchema = z.object({
-  points: z.number().int(),
+  points: z.number().int().min(-MAX_MANUAL_POINTS).max(MAX_MANUAL_POINTS),
   note: z.string().min(1),
   adjustLifetime: z.boolean(),
   adjustTier: z.boolean().optional(),

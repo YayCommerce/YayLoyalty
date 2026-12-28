@@ -18,6 +18,9 @@ final class PointsMath {
     /** Breakdown marker for flat awards, which never round. Not a config value. */
     public const ROUND_NONE = 'none';
 
+    /** Most points an admin may add, remove or grant at once: 9 digits, as a CSV import row allows. */
+    public const MAX_MANUAL_POINTS = 999999999;
+
     /** Far finer than any money × rate product, far coarser than float error (~1e-14). */
     private const SNAP_DECIMALS = 9;
 

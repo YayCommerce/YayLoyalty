@@ -2,6 +2,7 @@
 namespace YayLoyalty\Controllers\Schemas;
 
 use YayLoyalty\Controllers\CustomerRowSort;
+use YayLoyalty\Utils\PointsMath;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -36,6 +37,8 @@ final class CustomerRouteArgs {
             'points'          => [
                 'description' => __( 'Signed number of points to grant or deduct.', 'yayloyalty' ),
                 'type'        => 'integer',
+                'minimum'     => -PointsMath::MAX_MANUAL_POINTS,
+                'maximum'     => PointsMath::MAX_MANUAL_POINTS,
                 'required'    => true,
             ],
             'note'            => [

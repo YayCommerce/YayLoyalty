@@ -74,6 +74,60 @@ final class CustomerRestControllerTest extends WP_UnitTestCase {
         $this->assertSame( 1, $this->pending( Emails::POINTS_EARNED_ACTION, (int) $entry->get_id() ) );
     }
 
+    /**
+     * @group P-46
+     * @dataProvider points_over_the_limit
+     */
+    public function test_points_over_nine_digits_are_refused_and_nothing_is_written( string $points ) {
+        $before   = $this->ledger_points();
+        $response = $this->adjust_raw( $points );
+
+        $this->assertSame( 400, $response->get_status() );
+        $this->assertSame( $before, $this->ledger_points() );
+    }
+
+    /** @return array<string, array{string}> Raw JSON numbers; the last one casts to 4096. */
+    public function points_over_the_limit(): array {
+        return [
+            'one over the limit'         => [ '1000000000' ],
+            'one under the lowest'       => [ '-1000000000' ],
+            'wraps to a negative'        => [ '15000000000000000000' ],
+            'wraps to a positive'        => [ '-15000000000000000000' ],
+            'wraps to an ordinary value' => [ '18446744073709555712' ],
+        ];
+    }
+
+    /** @group P-46 */
+    public function test_nine_digit_points_are_saved_in_both_directions() {
+        $before  = $this->ledger_points();
+        $balance = array_sum( $before );
+        $added   = $this->adjust_raw( '999999999' );
+        $removed = $this->adjust_raw( '-999999999' );
+
+        $this->assertSame( 200, $added->get_status() );
+        $this->assertSame( $balance + 999999999, $added->get_data()['balance_after'] );
+        $this->assertSame( 200, $removed->get_status() );
+        $this->assertSame( $balance, $removed->get_data()['balance_after'] );
+        $this->assertSame( array_merge( $before, [ 999999999, -999999999 ] ), $this->ledger_points() );
+    }
+
+    /** Sends $points as the raw JSON number a client would, since PHP can't hold one this large. */
+    private function adjust_raw( string $points ): \WP_REST_Response {
+        $request = new WP_REST_Request( 'POST', '/yayloyalty/v1/customers/' . $this->customer_id . '/adjust' );
+        $request->set_header( 'Content-Type', 'application/json' );
+        $request->set_body( '{"points":' . $points . ',"note":"Correction"}' );
+
+        return rest_do_request( $request );
+    }
+
+    /** @return int[] */
+    private function ledger_points(): array {
+        global $wpdb;
+
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+        return array_map( 'intval', $wpdb->get_col( $wpdb->prepare( "SELECT points FROM {$wpdb->prefix}yayloyalty_ledger WHERE user_id = %d ORDER BY id", $this->customer_id ) ) );
+    }
+
     private function adjust_with_notify( array $extra ): \WP_REST_Response {
         $request = new WP_REST_Request( 'POST', '/yayloyalty/v1/customers/' . $this->customer_id . '/adjust' );
         $request->set_body_params(
