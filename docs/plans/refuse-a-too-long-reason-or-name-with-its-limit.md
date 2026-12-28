@@ -68,6 +68,6 @@ A merchant who types too long a reason or name is told which field and what the 
 - In the browser, a request sent from the page without the form, with 501 and 192 characters: 400 with the field and its limit, and nothing is written
 
 ## Risks
-- A form that counts differently from the server would block a valid text or let a bad one through to a toast. Both sides trim and count code points. One known gap: `sanitize_text_field()` stores a lone `<` as `&lt;`, so a reason near 500 with one is refused by the server, with the clear message.
+- A form that counts differently from the server would block a valid text or let a bad one through to a toast. Both sides trim, count a run of spaces or line breaks as one, and count code points. One known gap: `sanitize_text_field()` stores a lone `<` as `&lt;`, so a reason near 500 with one is refused by the server, with the clear message; a bulk run of one reports every customer as failed, and nothing is written.
 - A script that relied on the 500 answer now gets a 400. Nothing was saved in either case.
 - No stored data changes, so reverting the commits is a full rollback.

@@ -145,6 +145,7 @@ final class CustomerRestControllerTest extends WP_UnitTestCase {
             'plain'         => [ str_repeat( 'a', 500 ), str_repeat( 'a', 500 ) ],
             'Vietnamese'    => [ str_repeat( 'ế', 500 ), str_repeat( 'ế', 500 ) ],
             'emoji'         => [ str_repeat( '😀', 500 ), str_repeat( '😀', 500 ) ],
+            'blank lines'   => [ str_repeat( 'a', 240 ) . "\n\n\n\n" . str_repeat( 'a', 259 ), str_repeat( 'a', 240 ) . ' ' . str_repeat( 'a', 259 ) ],
             'spaces around' => [ '  ' . str_repeat( 'a', 500 ) . '  ', str_repeat( 'a', 500 ) ],
         ];
     }

@@ -38,6 +38,8 @@ describe('the longest reason for an adjustment @P-49', () => {
     ['500 letters', 'a'.repeat(500), []],
     ['500 emoji', '😀'.repeat(500), []],
     ['500 letters with spaces around them', `  ${'a'.repeat(500)}  `, []],
+    ['blank lines stored as one space', `${'a'.repeat(240)}\n\n\n\n${'a'.repeat(259)}`, []],
+    ['one over, blank lines counted once', `${'a'.repeat(240)}\n\n\n\n${'a'.repeat(260)}`, ['reason_limit']],
   ])('%s', (_, reason, blockers) => {
     expect(submitBlockers({ ...initialAdjustFormState(reason), amount: 25 }, {})).toEqual(blockers);
   });
