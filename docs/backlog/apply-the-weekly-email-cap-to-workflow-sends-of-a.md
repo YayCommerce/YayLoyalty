@@ -2,12 +2,13 @@
 id: BL-46
 title: Apply the weekly email cap to workflow sends of a handed-over email
 kind: deferred
-status: open
+status: planned:P-15
 from: P-15
 affects: []
 default: the Emails page says the weekly limit doesn't apply to workflow emails
 decision:
 created: 2026-12-25
+settled: 2026-12-28
 ---
 # BL-46 Apply the weekly email cap to workflow sends of a handed-over email
 
