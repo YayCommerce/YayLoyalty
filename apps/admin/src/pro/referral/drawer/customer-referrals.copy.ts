@@ -21,7 +21,10 @@ export const CUSTOMER_REFERRALS_COPY = {
   /* translators: 1: points with their label, 2: the customer's first name, 3: the friend's discount, 4: days */
   termsLine: (points: string, name: string, discount: string, days: number) =>
     sprintf(
-      __("%1$s to %2$s and %3$s off for the friend, when the friend's first order completes. %4$s-day window.", 'yayloyalty'),
+      __(
+        "%1$s to %2$s and %3$s off for the friend, when the friend's first order completes. %4$s-day window.",
+        'yayloyalty',
+      ),
       points,
       name,
       discount,

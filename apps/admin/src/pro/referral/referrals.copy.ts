@@ -23,7 +23,7 @@ export const REFERRALS_COPY = {
   columnValue: () => __('Value', 'yayloyalty'),
   columnReward: () => __('Reward', 'yayloyalty'),
   columnDate: () => __('Date', 'yayloyalty'),
-  empty: () => __('No referrals yet. They appear here when someone signs up through a customer\'s link.', 'yayloyalty'),
+  empty: () => __("No referrals yet. They appear here when someone signs up through a customer's link.", 'yayloyalty'),
   emptyFiltered: () => __('No referrals match these filters.', 'yayloyalty'),
   loadError: () => __('Could not load referrals.', 'yayloyalty'),
   /* translators: %s: the date the hold ends */

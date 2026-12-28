@@ -4,7 +4,15 @@ import { EmailHandover } from '@/lib/schema/emails.schema';
 import { toHandoverStatus } from './handover-status';
 
 /** Who sends one email, with a link to the workflow or to a new draft. */
-export function HandoverLine({ title, handover, enabled }: { title: string; handover: EmailHandover; enabled: boolean }) {
+export function HandoverLine({
+  title,
+  handover,
+  enabled,
+}: {
+  title: string;
+  handover: EmailHandover;
+  enabled: boolean;
+}) {
   const line = toHandoverStatus(handover, enabled);
   const createText = __('Create with YayMatik', 'yayloyalty') as string;
 
@@ -25,7 +33,10 @@ export function HandoverLine({ title, handover, enabled }: { title: string; hand
       link = { url: line.url, text: line.name };
       break;
     case 'other_workflow':
-      status = __('Switched off here, but an active YayMatik workflow uses this reminder and may email customers.', 'yayloyalty');
+      status = __(
+        'Switched off here, but an active YayMatik workflow uses this reminder and may email customers.',
+        'yayloyalty',
+      );
       link = { url: line.url, text: line.name };
       break;
     case 'switched_off':

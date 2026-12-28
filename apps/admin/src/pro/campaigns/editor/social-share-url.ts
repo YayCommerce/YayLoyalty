@@ -29,7 +29,8 @@ function hostAndPath(link: string): string | null {
 /** `share` when `url` is one of the share endpoints above, else `follow`: the storefront labels the row by it. */
 export function socialActionFor(url: string): SocialAction {
   const target = hostAndPath(url);
-  const isShare = target !== null && Object.values(SHARE_ENDPOINTS).some((endpoint) => hostAndPath(endpoint) === target);
+  const isShare =
+    target !== null && Object.values(SHARE_ENDPOINTS).some((endpoint) => hostAndPath(endpoint) === target);
 
   return isShare ? 'share' : 'follow';
 }

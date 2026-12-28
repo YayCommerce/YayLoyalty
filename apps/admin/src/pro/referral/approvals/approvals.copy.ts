@@ -38,12 +38,14 @@ export const APPROVALS_COPY = {
     __("The friend keeps their discount either way. Rejecting only withholds the advocate's points.", 'yayloyalty'),
   empty: () => __('Nothing waiting. Held referrals appear here until their hold ends.', 'yayloyalty'),
   /* translators: 1: points, 2: the advocate's name */
-  paid: (points: number, name: string) => sprintf(__('Paid %1$s points to %2$s', 'yayloyalty'), formatCount(points), name),
+  paid: (points: number, name: string) =>
+    sprintf(__('Paid %1$s points to %2$s', 'yayloyalty'), formatCount(points), name),
   /* translators: %d: number of referrals paid */
   paidMany: (count: number) => sprintf(_n('Paid %d referral', 'Paid %d referrals', count, 'yayloyalty'), count),
   rejected: () => __('Referral rejected', 'yayloyalty'),
   /* translators: %d: number of referrals rejected */
-  rejectedMany: (count: number) => sprintf(_n('%d referral rejected', '%d referrals rejected', count, 'yayloyalty'), count),
+  rejectedMany: (count: number) =>
+    sprintf(_n('%d referral rejected', '%d referrals rejected', count, 'yayloyalty'), count),
   changed: () => __('This referral was already paid or rejected. The list has been refreshed.', 'yayloyalty'),
   actionFailed: () => __('Could not update the referral.', 'yayloyalty'),
   dialogTitle: () => __('Reject this referral?', 'yayloyalty'),
@@ -51,7 +53,10 @@ export const APPROVALS_COPY = {
   /* translators: 1: points, 2: the advocate's name */
   dialogBody: (points: number, name: string) =>
     sprintf(
-      __("Rejecting withholds %1$s points from %2$s. The friend keeps their discount. This can't be undone.", 'yayloyalty'),
+      __(
+        "Rejecting withholds %1$s points from %2$s. The friend keeps their discount. This can't be undone.",
+        'yayloyalty',
+      ),
       formatCount(points),
       name,
     ),

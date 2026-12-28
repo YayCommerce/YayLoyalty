@@ -94,12 +94,18 @@ export function ApprovalsTable({
                   </TableCell>
                 )}
                 <TableCell className="max-w-48">
-                  <Link to={`/referral/approvals/${item.advocate.id}`} className="block truncate font-medium hover:underline">
+                  <Link
+                    to={`/referral/approvals/${item.advocate.id}`}
+                    className="block truncate font-medium hover:underline"
+                  >
                     {item.advocate.name}
                   </Link>
                 </TableCell>
                 <TableCell>
-                  <YayLoyaltyToolTip trigger={<span className="cursor-default">{row.friend}</span>} content={item.friend.email} />
+                  <YayLoyaltyToolTip
+                    trigger={<span className="cursor-default">{row.friend}</span>}
+                    content={item.friend.email}
+                  />
                 </TableCell>
                 <TableCell>
                   <span className="flex flex-col gap-0.5">
@@ -132,7 +138,9 @@ export function ApprovalsTable({
                   )}
                 </TableCell>
                 <TableCell className="text-right tabular-nums">{row.value}</TableCell>
-                <TableCell className="text-muted-foreground whitespace-nowrap">{formatWPDate(item.updated_at)}</TableCell>
+                <TableCell className="text-muted-foreground whitespace-nowrap">
+                  {formatWPDate(item.updated_at)}
+                </TableCell>
                 {canAct && (
                   <TableCell className="text-right whitespace-nowrap">
                     <Button variant="ghost" size="sm" disabled={isBusy} onClick={() => onReject(item)}>

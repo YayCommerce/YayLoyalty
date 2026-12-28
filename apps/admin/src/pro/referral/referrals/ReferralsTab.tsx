@@ -96,7 +96,10 @@ export function ReferralsTab() {
           ) : (
             <>
               <div
-                className={cn('overflow-x-auto rounded-md border transition-opacity', query.isPlaceholderData && 'opacity-60')}
+                className={cn(
+                  'overflow-x-auto rounded-md border transition-opacity',
+                  query.isPlaceholderData && 'opacity-60',
+                )}
               >
                 <ReferralsTable
                   items={query.data?.data ?? []}

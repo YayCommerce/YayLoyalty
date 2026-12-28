@@ -5,7 +5,15 @@ import { paginatedSchema } from '@/lib/api/paginated';
 /** Mirrors LedgerRestController::define_item_schema(), the source of truth. */
 
 /** Mirrors Enums\LedgerType, the source of truth. */
-export const LEDGER_TYPES = ['earn', 'redeem', 'refund_earn', 'refund_redeem', 'expire', 'adjust', 'correction'] as const;
+export const LEDGER_TYPES = [
+  'earn',
+  'redeem',
+  'refund_earn',
+  'refund_redeem',
+  'expire',
+  'adjust',
+  'correction',
+] as const;
 
 /** Mirrors Enums\LedgerSource, the source of truth. */
 export const LEDGER_SOURCES = [

@@ -1,5 +1,5 @@
-import { DrawerTab } from '@/pages/customers/drawer/tabs/DrawerTab';
 import { TAB_REFERRALS } from '@/pages/customers/drawer/customer-drawer.copy';
+import { DrawerTab } from '@/pages/customers/drawer/tabs/DrawerTab';
 import { useCustomerReferralsQuery } from '../referral.queries';
 
 /** The drawer's Referrals tab trigger, counting the customer's referrals from the tab's own first page. */

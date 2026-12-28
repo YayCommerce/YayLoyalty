@@ -40,7 +40,9 @@ export default function CustomerDrawer() {
   const search = searchParams.toString();
   // The '' fallback is never rendered: everything that reads this waits for `query.data`.
   const firstName = query.data
-    ? (query.data.erased ? query.data.name : query.data.name.split(' ')[0] || query.data.name)
+    ? query.data.erased
+      ? query.data.name
+      : query.data.name.split(' ')[0] || query.data.name
     : '';
 
   function close() {
