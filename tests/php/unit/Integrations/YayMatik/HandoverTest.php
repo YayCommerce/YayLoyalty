@@ -115,6 +115,43 @@ final class HandoverTest extends TestCase {
 		$this->assertTrue( $handover->is_email_enabled( true, $gift, $email ), 'Points earned never starts for a birthday, so its workflow can’t send it.' );
 	}
 
+	public function test_no_referral_workflows_without_yaymatik() {
+		$this->assertSame( [ 'x' => 1 ], ( new Handover() )->add_referral_workflows( [ 'x' => 1 ] ) );
+	}
+
+	/**
+	 * @runInSeparateProcess
+	 * @preserveGlobalState disabled
+	 */
+	public function test_the_referral_page_gets_who_sends_its_emails_and_the_templates() {
+		require_once __DIR__ . '/FakeYayMatik.php';
+		Functions\when( 'esc_url_raw' )->returnArg();
+		Functions\when( 'admin_url' )->alias(
+			static function ( $path ) {
+				return 'https://example.test/wp-admin/' . $path;
+			}
+		);
+		\YayMatik\Extension\YayMatik::$active = [ 'yayloyalty_referred_friend_signed_up' ];
+		$disabled                               = new class() {
+
+			/** @var string */
+			public $id = Handover::EARNED_EMAIL_ID;
+
+			public function is_enabled(): bool {
+				return false;
+			}
+		};
+
+		$data = ( new Handover( static fn() => $disabled ) )->add_referral_workflows( [] )['yaymatik_referral'];
+
+		$this->assertFalse( $data['reward']['replaced'] );
+		$this->assertFalse( $data['reward_email_enabled'] );
+		$this->assertTrue( $data['friend_joined_active'] );
+		$this->assertSame( 'https://example.test/wp-admin/admin.php?page=yaymatik#/workflows/templates/yayloyalty_referral_reward', $data['reward_template_url'] );
+		$this->assertSame( 'https://example.test/wp-admin/admin.php?page=yaymatik#/workflows/templates/yayloyalty_referral_friend_joined', $data['friend_joined_template_url'] );
+		$this->assertSame( 'https://example.test/wp-admin/admin.php?page=yaymatik#/workflows', $data['workflows_url'] );
+	}
+
 	public function test_no_state_without_yaymatik() {
 		$this->assertNull( Handover::state( Handover::EARNED_FEATURE ) );
 	}

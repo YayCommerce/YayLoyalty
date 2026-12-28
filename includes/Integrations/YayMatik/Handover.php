@@ -64,6 +64,60 @@ final class Handover {
         add_filter( 'yayloyalty_email_row', [ $this, 'add_email_state' ], 10, 2 );
         add_filter( 'yaymatik_email_hold', [ $this, 'hold_capped_send' ], 10, 2 );
         add_action( 'yaymatik_email_sent', [ $this, 'count_send' ] );
+        add_filter( 'yayloyalty_localize_admin_data', [ $this, 'add_referral_workflows' ] );
+    }
+
+    /**
+     * For the Referral page's "Improve with YayMatik" dialog: who sends the referral payout email, whether a
+     * workflow tells advocates about a friend's sign-up, and the templates to start from. Absent without a
+     * YayMatik that can take an email over.
+     *
+     * @param mixed $data The admin SPA's localized data.
+     * @return mixed
+     */
+    public function add_referral_workflows( $data ) {
+        $reward = self::state( self::REFERRAL_FEATURE );
+
+        if ( ! is_array( $data ) || null === $reward ) {
+            return $data;
+        }
+
+        $email = ( $this->find_email )( self::EARNED_EMAIL_ID );
+
+        $data['yaymatik_referral'] = [
+            'reward'                     => $reward,
+            'reward_email_enabled'       => ! is_object( $email ) || ! is_callable( [ $email, 'is_enabled' ] ) || true === (bool) $email->is_enabled(),
+            'reward_template_url'        => self::template_url( 'yayloyalty_referral_reward' ),
+            'friend_joined_active'       => self::is_trigger_active( 'yayloyalty_referred_friend_signed_up' ),
+            'friend_joined_template_url' => self::template_url( 'yayloyalty_referral_friend_joined' ),
+            'workflows_url'              => esc_url_raw( admin_url( 'admin.php?page=yaymatik#/workflows' ) ),
+        ];
+
+        return $data;
+    }
+
+    /**
+     * YayMatik's preview of one of the templates this plugin declares.
+     *
+     * @param string $template_id
+     */
+    private static function template_url( string $template_id ): string {
+        return esc_url_raw( admin_url( 'admin.php?page=yaymatik#/workflows/templates/' . rawurlencode( $template_id ) ) );
+    }
+
+    /**
+     * Whether an active workflow starts from the trigger; false without a YayMatik that can tell, or when it fails.
+     *
+     * @param string $trigger_id
+     */
+    private static function is_trigger_active( string $trigger_id ): bool {
+        $check = [ 'YayMatik\\Extension\\YayMatik', 'is_trigger_active' ];
+
+        try {
+            return is_callable( $check ) && true === call_user_func( $check, $trigger_id );
+        } catch ( \Throwable $e ) {
+            return false;
+        }
     }
 
     /**
