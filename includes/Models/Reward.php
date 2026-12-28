@@ -17,6 +17,8 @@ defined( 'ABSPATH' ) || exit;
  */
 class Reward extends AbstractModel {
 
+    public const NAME_MAX = 191;
+
     /** config/conditions blob version. Bump when the shape changes. */
     public const CONFIG_SCHEMA_VERSION = 1;
 

@@ -4,6 +4,7 @@ namespace YayLoyalty\Controllers;
 use YayLoyalty\Access\Capabilities;
 use YayLoyalty\Enums\CampaignTrigger;
 use YayLoyalty\Enums\Status;
+use YayLoyalty\Helpers\SettingsHelper;
 use YayLoyalty\Models\Campaign;
 use YayLoyalty\Models\CampaignConditionSet;
 use YayLoyalty\Repositories\CampaignRepository;
@@ -162,10 +163,11 @@ final class CampaignRestController extends AbstractRestController {
             return $this->error_invalid_arguments( __( 'Unknown campaign trigger.', 'yayloyalty' ) );
         }
 
-        $name = Text::name( (string) $request['name'] );
+        $name  = Text::name( (string) $request['name'] );
+        $error = $this->name_error( $name );
 
-        if ( '' === $name ) {
-            return $this->error_invalid_arguments( __( 'A campaign needs a name.', 'yayloyalty' ) );
+        if ( null !== $error ) {
+            return $error;
         }
 
         $config     = (array) ( $request['config'] ?? [] );
@@ -280,8 +282,22 @@ final class CampaignRestController extends AbstractRestController {
             return $this->error_forbidden( __( 'Built-in campaigns cannot be archived.', 'yayloyalty' ) );
         }
 
-        if ( null !== $request['name'] && '' === Text::name( (string) $request['name'] ) ) {
+        return null !== $request['name'] ? $this->name_error( Text::name( (string) $request['name'] ) ) : null;
+    }
+
+    private function name_error( string $name ): ?\WP_Error {
+        if ( '' === $name ) {
             return $this->error_invalid_arguments( __( 'A campaign needs a name.', 'yayloyalty' ) );
+        }
+
+        if ( mb_strlen( $name ) > Campaign::NAME_MAX ) {
+            return $this->error_invalid_arguments(
+                sprintf(
+                    /* translators: %s: the longest campaign name, in characters. */
+                    __( 'The campaign name can have up to %s characters.', 'yayloyalty' ),
+                    SettingsHelper::format_number( Campaign::NAME_MAX )
+                )
+            );
         }
 
         return null;

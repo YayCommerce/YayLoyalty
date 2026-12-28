@@ -48,6 +48,34 @@ final class CampaignRestControllerTest extends WP_UnitTestCase {
         $this->assertSame( 'Signup', $this->stored_name( $id ) );
     }
 
+    /** @group P-49 */
+    public function test_a_name_over_the_limit_is_refused_with_its_limit_and_changes_nothing() {
+        $id = (int) $this->create( 'Signup' )->get_data()['id'];
+
+        foreach ( [ $this->create( str_repeat( 'a', 192 ) ), $this->rename( $id, str_repeat( 'a', 192 ) ) ] as $response ) {
+            $this->assertSame( 400, $response->get_status() );
+            $this->assertSame( 'The campaign name can have up to 191 characters.', $response->get_data()['message'] );
+        }
+
+        $this->assertSame( 'Signup', $this->stored_name( $id ) );
+    }
+
+    /** @group P-49 */
+    public function test_a_name_of_191_characters_is_saved_whole_and_a_pause_sends_none() {
+        $emoji = str_repeat( '😀', 191 );
+        $id    = (int) $this->create( $emoji )->get_data()['id'];
+
+        $this->assertSame( $emoji, $this->stored_name( $id ) );
+        $this->assertSame( 200, $this->rename( $id, ' ' . str_repeat( 'ế', 191 ) . ' ' )->get_status() );
+        $this->assertSame( str_repeat( 'ế', 191 ), $this->stored_name( $id ) );
+
+        $pause = new WP_REST_Request( 'PUT', '/yayloyalty/v1/campaigns/' . $id );
+        $pause->set_body_params( [ 'status' => 'paused' ] );
+
+        $this->assertSame( 200, rest_do_request( $pause )->get_status() );
+        $this->assertSame( str_repeat( 'ế', 191 ), $this->stored_name( $id ) );
+    }
+
     private function stored_name( int $id ): string {
         return ( new CampaignRepository() )->find_campaign( $id )->get_name();
     }
