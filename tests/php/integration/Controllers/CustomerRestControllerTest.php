@@ -6,6 +6,7 @@ use WP_UnitTestCase;
 use YayLoyalty\Access\Capabilities;
 use YayLoyalty\Engine\Emails\EmailQueue;
 use YayLoyalty\Engine\Emails\Emails;
+use YayLoyalty\Enums\ActivityEvent;
 use YayLoyalty\Repositories\LedgerRepository;
 
 /**
@@ -109,6 +110,51 @@ final class CustomerRestControllerTest extends WP_UnitTestCase {
         $this->assertSame( 200, $removed->get_status() );
         $this->assertSame( $balance, $removed->get_data()['balance_after'] );
         $this->assertSame( array_merge( $before, [ 999999999, -999999999 ] ), $this->ledger_points() );
+    }
+
+    /** @group P-49 */
+    public function test_a_reason_over_the_limit_is_refused_with_its_limit_and_writes_nothing() {
+        $before   = $this->ledger_points();
+        $response = $this->adjust( [ 'note' => str_repeat( 'a', 501 ) ] );
+
+        $this->assertSame( 400, $response->get_status() );
+        $this->assertSame( 'The reason can have up to 500 characters.', $response->get_data()['message'] );
+        $this->assertSame( $before, $this->ledger_points() );
+    }
+
+    /**
+     * @group P-49
+     * @dataProvider reasons_at_the_limit
+     */
+    public function test_a_reason_of_500_characters_is_saved_whole( string $typed, string $stored ) {
+        $response = $this->adjust( [ 'note' => $typed ] );
+
+        $this->assertSame( 200, $response->get_status() );
+        $this->assertSame( $stored, ( new LedgerRepository() )->find( (int) $response->get_data()['id'] )->get_note() );
+
+        wp_get_current_user()->add_cap( Capabilities::VIEW );
+        $activity = rest_do_request( new WP_REST_Request( 'GET', '/yayloyalty/v1/customers/' . $this->customer_id . '/activity' ) )->get_data()['data'];
+        $adjusted = array_values( array_filter( $activity, static fn( array $row ): bool => ActivityEvent::POINTS_ADJUSTED === $row['event_type'] ) );
+
+        $this->assertSame( $stored, $adjusted[0]['data']['note'] );
+    }
+
+    /** @return array<string, array{string, string}> The typed reason and the stored one. */
+    public function reasons_at_the_limit(): array {
+        return [
+            'plain'         => [ str_repeat( 'a', 500 ), str_repeat( 'a', 500 ) ],
+            'Vietnamese'    => [ str_repeat( 'ế', 500 ), str_repeat( 'ế', 500 ) ],
+            'emoji'         => [ str_repeat( '😀', 500 ), str_repeat( '😀', 500 ) ],
+            'blank lines'   => [ str_repeat( 'a', 240 ) . "\n\n\n\n" . str_repeat( 'a', 259 ), str_repeat( 'a', 240 ) . ' ' . str_repeat( 'a', 259 ) ],
+            'spaces around' => [ '  ' . str_repeat( 'a', 500 ) . '  ', str_repeat( 'a', 500 ) ],
+        ];
+    }
+
+    private function adjust( array $params ): \WP_REST_Response {
+        $request = new WP_REST_Request( 'POST', '/yayloyalty/v1/customers/' . $this->customer_id . '/adjust' );
+        $request->set_body_params( $params + [ 'points' => 25 ] );
+
+        return rest_do_request( $request );
     }
 
     /** Sends $points as the raw JSON number a client would, since PHP can't hold one this large. */

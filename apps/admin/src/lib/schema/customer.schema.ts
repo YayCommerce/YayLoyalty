@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { characterLimitError, isOverCharacterLimit } from '@/lib/helpers/text.helper';
+
 /**
  * Mirrors CustomerRestController::define_item_schema(), the source of truth.
  * Every aggregate is server-owned, so there is no write shape.
@@ -155,10 +157,19 @@ export type CustomerSortDirection = 'asc' | 'desc';
 /** Mirrors `PointsMath::MAX_MANUAL_POINTS`, the source of truth. */
 export const MAX_MANUAL_POINTS = 999999999;
 
+/** Mirrors `LedgerEntry::NOTE_MAX`, the source of truth. */
+export const MAX_REASON_LENGTH = 500;
+
 /** Request body for POST /customers/{id}/adjust — `adjustLifetime`, `adjustTier` and `customerNote` map to the wire's `adjust_lifetime`, `adjust_tier` and `customer_note` in customer.api.ts; `notify` goes as is. */
 export const adjustPointsSchema = z.object({
   points: z.number().int().min(-MAX_MANUAL_POINTS).max(MAX_MANUAL_POINTS),
-  note: z.string().min(1),
+  note: z
+    .string()
+    .min(1)
+    .refine(
+      (note) => !isOverCharacterLimit(note, MAX_REASON_LENGTH),
+      () => ({ message: characterLimitError(MAX_REASON_LENGTH) }),
+    ),
   adjustLifetime: z.boolean(),
   adjustTier: z.boolean().optional(),
   notify: z.boolean(),

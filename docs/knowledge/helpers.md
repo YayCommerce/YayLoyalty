@@ -1,7 +1,7 @@
 ---
 area: helpers
 updated: 2026-12-28
-updated_ref: ef13cbdf
+updated_ref: 5bdb85c0
 covers: [includes/Utils/, includes/Helpers/, includes/Database/Transaction.php, includes/Access/, includes/Services/, includes/Controllers/AbstractRestController.php, includes/Engine/Earning/, includes/Engine/Expiry/ExpiryRunner.php, includes/Engine/Emails/Emails.php, includes/Engine/Storefront/, includes/Engine/Points/, apps/admin/src/lib/, apps/admin/src/hooks/, apps/admin/src/components/layout/]
 ---
 
@@ -99,6 +99,7 @@ covers: [includes/Utils/, includes/Helpers/, includes/Database/Transaction.php, 
 - `Utils\Kses::svg|inline|storefront` (`includes/Utils/Kses.php`): allowlists for printed icons, number-wrapped sentences and whole storefront templates; every storefront echo or returned callback goes through `wp_kses( $html, Kses::storefront() )`, and the launcher adds `Kses::allow_color_mix` around its echo.
 - `Utils\Text::plain|store_name` (`includes/Utils/Text.php`): plain text for the SPA and shopper copy.
 - `Utils\Text::name` (`includes/Utils/Text.php`): a reward or campaign name as typed, cleaned to one line of plain text on save; unlike `sanitize_text_field()` it keeps `%` codes and a lone `<`.
+- `Models\LedgerEntry::NOTE_MAX`, `Campaign::NAME_MAX`, `Reward::NAME_MAX`, `Tier::NAME_MAX`: the longest reason and names, in characters. Measure the cleaned text with `mb_strlen()` in the controller; a route arg's `maxLength` counts outer spaces and its message hides the limit.
 - `Utils\IsoCodes::is_currency|is_country` (`includes/Utils/IsoCodes.php`).
 - `Utils\Log::error|warning|debug` (`includes/Utils/Log.php`).
 - `Access\Capabilities::can|payload` (`includes/Access/Capabilities.php`): plugin caps; `payload()` is what the SPA receives.
@@ -109,6 +110,7 @@ covers: [includes/Utils/, includes/Helpers/, includes/Database/Transaction.php, 
 
 - `toConditionList`, `hasConditions`, `conditionListSchema` (`lib/schema/condition-match.schema.ts`): read either `conditions` wire shape; `ConditionListEditor` and `mergeConditionErrors` (`pro/conditions/`) edit and validate one in a Pro form.
 - `isHttpUrl` (`lib/schema/campaign.schema.ts`): the form's side of `ConfigSpec`'s `url` type, so a save the server would refuse is blocked first.
+- `isOverCharacterLimit`, `characterLimitError` (`lib/helpers/text.helper.ts`): a text limit counted as the database counts it, and its message. zod's `max()` and `maxlength` count most emoji as two, and `maxlength` cuts a paste silently.
 - `api`, `toastApiError`, `getApiErrorMessage`, `isNotFoundError`, `isAbortError` (`lib/api/api.ts`): every REST call and failure toast.
 - `parsePaginated`, `paginatedSchema`, `fetchAllPages`, `MAX_PER_PAGE` (`lib/api/paginated.ts`): list responses.
 - `Can`, `can`, `useCapability`, `CAP` (`lib/access.tsx`): hide or disable by capability.

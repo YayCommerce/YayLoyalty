@@ -16,6 +16,8 @@ defined( 'ABSPATH' ) || exit;
  */
 final class LedgerEntry extends AbstractModel {
 
+    public const NOTE_MAX = 500;
+
     /** @var int|null Null until inserted. */
     private $id;
 

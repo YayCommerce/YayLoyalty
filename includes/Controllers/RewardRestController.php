@@ -5,6 +5,7 @@ use YayLoyalty\Access\Capabilities;
 use YayLoyalty\Enums\RewardConditionType;
 use YayLoyalty\Enums\RewardType;
 use YayLoyalty\Enums\Status;
+use YayLoyalty\Helpers\SettingsHelper;
 use YayLoyalty\Models\Reward;
 use YayLoyalty\Models\RewardConditionSet;
 use YayLoyalty\Repositories\RedemptionRepository;
@@ -371,7 +372,21 @@ final class RewardRestController extends AbstractRestController {
     }
 
     private function name_error( string $name ): ?\WP_Error {
-        return '' === $name ? $this->error_invalid_arguments( __( 'A reward needs a name.', 'yayloyalty' ) ) : null;
+        if ( '' === $name ) {
+            return $this->error_invalid_arguments( __( 'A reward needs a name.', 'yayloyalty' ) );
+        }
+
+        if ( mb_strlen( $name ) > Reward::NAME_MAX ) {
+            return $this->error_invalid_arguments(
+                sprintf(
+                    /* translators: %s: the longest reward name, in characters. */
+                    __( 'The reward name can have up to %s characters.', 'yayloyalty' ),
+                    SettingsHelper::format_number( Reward::NAME_MAX )
+                )
+            );
+        }
+
+        return null;
     }
 
     private function cost_points_error( string $type, ?int $cost_points ): ?\WP_Error {

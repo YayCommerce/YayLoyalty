@@ -5,8 +5,9 @@ import { __ } from '@wordpress/i18n';
 
 import { toastApiError } from '@/lib/api/api';
 import { flexibleDiscountSubtitle } from '@/lib/helpers/reward.helper';
+import { characterLimitError, isOverCharacterLimit } from '@/lib/helpers/text.helper';
 import { useRewardsQuery, useUpdateRewardMutation } from '@/lib/queries/reward.queries';
-import type { Reward } from '@/lib/schema/reward.schema';
+import { REWARD_NAME_MAX, type Reward } from '@/lib/schema/reward.schema';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { BuiltInConfigCard } from '@/components/ui/custom/built-in-config-card';
@@ -98,6 +99,13 @@ function CouponsDisabledNotice() {
   );
 }
 
+/** Why the name can't be saved, or undefined when it can. */
+function rewardNameError(name: string): string | undefined {
+  if (name.trim() === '') return __('A reward needs a name.', 'yayloyalty');
+
+  return isOverCharacterLimit(name, REWARD_NAME_MAX) ? characterLimitError(REWARD_NAME_MAX) : undefined;
+}
+
 function BuiltInRewardCard({ reward }: { reward: Reward }) {
   const [expanded, setExpanded] = useState(true);
   // What was last saved: the response, not the list refetch, so Save changes disables as the save lands.
@@ -107,7 +115,7 @@ function BuiltInRewardCard({ reward }: { reward: Reward }) {
   const [config, setConfig] = useState(reward.config);
   const mutation = useUpdateRewardMutation(reward.id);
   const isOn = status === 'active';
-  const isNameEmpty = name.trim() === '';
+  const nameError = rewardNameError(name);
   const isDirty =
     name !== baseline.name || status !== baseline.status || JSON.stringify(config) !== JSON.stringify(baseline.config);
 
@@ -146,7 +154,7 @@ function BuiltInRewardCard({ reward }: { reward: Reward }) {
       toggleLoading={mutation.isPending}
       expanded={expanded}
       onToggleExpanded={() => setExpanded((current) => !current)}
-      onSave={isNameEmpty ? undefined : save}
+      onSave={nameError ? undefined : save}
       onCancel={reset}
       isDirty={isDirty}
       saving={mutation.isPending}
@@ -155,11 +163,11 @@ function BuiltInRewardCard({ reward }: { reward: Reward }) {
       <ConfigField
         label={__('Name', 'yayloyalty')}
         description={__('Customers see this name in the launcher and in My Account.', 'yayloyalty')}
-        error={isNameEmpty ? __('A reward needs a name.', 'yayloyalty') : undefined}
+        error={nameError}
       >
         <Input
           aria-label={__('Name', 'yayloyalty')}
-          aria-invalid={isNameEmpty}
+          aria-invalid={!!nameError}
           value={name}
           onChange={(event) => setName(event.target.value)}
         />

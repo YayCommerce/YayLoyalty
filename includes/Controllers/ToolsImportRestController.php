@@ -5,6 +5,7 @@ use YayLoyalty\Access\Capabilities;
 use YayLoyalty\Controllers\Schemas\ToolsImportRouteArgs;
 use YayLoyalty\Engine\Earning\IdempotencyKey;
 use YayLoyalty\Engine\Earning\Outcome;
+use YayLoyalty\Models\LedgerEntry;
 use YayLoyalty\Repositories\CustomerRepository;
 use YayLoyalty\Repositories\LedgerRepository;
 use YayLoyalty\Services\LedgerService;
@@ -20,8 +21,6 @@ final class ToolsImportRestController extends AbstractRestController {
 
     /** Up to 9 digits, so a typo can't overflow the balance column. */
     private const POINTS_PATTERN = '/^[+-]?\d{1,9}$/D';
-
-    private const NOTE_MAX_LENGTH = 500;
 
     /** @var CustomerRepository */
     private $customers;
@@ -117,7 +116,7 @@ final class ToolsImportRestController extends AbstractRestController {
                 continue;
             }
 
-            $note = mb_substr( sanitize_text_field( (string) ( $row['note'] ?? '' ) ), 0, self::NOTE_MAX_LENGTH );
+            $note = mb_substr( sanitize_text_field( (string) ( $row['note'] ?? '' ) ), 0, LedgerEntry::NOTE_MAX );
 
             try {
                 $outcome = $this->ledger_service->import( $checked['user_id'], $checked['points'], $import_id, '' !== $note ? $note : $default_note, get_current_user_id() );
