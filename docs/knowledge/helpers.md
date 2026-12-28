@@ -121,6 +121,7 @@ covers: [includes/Utils/, includes/Helpers/, includes/Database/Transaction.php, 
 - `useDebouncedSearchCommit` (`hooks/useDebouncedSearchCommit.ts`): search inputs.
 - `formatWPDate`, `formatStoredDate`, `utcToDate`, `dateToStored`, `formatWPCurrency`, `formatStoreNumber` (`lib/helpers/format.helper.ts`): every date and money display. `storedToSiteParts` / `sitePartsToStored` turn a stored UTC datetime into the site-local date and time of a picker and back, daylight saving included; `formatLastDayBefore` names the last day before an exclusive end.
 - `lib/points-math/points-math.ts`: client copy of `PointsMath`.
+- `invalidatePointsViews` (`lib/queries/customer.queries.ts`): after any write that moves points, refreshes the drawer, Customers, Ledger, tier card and Dashboard. Add a key there when a new screen shows points;
 - `settleInChunks` (`lib/helpers/settle-in-chunks.helper.ts`), `setPaginatedRow` (`lib/helpers/paginated-row.helper.ts`), `useCsvExport` (`hooks/`): bulk writes, cache patching, CSV. `fetchCustomerIdsToAdjust` (`pages/customers/customers-page.matching-customers.ts`): a customer selection's ids, read once before a bulk write; never page the live list for one. Reading a CSV: `parseImportCsv`, `importIdForRows` (`pages/tools/tools-import.csv.ts`).
 
 ## Hooks the plugin exposes
