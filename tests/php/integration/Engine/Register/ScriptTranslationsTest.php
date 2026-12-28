@@ -74,7 +74,7 @@ final class ScriptTranslationsTest extends WP_UnitTestCase {
 		$messages = $this->messages();
 
 		$this->assertSame( [ 'Открыть' ], $messages['Open'] );
-		$this->assertSame( [ 'Открыт' ], $messages[ "order status\4Open" ] );
+		$this->assertSame( [ 'Открыт' ], $messages["order status\4Open"] );
 	}
 
 	/** @dataProvider unusable_rules */

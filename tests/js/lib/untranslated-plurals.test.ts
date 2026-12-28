@@ -1,3 +1,4 @@
+import { addFilter, removeFilter } from '@wordpress/hooks';
 import { _n, resetLocaleData } from '@wordpress/i18n';
 import { beforeAll, describe, expect, test } from 'vitest';
 import { keepEnglishRuleForUntranslatedPlurals } from '@/lib/untranslated-plurals';
@@ -22,6 +23,18 @@ describe('counted messages in another language @P-53', () => {
   test("a translated one follows the language's rule", () => {
     load(RUSSIAN, { '%d error': ['%d ошибка', '%d ошибки', '%d ошибок'] });
     expect([1, 3, 5, 21].map(errors)).toEqual(['%d ошибка', '%d ошибки', '%d ошибок', '%d ошибка']);
+  });
+
+  test('a form left empty follows the English rule', () => {
+    load(RUSSIAN, { '%d error': ['', '%d ошибки', '%d ошибок'] });
+    expect([1, 3, 21].map(errors)).toEqual(['%d error', '%d ошибки', '%d errors']);
+  });
+
+  test("another plugin's wording is kept", () => {
+    load('nplurals=1; plural=0;');
+    addFilter('i18n.ngettext', 'test/wording', () => '%d problems');
+    expect(errors(2)).toBe('%d problems');
+    removeFilter('i18n.ngettext', 'test/wording');
   });
 
   test('a translation that reads like the English singular is kept', () => {
