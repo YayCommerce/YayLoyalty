@@ -9,7 +9,7 @@ picture: skipped brief R-55 covers it
 mockup:
 type: fix
 branch: fix/p-53-show-counted-admin-messages-in-the-language-s
-pr:
+pr: 366
 editions: [pro, lite]
 created: 2026-12-28
 ---
