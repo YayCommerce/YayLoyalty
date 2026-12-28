@@ -1,4 +1,5 @@
 import type { ImportRowInput } from '@/lib/api/tools.api';
+import type { CsvSeparator } from '@/lib/helpers/csv.helper';
 
 /** The most rows one import file may hold. */
 export const MAX_IMPORT_ROWS = 50_000;
@@ -10,16 +11,17 @@ export interface ImportCsvRow extends ImportRowInput {
 
 export type ImportCsvError = 'empty' | 'missing_columns' | 'too_many_rows';
 
-export type ImportCsvResult = { rows: ImportCsvRow[]; error: null } | { error: ImportCsvError };
+export type ImportCsvResult =
+  { rows: ImportCsvRow[]; separator: CsvSeparator; error: null } | { error: ImportCsvError };
 
-/** Splits RFC 4180 text into records: quoted fields may hold commas, doubled quotes and line breaks. */
-function records(text: string): string[][] {
+/** Splits RFC 4180 text into records: quoted fields may hold separators, doubled quotes and line breaks. */
+function records(text: string, separator: CsvSeparator, max = Infinity): string[][] {
   const out: string[][] = [];
   let record: string[] = [];
   let field = '';
   let quoted = false;
 
-  for (let i = 0; i < text.length; i++) {
+  for (let i = 0; i < text.length && out.length < max; i++) {
     const char = text[i];
 
     if (quoted) {
@@ -33,7 +35,7 @@ function records(text: string): string[][] {
       }
     } else if (char === '"') {
       quoted = true;
-    } else if (char === ',') {
+    } else if (char === separator) {
       record.push(field);
       field = '';
     } else if (char === '\n' || char === '\r') {
@@ -47,7 +49,7 @@ function records(text: string): string[][] {
     }
   }
 
-  if (field !== '' || record.length > 0) {
+  if (out.length < max && (field !== '' || record.length > 0)) {
     record.push(field);
     out.push(record);
   }
@@ -55,10 +57,24 @@ function records(text: string): string[][] {
   return out;
 }
 
-/** The CSV's `email`, `points` and optional `note` columns, in any order and case, as rows to preview. */
+/** Column names, trimmed and in lower case. */
+const columnNames = (header: string[] = []) => header.map((name) => name.trim().toLowerCase());
+
+/** Whether the first row, split on `separator`, names the email and points columns. */
+function hasRequiredColumns(csv: string, separator: CsvSeparator): boolean {
+  const names = columnNames(records(csv, separator, 1)[0]);
+  return names.includes('email') && names.includes('points');
+}
+
+/**
+ * The CSV's `email`, `points` and optional `note` columns, in any order and case, as rows to preview.
+ * Semicolons are tried only when commas don't find the columns, so a comma file is never read as anything else.
+ */
 export function parseImportCsv(text: string): ImportCsvResult {
-  const all = records(text.replace(/^\uFEFF/, ''));
-  const header = (all[0] ?? []).map((name) => name.trim().toLowerCase());
+  const csv = text.replace(/^\uFEFF/, '');
+  const separator = hasRequiredColumns(csv, ',') || !hasRequiredColumns(csv, ';') ? ',' : ';';
+  const all = records(csv, separator);
+  const header = columnNames(all[0]);
   const emailAt = header.indexOf('email');
   const pointsAt = header.indexOf('points');
   const noteAt = header.indexOf('note');
@@ -88,7 +104,7 @@ export function parseImportCsv(text: string): ImportCsvResult {
   if (rows.length === 0) return { error: 'empty' };
   if (rows.length > MAX_IMPORT_ROWS) return { error: 'too_many_rows' };
 
-  return { rows, error: null };
+  return { rows, separator, error: null };
 }
 
 /**

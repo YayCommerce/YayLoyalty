@@ -61,7 +61,7 @@ Assumptions, accepted:
 - The sample CSV stays comma-separated.
 
 ## Tasks
-- [ ] T1 Read semicolon files: `records()` takes the separator and can stop after the first row; `parseImportCsv()` picks the separator from that row, commas first, and returns it with the rows. `importIdForRows()` doesn't change. JS tests — `apps/admin/src/pages/tools/tools-import.csv.ts`, `tests/js/lib/tools-import.csv.test.ts` [size: S]
+- [x] T1 Read semicolon files: `records()` takes the separator and can stop after the first row; `parseImportCsv()` picks the separator from that row, commas first, and returns it with the rows. `importIdForRows()` doesn't change. JS tests — `apps/admin/src/pages/tools/tools-import.csv.ts`, `tests/js/lib/tools-import.csv.test.ts` [size: S]
 - [x] T2 Let `toCsv()` and `csvField()` take a separator, a comma by default, and quote a field that contains it. JS tests — `apps/admin/src/lib/helpers/csv.helper.ts`, `tests/js/lib/helpers/csv.helper.test.ts` [size: S]
 - [ ] T3 Write an errors file that imports again: keep the separator in the import state, through applying and the return to the preview after an expired session, and pass it to the preview; `downloadErrors()` writes the fixed English columns with the note, in that separator; remove `columnReason()`, which nothing else uses. JS test — `apps/admin/src/pages/tools/tools-import.use-import.ts`, `apps/admin/src/pages/tools/ToolsImportCard.tsx`, `apps/admin/src/pages/tools/ToolsImportPreview.tsx`, `apps/admin/src/pages/tools/tools-page.copy.ts`, `tests/js/pages/tools/import-errors-file.test.tsx` (new) [size: S]
 - [ ] T4 Add the round trip to the import spec: a semicolon file with a bad row, Download errors CSV, fix, import again — `tests/e2e/specs/tools-import.spec.ts` [size: S]

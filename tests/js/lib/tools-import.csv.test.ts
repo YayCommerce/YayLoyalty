@@ -10,8 +10,20 @@ describe('parseImportCsv @P-8', () => {
 
     expect(result.error).toBeNull();
     expect(result.rows).toEqual([
-      { row: 2, email: 'ann@example.com', points: '100', note: 'Moved, from old store', duplicate: false },
-      { row: 3, email: 'bob@example.com', points: '-5', note: '', duplicate: false },
+      {
+        row: 2,
+        email: 'ann@example.com',
+        points: '100',
+        note: 'Moved, from old store',
+        duplicate: false,
+      },
+      {
+        row: 3,
+        email: 'bob@example.com',
+        points: '-5',
+        note: '',
+        duplicate: false,
+      },
     ]);
   });
 
@@ -55,5 +67,42 @@ describe('importIdForRows @P-8', () => {
 
   test('changes when a row changes', () => {
     expect(idOf('email,points\nann@example.com,11')).not.toBe(idOf('email,points\nann@example.com,10'));
+  });
+});
+
+describe('parseImportCsv with semicolons @P-51', () => {
+  test('reads the same data as with commas, with a BOM, CRLF and empty columns at the end', () => {
+    const comma = parseImportCsv('email,points,note\nann@example.com,100,Old shop\nbob@example.com,-5,');
+    const semicolon = parseImportCsv(
+      '\uFEFFemail;points;note;;\r\nann@example.com;100;Old shop;;\r\nbob@example.com;-5;;;\r\n;;;;\r\n',
+    );
+
+    expect(comma).toMatchObject({ separator: ',', error: null });
+    expect(semicolon).toMatchObject({ separator: ';', error: null });
+    expect(semicolon.rows).toEqual(comma.rows);
+    expect(importIdForRows(semicolon.rows)).toBe(importIdForRows(comma.rows));
+  });
+
+  test.each([',', ';'])('keeps a quoted note whole when fields are split on %s', (separator) => {
+    const text = [
+      ['email', 'points', 'note'],
+      ['ann@example.com', '10', '"Tết; tặng, thêm"'],
+    ];
+    const { rows } = parseImportCsv(text.map((fields) => fields.join(separator)).join('\n'));
+
+    expect(rows).toMatchObject([{ email: 'ann@example.com', points: '10', note: 'Tết; tặng, thêm' }]);
+  });
+
+  test('still reads a comma file with commas when a column name or a note holds a semicolon', () => {
+    const result = parseImportCsv('id;ref,points,email,note\n7;x,10,ann@example.com,a;b');
+
+    expect(result).toMatchObject({
+      separator: ',',
+      rows: [{ email: 'ann@example.com', points: '10', note: 'a;b' }],
+    });
+  });
+
+  test.each(['email\tpoints\nann@example.com\t10', 'mail;amount\nann@example.com;10'])('refuses %j', (text) => {
+    expect(parseImportCsv(text).error).toBe('missing_columns');
   });
 });
