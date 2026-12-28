@@ -9,7 +9,7 @@ picture: confirmed 2026-12-28
 mockup:
 type: fix
 branch: fix/p-55-stop-the-jobs-on-every-site-when-the-network
-pr:
+pr: 368
 editions: [pro, lite]
 created: 2026-12-28
 ---
