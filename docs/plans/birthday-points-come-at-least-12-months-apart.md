@@ -9,7 +9,7 @@ picture: confirmed 2026-12-28
 mockup:
 type: fix
 branch: fix/p-45-birthday-points-come-at-least-12-months-apart
-pr:
+pr: 358
 editions: [pro]
 created: 2026-12-28
 ---
