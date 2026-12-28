@@ -41,6 +41,7 @@ use YayLoyalty\Pro\Referrals\ReferralCodeAssigner;
 use YayLoyalty\Pro\Referrals\ReferralCoupon;
 use YayLoyalty\Pro\Referrals\ReferralEarnRow;
 use YayLoyalty\Pro\Referrals\ReferralLifecycle;
+use YayLoyalty\Pro\Referrals\ReferralPayGuard;
 use YayLoyalty\Pro\Referrals\ReferralPayout;
 use YayLoyalty\Pro\Referrals\ReferralRunner;
 use YayLoyalty\Pro\Referrals\ReferralUnpaidNotice;
@@ -188,6 +189,7 @@ final class YayLoyaltyPro {
         $referral_cart_sync = new ReferralCartSync( $referrals, $referral_coupon );
         $referral_cart_sync->register();
         ( new ReferralUnpaidNotice( $referral_cart_sync ) )->register();
+        ( new ReferralPayGuard() )->register();
         $referral_payout    = new ReferralPayout( $referrals );
         $referral_lifecycle = new ReferralLifecycle( $referrals, $referral_payout );
         $referral_lifecycle->register();

@@ -121,6 +121,11 @@ final class ClassicCheckoutAdapter {
             return;
         }
 
+        // An error already stops this payment, so spending now would only be returned.
+        if ( wc_notice_count( 'error' ) > 0 ) {
+            return;
+        }
+
         try {
             $outcome = $this->service->pay( $order );
         } catch ( \Throwable $e ) {
