@@ -785,12 +785,12 @@ function SortableCampaignRow({
           <GripVertical className="size-4" />
         </button>
       </TableCell>
-      <TableCell>
+      <TableCell className="py-2">
         <div className="flex items-center gap-1.5">
           <Button
             variant="link"
             size="sm"
-            className="h-auto p-0 font-semibold"
+            className="h-auto w-max max-w-52 p-0 text-left font-semibold wrap-anywhere whitespace-normal 2xl:max-w-80"
             onClick={() => navigate(`/campaigns/${row.id}/edit`)}
           >
             {row.name}

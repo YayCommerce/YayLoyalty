@@ -66,6 +66,7 @@ Assumptions, accepted:
 - [x] T3 Write an errors file that imports again: keep the separator in the import state, through applying and the return to the preview after an expired session, and pass it to the preview; `downloadErrors()` writes the fixed English columns with the note, in that separator; remove `columnReason()`, which nothing else uses. JS test — `apps/admin/src/pages/tools/tools-import.use-import.ts`, `apps/admin/src/pages/tools/ToolsImportCard.tsx`, `apps/admin/src/pages/tools/ToolsImportPreview.tsx`, `apps/admin/src/pages/tools/tools-page.copy.ts`, `tests/js/pages/tools/import-errors-file.test.tsx` (new) [size: S]
 - [x] T4 Add the round trip to the import spec: a semicolon file with a bad row, Download errors CSV, fix, import again — `tests/e2e/specs/tools-import.spec.ts` [size: S]
 - [x] T5 Document the separator and the new tests — `docs/knowledge/helpers.md`, `docs/knowledge/testing.md`, `docs/knowledge/e2e.md` [size: S]
+- [x] T6 Keep long names and the phone layout on the screen (BL-94, added on the user's request on 2026-12-28): names wrap in the Rewards and Campaigns lists, page titles wrap, the quick reasons in Adjust points become two rows on a phone, and the import preview's filter scrolls inside its card — `apps/admin/src/components/layout/PageLayout.tsx`, `apps/admin/src/pro/campaigns/CampaignTable.tsx`, `apps/admin/src/pro/rewards/RewardTableRow.tsx`, `apps/admin/src/pages/customers/components/adjust-points/AdjustPointsReasonField.tsx`, `apps/admin/src/pages/tools/ToolsImportPreview.tsx` [size: S]
 
 ## Verify
 - ✅ The same data with commas and with semicolons gives the same rows and the same import id, with a BOM, CRLF and trailing empty columns too (js) — proof: `yayh test run js` → passed
@@ -85,6 +86,8 @@ Assumptions, accepted:
 - ✅ In the browser, on the Free copy: the semicolon import, the errors round trip and the 1.1.1 file work the same — proof: live script on a copy without `includes/Pro` → 35 of 35
 - ✅ In the browser: the sample CSV and the Customers export are the same as before the change — proof: downloads compared → sample header unchanged; Customers export identical by checksum on both builds
 - ✅ In the browser: an errors file with points `-1,000` and `+1,000` imports once the comma is removed, and a formula after a comma in a note is written as text — proof: live script and database read on Pro and Free, both separators → as written
+- ✅ In the browser, 191-character names, with and without spaces: whole in the Rewards and Campaigns lists with no sideways scroll at 1300px, and whole in the campaign editor and performance titles at 1300px and 375px; a short name's row keeps its size — proof: measured on the old and new Pro builds → 2384px and 2416px of sideways scroll before, 0 after; short row 52px on both
+- ✅ In the browser at 375px: Adjust points doesn't scroll sideways and every quick reason can be picked, also with longer labels; the import filter stays in its card and its last option can be used — proof: measured with screenshots on Pro and Free → dialog 374px in 341px before, nothing over after
 
 ## Risks
 - A comma file read as semicolons would import wrong notes or points. Commas are tried first, and semicolons only for a file that is refused today.

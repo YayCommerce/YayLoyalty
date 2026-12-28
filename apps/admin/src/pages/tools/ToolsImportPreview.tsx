@@ -76,13 +76,20 @@ export function ToolsImportPreview({
       </Alert>
 
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <Segmented size="sm" value={filter} onValueChange={(value) => value && setFilter(value as Filter)}>
-          <SegmentedItem value="all">{copy.filterAll()}</SegmentedItem>
-          <SegmentedItem value="ready">{copy.filterReady()}</SegmentedItem>
-          <SegmentedItem value="error">{copy.filterErrors()}</SegmentedItem>
-          <SegmentedItem value="already_imported">{copy.filterImported()}</SegmentedItem>
-          {earlier > 0 ? <SegmentedItem value="imported_before">{copy.filterImportedBefore()}</SegmentedItem> : null}
-        </Segmented>
+        <div className="overflow-x-auto">
+          <Segmented
+            size="sm"
+            className="w-max"
+            value={filter}
+            onValueChange={(value) => value && setFilter(value as Filter)}
+          >
+            <SegmentedItem value="all">{copy.filterAll()}</SegmentedItem>
+            <SegmentedItem value="ready">{copy.filterReady()}</SegmentedItem>
+            <SegmentedItem value="error">{copy.filterErrors()}</SegmentedItem>
+            <SegmentedItem value="already_imported">{copy.filterImported()}</SegmentedItem>
+            {earlier > 0 ? <SegmentedItem value="imported_before">{copy.filterImportedBefore()}</SegmentedItem> : null}
+          </Segmented>
+        </div>
         {errors.length > 0 ? (
           <Button variant="link" size="sm" onClick={downloadErrors}>
             {copy.downloadErrors()}

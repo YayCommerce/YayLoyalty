@@ -27,10 +27,14 @@ export function AdjustPointsReasonField({ reason, onChange }: { reason: string; 
             const preset = presets.find((item) => item.label === label);
             if (preset) onChange(preset.text);
           }}
-          className="w-full"
+          className="w-full max-sm:grid max-sm:h-auto max-sm:grid-cols-2 max-sm:rounded-2xl"
         >
           {presets.map((preset) => (
-            <SegmentedItem key={preset.label} value={preset.label} className="flex-1">
+            <SegmentedItem
+              key={preset.label}
+              value={preset.label}
+              className="flex-1 max-sm:h-auto max-sm:min-h-7 max-sm:whitespace-normal"
+            >
               {preset.label}
             </SegmentedItem>
           ))}

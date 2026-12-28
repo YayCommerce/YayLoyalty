@@ -2,12 +2,13 @@
 id: BL-94
 title: Long names and the phone layout overflow in admin lists
 kind: deferred
-status: open
+status: planned:P-51
 from: P-49
 affects: []
 default: 
 decision:
 created: 2026-12-28
+settled: 2026-12-28
 ---
 # BL-94 Long names and the phone layout overflow in admin lists
 
