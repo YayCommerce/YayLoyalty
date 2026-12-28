@@ -1,7 +1,7 @@
 ---
 area: conventions
 updated: 2026-12-28
-updated_ref: ef13cbdf
+updated_ref: dbaf9ace
 covers: [includes/Utils/, includes/Models/AbstractModel.php, includes/Helpers/SettingsHelper.php, includes/Controllers/BaseRestController.php, includes/Enums/]
 ---
 
