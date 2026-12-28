@@ -576,6 +576,10 @@ final class RedemptionService {
         $has_own_message = in_array( $key, [ self::REASON_REWARDS_REMOVED, self::REASON_DISCOUNT_REMOVED, self::REASON_REWARD_UNAVAILABLE ], true );
         $message         = $is_changed && ! $has_own_message ? $this->changed_message( $shown, $quote->get_value() ) : null;
 
+        if ( null === $key && null === $message ) {
+            $message = self::changed_points_message( $shown->get_points(), $quote->get_points() );
+        }
+
         return [
             'key'     => null !== $message ? self::REASON_DISCOUNT_CHANGED : (string) $key,
             'message' => $message ?? self::message_for( (string) $key ),
@@ -595,6 +599,12 @@ final class RedemptionService {
 
         /* translators: 1: the discount the page showed, as "$6.00"; 2: the discount now, as "$1.00". */
         return sprintf( __( 'Your points discount changed from %1$s to %2$s. Check the new total and place your order again.', 'yayloyalty' ), $before, $after );
+    }
+
+    /** The same money off for another number of points, as when the order caps the discount and the rate changes. */
+    private static function changed_points_message( int $before, int $after ): string {
+        /* translators: 1: points now, as "2,000"; 2: the store's points label, as "points"; 3: points before, as "1,000". */
+        return sprintf( __( 'Your points discount now uses %1$s %2$s instead of %3$s. Check it and place your order again.', 'yayloyalty' ), number_format_i18n( $after ), SettingsHelper::points_label( $after ), number_format_i18n( $before ) );
     }
 
     /**

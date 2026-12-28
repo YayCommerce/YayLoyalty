@@ -5,6 +5,7 @@ use YayLoyalty\Engine\Redemption\Adapters\ClassicCheckoutAdapter;
 use YayLoyalty\Engine\Redemption\RedemptionService;
 use YayLoyalty\Engine\Rewards\ContextFactory;
 use YayLoyalty\Engine\Storefront\RedeemCard;
+use YayLoyalty\Models\Reward;
 use YayLoyalty\Repositories\CustomerRepository;
 use YayLoyalty\Repositories\RewardRepository;
 
@@ -199,6 +200,25 @@ final class ShownPointsTest extends DeclinedPaymentTestCase {
         $this->assertStringContainsString( 'changed from $6.00 to $2.00.', $this->classic_errors( self::shown( 600 ) )[0] );
     }
 
+    public function test_the_same_money_for_more_points_names_the_points() {
+        $this->use_gateway( ScriptedGateway::APPROVE );
+        $this->set_rate( 20, Reward::REDEMPTION_MODE_AUTO_MAX );
+        WC()->cart->add_to_cart( $this->product( 10, [ 'virtual' => true ] )->get_id() );
+        $this->intent->set( 200 );
+        $this->pick( [] );
+        $this->assertSame( 0.0, $this->total() );
+        $this->set_rate( 40, Reward::REDEMPTION_MODE_AUTO_MAX );
+
+        $message = 'Your points discount now uses 400 points instead of 200. Check it and place your order again.';
+        $this->assertSame( [ $message ], $this->classic_errors( self::shown( 200, '10.00' ) ) );
+        $this->assertSame( [], $this->classic_errors( self::shown( 400, '10.00' ) ) );
+
+        $refused = $this->pay_through_the_block( null, self::shown( 200, '10.00' ) );
+        $this->assertSame( 409, $refused->get_status() );
+        $this->assertSame( 'yayloyalty_redeem_discount_changed', $refused->get_data()['code'] );
+        $this->assertStringContainsString( $message, $refused->get_data()['message'] );
+    }
+
     /** @return array<string, array{0: array}> */
     public function values_not_compared(): array {
         return [
@@ -237,9 +257,9 @@ final class ShownPointsTest extends DeclinedPaymentTestCase {
     }
 
     /** What a merchant does while the page is open; the next request reads it afresh. */
-    private function set_rate( int $points_per_unit ): void {
+    private function set_rate( int $points_per_unit, string $mode = Reward::REDEMPTION_MODE_FREE_INPUT ): void {
         $reward = $this->flexible();
-        $config = array_merge( $reward->get_config(), [ 'points_per_currency_unit' => $points_per_unit ] );
+        $config = array_merge( $reward->get_config(), [ 'points_per_currency_unit' => $points_per_unit, 'redemption_mode' => $mode ] );
         ( new RewardRepository() )->update( (int) $reward->get_id(), [ 'config' => wp_json_encode( $config ) ], [ '%s' ] );
         $this->forget_the_points_discount();
     }
