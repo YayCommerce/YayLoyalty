@@ -108,6 +108,8 @@ if ( ! function_exists( 'YayLoyalty\\plugin_init' ) ) {
 
         YayLoyalty::initialize();
         I18n::load_translations();
+        // After a switch WordPress reloads one of the two files at most, so the point names could differ from the storefront's.
+        add_action( 'change_locale', [ I18n::class, 'load_translations' ] );
     }
 }
 

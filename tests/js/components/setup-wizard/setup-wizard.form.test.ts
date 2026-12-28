@@ -43,6 +43,16 @@ describe('setup wizard point names @P-54', () => {
     expect(names(changes)).toEqual(sent);
   });
 
+  test('a name sent by a failed attempt is sent again when taken back', () => {
+    const failed = toSetupPayload({ ...setupDefaults(), pointsLabelPlural: 'Stars' });
+    const retry = toSetupPayload({ ...setupDefaults(), pointsLabelPlural: '' }, failed);
+
+    expect(retry).toHaveProperty('points_label_plural', 'điểm thưởng');
+    expect(retry).not.toHaveProperty('points_label_singular');
+    // A third attempt still carries it.
+    expect(toSetupPayload(setupDefaults(), retry)).toHaveProperty('points_label_plural', 'điểm thưởng');
+  });
+
   test('the review shows the suggestion for an emptied name', () => {
     const form = { ...setupDefaults(), pointsLabelSingular: '', pointsLabelPlural: 'Stars' };
 

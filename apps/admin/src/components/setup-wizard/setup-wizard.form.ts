@@ -75,15 +75,20 @@ export function pointsName<F extends 'pointsLabelSingular' | 'pointsLabelPlural'
   return form[field].trim() || setupDefaults()[field];
 }
 
-/** The wizard's answers. A name left as suggested is not sent: once stored, it would stop following the site language. */
-export function toSetupPayload(form: SetupForm): SetupUpdate {
+/**
+ * The wizard's answers. A name left as suggested is not sent: once stored, it would stop following the site language.
+ * One sent by `failed`, an attempt that ended in an error, is sent again: it may have been stored before the error.
+ */
+export function toSetupPayload(form: SetupForm, failed?: SetupUpdate): SetupUpdate {
   const suggested = setupDefaults();
   const singular = pointsName(form, 'pointsLabelSingular');
   const plural = pointsName(form, 'pointsLabelPlural');
 
   return {
-    ...(singular !== suggested.pointsLabelSingular && { points_label_singular: singular }),
-    ...(plural !== suggested.pointsLabelPlural && { points_label_plural: plural }),
+    ...((singular !== suggested.pointsLabelSingular || failed?.points_label_singular) && {
+      points_label_singular: singular,
+    }),
+    ...((plural !== suggested.pointsLabelPlural || failed?.points_label_plural) && { points_label_plural: plural }),
     // An amount of 0 has no rate; both rates below send 0 so the server refuses it rather than store a guess.
     purchase: { points_per_unit: rateFromSpend(form.earnSpend, form.earnPoints) ?? 0 },
     signup: { enabled: form.signupEnabled, points: form.signupPoints },

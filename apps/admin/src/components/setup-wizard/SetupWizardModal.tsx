@@ -42,7 +42,7 @@ export function SetupWizardModal({ onClose }: { onClose: () => void }) {
   };
 
   const finish = () => {
-    complete.mutate(toSetupPayload(form.getValues()), {
+    complete.mutate(toSetupPayload(form.getValues(), complete.isError ? complete.variables : undefined), {
       onSuccess: () => {
         toast.success(__('Your loyalty program is on.', 'yayloyalty'));
         onClose();
