@@ -65,6 +65,7 @@ final class Handover {
         add_filter( 'yaymatik_email_hold', [ $this, 'hold_capped_send' ], 10, 2 );
         add_action( 'yaymatik_email_sent', [ $this, 'count_send' ] );
         add_filter( 'yayloyalty_localize_admin_data', [ $this, 'add_referral_workflows' ] );
+        add_filter( 'yayloyalty_localize_admin_data', [ $this, 'add_tier_workflows' ] );
     }
 
     /**
@@ -91,6 +92,28 @@ final class Handover {
             'friend_joined_active'       => self::is_trigger_active( 'yayloyalty_referred_friend_signed_up' ),
             'friend_joined_template_url' => self::template_url( 'yayloyalty_referral_friend_joined' ),
             'workflows_url'              => esc_url_raw( admin_url( 'admin.php?page=yaymatik#/workflows' ) ),
+        ];
+
+        return $data;
+    }
+
+    /**
+     * For the Tiers page's "Improve with YayMatik" dialog: whether a workflow celebrates a new tier, and the
+     * template to start from. YayLoyalty sends no tier email, so there is nothing to hand over. Absent
+     * without a YayMatik that can tell whether a trigger is in use.
+     *
+     * @param mixed $data The admin SPA's localized data.
+     * @return mixed
+     */
+    public function add_tier_workflows( $data ) {
+        if ( ! is_array( $data ) || ! is_callable( [ 'YayMatik\\Extension\\YayMatik', 'is_trigger_active' ] ) ) {
+            return $data;
+        }
+
+        $data['yaymatik_tier'] = [
+            'reached_active' => self::is_trigger_active( 'yayloyalty_tier_reached' ),
+            'template_url'   => self::template_url( 'yayloyalty_tier_coupon' ),
+            'workflows_url'  => esc_url_raw( admin_url( 'admin.php?page=yaymatik#/workflows' ) ),
         ];
 
         return $data;
@@ -199,18 +222,9 @@ final class Handover {
 
         $state = self::state( $feature );
 
-        if ( null === $state ) {
-            return $row;
+        if ( null !== $state ) {
+            $row['handover'] = $state;
         }
-
-        // A referral payout's Points earned email moves on its own feature: shown on the same row once a workflow holds it.
-        $referral = self::EARNED_FEATURE === $feature ? self::state( self::REFERRAL_FEATURE ) : null;
-
-        if ( null !== $referral && [] !== $referral['workflows'] ) {
-            $state['referral'] = $referral;
-        }
-
-        $row['handover'] = $state;
 
         return $row;
     }

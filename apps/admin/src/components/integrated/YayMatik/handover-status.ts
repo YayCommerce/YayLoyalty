@@ -1,6 +1,4 @@
-import { __, sprintf } from '@wordpress/i18n';
-
-import { EmailHandover, EmailItem } from '@/lib/schema/emails.schema';
+import { EmailHandover } from '@/lib/schema/emails.schema';
 
 /**
  * Who sends one email:
@@ -52,25 +50,3 @@ export function toHandoverStatus(handover: EmailHandover, enabled: boolean): Han
   return { kind: 'own', upgradeUrl: handover.upgrade_url };
 }
 
-export type HandoverRow = { key: string; title: string; handover: EmailHandover; enabled: boolean };
-
-/** One line per email a workflow can take over, and one more for Points earned's referral payouts once a workflow holds them. */
-export function toHandoverRows(items: (EmailItem & { handover: EmailHandover })[]): HandoverRow[] {
-  return items.flatMap((email) => {
-    const row = { key: email.id, title: email.title, handover: email.handover, enabled: email.enabled };
-    const referral = email.handover.referral;
-
-    return referral
-      ? [
-          row,
-          {
-            key: `${email.id}-referral`,
-            /* translators: %s: the email's title, e.g. "Points earned". */
-            title: sprintf(__('%s for referral rewards', 'yayloyalty'), email.title),
-            handover: referral,
-            enabled: email.enabled,
-          },
-        ]
-      : [row];
-  });
-}

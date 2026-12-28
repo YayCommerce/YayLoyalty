@@ -3,10 +3,10 @@ import { __ } from '@wordpress/i18n';
 
 import { cn } from '@/lib/utils';
 import PageLayout from '@/components/layout/PageLayout';
+import { ReferralWorkflowsDialog } from '../integrated/YayMatik/ReferralWorkflowsDialog';
 import { APPROVALS_COPY } from './approvals/approvals.copy';
 import { ReferralApprovalsBadge } from './approvals/ReferralApprovalsBadge';
 import { REFERRALS_COPY } from './referrals.copy';
-import { ReferralWorkflowsDialog } from './ReferralWorkflowsDialog';
 
 /** The Referral tabs. Labels are functions, so `__()` runs after the locale loads. */
 const REFERRAL_TABS = [

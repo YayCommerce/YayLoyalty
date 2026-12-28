@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 
 import { EmailHandover } from '@/lib/schema/emails.schema';
-import { toHandoverRows, toHandoverStatus } from '@/components/integrated/YayMatik/handover-status';
+import { toHandoverStatus } from '@/components/integrated/YayMatik/handover-status';
 
 const workflow = (name: string, active: boolean) => ({ name, url: `https://example.test/wf/${name}`, active });
 
@@ -73,27 +73,3 @@ describe('toHandoverStatus @P-14', () => {
   });
 });
 
-describe('toHandoverRows @P-15', () => {
-  const email = (handover: EmailHandover) => ({
-    id: 'yayloyalty_points_earned',
-    title: 'Points earned',
-    description: '',
-    recipient: 'customer' as const,
-    enabled: true,
-    manual: false,
-    edit_url: '',
-    handover,
-  });
-
-  test('adds a line for referral payouts once a workflow holds them', () => {
-    const referral = handover({ replaced: true, workflows: [workflow('r', true)] });
-    const rows = toHandoverRows([email(handover({ referral }))]);
-
-    expect(rows.map((row) => row.title)).toEqual(['Points earned', 'Points earned for referral rewards']);
-    expect(toHandoverStatus(rows[1].handover, rows[1].enabled)).toMatchObject({ kind: 'sent', names: 'r' });
-  });
-
-  test('one line without a referral hand-over', () => {
-    expect(toHandoverRows([email(handover({}))])).toHaveLength(1);
-  });
-});

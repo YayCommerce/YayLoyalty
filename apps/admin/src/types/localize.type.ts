@@ -67,6 +67,15 @@ export type AdminData = {
   has_subscriptions?: boolean;
   /** Mirrors Handover::add_referral_workflows(): the Referral page's YayMatik dialog. Absent without YayMatik. */
   yaymatik_referral?: ReferralWorkflows;
+  /** Mirrors Handover::add_tier_workflows(): the Tiers page's YayMatik dialog. Absent without YayMatik. */
+  yaymatik_tier?: TierWorkflows;
+};
+
+export type TierWorkflows = {
+  /** An active workflow starts from "Customer reached a tier". */
+  reached_active: boolean;
+  template_url: string;
+  workflows_url: string;
 };
 
 export type ReferralWorkflows = {

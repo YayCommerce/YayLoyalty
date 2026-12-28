@@ -42,6 +42,7 @@ export { ReferralSettingsPage } from './referral/settings/ReferralSettingsPage';
 export { RewardCreator, RewardEditor } from './rewards/editor/RewardEditor';
 export { RewardTable } from './rewards/RewardTable';
 export { TierCatalog } from './tiers/TierCatalog';
+export { TierWorkflowsDialog } from './integrated/YayMatik/TierWorkflowsDialog';
 export { TierModeCard } from './tiers/TierModeCard';
 export { TierSwitchCard } from './tiers/TierSwitchCard';
 export { useTiersEnabled } from './tiers/tiers.queries';

@@ -117,6 +117,34 @@ final class HandoverTest extends TestCase {
 
 	public function test_no_referral_workflows_without_yaymatik() {
 		$this->assertSame( [ 'x' => 1 ], ( new Handover() )->add_referral_workflows( [ 'x' => 1 ] ) );
+		$this->assertSame( [ 'x' => 1 ], ( new Handover() )->add_tier_workflows( [ 'x' => 1 ] ) );
+	}
+
+	/**
+	 * @runInSeparateProcess
+	 * @preserveGlobalState disabled
+	 */
+	public function test_the_tiers_page_gets_whether_a_workflow_celebrates_a_tier() {
+		require_once __DIR__ . '/FakeYayMatik.php';
+		Functions\when( 'esc_url_raw' )->returnArg();
+		Functions\when( 'admin_url' )->alias(
+			static function ( $path ) {
+				return 'https://example.test/wp-admin/' . $path;
+			}
+		);
+		$handover = new Handover();
+
+		$this->assertSame(
+			[
+				'reached_active' => false,
+				'template_url'   => 'https://example.test/wp-admin/admin.php?page=yaymatik#/workflows/templates/yayloyalty_tier_coupon',
+				'workflows_url'  => 'https://example.test/wp-admin/admin.php?page=yaymatik#/workflows',
+			],
+			$handover->add_tier_workflows( [] )['yaymatik_tier']
+		);
+
+		\YayMatik\Extension\YayMatik::$active = [ 'yayloyalty_tier_reached' ];
+		$this->assertTrue( $handover->add_tier_workflows( [] )['yaymatik_tier']['reached_active'] );
 	}
 
 	/**
@@ -220,34 +248,6 @@ final class HandoverTest extends TestCase {
 		$this->assertTrue( $handover->add_email_state( [ 'id' => 'x' ], self::email( Handover::EARNED_EMAIL_ID ) )['handover']['replaced'] );
 		$this->assertFalse( $handover->add_email_state( [ 'id' => 'x' ], self::email( Handover::BIRTHDAY_EMAIL_ID ) )['handover']['replaced'] );
 		$this->assertSame( [ 'id' => 'x' ], $handover->add_email_state( [ 'id' => 'x' ], self::email( 'yayloyalty_points_adjusted' ) ) );
-	}
-
-	/**
-	 * @runInSeparateProcess
-	 * @preserveGlobalState disabled
-	 */
-	public function test_the_points_earned_row_shows_who_sends_referral_payouts_once_a_workflow_holds_them() {
-		require_once __DIR__ . '/FakeYayMatik.php';
-		Functions\when( 'esc_url_raw' )->returnArg();
-		$handover = new Handover();
-		$earned   = self::email( Handover::EARNED_EMAIL_ID );
-
-		$this->assertArrayNotHasKey( 'referral', $handover->add_email_state( [], $earned )['handover'], 'No workflow holds it.' );
-
-		\YayMatik\Extension\YayMatik::$replaced                                = [ Handover::REFERRAL_FEATURE ];
-		\YayMatik\Extension\YayMatik::$workflows[ Handover::REFERRAL_FEATURE ] = [
-			[
-				'name'   => 'Referral reward',
-				'url'    => 'https://example.test/wf/9',
-				'active' => true,
-			],
-		];
-		$row = $handover->add_email_state( [], $earned );
-
-		$this->assertFalse( $row['handover']['replaced'], 'Points earned itself is still YayLoyalty’s.' );
-		$this->assertTrue( $row['handover']['referral']['replaced'] );
-		$this->assertSame( 'Referral reward', $row['handover']['referral']['workflows'][0]['name'] );
-		$this->assertArrayNotHasKey( 'referral', $handover->add_email_state( [], self::email( Handover::EXPIRING_EMAIL_ID ) )['handover'] );
 	}
 
 	public function test_a_workflow_holding_a_capped_email_stops_at_the_weekly_limit() {
