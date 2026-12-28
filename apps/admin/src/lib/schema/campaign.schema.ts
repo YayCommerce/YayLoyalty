@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { __ } from '@wordpress/i18n';
 
 import { dateToStored } from '@/lib/helpers/format.helper';
+import { characterLimitError, isOverCharacterLimit } from '@/lib/helpers/text.helper';
 import { IS_PRO_BUILD } from '@/lib/is-pro-build';
 import type { RoundingMode } from '@/lib/points-math/points-math';
 import { conditionListSchema } from '@/lib/schema/condition-match.schema';
@@ -249,6 +250,9 @@ export const campaignConditionSchema = z.object({
 
 export type CampaignCondition = z.infer<typeof campaignConditionSchema>;
 
+/** Mirrors Campaign::NAME_MAX, the source of truth. */
+export const CAMPAIGN_NAME_MAX = 191;
+
 /**
  * Mirrors CampaignRestController::update_item()'s mutable fields, the source of truth.
  * The write body for PUT campaigns/{id}. No slug or trigger: both are immutable after create. No priority:
@@ -256,7 +260,14 @@ export type CampaignCondition = z.infer<typeof campaignConditionSchema>;
  */
 export const campaignUpdateInputSchema = z
   .object({
-    name: z.string().trim().min(1, __('A campaign needs a name.', 'yayloyalty')),
+    name: z
+      .string()
+      .trim()
+      .min(1, __('A campaign needs a name.', 'yayloyalty'))
+      .refine(
+        (name) => !isOverCharacterLimit(name, CAMPAIGN_NAME_MAX),
+        () => ({ message: characterLimitError(CAMPAIGN_NAME_MAX) }),
+      ),
     status: statusSchema,
     /** Loose on purpose; see campaignSchema.config. */
     config: z.record(z.string(), z.unknown()),
