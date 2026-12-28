@@ -1,7 +1,7 @@
 ---
 id: P-46
 title: Adjust points and Grant points refuse numbers above 9 digits
-status: in-progress
+status: done
 from: BS-35
 roadmap: R-56
 design:
@@ -67,5 +67,6 @@ A number a merchant types or pastes by mistake can no longer turn into a wrong p
 
 ## Risks
 - **Someone's own script sends more than 9 digits to these routes:** it now gets a 400. Intended by the brief; the response's details name the allowed range.
+- **A balance already over 9 digits can't be undone in one adjustment any more.** A few billion takes several; one that wrapped to a huge number can't realistically be corrected in the admin. Accepted, because the brief leaves no exception and the plugin has few users; the repair is BL-92.
 - **The two copies of the limit drift apart:** the server still refuses, but the dialog would then show only WordPress's "Invalid parameter(s): points". The "Mirrors" note is the guard.
 - **Roll back:** revert the PR. Nothing is stored, so there is nothing to undo.

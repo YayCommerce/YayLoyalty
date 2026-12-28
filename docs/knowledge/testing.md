@@ -1,7 +1,7 @@
 ---
 area: testing
 updated: 2026-12-28
-updated_ref: 682248b0
+updated_ref: ddd82efa
 covers: [tests/php/, tests/js/, tests/unit/, tests/integration/, tests/bootstrap.php, phpunit.xml.dist, phpunit-integration.xml.dist, tests/e2e/.wp-env.json]
 ---
 
@@ -130,6 +130,8 @@ Run one test with `vendor/bin/phpunit -c tests/php/unit.xml.dist --filter <Name>
 | `customers/export` (ids in list order, then their rows) | integration | important | `tests/php/integration/Controllers/CustomerExportRestControllerTest.php` @P-23 | `includes/Controllers/CustomerExportRestController.php` |
 | Bulk Adjust points: each customer once, a changed count confirmed again, a retry under the same run id | js | critical | `tests/js/pages/customers/bulk-adjust-once.test.tsx` @P-40 | `apps/admin/src/pages/customers/customers-page.matching-customers.ts`, `customers-page.bulk-actions.ts` |
 | `POST customers/{id}/adjust` with a repeated `run_id`: one row, one email | integration | critical | `tests/php/integration/Controllers/CustomerRestControllerTest.php` @P-40 | `includes/Controllers/CustomerRestController.php` |
+| Manual points over 9 digits: refused before the cast, nothing written | integration | critical | `tests/php/integration/Controllers/CustomerRestControllerTest.php`, `OrderPointsRestControllerTest.php` @P-46 | `includes/Controllers/Schemas/CustomerRouteArgs.php`, `OrderPointsRouteArgs.php` |
+| The same limit in the Adjust points dialog and the order's Loyalty points box | js | important | `tests/js/pages/customers/adjust-points-limit.test.ts`, `tests/js/admin/order-missing-points.test.ts` @P-46 | `apps/admin/src/pages/customers/components/customers-adjust-points.form-state.ts`, `assets/admin/order-missing-points.js` |
 | `fetchCustomersForExport` (every customer once, past 50,000) | js | important | `tests/js/pages/customers/customers-page.export.test.ts` @P-23 | `apps/admin/src/pages/customers/customers-page.export.ts` |
 | `csvField` (formulas written as text) | js | important | `tests/js/lib/helpers/csv.helper.test.ts` @BL-60 | `apps/admin/src/lib/helpers/csv.helper.ts` |
 | `CouponProvider::drop_stale_rewards` | integration | important | `tests/php/integration/Engine/Redemption/RewardShippingTest.php` @P-11 | `includes/Engine/Redemption/CouponProvider.php` |
