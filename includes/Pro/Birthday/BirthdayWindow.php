@@ -4,8 +4,7 @@ namespace YayLoyalty\Pro\Birthday;
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Birthday date maths on site-calendar days. A Feb 29 birthday is kept on Feb 28 in other years,
- * so it is paid every year rather than one year in four.
+ * Birthday date maths on site-calendar days. A Feb 29 birthday comes in leap years only, never on Feb 28.
  */
 final class BirthdayWindow {
 
@@ -17,12 +16,12 @@ final class BirthdayWindow {
     public static function next( int $month, int $day, \DateTimeImmutable $site_today ): array {
         $today = $site_today->setTime( 0, 0 );
         $year  = (int) $today->format( 'Y' );
-        $date  = self::occurrence( $month, $day, $year, $today );
 
-        if ( $date < $today ) {
+        while ( ! checkdate( $month, $day, $year ) || $today->setDate( $year, $month, $day ) < $today ) {
             ++$year;
-            $date = self::occurrence( $month, $day, $year, $today );
         }
+
+        $date = $today->setDate( $year, $month, $day );
 
         return [
             'year'       => $year,
@@ -40,35 +39,14 @@ final class BirthdayWindow {
         $days  = [];
 
         for ( $offset = 0; $offset <= $days_before; $offset++ ) {
-            $date  = $today->modify( '+' . $offset . ' days' );
-            $month = (int) $date->format( 'n' );
-            $day   = (int) $date->format( 'j' );
+            $date = $today->modify( '+' . $offset . ' days' );
 
             $days[] = [
-                'month' => $month,
-                'day'   => $day,
+                'month' => (int) $date->format( 'n' ),
+                'day'   => (int) $date->format( 'j' ),
             ];
-
-            if ( 2 === $month && 28 === $day && ! self::is_leap( (int) $date->format( 'Y' ) ) ) {
-                $days[] = [
-                    'month' => 2,
-                    'day'   => 29,
-                ];
-            }
         }
 
         return $days;
-    }
-
-    private static function occurrence( int $month, int $day, int $year, \DateTimeImmutable $today ): \DateTimeImmutable {
-        if ( 2 === $month && 29 === $day && ! self::is_leap( $year ) ) {
-            $day = 28;
-        }
-
-        return $today->setDate( $year, $month, $day );
-    }
-
-    private static function is_leap( int $year ): bool {
-        return checkdate( 2, 29, $year );
     }
 }
