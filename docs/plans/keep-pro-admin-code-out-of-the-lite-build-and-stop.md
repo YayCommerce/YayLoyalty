@@ -40,17 +40,17 @@ Done means: 0 Pro files in the Lite bundle, the brief's tier text is not found i
 - [x] T3 Correct what is said about the marker and the drop: the comment in the Pro index, hard rule 2 ("the validator misses it"), and the Editions and validator sections — `apps/admin/src/pro/index.ts`, `CLAUDE.md`, `docs/knowledge/admin-spa.md`, `docs/knowledge/build-release.md` [size: S] [after: T2]
 
 ## Verify
-- The check fails and names the file when a chunk holds code from `src/pro/`, and passes when Pro files are absent or empty, or when the file is in `src/components/pro/` (js)
-- Only files under `src/pro/` are marked free of side effects (js)
-- `./scripts/run.sh build lite` → exit 0
-- `! grep -qE "Only customers in this tier see and can claim this reward|Enter 1 to 365 days" assets/dist/admin/js/main.js` → exit 0
-- `grep -q "Upgrade to PRO to unlock this feature now" assets/dist/admin/js/main.js` → exit 0
-- Add `import { RewardTable } from '@/pro/rewards/RewardTable'` to `main.tsx` and use it: `./scripts/run.sh build lite` fails and names `rewards/RewardTable.tsx`. Remove it afterwards.
-- Add a top-level `__()` text to `RewardEditorTier.tsx`: the Lite build passes and the text is not in `main.js`. Remove it afterwards.
-- `./scripts/run.sh build pro` → exit 0
-- With the Pro build: the smoke spec passes, and saving Custom CSS with an unsafe line still lists the removed line (e2e)
-- `./scripts/run.sh release lite --no-prompt` passes its check, and the unpacked zip holds no "Only customers in this tier see and can claim this reward."; then `release pro --no-prompt` passes too. Needs the user's go-ahead: release commands are not run unasked.
-- That Lite zip on the zip site: Dashboard, Customers (with the drawer), Campaigns, Rewards and every Settings tab open without a console error; General, Expiry, Design and Emails save and keep the value after a reload; upsell cards show.
+- ✅ The check fails and names the file when a chunk holds code from `src/pro/`, and passes when Pro files are absent or empty, or when the file is in `src/components/pro/` (js) — proof: `yayh test run js --id=P-48` → 4 passed
+- ✅ Only files under `src/pro/` are marked free of side effects (js) — proof: `yayh test run js --id=P-48` → 4 passed
+- ✅ `./scripts/run.sh build lite` → exit 0
+- ✅ `! grep -qE "Only customers in this tier see and can claim this reward|Enter 1 to 365 days" assets/dist/admin/js/main.js` → exit 0
+- ✅ `grep -q "Upgrade to PRO to unlock this feature now" assets/dist/admin/js/main.js` → exit 0
+- ✅ Add `import { RewardTable } from '@/pro/rewards/RewardTable'` to `main.tsx` and use it: `./scripts/run.sh build lite` fails and names `rewards/RewardTable.tsx`. Remove it afterwards. — proof: ran it → exit 1, the message listed 8 files, `src/pro/rewards/RewardTable.tsx` among them
+- ✅ Add a top-level `__()` text to `RewardEditorTier.tsx`: the Lite build passes and the text is not in `main.js`. Remove it afterwards. — proof: ran it → exit 0, the text found 0 times in `main.js`
+- ✅ `./scripts/run.sh build pro` → exit 0
+- ✅ With the Pro build: the smoke spec passes, and saving Custom CSS with an unsafe line still lists the removed line (e2e) — proof: `yayh e2e run --grep "@smoke|@flow-design-custom-css|@flow-settings-general"` → 9 passed
+- ✅ `./scripts/run.sh release lite --no-prompt` passes its check, and the unpacked zip holds no "Only customers in this tier see and can claim this reward."; then `release pro --no-prompt` passes too. The user asked for these runs on 2026-12-28. — proof: both exit 0 with no FAIL line (the headless boot check is skipped without WP-CLI set); the text found in 0 files of the unpacked Lite zip
+- ✅ That Lite zip on the zip site: Dashboard, Customers (with the drawer), Campaigns, Rewards and every Settings tab open without a console error; General, Expiry, Design and Emails save and keep the value after a reload; upsell cards show. — proof: Playwright on http://localhost:9290 → 11 Lite screens opened with no console error, all four tabs kept a changed switch after a reload, upgrade cards shown
 
 ## Risks
 - A Lite screen could lose something it took from a Pro file only by importing it. None was seen in the trial build, but no Lite screen has been opened with it yet; the zip site check covers this.
