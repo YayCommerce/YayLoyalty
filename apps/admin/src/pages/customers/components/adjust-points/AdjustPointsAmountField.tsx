@@ -1,9 +1,11 @@
 import { Minus, Plus } from 'lucide-react';
 
-import { Field, FieldLabel } from '@/components/ui/field';
+import { formatPoints } from '@/lib/helpers/points.helper';
+import { MAX_MANUAL_POINTS } from '@/lib/schema/customer.schema';
+import { Field, FieldError, FieldLabel } from '@/components/ui/field';
 import { NumberInputInput, NumberInputRoot } from '@/components/ui/number-input';
-import { CHANGE_POINTS_LABEL, DECREASE_LABEL, INCREASE_LABEL } from '../customers-adjust-points.copy';
-import { signedPoints, type AdjustFormState } from '../customers-adjust-points.form-state';
+import { CHANGE_POINTS_LABEL, DECREASE_LABEL, INCREASE_LABEL, pointsLimitError } from '../customers-adjust-points.copy';
+import { isOverPointsLimit, signedPoints, type AdjustFormState } from '../customers-adjust-points.form-state';
 
 const STEP_BUTTON =
   'hover:bg-accent text-muted-foreground flex w-10 shrink-0 cursor-pointer items-center justify-center';
@@ -17,6 +19,7 @@ export function AdjustPointsAmountField({
   onChange: (patch: Partial<AdjustFormState>) => void;
 }) {
   const value = signedPoints(state);
+  const isOverLimit = isOverPointsLimit(state.amount);
 
   // Zero keeps the current direction, so stepping through it does not flip the summary's wording early.
   const setValue = (next: number) =>
@@ -39,7 +42,12 @@ export function AdjustPointsAmountField({
           onValueChange={setValue}
           className="h-full flex-1 rounded-none border-0 shadow-none"
         >
-          <NumberInputInput id="adjust-points-amount" className="text-center" />
+          <NumberInputInput
+            id="adjust-points-amount"
+            className="text-center"
+            aria-invalid={isOverLimit}
+            aria-describedby={isOverLimit ? 'adjust-points-amount-error' : undefined}
+          />
         </NumberInputRoot>
         <button
           type="button"
@@ -50,6 +58,11 @@ export function AdjustPointsAmountField({
           <Plus className="size-4" />
         </button>
       </div>
+      {isOverLimit && (
+        <FieldError id="adjust-points-amount-error">
+          {pointsLimitError(formatPoints(MAX_MANUAL_POINTS), formatPoints(-MAX_MANUAL_POINTS))}
+        </FieldError>
+      )}
     </Field>
   );
 }
