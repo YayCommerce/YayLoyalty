@@ -1,6 +1,7 @@
 <?php
 namespace YayTests\Integration\Pro\Referrals;
 
+use Automattic\WooCommerce\Internal\DataStores\Orders\CustomOrdersTableController;
 use WP_UnitTestCase;
 use YayLoyalty\Pro\Referrals\ReferralAttribution;
 use YayLoyalty\Pro\Referrals\ReferralCoupon;
@@ -8,6 +9,7 @@ use YayLoyalty\Pro\Referrals\ReferralSettings;
 use YayLoyalty\Pro\Repositories\ReferralRepository;
 use YayLoyalty\Utils\Dates;
 use YayLoyalty\Utils\Table;
+use YayLoyalty\Utils\WooOrders;
 
 require_once dirname( __DIR__, 2 ) . '/Integrations/Subscriptions/wcs-recurring-cart-stub.php';
 
@@ -176,5 +178,212 @@ final class ReferralCartSyncTest extends WP_UnitTestCase {
 		$order->save();
 
 		return $order;
+	}
+
+	/**
+	 * @group P-44
+	 * @dataProvider unpaid_order_ends
+	 */
+	public function test_an_unpaid_order_holds_the_discount_until_it_ends( bool $is_hpos, string $end ) {
+		$this->use_storage( $is_hpos );
+		$order = $this->leave_unpaid();
+		WC()->cart->add_to_cart( $this->product()->get_id() );
+		$this->assert_discount( false );
+
+		if ( 'trash' === $end ) {
+			$order->delete( false );
+		} else {
+			$order->update_status( $end );
+		}
+
+		$this->assert_discount( true );
+	}
+
+	public function unpaid_order_ends(): array {
+		return [
+			'cancelled, order posts'  => [ false, 'cancelled' ],
+			'failed, order posts'     => [ false, 'failed' ],
+			'trashed, order posts'    => [ false, 'trash' ],
+			'cancelled, order tables' => [ true, 'cancelled' ],
+			'failed, order tables'    => [ true, 'failed' ],
+			'trashed, order tables'   => [ true, 'trash' ],
+		];
+	}
+
+	/**
+	 * @group P-44
+	 */
+	public function test_an_abandoned_draft_never_holds_the_discount() {
+		$order = $this->leave_unpaid();
+		$order->set_status( 'checkout-draft' );
+		$order->save();
+		WC()->cart->add_to_cart( $this->product()->get_id() );
+
+		$this->assert_discount( true );
+	}
+
+	/**
+	 * @group P-44
+	 */
+	public function test_a_refunded_order_keeps_the_use() {
+		$this->leave_unpaid()->update_status( 'refunded' );
+
+		$this->assert_discount( false );
+	}
+
+	/**
+	 * @group P-44
+	 */
+	public function test_an_unpaid_order_without_the_discount_holds_nothing() {
+		$order = $this->leave_unpaid();
+		$order->remove_coupon( $this->code );
+		WC()->cart->add_to_cart( $this->product()->get_id() );
+
+		$this->assert_discount( true );
+	}
+
+	/**
+	 * @group P-44
+	 * @dataProvider session_keys
+	 */
+	public function test_the_same_cart_tried_again_keeps_the_discount( string $session_key ) {
+		$this->leave_unpaid( $session_key );
+		$this->assert_discount( true );
+
+		$key = array_key_first( WC()->cart->get_cart() );
+		WC()->cart->set_quantity( $key, 2 );
+		$this->assert_discount( false );
+
+		WC()->cart->set_quantity( $key, 1 );
+		$this->assert_discount( true );
+	}
+
+	public function session_keys(): array {
+		return [
+			'classic checkout' => [ 'order_awaiting_payment' ],
+			'block checkout'   => [ 'store_api_draft_order' ],
+		];
+	}
+
+	/**
+	 * @group P-44
+	 */
+	public function test_the_same_cart_in_another_session_gets_no_discount() {
+		$this->leave_unpaid();
+		WC()->session->set( 'order_awaiting_payment', null );
+
+		$this->assert_discount( false );
+	}
+
+	/**
+	 * @group P-44
+	 */
+	public function test_another_variation_is_another_cart() {
+		list( $parent, $red, $blue ) = $this->variations();
+		WC()->cart->empty_cart();
+		WC()->cart->add_to_cart( $parent, 1, $red, [ 'attribute_color' => 'red' ] );
+		$this->leave_unpaid();
+		$this->assert_discount( true );
+
+		WC()->cart->empty_cart();
+		WC()->cart->add_to_cart( $parent, 1, $blue, [ 'attribute_color' => 'blue' ] );
+		$this->reopen_order();
+		$this->assert_discount( false );
+
+		WC()->cart->empty_cart();
+		WC()->cart->add_to_cart( $parent, 1, $red, [ 'attribute_color' => 'red' ] );
+		$this->reopen_order();
+		$this->assert_discount( true );
+	}
+
+	/**
+	 * @group P-44
+	 */
+	public function test_a_product_split_over_two_lines_is_the_same_cart() {
+		$product = $this->product()->get_id();
+		WC()->cart->empty_cart();
+		WC()->cart->add_to_cart( $product, 2 );
+		$this->leave_unpaid();
+
+		WC()->cart->empty_cart();
+		WC()->cart->add_to_cart( $product, 1, 0, [], [ 'engraving' => 'A' ] );
+		WC()->cart->add_to_cart( $product, 1, 0, [], [ 'engraving' => 'B' ] );
+		$this->reopen_order();
+
+		$this->assertCount( 2, WC()->cart->get_cart() );
+		$this->assert_discount( true );
+	}
+
+	/**
+	 * @group P-44
+	 */
+	public function test_a_guest_with_the_friends_email_gets_no_discount() {
+		$email = wp_get_current_user()->user_email;
+		wp_set_current_user( 0 );
+		WC()->customer->set_billing_email( $email );
+
+		$this->assert_discount( false );
+	}
+
+	/** @var int */
+	private $unpaid_id = 0;
+
+	/** Checks the cart out and leaves at the payment page, as an off-site gateway does. */
+	private function leave_unpaid( string $session_key = 'order_awaiting_payment' ): \WC_Order {
+		$this->assert_discount( true );
+		$this->unpaid_id = WC()->checkout()->create_order( [ 'payment_method' => '' ] );
+		WC()->session->set( $session_key, $this->unpaid_id );
+		$order = wc_get_order( $this->unpaid_id );
+		$this->assertTrue( $order->has_status( 'pending' ) );
+		$this->assertContains( $this->code, $order->get_coupon_codes() );
+
+		return $order;
+	}
+
+	/** empty_cart() forgets the session's order; a cart changed line by line doesn't. */
+	private function reopen_order(): void {
+		WC()->session->set( 'order_awaiting_payment', $this->unpaid_id );
+	}
+
+	private function assert_discount( bool $is_on ): void {
+		WC()->cart->calculate_totals();
+		$this->assertSame( $is_on, in_array( $this->code, WC()->cart->get_applied_coupons(), true ) );
+	}
+
+	private function product(): \WC_Product {
+		$product = new \WC_Product_Simple();
+		$product->set_regular_price( '60' );
+		$product->save();
+
+		return $product;
+	}
+
+	/** @return int[] A variable product, its red and its blue variation. */
+	private function variations(): array {
+		$attribute = new \WC_Product_Attribute();
+		$attribute->set_name( 'color' );
+		$attribute->set_options( [ 'red', 'blue' ] );
+		$attribute->set_variation( true );
+		$parent = new \WC_Product_Variable();
+		$parent->set_attributes( [ $attribute ] );
+		$ids = [ $parent->save() ];
+
+		foreach ( [ 'red', 'blue' ] as $color ) {
+			$variation = new \WC_Product_Variation();
+			$variation->set_parent_id( $ids[0] );
+			$variation->set_attributes( [ 'color' => $color ] );
+			$variation->set_regular_price( '60' );
+			$ids[] = $variation->save();
+		}
+
+		return $ids;
+	}
+
+	private function use_storage( bool $is_hpos ): void {
+		if ( $is_hpos ) {
+			add_filter( 'pre_option_' . CustomOrdersTableController::CUSTOM_ORDERS_TABLE_USAGE_ENABLED_OPTION, static fn() => 'yes' );
+		}
+
+		$this->assertSame( $is_hpos, WooOrders::is_hpos() );
 	}
 }

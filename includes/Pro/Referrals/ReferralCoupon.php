@@ -2,6 +2,7 @@
 namespace YayLoyalty\Pro\Referrals;
 
 use YayLoyalty\Engine\Earning\ProgramGate;
+use YayLoyalty\Engine\Redemption\RedemptionService;
 use YayLoyalty\Engine\Redemption\RewardCoupons;
 use YayLoyalty\Pro\Enums\ReferralStatus;
 use YayLoyalty\Pro\Models\Referral;
@@ -122,10 +123,29 @@ final class ReferralCoupon {
         return __( 'Referral discount', 'yayloyalty' );
     }
 
+    /** Open, and on no other order. $exclude_order_id is the order being checked, or null for the cart. */
+    public function is_usable( Referral $referral, ?int $exclude_order_id ): bool {
+        return $this->is_open( $referral, $exclude_order_id ) && [] === self::other_uses( $referral, $exclude_order_id );
+    }
+
+    /**
+     * The friend's other orders that carry this referral's discount.
+     *
+     * @return \WC_Order[]
+     */
+    public static function other_uses( Referral $referral, ?int $exclude_order_id ): array {
+        return ReferralDiscountOrders::carrying(
+            self::code_for( (int) $referral->get_id() ),
+            $referral->get_friend_user_id(),
+            $exclude_order_id,
+            null === $exclude_order_id ? RedemptionService::cart() : null
+        );
+    }
+
     /**
      * Pending, unexpired, the program live, and no paid order besides $exclude_order_id.
      */
-    public function is_usable( Referral $referral, ?int $exclude_order_id ): bool {
+    public function is_open( Referral $referral, ?int $exclude_order_id ): bool {
         if ( ReferralStatus::PENDING !== $referral->get_status() || ! ReferralSettings::get()['enabled'] || ! ProgramGate::storefront_allowed() ) {
             return false;
         }
