@@ -325,6 +325,92 @@ final class ReferralCartSyncTest extends WP_UnitTestCase {
 		$this->assert_discount( false );
 	}
 
+	/**
+	 * @group P-44
+	 */
+	public function test_the_notice_names_the_unpaid_order_and_links_to_it() {
+		$order = $this->leave_unpaid();
+		$this->assertSame( '', $this->notice() );
+
+		WC()->cart->add_to_cart( $this->product()->get_id() );
+		WC()->cart->calculate_totals();
+		$notice = $this->notice();
+
+		$this->assertStringContainsString( 'order #' . $order->get_order_number() . ', which isn', $notice );
+		$this->assertStringContainsString( esc_url( $order->get_view_order_url() ), $notice );
+
+		foreach ( [ 'cart', 'checkout' ] as $block ) {
+			$html = apply_filters( "render_block_woocommerce/$block", '<p>BLOCK</p>', [], null ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals -- WordPress's own hook.
+			$this->assertStringContainsString( 'order #' . $order->get_order_number() . ', which isn', $html );
+			$this->assertStringEndsWith( '<p>BLOCK</p>', $html );
+		}
+
+		$this->assertSame( 0, wc_notice_count(), 'Nothing is queued for another page.' );
+
+		$GLOBALS['wp']->query_vars['order-pay'] = $order->get_id();
+		$html                                   = apply_filters( 'render_block_woocommerce/checkout', '<p>BLOCK</p>', [], null ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals -- WordPress's own hook.
+		unset( $GLOBALS['wp']->query_vars['order-pay'] );
+		$this->assertSame( '<p>BLOCK</p>', $html, 'The Pay page is about another order.' );
+
+		$order->update_status( 'cancelled' );
+		$this->assertSame( '', $this->notice() );
+	}
+
+	/**
+	 * @group P-44
+	 * @dataProvider other_reasons
+	 */
+	public function test_no_notice_when_the_cart_gets_no_discount_anyway( string $reason ) {
+		$order = $this->leave_unpaid();
+		WC()->cart->add_to_cart( $this->product()->get_id() );
+		WC()->cart->calculate_totals();
+		$this->assertNotSame( '', $this->notice() );
+
+		if ( 'declined' === $reason ) {
+			WC()->session->set( 'yayloyalty_referral_declined', $this->referral_id );
+		} elseif ( 'individual use' === $reason ) {
+			WC()->cart->apply_coupon( $this->solo );
+		} elseif ( 'under the minimum' === $reason ) {
+			$this->set_minimum( '500' );
+		} else {
+			$order->update_status( $reason );
+		}
+
+		WC()->cart->calculate_totals();
+		$this->assertSame( '', $this->notice() );
+	}
+
+	public function other_reasons(): array {
+		return [
+			'the friend removed it'         => [ 'declined' ],
+			'an individual-use coupon'      => [ 'individual use' ],
+			'a cart under the minimum'      => [ 'under the minimum' ],
+			'an order refunded, not unpaid' => [ 'refunded' ],
+			'an order awaiting a transfer'  => [ 'on-hold' ],
+			'a paid order'                  => [ 'processing' ],
+		];
+	}
+
+	/** The referral notice as the classic cart prints it. */
+	private function notice(): string {
+		ob_start();
+		do_action( 'woocommerce_before_cart' ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals -- WooCommerce's own hook.
+		$printed = (string) ob_get_clean();
+
+		return false === strpos( $printed, 'Your referral discount is on order' ) ? '' : trim( $printed );
+	}
+
+	private function set_minimum( string $amount ): void {
+		global $wpdb;
+
+		$terms = [
+			'discount_type'   => 'fixed',
+			'discount_amount' => '10',
+			'min_order'       => $amount,
+		];
+		$wpdb->update( Table::name( 'referrals' ), [ 'terms' => wp_json_encode( $terms ) ], [ 'id' => $this->referral_id ] ); // phpcs:ignore WordPress.DB
+	}
+
 	/** @var int */
 	private $unpaid_id = 0;
 

@@ -202,6 +202,20 @@ final class ReferralCartSync {
         return null === $referral || [] !== ReferralCoupon::other_uses( $referral, null ) ? null : ReferralCoupon::code_for( (int) $referral->get_id() );
     }
 
+    /** The unpaid order that alone keeps the discount off $cart: once it is cancelled, the cart gets it. Null when there is none, or another order used it. */
+    public function unpaid_order_with_discount( \WC_Cart $cart ): ?\WC_Order {
+        $referral = $this->referral_for( $cart );
+        $orders   = null === $referral ? [] : ReferralCoupon::other_uses( $referral, null );
+
+        foreach ( $orders as $order ) {
+            if ( ! ReferralDiscountOrders::is_unpaid( $order ) ) {
+                return null;
+            }
+        }
+
+        return $orders[0] ?? null;
+    }
+
     /** The logged-in friend's referral, while open, not declined, the cart meets the minimum and no individual-use coupon is on it. */
     private function referral_for( \WC_Cart $cart ): ?Referral {
         $user_id  = get_current_user_id();
