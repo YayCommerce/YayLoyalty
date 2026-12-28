@@ -16,6 +16,7 @@ final class RolesTest extends TestCase {
         return [
             'capitals'         => [ [ 'Wholesale_VIP' ], [ 'wholesale_vip' ], true ],
             'a space'          => [ [ 'Shop VIP' ], [ 'shopvip' ], true ],
+            'a dot, unsanitized' => [ [ 'VIP.gold' ], [ 'vip.gold' ], true ],
             'one of several'   => [ [ 'customer', 'Wholesale_VIP' ], [ 'editor', 'wholesale_vip' ], true ],
             'another role'     => [ [ 'Wholesale_VIP' ], [ 'wholesale' ], false ],
             'nothing readable' => [ [ '' ], [ '', '***' ], false ],

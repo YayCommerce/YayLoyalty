@@ -10,11 +10,11 @@ function fromMap(map: Record<string, string>): MultiSelectComboboxOption[] {
   return Object.entries(map).map(([value, label]) => ({ value, label }));
 }
 
-/** WP roles, slug => translated name. The slug in the form the server stores and compares, Utils\Roles::keys(). */
+/** WP roles, slug => translated name. The slug in the form a condition stores it in, Utils\Roles::keys(). */
 export function roleOptions(): MultiSelectComboboxOption[] {
   return fromMap(window.yayLoyaltyMeta.wpMeta.roles).map((option) => ({
     ...option,
-    value: option.value.toLowerCase().replace(/[^a-z0-9_-]/g, ''),
+    value: option.value.replace(/[A-Z]/g, (letter) => letter.toLowerCase()),
   }));
 }
 

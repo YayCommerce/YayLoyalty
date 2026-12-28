@@ -60,6 +60,8 @@ final class ConditionsEvaluatorTest extends TestCase {
             'is none of'        => [ 'not_in', 'wholesale_vip', false ],
             'is another'        => [ 'in', 'wholesale', false ],
             'is none of others' => [ 'not_in', 'wholesale', true ],
+            'no Latin letters'  => [ 'in', 'оптовик', true ],
+            'a dot'             => [ 'not_in', 'vip.gold', false ],
         ];
     }
 
@@ -74,7 +76,7 @@ final class ConditionsEvaluatorTest extends TestCase {
             'value'    => [ $role ],
         ];
 
-        $this->assertSame( $expected, ( new ConditionsEvaluator() )->evaluate( [ $condition ], $this->context( 'US', 0.0, 0, [ 'Wholesale_VIP' ] ) ) );
+        $this->assertSame( $expected, ( new ConditionsEvaluator() )->evaluate( [ $condition ], $this->context( 'US', 0.0, 0, [ 'Wholesale_VIP', 'оптовик', 'VIP.gold' ] ) ) );
     }
 
     private function context( string $billing_country, float $spend, int $orders, array $roles = [ 'customer' ] ): Context {

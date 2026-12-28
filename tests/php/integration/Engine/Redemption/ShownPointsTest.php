@@ -3,6 +3,7 @@ namespace YayTests\Integration\Engine\Redemption;
 
 use YayLoyalty\Engine\Redemption\Adapters\ClassicCheckoutAdapter;
 use YayLoyalty\Engine\Redemption\RedemptionService;
+use YayLoyalty\Engine\Rewards\ContextFactory;
 use YayLoyalty\Engine\Storefront\RedeemCard;
 use YayLoyalty\Repositories\CustomerRepository;
 
@@ -46,7 +47,17 @@ final class ShownPointsTest extends DeclinedPaymentTestCase {
         WC()->cart->add_to_cart( $this->product( 50, [ 'virtual' => true ] )->get_id() );
         $this->intent->set( 600 );
         WC()->cart->calculate_totals();
-        $order = $this->discounted_order( [ $code => 1.0, 'merchant' => 2.0 ] );
+        $order = $this->discounted_order(
+            [
+                $code      => 1.0,
+                'merchant' => 2.0,
+            ]
+        );
+
+        foreach ( $order->get_items( 'coupon' ) as $line ) {
+            $line->update_meta_data( 'coupon_info', wp_json_encode( [ 0, $line->get_code(), 'fixed_cart', 6.01 ] ) );
+            $line->save();
+        }
 
         do_action( 'woocommerce_store_api_checkout_update_order_meta', $order );
 
@@ -61,6 +72,7 @@ final class ShownPointsTest extends DeclinedPaymentTestCase {
             ],
             $lines
         );
+        $this->assertSame( 6.0, ( new ContextFactory( new CustomerRepository() ) )->points_discount_of( wc_get_order( $order->get_id() ), $this->flexible() ) );
     }
 
     /** @return array<string, array{0: int, 1: int, 2: int, 3: string, 4: float}> Balance when shown and now, points shown, the notice's end, the new total. */
@@ -143,6 +155,19 @@ final class ShownPointsTest extends DeclinedPaymentTestCase {
 
         $this->assertSame( [], $this->classic_errors( null ) );
         $this->assertSame( 200, $this->pay_through_the_block()->get_status() );
+    }
+
+    public function test_a_balance_spent_before_the_debit_gives_one_error() {
+        $this->use_gateway( ScriptedGateway::APPROVE );
+        $this->show_600_points( 1000 );
+        add_action( 'woocommerce_store_api_checkout_update_order_meta', fn() => $this->spend_elsewhere( 950 ) );
+
+        $refused = $this->pay_through_the_block( null, 600 );
+
+        $this->assertSame( 409, $refused->get_status() );
+        $this->assertStringNotContainsString( 'changed from', wp_json_encode( $refused->get_data() ) );
+        $this->assertSame( [], ScriptedGateway::$attempts );
+        $this->assertSame( 50, $this->balance() );
     }
 
     public function test_a_short_retry_keeps_its_own_message() {

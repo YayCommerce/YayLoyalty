@@ -393,15 +393,19 @@ final class StoreApiAdapter {
             return;
         }
 
+        $coupons = $cart->get_coupons();
+
         foreach ( $order->get_items( 'coupon' ) as $line ) {
             $code = $line->get_code();
 
-            if ( ! EarnContext::is_loyalty_code( $code ) || ! $cart->has_discount( $code ) ) {
+            if ( ! EarnContext::is_loyalty_code( $code ) || ! isset( $coupons[ $code ] ) ) {
                 continue;
             }
 
             $line->set_discount( $cart->get_coupon_discount_amount( $code ) );
             $line->set_discount_tax( $cart->get_coupon_discount_tax_amount( $code ) );
+            // ContextFactory::points_discount_of() wins a rounded-off cent back from it.
+            $line->update_meta_data( 'coupon_info', $coupons[ $code ]->get_short_info() );
             $line->save();
         }
     }
@@ -413,6 +417,9 @@ final class StoreApiAdapter {
      * @throws RouteException When the points discount could not be debited.
      */
     public function on_order_processed( \WC_Order $order ): void {
+        // Checked by now. A refused commit clears the discount, and validating its answer would report that as a change.
+        $this->shown_points = null;
+
         $key = RedemptionService::commit_error( $this->is_paying_order ? $this->service->pay( $order ) : $this->service->commit( $order ) );
 
         if ( null !== $key ) {

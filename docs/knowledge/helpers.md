@@ -101,7 +101,7 @@ covers: [includes/Utils/, includes/Helpers/, includes/Database/Transaction.php, 
 - `Utils\Text::plain|store_name` (`includes/Utils/Text.php`): plain text for the SPA and shopper copy.
 - `Utils\Text::name` (`includes/Utils/Text.php`): a reward or campaign name as typed, cleaned to one line of plain text on save; unlike `sanitize_text_field()` it keeps `%` codes and a lone `<`.
 - `Models\LedgerEntry::NOTE_MAX`, `Campaign::NAME_MAX`, `Reward::NAME_MAX`, `Tier::NAME_MAX`: the longest reason and names, in characters. Measure the cleaned text with `mb_strlen()` in the controller; a route arg's `maxLength` counts outer spaces and its message hides the limit.
-- `Utils\Roles::intersects|keys` (`includes/Utils/Roles.php`): a user's roles against stored ones. Saving lowercases a role (`sanitize_key()`), so `Wholesale_VIP` never equals its stored form in a plain `in_array()`; `roleOptions` (`lib/helpers/meta-options.helper.ts`) is the SPA's side.
+- `Utils\Roles::intersects|keys` (`includes/Utils/Roles.php`): a user's roles against stored ones. Saving lowercases a role (conditions) or runs `sanitize_key()` on it (settings, design), so `Wholesale_VIP` never equals its stored form in a plain `in_array()`; `roleOptions` (`lib/helpers/meta-options.helper.ts`) is the SPA's side.
 - `Utils\IsoCodes::is_currency|is_country` (`includes/Utils/IsoCodes.php`).
 - `Utils\Log::error|warning|debug` (`includes/Utils/Log.php`).
 - `Access\Capabilities::can|payload` (`includes/Access/Capabilities.php`): plugin caps; `payload()` is what the SPA receives.
