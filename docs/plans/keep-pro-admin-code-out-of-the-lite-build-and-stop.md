@@ -36,7 +36,7 @@ Done means: 0 Pro files in the Lite bundle, the brief's tier text is not found i
 
 ## Tasks
 - [x] T1 Choose `removedCssLines` once at the top of the Design page with an `IS_PRO_BUILD` ternary, as `CustomersPage.tsx:20` does, instead of the `if` inside the `try` — `apps/admin/src/pages/settings/DesignSettingsPage.tsx` [size: S]
-- [ ] T2 Lite build only: mark files under `apps/admin/src/pro/` as free of side effects (`build.rollupOptions.treeshake.moduleSideEffects`), and add a build plugin that fails when a `apps/admin/src/pro/` file still has rendered code in any chunk, listing each file and saying to guard the import with `IS_PRO_BUILD`. With its js tests — `apps/admin/vite.lite-without-pro.ts` (new), `apps/admin/vite.config.ts`, `apps/admin/tsconfig.node.json`, `tests/js/build/lite-without-pro.test.ts` (new) [size: S]
+- [x] T2 Lite build only: mark files under `apps/admin/src/pro/` as free of side effects (`build.rollupOptions.treeshake.moduleSideEffects`), and add a build plugin that fails when a `apps/admin/src/pro/` file still has rendered code in any chunk, listing each file and saying to guard the import with `IS_PRO_BUILD`. With its js tests — `apps/admin/vite.lite-without-pro.ts` (new), `apps/admin/vite.config.ts`, `apps/admin/tsconfig.node.json`, `tests/js/build/lite-without-pro.test.ts` (new) [size: S]
 - [ ] T3 Correct what is said about the marker and the drop: the comment in the Pro index, hard rule 2 ("the validator misses it"), and the Editions and validator sections — `apps/admin/src/pro/index.ts`, `CLAUDE.md`, `docs/knowledge/admin-spa.md`, `docs/knowledge/build-release.md` [size: S] [after: T2]
 
 ## Verify

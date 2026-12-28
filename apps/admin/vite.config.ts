@@ -4,6 +4,8 @@ import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 import pluginExternal from 'vite-plugin-external';
 
+import { liteWithoutPro } from './vite.lite-without-pro';
+
 // Must match DEV_SERVER in includes/Engine/Register/RegisterDev.php.
 const DEV_PORT = 3030;
 
@@ -25,6 +27,7 @@ export default defineConfig(() => {
         development: { externals: externalDev },
         production: { externals: externalProd },
       }),
+      !isProBuild && liteWithoutPro(path.resolve(__dirname, 'src')),
     ],
 
     resolve: {
