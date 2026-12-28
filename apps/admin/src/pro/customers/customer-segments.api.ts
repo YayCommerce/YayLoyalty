@@ -68,6 +68,22 @@ export async function saveSegment(name: string, filters: SavedSegment['filters']
   return parseSegments(payload);
 }
 
+/** Mirrors CustomerSegmentsHelper::MAX_NAME_LENGTH. */
+const SEGMENT_NAME_MAX = 60;
+
+/** Cuts as CustomerSegmentsHelper::sanitize_name() does. `maxLength` counts UTF-16 units, so it can split a letter from its accent. */
+export function limitSegmentName(name: string): string {
+  // Firefox before 125 has no Segmenter; the server still cuts.
+  if (!('Segmenter' in Intl)) return name;
+
+  const letters = Array.from(new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(name));
+
+  return letters
+    .slice(0, SEGMENT_NAME_MAX)
+    .map(({ segment }) => segment)
+    .join('');
+}
+
 /** `name` goes in the JSON body, not the URL: it is arbitrary text. */
 export async function removeSegment(name: string): Promise<SavedSegment[]> {
   const payload = await api.delete('customers/segments', { json: { name } }).json();

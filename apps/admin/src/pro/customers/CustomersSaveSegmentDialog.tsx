@@ -14,7 +14,7 @@ import {
 } from '@/components/ui/custom/dialog';
 import { Field, FieldContent, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
-import { saveSegment, type SavedSegment } from './customer-segments.api';
+import { limitSegmentName, saveSegment, type SavedSegment } from './customer-segments.api';
 
 /** The "Save current filters as segment" dialog: the name input and the save mutation only. */
 export function CustomersSaveSegmentDialog({
@@ -68,7 +68,11 @@ export function CustomersSaveSegmentDialog({
             <Input
               id="save-segment-name"
               value={name}
-              onChange={(event) => setName(event.target.value)}
+              // Cutting while an input method composes a letter would break that letter.
+              onChange={({ target, nativeEvent }) =>
+                setName((nativeEvent as InputEvent).isComposing ? target.value : limitSegmentName(target.value))
+              }
+              onCompositionEnd={({ currentTarget }) => setName(limitSegmentName(currentTarget.value))}
               placeholder={__('e.g. High balance', 'yayloyalty')}
             />
           </FieldContent>
