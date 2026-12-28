@@ -9,6 +9,7 @@
     },
     "include": [
         "vite.config.ts",
+        "vite.lite-without-pro.ts",
         "vite.storefront.config.ts",
         "vite.blocks.config.ts"
     ],

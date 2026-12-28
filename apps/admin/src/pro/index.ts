@@ -1,13 +1,13 @@
 /**
  * The only import surface for src/pro/, which is tree-shaken out of the
- * Lite bundle. Never deep-import `@/pro/...` from shared code: it survives
- * into Lite, which the sentinel below detects. `@/components/pro/` is
- * different and is kept in Lite.
+ * Lite bundle. Never deep-import `@/pro/...` from shared code. Code from here
+ * that Lite still uses fails its build (vite.lite-without-pro.ts).
+ * `@/components/pro/` is different and is kept in Lite.
  */
 
 /**
- * Marker validate-build.php greps for: absent from Lite proves tree-shaking,
- * present in Pro proves the check is not vacuous.
+ * Marker validate-build.php greps for: absent from Lite proves registerPro()
+ * was dropped, present in Pro proves the check is not vacuous.
  */
 export const PRO_BUNDLE_SENTINEL = 'yayloyalty-pro-bundle-a7f3c1';
 

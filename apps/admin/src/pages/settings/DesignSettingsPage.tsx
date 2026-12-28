@@ -35,6 +35,8 @@ import { DesignLauncherPreview } from './DesignLauncherPreview';
 import { DesignLauncherSection } from './DesignLauncherSection';
 import { DesignVisibilitySection } from './DesignVisibilitySection';
 
+const cssLinesRemoved: typeof removedCssLines = IS_PRO_BUILD ? removedCssLines : () => [];
+
 /** Lite's place for a Pro design section: the same card as an upsell, with no input. */
 function DesignUpsellCard({ title, description }: { title: string; description: string }) {
   return (
@@ -80,9 +82,7 @@ export default function DesignSettingsPage() {
     async (values) => {
       try {
         const saved = await saveMutation.mutateAsync(values);
-        if (IS_PRO_BUILD) {
-          setCssRemoved(removedCssLines(values.custom_css.custom_css, saved.custom_css.custom_css));
-        }
+        setCssRemoved(cssLinesRemoved(values.custom_css.custom_css, saved.custom_css.custom_css));
         form.reset(designToFormValues(saved), replaceAllValues);
         toast.success(SAVE_SUCCESS_TOAST());
         return true;
