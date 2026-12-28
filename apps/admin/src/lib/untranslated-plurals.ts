@@ -1,0 +1,18 @@
+import { addFilter } from '@wordpress/hooks';
+import { hasTranslation } from '@wordpress/i18n';
+
+/**
+ * Reads an untranslated counted message by the English rule. `_n` picks between its two English
+ * texts by the site language's rule, which gives "2 error" in Vietnamese.
+ */
+export function keepEnglishRuleForUntranslatedPlurals() {
+  addFilter(
+    'i18n.ngettext_yayloyalty',
+    'yayloyalty/untranslated-plurals',
+    (translation: string, single: string, plural: string, number: number) => {
+      if (hasTranslation(single, undefined, 'yayloyalty')) return translation;
+
+      return number === 1 ? single : plural;
+    },
+  );
+}

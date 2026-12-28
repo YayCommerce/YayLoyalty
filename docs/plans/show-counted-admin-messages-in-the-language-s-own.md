@@ -29,7 +29,9 @@ Done means (from the R-55 brief):
 - in English, the same messages read exactly as in 1.1.1.
 
 ## Decisions
-- The existing filter sends the missing data; no JSON files and no SPA change (BS-41).
+- The existing filter sends the missing data; no JSON files (BS-41).
+- An untranslated counted message keeps reading by the English rule, as the brief asks: `wp.i18n` picks between its two English texts by the site language's rule, which would turn today's "2 errors" into "2 error" in Vietnamese. Only the browser knows which text is missing, so this part is in the SPA (found while building, developer).
+- `@wordpress/hooks` becomes a direct dependency of `apps/admin`, at the version `@wordpress/i18n` already installs; the build takes it from WordPress like the others, so nothing is added to the bundle (developer).
 - Read the header into a variable before looking up `Plural-Forms`: `headers` is a magic property on `WP_Translations`, which has no `__isset` (developer).
 - No `Plural-Forms` header, or one without the usual `nplurals=<number>; plural=<rule>` shape: send no rule, so `wp.i18n` keeps the English one as today (BS-41). A header with no `plural=` part makes `wp.i18n` throw, and an unfilled `plural=EXPRESSION` loses even the translated singular (both tried in Node on 2026-12-28).
 
@@ -39,16 +41,18 @@ Done means (from the R-55 brief):
 
 ## Tasks
 - [x] T1 Send the language's plural rule and keep each text's context in `use_mo_file_for_script_translations()`: `plural_forms` in the `''` entry from a well-formed `Plural-Forms` header, entries keyed by `Translation_Entry::key()`. Cover it with an integration test that loads small Vietnamese and Russian MO files it writes to a temporary folder with WordPress's `MO` class — `includes/Engine/Register/RegisterFacade.php`, `tests/php/integration/Engine/Register/ScriptTranslationsTest.php` (new) [size: S]
-- [ ] T2 Say in the docs that the plural rule and context come from the MO file too, and add the test to the Coverage table — `docs/knowledge/admin-spa.md`, `docs/knowledge/testing.md` [size: S]
+- [x] T2 Keep the English rule for untranslated counted messages, with a JS test — `apps/admin/src/lib/untranslated-plurals.ts` (new), `apps/admin/src/main.tsx`, `apps/admin/package.json`, `tests/js/lib/untranslated-plurals.test.ts` (new), `tests/js/vitest.config.mjs` [size: S]
+- [ ] T3 Say in the docs that the plural rule and context come from the MO file too, and add the test to the Coverage table — `docs/knowledge/admin-spa.md`, `docs/knowledge/testing.md` [size: S]
 
 ## Verify
 - [ ] With a Russian or Vietnamese file loaded, the filter's JSON holds that file's plural rule and every plural form (integration)
 - [ ] A text with a context is keyed by context and text, and the same text without one keeps its own translation (integration)
 - [ ] With no translation, or a file whose `Plural-Forms` header is missing or malformed, the JSON holds no plural rule; another script handle or text domain is left alone (integration)
+- [ ] An untranslated counted message reads "1 error" and "2 errors" whatever the language's rule; a translated one follows that rule (js)
 - [ ] Live, Pro, admin user in Vietnamese with a test translation file: YayLoyalty › Tools › Import balances shows 1, 2 and 5 errors in Vietnamese
 - [ ] Live, Pro, admin user in Russian: the same summary shows the right form for 1, 2 and 5 errors, and bulk Adjust points on the Customers page shows it for 1, 3 and 5 customers
 - [ ] Live, Pro, in Vietnamese and Russian: Campaigns › archive several, with some paused and some archived, joins the result sentences with the translated separator
-- [ ] Live, Free without `includes/Pro`: the Import balances summary and the bulk Adjust points message pass the same checks in both languages
+- [ ] Live, Free without `includes/Pro`: the Import balances summary passes the same checks in both languages (Free has no bulk Adjust points)
 - [ ] Live, Pro and Free, in English: the messages above read the same as on the build before the change
 - [ ] `yayh e2e run --grep "@flow-tools-import|@smoke"` → passed
 
