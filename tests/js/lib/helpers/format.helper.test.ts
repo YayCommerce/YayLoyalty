@@ -117,6 +117,13 @@ describe('schedule times in the site zone @P-47', () => {
     expect(storedToSiteParts(stored)).toEqual({ date: '2027-07-01', time: '00:00' });
   });
 
+  test('a zone missing from the date library keeps the site offset, whatever the viewer zone', () => {
+    givenSiteZone('Mars/Olympus', -3);
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    expect(sitePartsToStored('2027-07-01', '00:00')).toBe('2027-07-01 03:00:00');
+    expect(storedToSiteParts('2027-07-01 03:00:00')).toEqual({ date: '2027-07-01', time: '00:00' });
+  });
+
   test('no date is null, and no time is midnight', () => {
     givenSiteZone('UTC', 0);
     expect(storedToSiteParts(null)).toEqual({ date: '', time: '' });

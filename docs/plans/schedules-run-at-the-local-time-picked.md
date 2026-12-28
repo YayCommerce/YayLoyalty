@@ -33,6 +33,8 @@ On a Pro store whose timezone has daylight saving, rewards and campaigns start a
 - **Schedules already saved an hour off are not rewritten** (user, BS-37). The field shows their real time.
 - **Changing the site's timezone after saving keeps the moment and changes the time shown**, as today (developer, explained to the user).
 - **The time field shows what is typed until the merchant leaves it, then the stored time** (developer). Otherwise typing "02" on the night of the change would turn into 03:00 before the rest is typed. The form and the sentence below still follow every keystroke.
+- **What the merchant picked stays the base for the next keystroke or date** (developer, from the review). The stored time of a skipped hour can fall on the next day (Nuuk) or keep 01:00 after the date moves on (Santiago).
+- **A zone WordPress's date library lacks keeps today's site offset, as in 1.1.1** (developer, from the review). WordPress 7.2 ships 2023 zone data, without America/Coyhaique, and reads such a zone as the browser's.
 - **The conversions use the library's `date()`, not `dateI18n()`** (developer): the same zone rules, without the site language, since the result is read back as numbers.
 - **The two conversions live in `format.helper.ts`, in place of `splitStoredDateTime` and `joinStoredDateTime`** (developer): the schedule fields were their only caller, and a test can import the helper without the component.
 
@@ -71,7 +73,7 @@ can correct it.
 ```
 
 ## Tasks
-- [x] T1 Convert schedule times at the offset of their own date. Two functions in `format.helper.ts`, stored UTC to the site's date and time and back, replace `splitStoredDateTime`, `joinStoredDateTime` and the component's `getSiteOffsetMinutes`, `utcStringToSiteLocalParts`, `siteLocalPartsToUtcString` and `utcMsToParts`. `ScheduleBoundField` calls them and shows the typed time until the field loses focus — `apps/admin/src/lib/helpers/format.helper.ts`, `apps/admin/src/components/ui/custom/schedule-fields.tsx`, `tests/js/lib/helpers/format.helper.test.ts` [size: S]
+- [x] T1 Convert schedule times at the offset of their own date. Two functions in `format.helper.ts`, stored UTC to the site's date and time and back, replace `splitStoredDateTime`, `joinStoredDateTime` and the component's `getSiteOffsetMinutes`, `utcStringToSiteLocalParts`, `siteLocalPartsToUtcString` and `utcMsToParts`. `ScheduleBoundField` calls them and shows the typed time until the field loses focus — `apps/admin/src/lib/helpers/format.helper.ts`, `apps/admin/src/components/ui/custom/schedule-fields.tsx`, `tests/js/lib/helpers/format.helper.test.ts`, `tests/js/components/ui/schedule-fields.test.tsx` (new) [size: S]
 - [x] T2 Name the right last day in "ending as ... closes". `formatDayBeforeStoredMoment` becomes a function in `format.helper.ts` that formats the minute before the exclusive end, with no 24-hour step and no midnight check — `apps/admin/src/lib/helpers/format.helper.ts`, `apps/admin/src/components/ui/custom/schedule-fields.tsx`, `tests/js/lib/helpers/format.helper.test.ts` [size: S]
 - [ ] T3 Bring the docs in line: the helpers, the rule that a site-local time is converted at its own date's offset, and the coverage row — `docs/knowledge/helpers.md`, `docs/knowledge/conventions.md`, `docs/knowledge/testing.md` [size: S]
 
@@ -81,6 +83,8 @@ The JS tests set the site's zone and today's offset with `setSettings()`, so the
 - 14 March 2027 02:30 in New York is stored as 03:00 EDT; 7 November 2027 01:30 as the first one, EDT; 5 September 2027 00:00 in Santiago as 01:00 that day (js)
 - UTC, UTC+7, UTC+5:45, UTC-3:30 and Ho Chi Minh City give the same stored values as the 1.1.1 formula; no date gives null (js)
 - An end of 15 March 2027 00:00 in New York closes on 14 March; an end at 10:00 closes the same day; an end on a day with no midnight in Santiago closes the day before (js)
+- Typing 02:00 then 02:30 on the night of the change keeps what is typed and stores 03:00; typing 23:30 in Nuuk stops at 28 March 00:00; in Santiago, 5 then 6 September goes back to 00:00; a cleared field starts again at 00:00 (js)
+- A zone the date library lacks keeps the site's offset, whatever the viewer's zone (js)
 - `yayh test run js` → exit 0
 - `pnpm --filter @yayloyalty/admin-page exec tsc --noEmit` → exit 0
 - `pnpm --filter @yayloyalty/admin-page lint` → exit 0

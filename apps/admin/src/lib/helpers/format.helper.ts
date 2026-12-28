@@ -125,9 +125,19 @@ export function formatWPCurrency(price: string | number) {
   }
 }
 
+/**
+ * An instant in the site's zone, in a PHP date format. WordPress's zone data can lack a zone PHP knows, and then
+ * reads it as the browser's; the abbreviation is empty there, and today's site offset stands in.
+ */
+function formatSiteTime(format: string, at: Date): string {
+  const { string, offset } = getSettings().timezone;
+
+  return string && !siteDate('T', at) ? dateI18n(format, at, Number(offset)) : siteDate(format, at);
+}
+
 /** Site time minus UTC at an instant, in ms. */
 function siteOffsetMs(utcMs: number): number {
-  return utcToDate(siteDate('Y-m-d H:i:s', new Date(utcMs))).getTime() - utcMs;
+  return utcToDate(formatSiteTime('Y-m-d H:i:s', new Date(utcMs))).getTime() - utcMs;
 }
 
 /** A stored UTC datetime as the site-local { date, time } pair a date picker and time input take; null in, empty parts out. */
@@ -138,7 +148,7 @@ export function storedToSiteParts(stored: string | null): { date: string; time: 
 
   const at = utcToDate(stored);
 
-  return { date: siteDate('Y-m-d', at), time: siteDate('H:i', at) };
+  return { date: formatSiteTime('Y-m-d', at), time: formatSiteTime('H:i', at) };
 }
 
 /**
@@ -154,18 +164,19 @@ export function sitePartsToStored(date: string, time: string): string | null {
   const offsetBefore = siteOffsetMs(wallMs - 86_400_000);
   const offsetAfter = siteOffsetMs(wallMs + 86_400_000);
 
-  let utcMs = wallMs - Math.max(offsetBefore, offsetAfter);
+  // The larger offset gives the earlier instant.
+  const exactMs = [Math.max(offsetBefore, offsetAfter), Math.min(offsetBefore, offsetAfter)]
+    .map((offset) => wallMs - offset)
+    .find((ms) => ms + siteOffsetMs(ms) === wallMs);
 
-  if (utcMs + siteOffsetMs(utcMs) !== wallMs) {
-    utcMs = wallMs - Math.min(offsetBefore, offsetAfter);
+  if (exactMs !== undefined) {
+    return dateToStored(new Date(exactMs));
   }
 
-  if (utcMs + siteOffsetMs(utcMs) !== wallMs) {
-    utcMs = wallMs - offsetAfter;
+  let utcMs = wallMs - offsetAfter;
 
-    while (siteOffsetMs(utcMs) !== offsetAfter) {
-      utcMs += 60_000;
-    }
+  while (siteOffsetMs(utcMs) !== offsetAfter) {
+    utcMs += 60_000;
   }
 
   return dateToStored(new Date(utcMs));

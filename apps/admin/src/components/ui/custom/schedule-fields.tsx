@@ -63,13 +63,23 @@ function ScheduleBoundField({
   value: string | null;
   onChange: (next: string | null) => void;
 }) {
-  // Site-local for editing; onChange converts back to the raw UTC string.
-  const { date, time } = storedToSiteParts(value);
-  // What is being typed, until the field is left: a skipped time would otherwise change under the cursor.
-  const [typedTime, setTypedTime] = useState<string | null>(null);
+  // Site-local for editing; change() converts back to the raw UTC string.
+  const [picked, setPicked] = useState({ date: '', time: '' });
+  const [isTyping, setIsTyping] = useState(false);
+  const stored = storedToSiteParts(value);
+
+  // A time a daylight saving change skips is stored as a later one, maybe on the next day. What was picked stays
+  // the base for the next keystroke or date, while it is still what the value came from.
+  const chosen = value && sitePartsToStored(picked.date, picked.time) === value ? picked : stored;
+  const { date, time } = isTyping ? chosen : stored;
+
+  function change(next: { date: string; time: string }) {
+    setPicked(next);
+    onChange(sitePartsToStored(next.date, next.time));
+  }
 
   function handleDateChange(nextDate: Date | undefined) {
-    onChange(sitePartsToStored(localDateToDateString(nextDate), time || '00:00'));
+    change({ date: localDateToDateString(nextDate), time: chosen.time });
   }
 
   function handleTimeChange(nextTime: string) {
@@ -77,8 +87,8 @@ function ScheduleBoundField({
       return;
     }
 
-    setTypedTime(nextTime);
-    onChange(sitePartsToStored(date, nextTime));
+    setIsTyping(true);
+    change({ date, time: nextTime });
   }
 
   return (
@@ -99,9 +109,9 @@ function ScheduleBoundField({
               <Input
                 type="time"
                 className="w-28"
-                value={typedTime ?? time}
+                value={time}
                 onChange={(event) => handleTimeChange(event.target.value)}
-                onBlur={() => setTypedTime(null)}
+                onBlur={() => setIsTyping(false)}
               />
               <Button type="button" variant="ghost" size="sm" onClick={() => onChange(null)}>
                 {__('Clear', 'yayloyalty')}
