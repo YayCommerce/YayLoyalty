@@ -70,8 +70,8 @@ test.describe( 'Adjust a customer’s points', { tag: '@flow-customer-adjust-poi
 		setBalance( admin, 50 );
 
 		await page.goto( '/wp-admin/admin.php?page=yayloyalty#/customers' );
-		for ( const id of [ customer, admin ] ) {
-			await page.getByRole( 'row' ).filter( { hasText: emailOf( id === customer ? 'customer' : 'admin' ) } ).getByRole( 'checkbox' ).click();
+		for ( const login of [ 'customer', 'admin' ] ) {
+			await page.getByRole( 'row' ).filter( { hasText: emailOf( login ) } ).getByRole( 'checkbox' ).click();
 		}
 		await page.getByRole( 'button', { name: 'Adjust points' } ).click();
 
