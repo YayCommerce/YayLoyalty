@@ -34,6 +34,7 @@ Done means (from the R-55 brief):
 - `@wordpress/hooks` becomes a direct dependency of `apps/admin`, at the version `@wordpress/i18n` already installs; the build takes it from WordPress like the others, so nothing is added to the bundle (developer).
 - Read the header into a variable before looking up `Plural-Forms`: `headers` is a magic property on `WP_Translations`, which has no `__isset` (developer).
 - No `Plural-Forms` header, or one without the usual `nplurals=<number>; plural=<rule>` shape: send no rule, so `wp.i18n` keeps the English one as today (BS-41). A header with no `plural=` part makes `wp.i18n` throw, and an unfilled `plural=EXPRESSION` loses even the translated singular (both tried in Node on 2026-12-28).
+- Another plugin's own wording of a counted message, and a translation entry with an empty form, are respected (from `/code-review`).
 
 **Keeps working:** single messages, texts with no translation (still English), the storefront, emails and the block editor script, none of which use this data.
 
@@ -45,16 +46,16 @@ Done means (from the R-55 brief):
 - [x] T3 Say in the docs that the plural rule and context come from the MO file too, and add the test to the Coverage table — `docs/knowledge/admin-spa.md`, `docs/knowledge/testing.md` [size: S]
 
 ## Verify
-- [ ] With a Russian or Vietnamese file loaded, the filter's JSON holds that file's plural rule and every plural form (integration)
-- [ ] A text with a context is keyed by context and text, and the same text without one keeps its own translation (integration)
-- [ ] With no translation, or a file whose `Plural-Forms` header is missing or malformed, the JSON holds no plural rule; another script handle or text domain is left alone (integration)
-- [ ] An untranslated counted message reads "1 error" and "2 errors" whatever the language's rule; a translated one follows that rule (js)
-- [ ] Live, Pro, admin user in Vietnamese with a test translation file: YayLoyalty › Tools › Import balances shows 1, 2 and 5 errors in Vietnamese
-- [ ] Live, Pro, admin user in Russian: the same summary shows the right form for 1, 2 and 5 errors, and bulk Adjust points on the Customers page shows it for 1, 3 and 5 customers
-- [ ] Live, Pro, in Vietnamese and Russian: Campaigns › archive several, with some paused and some archived, joins the result sentences with the translated separator
-- [ ] Live, Free without `includes/Pro`: the Import balances summary passes the same checks in both languages (Free has no bulk Adjust points)
-- [ ] Live, Pro and Free, in English: the messages above read the same as on the build before the change
-- [ ] `yayh e2e run --grep "@flow-tools-import|@smoke"` → passed
+- [x] With a Russian or Vietnamese file loaded, the filter's JSON holds that file's plural rule and every plural form (integration) — proof: `ScriptTranslationsTest` → 9 passed; 3 fail without the change
+- [x] A text with a context is keyed by context and text, and the same text without one keeps its own translation (integration) — proof: `ScriptTranslationsTest` → passed; fails without the change
+- [x] With no translation, or a file whose `Plural-Forms` header is missing or malformed, the JSON holds no plural rule; another script handle or text domain is left alone (integration) — proof: `ScriptTranslationsTest` → passed
+- [x] An untranslated counted message reads "1 error" and "2 errors" whatever the language's rule; a translated one follows that rule (js) — proof: `untranslated-plurals.test.ts` → 5 passed
+- [x] Live, Pro, admin user in Vietnamese with a test translation file: YayLoyalty › Tools › Import balances shows 1, 2 and 5 errors in Vietnamese — proof: browser script → "1 lỗi", "2 lỗi", "5 lỗi"; "2 errors" on the old build
+- [x] Live, Pro, admin user in Russian: the same summary shows the right form for 1, 2 and 5 errors, and bulk Adjust points on the Customers page shows it for 1, 3 and 5 customers — proof: browser script → "1 ошибка", "2 ошибки", "5 ошибок"; the three customer forms for 1, 3 and 5
+- [x] Live, Pro, in Vietnamese and Russian: Campaigns › archive several, with some paused and some archived, joins the result sentences with the translated separator — proof: browser script → both result sentences joined by the test separator " + "
+- [x] Live, Free without `includes/Pro`: the Import balances summary passes the same checks in both languages (Free has no bulk Adjust points) — proof: browser script on a copy without `includes/Pro` → 15 of 15
+- [x] Live, Pro and Free, in English: the messages above read the same as on the build before the change — proof: browser script → the 10 Pro texts equal the old build's; Free's import texts read as expected in English
+- [x] `yayh e2e run --grep "@flow-tools-import|@smoke"` → passed — proof: 11 passed, with `@flow-customer-adjust-points` added
 
 ## Risks
 - A header of the right shape whose rule itself is invalid could still break counted messages. WordPress.org, Poedit and Loco write valid rules, so no extra guard is planned.
