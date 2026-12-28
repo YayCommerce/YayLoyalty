@@ -1,7 +1,7 @@
 ---
 id: P-55
 title: Stop the jobs on every site when the network deactivates YayLoyalty
-status: in-progress
+status: done
 from: BS-43
 roadmap: R-57
 design:
