@@ -38,7 +38,7 @@ Done means (from the R-55 brief):
 **Not in this plan:** the Vietnamese or Russian translations themselves; messages that should be counted and aren't (R-64).
 
 ## Tasks
-- [ ] T1 Send the language's plural rule and keep each text's context in `use_mo_file_for_script_translations()`: `plural_forms` in the `''` entry from a well-formed `Plural-Forms` header, entries keyed by `Translation_Entry::key()`. Cover it with an integration test that loads small Vietnamese and Russian MO files it writes to a temporary folder with WordPress's `MO` class — `includes/Engine/Register/RegisterFacade.php`, `tests/php/integration/Engine/Register/ScriptTranslationsTest.php` (new) [size: S]
+- [x] T1 Send the language's plural rule and keep each text's context in `use_mo_file_for_script_translations()`: `plural_forms` in the `''` entry from a well-formed `Plural-Forms` header, entries keyed by `Translation_Entry::key()`. Cover it with an integration test that loads small Vietnamese and Russian MO files it writes to a temporary folder with WordPress's `MO` class — `includes/Engine/Register/RegisterFacade.php`, `tests/php/integration/Engine/Register/ScriptTranslationsTest.php` (new) [size: S]
 - [ ] T2 Say in the docs that the plural rule and context come from the MO file too, and add the test to the Coverage table — `docs/knowledge/admin-spa.md`, `docs/knowledge/testing.md` [size: S]
 
 ## Verify
