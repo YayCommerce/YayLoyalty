@@ -72,11 +72,25 @@ function hasRequiredColumns(csv: string, separator: CsvSeparator): boolean {
   return names.includes('email') && names.includes('points');
 }
 
+/** The file's text, and whether its bytes are UTF-8: a UTF-8 file may hold a U+FFFD of its own. */
+export async function readCsvFile(file: File): Promise<{ text: string; isUtf8: boolean }> {
+  const text = await file.text();
+  if (!text.includes(UNREADABLE)) return { text, isUtf8: true };
+
+  const bytes = await file.arrayBuffer();
+  try {
+    new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+    return { text, isUtf8: true };
+  } catch {
+    return { text, isUtf8: false };
+  }
+}
+
 /**
  * The CSV's `email`, `points` and optional `note` columns, in any order and case, as rows to preview.
  * Semicolons are tried only when commas don't find the columns, so a comma file is never read as anything else.
  */
-export function parseImportCsv(text: string): ImportCsvResult {
+export function parseImportCsv(text: string, isUtf8 = true): ImportCsvResult {
   const csv = text.replace(/^\uFEFF/, '');
   const separator = hasRequiredColumns(csv, ',') || !hasRequiredColumns(csv, ';') ? ',' : ';';
   const all = records(csv, separator);
@@ -109,7 +123,7 @@ export function parseImportCsv(text: string): ImportCsvResult {
 
   if (rows.length === 0) return { error: 'empty' };
   if (rows.length > MAX_IMPORT_ROWS) return { error: 'too_many_rows' };
-  if (rows.some((row) => row.email.includes(UNREADABLE) || row.note.includes(UNREADABLE))) {
+  if (!isUtf8 && rows.some((row) => row.email.includes(UNREADABLE) || row.note.includes(UNREADABLE))) {
     return { error: 'unreadable' };
   }
 

@@ -6,7 +6,7 @@ import { SessionExpiredError } from '@/lib/api/session';
 import { APPLY_CHUNK, applyImport, ImportRowInput, PREVIEW_CHUNK, previewImport } from '@/lib/api/tools.api';
 import type { CsvSeparator } from '@/lib/helpers/csv.helper';
 import type { ImportPreviewRow } from '@/lib/schema/tools-import.schema';
-import { ImportCsvRow, importIdForRows, parseImportCsv } from './tools-import.csv';
+import { ImportCsvRow, importIdForRows, parseImportCsv, readCsvFile } from './tools-import.csv';
 import { csvError, previewFailed, readFailed } from './tools-page.copy';
 
 /** One file row as the preview table shows it: the CSV's values with the server's verdict. */
@@ -56,9 +56,9 @@ export function useToolsImport() {
     const controller = new AbortController();
     abortRef.current = controller;
 
-    let text: string;
+    let read: Awaited<ReturnType<typeof readCsvFile>>;
     try {
-      text = await file.text();
+      read = await readCsvFile(file);
     } catch {
       if (!controller.signal.aborted) setState({ step: 'failed', message: readFailed() });
       return;
@@ -67,7 +67,7 @@ export function useToolsImport() {
     // A file picked since this one started reading owns the state now.
     if (controller.signal.aborted) return;
 
-    const parsed = parseImportCsv(text);
+    const parsed = parseImportCsv(read.text, read.isUtf8);
     if (parsed.error !== null) {
       setState({ step: 'failed', message: csvError(parsed.error) });
       return;

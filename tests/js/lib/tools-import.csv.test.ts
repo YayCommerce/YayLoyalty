@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 
-import { importIdForRows, MAX_IMPORT_ROWS, parseImportCsv } from '@/pages/tools/tools-import.csv';
+import { importIdForRows, MAX_IMPORT_ROWS, parseImportCsv, readCsvFile } from '@/pages/tools/tools-import.csv';
 
 describe('parseImportCsv @P-8', () => {
   test('reads email, points and note in any order and case, with a BOM and CRLF', () => {
@@ -116,22 +116,29 @@ describe('parseImportCsv with semicolons @P-51', () => {
   });
 });
 
-describe('parseImportCsv with a file not saved as UTF-8 @P-51', () => {
-  // As Excel's plain "CSV" writes it: one byte a letter. Then read as the import reads a file.
-  const saved = (text: string) => new TextDecoder().decode(Buffer.from(text, 'latin1'));
+describe('a file not saved as UTF-8 @P-51', () => {
+  const parse = async (text: string, encoding: BufferEncoding = 'latin1') => {
+    const { text: read, isUtf8 } = await readCsvFile(new File([Buffer.from(text, encoding)], 'points.csv'));
+    return parseImportCsv(read, isUtf8);
+  };
 
-  test.each([',', ';'])('refuses damaged letters in a note or an email, split on %s', (separator) => {
-    const parse = (...fields: string[]) =>
-      parseImportCsv(saved(`email${separator}points${separator}note\n${fields.join(separator)}`));
+  test.each([',', ';'])('is refused for damaged letters in a note or an email, split on %s', async (separator) => {
+    const file = (...fields: string[]) => `email${separator}points${separator}note\n${fields.join(separator)}`;
 
-    expect(parse('ann@example.com', '5', 'Grüße').error).toBe('unreadable');
-    expect(parse('jörg@example.com', '5', '').error).toBe('unreadable');
-    expect(parse('ann@example.com', '5', 'Hello').error).toBeNull();
+    expect((await parse(file('ann@example.com', '5', 'Grüße'))).error).toBe('unreadable');
+    expect((await parse(file('jörg@example.com', '5', ''))).error).toBe('unreadable');
+    expect((await parse(file('ann@example.com', '5', 'Hello'))).error).toBeNull();
   });
 
-  test('ignores damaged letters in a column the import does not use', () => {
-    const result = parseImportCsv(saved('name;email;points;größe\nJörg;ann@example.com;5;ü'));
+  test('imports when only a column the import does not use is damaged', async () => {
+    const result = await parse('name;email;points;größe\nJörg;ann@example.com;5;ü');
 
     expect(result).toMatchObject({ error: null, rows: [{ email: 'ann@example.com', points: '5', note: '' }] });
+  });
+
+  test('a UTF-8 file whose own data holds a replacement character still imports', async () => {
+    const result = await parse('email,points,note\nann@example.com,5,Gr\uFFFD\uFFFDe', 'utf8');
+
+    expect(result).toMatchObject({ error: null, rows: [{ note: 'Gr\uFFFD\uFFFDe' }] });
   });
 });
