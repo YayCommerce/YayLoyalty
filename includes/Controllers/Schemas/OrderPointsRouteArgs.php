@@ -1,6 +1,8 @@
 <?php
 namespace YayLoyalty\Controllers\Schemas;
 
+use YayLoyalty\Utils\PointsMath;
+
 defined( 'ABSPATH' ) || exit;
 
 /** Route args for `POST /orders/{id}/grant-points`. */
@@ -23,6 +25,7 @@ final class OrderPointsRouteArgs {
                 'description' => __( 'Points to grant for the order.', 'yayloyalty' ),
                 'type'        => 'integer',
                 'minimum'     => 1,
+                'maximum'     => PointsMath::MAX_MANUAL_POINTS,
                 'required'    => true,
             ],
             // A custom sanitize_callback replaces the default that enforces maxLength, so validate explicitly.

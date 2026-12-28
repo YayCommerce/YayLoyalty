@@ -1,4 +1,4 @@
-import type { CustomerListRow } from '@/lib/schema/customer.schema';
+import { MAX_MANUAL_POINTS, type CustomerListRow } from '@/lib/schema/customer.schema';
 
 /** Pure derivations for the Adjust-points dialog, with no React. */
 
@@ -68,6 +68,10 @@ export function isStaleSnapshot(baseline: AdjustTarget | null, latest: AdjustTar
   return baseline.user_id !== latest.user_id || baseline.balance !== latest.balance;
 }
 
+export function isOverPointsLimit(amount: number): boolean {
+  return amount > MAX_MANUAL_POINTS;
+}
+
 export type SubmitBlockers = {
   /** The balance moved since this dialog opened and has not been reloaded. */
   isStale?: boolean;
@@ -78,7 +82,7 @@ export type SubmitBlockers = {
   acknowledged?: boolean;
 };
 
-export type SubmitBlockerKey = 'amount' | 'reason' | 'acknowledge' | 'stale' | 'unverified';
+export type SubmitBlockerKey = 'amount' | 'amount_limit' | 'reason' | 'acknowledge' | 'stale' | 'unverified';
 
 /**
  * Every rule that blocks submit, in one place; submit is enabled when none apply.
@@ -88,6 +92,7 @@ export type SubmitBlockerKey = 'amount' | 'reason' | 'acknowledge' | 'stale' | '
 export function submitBlockers(state: AdjustFormState, blockers: SubmitBlockers): SubmitBlockerKey[] {
   const keys: SubmitBlockerKey[] = [];
   if (state.amount <= 0) keys.push('amount');
+  if (isOverPointsLimit(state.amount)) keys.push('amount_limit');
   if (state.reason.trim() === '') keys.push('reason');
   if (blockers.isStale) keys.push('stale');
   if (blockers.isUnverified) keys.push('unverified');

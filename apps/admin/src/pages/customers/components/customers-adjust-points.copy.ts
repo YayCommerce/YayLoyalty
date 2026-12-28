@@ -27,6 +27,16 @@ export const CHANGE_POINTS_LABEL = () => __('Change points', 'yayloyalty');
 export const DECREASE_LABEL = () => __('Decrease', 'yayloyalty');
 export const INCREASE_LABEL = () => __('Increase', 'yayloyalty');
 
+/** "Points must be at most 999,999,999 (or -999,999,999)." */
+export function pointsLimitError(max: string, min: string): string {
+  return sprintf(
+    /* translators: 1: the most points that can be added, formatted; 2: the most that can be removed, as a negative number, formatted. */
+    __('Points must be at most %1$s (or %2$s).', 'yayloyalty'),
+    max,
+    min,
+  );
+}
+
 /** "Add 500 points" / "Remove 500 points" / plain "Adjust points" while amount is 0. */
 export function submitLabel(direction: 'add' | 'remove', amount: string, isZero: boolean): string {
   if (isZero) return ADJUST_POINTS_TITLE();

@@ -12,6 +12,7 @@ use YayLoyalty\Enums\OrderStatus;
 use YayLoyalty\Helpers\SettingsHelper;
 use YayLoyalty\Repositories\LedgerRepository;
 use YayLoyalty\Utils\Log;
+use YayLoyalty\Utils\PointsMath;
 use YayLoyalty\Utils\WooOrders;
 
 defined( 'ABSPATH' ) || exit;
@@ -264,8 +265,11 @@ final class OrderMissingPoints {
             self::HANDLE,
             'window.yayloyaltyMissingPoints = ' . wp_json_encode(
                 [
-                    'i18n' => [
+                    'maxPoints' => PointsMath::MAX_MANUAL_POINTS,
+                    'i18n'      => [
                         'invalid' => __( 'Enter a whole number of points above 0.', 'yayloyalty' ),
+                        /* translators: %s: the most points one grant can give, formatted. */
+                        'limit'   => sprintf( __( 'Points must be at most %s.', 'yayloyalty' ), SettingsHelper::format_number( PointsMath::MAX_MANUAL_POINTS ) ),
                         /* translators: %s: points in the store's format, as "1.250 Points". */
                         'granted' => __( '%s granted. Reloading…', 'yayloyalty' ),
                         'failed'  => __( 'The points could not be granted.', 'yayloyalty' ),
