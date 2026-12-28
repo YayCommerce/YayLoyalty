@@ -62,6 +62,18 @@ final class Declarations {
                 ]
             );
             $module->feature(
+                Handover::BIRTHDAY_FEATURE,
+                [
+                    'label'        => __( 'Birthday points email', 'yayloyalty' ),
+                    'triggers'     => [ 'yayloyalty_birthday_points' ],
+                    'settings_url' => admin_url( 'admin.php?page=yayloyalty#/settings/emails' ),
+                    'ideas'        => [
+                        __( 'Add a birthday coupon to the points', 'yayloyalty' ),
+                        __( 'Give your top tier a bigger birthday gift', 'yayloyalty' ),
+                    ],
+                ]
+            );
+            $module->feature(
                 Handover::EARNED_FEATURE,
                 [
                     'label'        => __( 'Points earned email', 'yayloyalty' ),

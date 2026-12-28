@@ -11,7 +11,7 @@ use YayLoyalty\Models\LedgerEntry;
 
 defined( 'ABSPATH' ) || exit;
 
-/** Lets a YayMatik workflow send the Points expiring soon or Points earned email in YayLoyalty's place. */
+/** Lets a YayMatik workflow send the Points expiring soon, Points earned or Birthday points email in YayLoyalty's place. */
 final class Handover {
 
     public const EXPIRING_FEATURE = 'yayloyalty_points_expiring_email';
@@ -27,10 +27,16 @@ final class Handover {
     /** The Points earned email for a referral payout only, taken over by a workflow on the referral trigger. */
     public const REFERRAL_FEATURE = 'yayloyalty_referral_reward_email';
 
+    public const BIRTHDAY_FEATURE = 'yayloyalty_birthday_points_email';
+
+    /** BirthdayPointsEmail::ID (PRO), named here so Lite never names a Pro class. */
+    public const BIRTHDAY_EMAIL_ID = 'yayloyalty_birthday_points';
+
     /** Email id => the feature a workflow takes it over as. */
     private const FEATURES = [
         self::EXPIRING_EMAIL_ID => self::EXPIRING_FEATURE,
         self::EARNED_EMAIL_ID   => self::EARNED_FEATURE,
+        self::BIRTHDAY_EMAIL_ID => self::BIRTHDAY_FEATURE,
     ];
 
     /** Feature => the trigger its workflows start from. */
@@ -38,6 +44,7 @@ final class Handover {
         self::EXPIRING_FEATURE => 'yayloyalty_points_expiring',
         self::EARNED_FEATURE   => 'yayloyalty_points_earned',
         self::REFERRAL_FEATURE => 'yayloyalty_referral_points_rewarded',
+        self::BIRTHDAY_FEATURE => 'yayloyalty_birthday_points',
     ];
 
     /** @var callable */
@@ -72,12 +79,12 @@ final class Handover {
             return $reason;
         }
 
-        // Both send the Points earned email, which the limit stops; the expiry reminder is uncapped.
+        // The emails the limit stops; the expiry reminder is uncapped.
+        $capped   = [ self::EARNED_FEATURE, self::REFERRAL_FEATURE, self::BIRTHDAY_FEATURE ];
         $features = (array) ( $send['features'] ?? [] );
-        $capped   = in_array( self::EARNED_FEATURE, $features, true ) || in_array( self::REFERRAL_FEATURE, $features, true );
         $user_id  = self::customer_id( $send );
 
-        if ( ! $capped || null === $user_id || EmailThrottle::allows( $user_id ) ) {
+        if ( [] === array_intersect( $capped, $features ) || null === $user_id || EmailThrottle::allows( $user_id ) ) {
             return $reason;
         }
 

@@ -96,6 +96,25 @@ final class HandoverTest extends TestCase {
 		$this->assertFalse( $handover->is_email_enabled( true, self::award(), $email ) );
 	}
 
+	/**
+	 * @runInSeparateProcess
+	 * @preserveGlobalState disabled
+	 */
+	public function test_a_birthday_workflow_takes_over_the_birthday_points_email() {
+		require_once __DIR__ . '/FakeYayMatik.php';
+		$handover = new Handover();
+		$email    = self::email( Handover::BIRTHDAY_EMAIL_ID );
+		$gift     = new LedgerEntry( 9, 3, 150, 300, LedgerType::EARN, LedgerSource::BIRTHDAY );
+
+		\YayMatik\Extension\YayMatik::$replaced = [ Handover::BIRTHDAY_FEATURE ];
+		$this->assertFalse( $handover->is_email_enabled( true, $gift, $email ), 'The birthday workflow sends it.' );
+		$this->assertTrue( $handover->is_email_enabled( true, null, $email ), 'The merchant’s switch keeps its value.' );
+		$this->assertTrue( $handover->is_email_enabled( true, self::award(), self::email( Handover::EARNED_EMAIL_ID ) ), 'Points earned still sends.' );
+
+		\YayMatik\Extension\YayMatik::$replaced = [ Handover::EARNED_FEATURE ];
+		$this->assertTrue( $handover->is_email_enabled( true, $gift, $email ), 'Points earned never starts for a birthday, so its workflow can’t send it.' );
+	}
+
 	public function test_no_state_without_yaymatik() {
 		$this->assertNull( Handover::state( Handover::EARNED_FEATURE ) );
 	}
@@ -153,7 +172,7 @@ final class HandoverTest extends TestCase {
 	 * @runInSeparateProcess
 	 * @preserveGlobalState disabled
 	 */
-	public function test_only_the_expiring_and_earned_email_rows_get_the_state() {
+	public function test_only_the_expiring_earned_and_birthday_email_rows_get_the_state() {
 		require_once __DIR__ . '/FakeYayMatik.php';
 		Functions\when( 'esc_url_raw' )->returnArg();
 		$handover = new Handover();
@@ -162,6 +181,7 @@ final class HandoverTest extends TestCase {
 
 		$this->assertFalse( $handover->add_email_state( [ 'id' => 'x' ], self::email( Handover::EXPIRING_EMAIL_ID ) )['handover']['replaced'] );
 		$this->assertTrue( $handover->add_email_state( [ 'id' => 'x' ], self::email( Handover::EARNED_EMAIL_ID ) )['handover']['replaced'] );
+		$this->assertFalse( $handover->add_email_state( [ 'id' => 'x' ], self::email( Handover::BIRTHDAY_EMAIL_ID ) )['handover']['replaced'] );
 		$this->assertSame( [ 'id' => 'x' ], $handover->add_email_state( [ 'id' => 'x' ], self::email( 'yayloyalty_points_adjusted' ) ) );
 	}
 
@@ -172,6 +192,7 @@ final class HandoverTest extends TestCase {
 
 		$this->assertSame( 'The customer reached YayLoyalty’s weekly email limit.', $handover->hold_capped_send( '', $send ) );
 		$this->assertSame( 'The customer reached YayLoyalty’s weekly email limit.', $handover->hold_capped_send( '', self::send( [ Handover::REFERRAL_FEATURE ] ) ) );
+		$this->assertSame( 'The customer reached YayLoyalty’s weekly email limit.', $handover->hold_capped_send( '', self::send( [ Handover::BIRTHDAY_FEATURE ] ) ) );
 		$this->assertSame( '', $handover->hold_capped_send( '', self::send( [ Handover::EXPIRING_FEATURE ] ) ), 'The expiry reminder is uncapped.' );
 		$this->assertSame( '', $handover->hold_capped_send( '', self::send( [ 'another_plugin_feature' ] ) ), 'Another plugin’s workflow.' );
 		$this->assertSame( '', $handover->hold_capped_send( '', [ 'audience' => 'staff' ] + $send ), 'A staff email.' );

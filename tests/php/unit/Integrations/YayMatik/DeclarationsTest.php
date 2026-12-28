@@ -47,7 +47,7 @@ final class DeclarationsTest extends TestCase {
 
 		$this->register( $module );
 
-		$this->assertSame( [ Handover::EXPIRING_FEATURE, Handover::REFERRAL_FEATURE, Handover::EARNED_FEATURE ], array_keys( $module->features ) );
+		$this->assertSame( [ Handover::EXPIRING_FEATURE, Handover::REFERRAL_FEATURE, Handover::BIRTHDAY_FEATURE, Handover::EARNED_FEATURE ], array_keys( $module->features ) );
 
 		$expected = [
 			Handover::EXPIRING_FEATURE => [ 'yayloyalty_points_expiring', 'points_expiring_draft', Handover::EXPIRING_EMAIL_ID ],
@@ -95,6 +95,11 @@ final class DeclarationsTest extends TestCase {
 		$this->assertSame( 'https://example.test/wp-admin/admin.php?page=yayloyalty#/referral/settings', $feature['settings_url'] );
 		$this->assertArrayNotHasKey( 'draft', $feature );
 		$this->assertDoesNotMatchRegularExpression( '/\bpro\b/i', $feature['label'] . implode( ' ', $feature['ideas'] ) );
+
+		$birthday = $module->features[ Handover::BIRTHDAY_FEATURE ];
+		$this->assertSame( [ 'yayloyalty_birthday_points' ], $birthday['triggers'] );
+		$this->assertArrayNotHasKey( 'draft', $birthday );
+		$this->assertDoesNotMatchRegularExpression( '/\bpro\b/i', $birthday['label'] . implode( ' ', $birthday['ideas'] ) );
 	}
 
 	public function test_a_yaymatik_without_features_still_loads_the_module() {
