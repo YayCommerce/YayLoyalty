@@ -1,7 +1,7 @@
 ---
 area: e2e
 updated: 2026-12-28
-updated_ref: 52907443
+updated_ref: d06c19b5
 covers: [tests/e2e/]
 ---
 
@@ -61,6 +61,7 @@ A second wp-env site, http://localhost:9290, for testing a built zip as a store 
 
 ## Traps
 
+- To change the site language, write the `.mo` files in one WP-CLI command and set `WPLANG` in the next: WordPress silently keeps the old language when the new one wasn't installed as the command started.
 - With the real WooCommerce Subscriptions installed in the dev site, `renewal-campaign.spec.ts` uses it instead of its mu-plugin stand-in (an mu-plugin loads first, and Subscriptions' unguarded `wcs_order_contains_renewal` would then fatal the site). A stand-in left behind by an aborted run must be deleted from `wp-content/mu-plugins/` by hand.
 - A Lite build left in `assets/dist/` by `./scripts/run.sh release lite` turns every Pro admin route into the SPA's 404 page: rebuild with `./scripts/run.sh build pro`.
 - The WordPress login page focuses the username field on a timer; `fixtures/auth.setup.ts` waits for that focus before typing, or the password lands in the username field.
@@ -89,7 +90,7 @@ A second wp-env site, http://localhost:9290, for testing a built zip as a store 
 | Add a free product reward from the catalog, which lists only products it can give | admin | important | `specs/reward-editor.spec.ts` @P-11 @P-22 @flow-reward-editor | `apps/admin/src/pro/rewards/editor/RewardEditor.tsx` |
 | Redeem card below the minimum | customer | important | `specs/redeem-block-checkout.spec.ts` @flow-redeem-block-checkout | `includes/Engine/Storefront/RedeemCard.php` |
 | Redeem card for a guest | guest | minor | candidate | `includes/Engine/Storefront/templates/redeem-card.php` |
-| Setup wizard completes and goes live | admin | important | candidate | `apps/admin/src/components/setup-wizard/SetupWizardModal.tsx` |
+| Setup wizard completes on a Vietnamese site with an English admin: untouched point names aren't stored, typed ones are, Settings and My Points agree | admin, customer | important | `specs/setup-wizard.spec.ts` @P-54 @flow-setup-wizard (writes a small Vietnamese translation, removed after) | `apps/admin/src/components/setup-wizard/SetupWizardModal.tsx` |
 | Setup wizard exit never reopens | admin | minor | candidate | `apps/admin/src/components/setup-wizard/SetupWizardModal.tsx` |
 | Expiry settings save with confirmation | admin | important | candidate | `apps/admin/src/pages/settings/ExpirySettingsPage.tsx` |
 | Design settings save and reset | admin | minor | candidate | `apps/admin/src/pages/settings/DesignSettingsPage.tsx` |

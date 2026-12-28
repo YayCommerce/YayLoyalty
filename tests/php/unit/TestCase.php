@@ -36,7 +36,7 @@ abstract class TestCase extends PolyfillTestCase {
 				return SettingsHelper::OPTION_SETTINGS === $name ? $saved : $fallback;
 			}
 		);
-		Monkey\Functions\when( 'get_locale' )->justReturn( 'en_US' );
+		Monkey\Functions\when( 'determine_locale' )->justReturn( 'en_US' );
 		Monkey\Functions\when( 'rest_sanitize_boolean' )->alias(
 			static function ( $value ) {
 				return is_string( $value ) ? ! in_array( strtolower( $value ), [ 'false', '0', '' ], true ) : (bool) $value;

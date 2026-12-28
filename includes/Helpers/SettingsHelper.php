@@ -113,11 +113,12 @@ class SettingsHelper {
      *
      * A page asks for settings many times (every points label, every gate), so the result is reused while
      * the stored option and the locale are unchanged. The locale is part of the key because the defaults
-     * are translated, and WooCommerce switches it while it sends an email in the customer's language.
+     * are translated. It is determine_locale(), not get_locale(): only that follows the admin's own language and
+     * WooCommerce's switch while it sends an email.
      */
     public static function get_settings(): array {
         $saved  = get_option( self::OPTION_SETTINGS, [] );
-        $locale = get_locale();
+        $locale = determine_locale();
 
         if ( null !== self::$cache && $locale === self::$cache['locale'] && $saved === self::$cache['saved'] ) {
             return self::$cache['settings'];
