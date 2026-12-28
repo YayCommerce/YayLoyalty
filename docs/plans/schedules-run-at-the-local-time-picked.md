@@ -9,7 +9,7 @@ picture: confirmed 2026-12-28
 mockup:
 type: fix
 branch: fix/p-47-schedules-run-at-the-local-time-picked
-pr:
+pr: 361
 editions: [pro, lite]
 created: 2026-12-28
 ---
