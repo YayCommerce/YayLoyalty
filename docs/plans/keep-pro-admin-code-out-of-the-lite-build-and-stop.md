@@ -1,7 +1,7 @@
 ---
 id: P-48
 title: Keep Pro admin code out of the Lite build and stop the build on a leak
-status: in-progress
+status: done
 from: BS-36
 roadmap: R-63
 design:
