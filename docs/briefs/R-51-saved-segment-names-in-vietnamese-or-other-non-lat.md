@@ -17,7 +17,7 @@ A customer segment saved with a long Vietnamese, Chinese or other name keeps its
 
 ## Problem
 - Segment names are limited to 60, but the limit counts bytes, not letters. A Vietnamese or Chinese name can be cut after about 20 letters, sometimes in the middle of a letter.
-- A name cut mid-letter is unreadable. The save looks fine, but the segment never appears under Saved segment, and the picker jumps to another segment.
+- A name cut mid-letter is unreadable. The save looks fine, but the segment is never stored, so it does not appear under Saved segment, and the picker jumps to another segment.
 - Two long names that begin the same way are refused with "A segment with that name already exists." even though they differ.
 - The Segment name field gives no hint of the limit.
 - How we know: code review of v1.1.1, 2026-12-18.
@@ -49,6 +49,6 @@ A customer segment saved with a long Vietnamese, Chinese or other name keeps its
 None
 
 ## For developers
-- Cause: `includes/Pro/Helpers/CustomerSegmentsHelper.php:75`, `substr( sanitize_text_field( $name ), 0, 60 )` cuts by bytes. On read, `sanitize_text_field()` blanks the invalid string and the segment is dropped; the request still returns 200.
+- Cause: `includes/Pro/Helpers/CustomerSegmentsHelper.php:75`, `substr( sanitize_text_field( $name ), 0, 60 )` cuts by bytes. With a letter cut in half the option row is not written and no database error is reported; the request still returns 200 (reproduced 2026-12-28, P-50).
 - Save dialog `apps/admin/src/pro/customers/CustomersSaveSegmentDialog.tsx:68` has no limit.
-- Fix hint: `mb_substr` on save, a matching `maxLength` in the dialog, and a duplicate-name check on the full stored name.
+- Fix (P-50): PHP cuts with `\X` and the dialog with `Intl.Segmenter`. `mb_substr` and `maxLength` count the parts of a letter, so they can drop an accent.
