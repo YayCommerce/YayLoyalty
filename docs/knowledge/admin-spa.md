@@ -1,7 +1,7 @@
 ---
 area: admin-spa
 updated: 2026-12-28
-updated_ref: 5c99c375
+updated_ref: 52907443
 covers: [apps/admin/, includes/Engine/Admin/Settings.php, includes/Engine/Register/, includes/Helpers/LocalizeHelper.php]
 ---
 
@@ -49,7 +49,7 @@ React 18, TypeScript, Vite, react-router (hash router), TanStack Query, react-ho
 | `src/router.tsx` | Hash routes: dashboard, customers, ledger, campaigns, rewards, referral (Pro: referrals, approvals and settings, with the customer drawer nested under referrals and approvals), tools (`CAP.RUN_TOOLS`: import balances, plus links to the Customers export and bulk adjust), settings (general, expiry, design, emails). Each wrapped in `guarded(CAP.X, …)`, which must match the `HeaderMenu` item's cap. A Pro-only item is behind `IS_PRO_BUILD` in `HeaderMenu`, and its route renders a Lite-safe wrapper in `pages/` that 404s in Lite (`LedgerPage`, `ReferralPage`) |
 | `src/lib/api/<x>.api.ts` | HTTP calls |
 | `src/lib/schema/<x>.schema.ts` | zod schemas; TypeScript copies of PHP shapes, each with a "Mirrors X" docblock naming the PHP source |
-| `src/lib/queries/<x>.queries.ts` | `X_QUERIES` `queryOptions` + `useXQuery` / `useXMutation`; keys `['<domain>', 'list'|'detail', params]`; mutations invalidate by prefix |
+| `src/lib/queries/<x>.queries.ts` | `X_QUERIES` `queryOptions` + `useXQuery` / `useXMutation`; keys `['<domain>', 'list'|'detail', params]`; mutations invalidate by prefix; one that moves points calls `invalidatePointsViews()` (`customer.queries.ts`) instead of listing the screens to refresh |
 | `src/pages/<area>/` | Pages; per-page `<name>.form.ts` (schema, defaults, `build…Update` sending dirty fields only) and `<name>.copy.ts` (functions returning `__()` strings) |
 | `src/components/ui/` | Design-system primitives; `cn()` in `src/lib/utils.ts` |
 | `src/pro/` | Pro-only screens and sections |

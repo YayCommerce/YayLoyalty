@@ -19,7 +19,7 @@ import {
 import { settleInChunks } from '@/lib/helpers/settle-in-chunks.helper';
 import type { AdjustPointsInput, AdjustPointsPreviewInput } from '@/lib/schema/customer.schema';
 
-/** `['customer', kind, userId]`, built in one place so the query keys and the adjust invalidations cannot drift apart. */
+/** `['customer', kind, userId]`, built in one place so the drawer's keys cannot drift apart. */
 function customerKeyPrefix(kind: 'detail' | 'ledger' | 'activity' | 'redemptions', userId: number) {
   return ['customer', kind, userId] as const;
 }
@@ -112,20 +112,17 @@ export function useAdjustPointsMutation(userId: number) {
   return useMutation({
     mutationKey: ['customer', 'adjust', userId],
     mutationFn: (input: AdjustPointsInput) => adjustCustomerPoints(userId, input),
-    onSuccess: () => invalidateCustomerViews(queryClient, userId),
+    // onSettled: when the answer is lost, the server may still have saved the points.
+    onSettled: () => invalidatePointsViews(queryClient),
   });
 }
 
-/** Refreshes every view of one customer after a write that moves their points, ledger or activity. */
-export function invalidateCustomerViews(queryClient: QueryClient, userId: number) {
-  // The list too, or the row shows the old balance until staleTime lapses.
-  void queryClient.invalidateQueries({ queryKey: customerKeyPrefix('detail', userId) });
-  void queryClient.invalidateQueries({ queryKey: customerKeyPrefix('ledger', userId) });
-  // A write such as an adjustment adds an activity row.
-  void queryClient.invalidateQueries({ queryKey: customerKeyPrefix('activity', userId) });
-  void queryClient.invalidateQueries({ queryKey: ['customer', 'list'] });
-  // The store-wide ledger, when the drawer is open over it.
-  void queryClient.invalidateQueries({ queryKey: ['customer', 'store-ledger'] });
+/** Refreshes every screen that shows points. Every write that moves points calls it. */
+export function invalidatePointsViews(queryClient: QueryClient) {
+  void queryClient.invalidateQueries({ queryKey: ['customer'] });
+  // TIER_KEY in src/pro/, which this file can't import.
+  void queryClient.invalidateQueries({ queryKey: ['tier'] });
+  void queryClient.invalidateQueries({ queryKey: ['dashboard'] });
 }
 
 export type BulkAdjustTarget = { userId: number; runId: number };
@@ -151,8 +148,6 @@ export function useBulkAdjustPointsMutation() {
       return { adjusted: succeeded - keptEarlier, keptEarlier, failedTargets: failedItems };
     },
     // onSettled: a partly failed batch still moved real balances.
-    onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: ['customer'] });
-    },
+    onSettled: () => invalidatePointsViews(queryClient),
   });
 }

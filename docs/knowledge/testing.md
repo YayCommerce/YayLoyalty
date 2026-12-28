@@ -1,7 +1,7 @@
 ---
 area: testing
 updated: 2026-12-28
-updated_ref: 5c99c375
+updated_ref: 52907443
 covers: [tests/php/, tests/js/, tests/unit/, tests/integration/, tests/bootstrap.php, phpunit.xml.dist, phpunit-integration.xml.dist, tests/e2e/.wp-env.json]
 ---
 
@@ -146,6 +146,7 @@ Run one test with `vendor/bin/phpunit -c tests/php/unit.xml.dist --filter <Name>
 | Saved settings and design still shown 10 and 60 minutes later | js | important | `tests/js/lib/queries/saved-settings-stay.test.tsx` @P-32 | `apps/admin/src/lib/queries/settings.queries.ts`, `design.queries.ts` |
 | Expired session: nonce renewed (also by heartbeat) and sent again once, a 401 told apart, one message for many failed saves, blocked and unreadable answers | js | critical | `tests/js/lib/api/session.test.ts` @P-41 | `apps/admin/src/lib/api/api.ts`, `session.ts`, `session-notice.tsx` |
 | Expired session mid-action: Approvals, CSV import and bulk archive keep the input and add no second message | js | important | `tests/js/pro/referral/approvals-expired-session.test.tsx`, `tests/js/pages/tools/import-expired-session.test.tsx`, `tests/js/pro/campaigns/bulk-archive-expired-session.test.tsx` @P-41 | `ApprovalsTab.tsx`, `tools-import.use-import.ts`, `CampaignArchiveDialog.tsx` |
+| Every screen that shows points refreshes after a referral decision (also a refused one), Adjust points and an import (also when partly failed or the answer is lost) | js | important | `tests/js/lib/queries/points-views-refresh.test.tsx` @P-52 | `apps/admin/src/lib/queries/customer.queries.ts` |
 | `LedgerService::refund_earn`, `expire`, `restore_refund` | integration | critical | candidate | `includes/Services/LedgerService.php` |
 | `EarningService` award-points clamp, `points_left_today` | unit | critical | candidate | `includes/Engine/Earning/EarningService.php` |
 | `AbstractRestController::get_write_args` (mass assignment) | unit | critical | candidate | `includes/Controllers/AbstractRestController.php` |
