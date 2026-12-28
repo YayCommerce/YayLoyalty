@@ -9,7 +9,7 @@ picture: skipped nothing visible
 mockup:
 type: fix
 branch: fix/p-48-keep-pro-admin-code-out-of-the-lite-build-and
-pr:
+pr: 360
 editions: [pro, lite]
 created: 2026-12-28
 ---
