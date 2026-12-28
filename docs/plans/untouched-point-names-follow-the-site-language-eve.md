@@ -9,7 +9,7 @@ picture: confirmed 2026-12-28
 mockup:
 type: fix
 branch: fix/p-54-untouched-point-names-follow-the-site-languag
-pr:
+pr: 367
 editions: [pro, lite]
 created: 2026-12-28
 ---
