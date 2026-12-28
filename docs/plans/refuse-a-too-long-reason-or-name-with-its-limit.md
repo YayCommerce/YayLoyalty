@@ -1,7 +1,7 @@
 ---
 id: P-49
 title: Refuse a too-long reason or name with its limit
-status: in-progress
+status: done
 from: BS-38
 roadmap: R-50
 design:
@@ -48,24 +48,24 @@ A merchant who types too long a reason or name is told which field and what the 
 - [x] T7 Document the new helper, the limit constants and the tests — `docs/knowledge/helpers.md`, `docs/knowledge/testing.md` [size: S]
 
 ## Verify
-- Adjust with a 501-character reason: 400, the message names the reason and 500, and no ledger row is written. 500 characters, plain, Vietnamese, emoji, and with spaces around them: saved whole (integration)
-- After a 500-character Vietnamese reason, the customer's activity entry holds all 500 characters (integration)
-- Create and rename a campaign and a reward with 192 characters: 400, the message names the field and 191, nothing changes. 191 characters, emoji included: saved whole (integration)
-- An update without a name, such as a pause, still saves (integration)
-- Both name rules: 191 letters, 191 emoji and 191 letters with spaces around them pass; 192 give "Use 191 characters or fewer."; an empty name still says it needs one (js)
-- Free Rewards screen: 192 characters show "Use 191 characters or fewer." and Save can't be clicked; 191 emoji save (js)
-- `submitBlockers()`: 501 characters give `reason_limit`; 500, 500 emoji and 500 with spaces around them give nothing. The reason field shows "Use 500 characters or fewer." only over the limit (js)
-- The flows this touches still pass: `@flow-customer-adjust-points`, `@flow-reward-editor`, `@flow-campaign-condition-match`, `@smoke` (e2e)
-- In the browser, before the change: a 501-character reason and a 192-character name each give the generic error (the "before" shots)
-- In the browser, Customers → a customer → Adjust points: paste 501 characters and nothing is cut, the message shows under the reason and the button is off; delete one and the message goes and the button is back; save, and the whole text shows in the Activity tab
-- In the browser, the same dialog: 500 Vietnamese characters, 500 emoji, and 500 characters with spaces around them each save, and the text is whole in the Activity tab and in the database
-- In the browser, the same dialog: with the reason over the limit, picking a quick reason clears the message; an empty reason still asks for one; closing and reopening the dialog shows no old message
-- In the browser, Customers → select two customers → Adjust points: 501 characters block the button and no request is sent; 500 save for both
-- In the browser, Pro, Campaigns and Rewards, create and edit: a 192-character name shows the message under the field on save, the other fields keep their values and no request is sent; shortening it clears the message; 191 saves and is whole after a reload, also with 191 emoji
-- In the browser, Pro: Rewards → Duplicate a reward with a 191-character name: saving shows the message, and a shorter name saves
-- In the browser, Free build: Rewards → Name with 192 characters shows the message and Save is off; Cancel brings the old name back; 191 saves. Customers → Adjust points stops a 501-character reason
-- In the browser, at 375px wide: the message and a 500-character reason wrap inside the dialog and the Activity tab, and add no horizontal scroll (the quick reasons already overflow the dialog by 33px before this plan: BL-94)
-- In the browser, a request sent from the page without the form, with 501 and 192 characters: 400 with the field and its limit, and nothing is written
+- ✅ Adjust with a 501-character reason: 400, the message names the reason and 500, and no ledger row is written. 500 characters, plain, Vietnamese, emoji, and with spaces around them: saved whole (integration) — proof: `yayh test run integration` → passed
+- ✅ After a 500-character Vietnamese reason, the customer's activity entry holds all 500 characters (integration) — proof: `yayh test run integration` → passed
+- ✅ Create and rename a campaign and a reward with 192 characters: 400, the message names the field and 191, nothing changes. 191 characters, emoji included: saved whole (integration) — proof: `yayh test run integration` → passed
+- ✅ An update without a name, such as a pause, still saves (integration) — proof: `yayh test run integration` → passed
+- ✅ Both name rules: 191 letters, 191 emoji and 191 letters with spaces around them pass; 192 give "Use 191 characters or fewer."; an empty name still says it needs one (js) — proof: `yayh test run js` → passed
+- ✅ Free Rewards screen: 192 characters show "Use 191 characters or fewer." and Save can't be clicked; 191 emoji save (js) — proof: `yayh test run js` → passed
+- ✅ `submitBlockers()`: 501 characters give `reason_limit`; 500, 500 emoji and 500 with spaces around them give nothing. The reason field shows "Use 500 characters or fewer." only over the limit (js) — proof: `yayh test run js` → passed
+- ✅ The flows this touches still pass: `@flow-customer-adjust-points`, `@flow-reward-editor`, `@flow-campaign-condition-match`, `@smoke` (e2e) — proof: `yayh e2e run --grep …` → 11 passed
+- ✅ In the browser, before the change: a 501-character reason and a 192-character name each give the generic error (the "before" shots) — proof: `before.cjs` in Chromium on the old build → "An unexpected error occurred. Reference: …" for all three
+- ✅ In the browser, Customers → a customer → Adjust points: paste 501 characters and nothing is cut, the message shows under the reason and the button is off; delete one and the message goes and the button is back; save, and the whole text shows in the Activity tab — proof: live script on Pro → 501 kept, message and button as written, whole text in the Activity tab
+- ✅ In the browser, the same dialog: 500 Vietnamese characters, 500 emoji, and 500 characters with spaces around them each save, and the text is whole in the Activity tab and in the database — proof: live script and a database read on Pro and Free → each saved and shown whole
+- ✅ In the browser, the same dialog: with the reason over the limit, picking a quick reason clears the message; an empty reason still asks for one; closing and reopening the dialog shows no old message — proof: live script on Pro and Free → as written
+- ✅ In the browser, Customers → select two customers → Adjust points: 501 characters block the button and no request is sent; 500 save for both — proof: live script on Pro (Free has no bulk selection) → no adjust request at 501; two rows of 500
+- ✅ In the browser, Pro, Campaigns and Rewards, create and edit: a 192-character name shows the message under the field on save, the other fields keep their values and no request is sent; shortening it clears the message; 191 saves and is whole after a reload, also with 191 emoji — proof: live script and a database read on Pro → as written, Save as draft stopped too
+- ✅ In the browser, Pro: Rewards → Duplicate a reward with a 191-character name: saving shows the message, and a shorter name saves — proof: live script on Pro → "(copy)" name stopped with the message on the screen; the shorter one saved
+- ✅ In the browser, Free build: Rewards → Name with 192 characters shows the message and Save is off; Cancel brings the old name back; 191 saves. Customers → Adjust points stops a 501-character reason — proof: live script on a copy without `includes/Pro` → as written
+- ✅ In the browser, at 375px wide: the message and a 500-character reason wrap inside the dialog and the Activity tab, and add no horizontal scroll (the quick reasons already overflow the dialog by 33px before this plan: BL-94) — proof: screenshots at 375px → both wrap; the dialog body is 374px wide in 341px before and after
+- ✅ In the browser, a request sent from the page without the form, with 501 and 192 characters: 400 with the field and its limit, and nothing is written — proof: requests sent from the page → 400 with the field and limit, no row written, names unchanged
 
 ## Risks
 - A form that counts differently from the server would block a valid text or let a bad one through to a toast. Both sides trim, count a run of spaces or line breaks as one, and count code points. One known gap: `sanitize_text_field()` stores a lone `<` as `&lt;`, so a reason near 500 with one is refused by the server, with the clear message; a bulk run of one reports every customer as failed, and nothing is written.
