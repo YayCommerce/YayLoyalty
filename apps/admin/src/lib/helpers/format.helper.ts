@@ -1,4 +1,4 @@
-import { dateI18n, getSettings, humanTimeDiff } from '@wordpress/date';
+import { dateI18n, getSettings, humanTimeDiff, date as siteDate } from '@wordpress/date';
 
 /**
  * A stored UTC datetime, or a Date, in the site's date format. A string is
@@ -125,28 +125,53 @@ export function formatWPCurrency(price: string | number) {
   }
 }
 
-/**
- * Splits a stored UTC datetime into the { date, time } pair a date picker
- * and time input take; null in, empty parts out. With joinStoredDateTime,
- * the one conversion point for this shape: never a bare new Date() on the
- * string, which most engines read as browser-local.
- */
-export function splitStoredDateTime(value: string | null | undefined): { date: string; time: string } {
-  if (!value) {
+/** Site time minus UTC at an instant, in ms. */
+function siteOffsetMs(utcMs: number): number {
+  return utcToDate(siteDate('Y-m-d H:i:s', new Date(utcMs))).getTime() - utcMs;
+}
+
+/** A stored UTC datetime as the site-local { date, time } pair a date picker and time input take; null in, empty parts out. */
+export function storedToSiteParts(stored: string | null): { date: string; time: string } {
+  if (!stored) {
     return { date: '', time: '' };
   }
 
-  const [date = '', time = ''] = value.split(' ');
+  const at = utcToDate(stored);
 
-  // HH:mm only; joinStoredDateTime restores the :00 seconds.
-  return { date, time: time.slice(0, 5) };
+  return { date: siteDate('Y-m-d', at), time: siteDate('H:i', at) };
 }
 
-/** Reverse of splitStoredDateTime; a time-less date is midnight, no date is null. */
-export function joinStoredDateTime(date: string, time: string): string | null {
+/**
+ * Reverse of storedToSiteParts, at the offset in force on that date; no date is null, no time is midnight.
+ * A time a daylight saving change skips becomes the first minute after it; one that happens twice is the first.
+ */
+export function sitePartsToStored(date: string, time: string): string | null {
   if (!date) {
     return null;
   }
 
-  return `${date} ${time || '00:00'}:00`;
+  const wallMs = utcToDate(`${date} ${time || '00:00'}:00`).getTime();
+  const offsetBefore = siteOffsetMs(wallMs - 86_400_000);
+  const offsetAfter = siteOffsetMs(wallMs + 86_400_000);
+
+  let utcMs = wallMs - Math.max(offsetBefore, offsetAfter);
+
+  if (utcMs + siteOffsetMs(utcMs) !== wallMs) {
+    utcMs = wallMs - Math.min(offsetBefore, offsetAfter);
+  }
+
+  if (utcMs + siteOffsetMs(utcMs) !== wallMs) {
+    utcMs = wallMs - offsetAfter;
+
+    while (siteOffsetMs(utcMs) !== offsetAfter) {
+      utcMs += 60_000;
+    }
+  }
+
+  return dateToStored(new Date(utcMs));
+}
+
+/** The last day a window with this exclusive end runs, in the site's date format. */
+export function formatLastDayBefore(endsAt: string): string {
+  return formatWPDate(new Date(utcToDate(endsAt).getTime() - 60_000));
 }
