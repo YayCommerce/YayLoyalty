@@ -1,6 +1,8 @@
 <?php
 namespace YayLoyalty\Pro\Referrals;
 
+use YayLoyalty\Engine\Redemption\RewardCartLines;
+
 defined( 'ABSPATH' ) || exit;
 
 /** The orders a friend already spent the referral discount on. It is for one order only. */
@@ -15,6 +17,11 @@ final class ReferralDiscountOrders {
      * @return \WC_Order[]
      */
     public static function carrying( string $code, int $friend_user_id, ?int $exclude_order_id, ?\WC_Cart $cart = null ): array {
+        // The friend's account was deleted: customer 0 would read every guest order.
+        if ( $friend_user_id <= 0 ) {
+            return [];
+        }
+
         $statuses = array_map(
             static fn( string $status ): string => preg_replace( '/^wc-/', '', $status ),
             array_keys( wc_get_order_statuses() )
@@ -50,12 +57,12 @@ final class ReferralDiscountOrders {
         return self::is_unpaid( $order ) && self::order_quantities( $order ) === self::cart_quantities( $cart );
     }
 
-    /** @return array<string, float> Quantity by "product:variation". */
+    /** @return array<string, float> Quantity by "product:variation", without the products a points reward gives. */
     private static function order_quantities( \WC_Order $order ): array {
         $quantities = [];
 
         foreach ( $order->get_items() as $item ) {
-            if ( $item instanceof \WC_Order_Item_Product ) {
+            if ( $item instanceof \WC_Order_Item_Product && (int) $item->get_meta( RewardCartLines::META_REWARD ) <= 0 ) {
                 $key                = $item->get_product_id() . ':' . $item->get_variation_id();
                 $quantities[ $key ] = ( $quantities[ $key ] ?? 0.0 ) + (float) $item->get_quantity();
             }
@@ -66,11 +73,15 @@ final class ReferralDiscountOrders {
         return $quantities;
     }
 
-    /** @return array<string, float> Quantity by "product:variation". */
+    /** @return array<string, float> Quantity by "product:variation", without the products a points reward gives. */
     private static function cart_quantities( \WC_Cart $cart ): array {
         $quantities = [];
 
         foreach ( $cart->get_cart() as $item ) {
+            if ( RewardCartLines::is_reward_line( $item ) ) {
+                continue;
+            }
+
             $key                = (int) $item['product_id'] . ':' . (int) $item['variation_id'];
             $quantities[ $key ] = ( $quantities[ $key ] ?? 0.0 ) + (float) $item['quantity'];
         }

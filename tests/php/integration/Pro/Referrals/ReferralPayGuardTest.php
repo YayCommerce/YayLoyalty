@@ -2,6 +2,7 @@
 namespace YayTests\Integration\Pro\Referrals;
 
 use Automattic\WooCommerce\Internal\DataStores\Orders\CustomOrdersTableController;
+use YayLoyalty\Enums\RewardType;
 use YayLoyalty\Pro\Referrals\ReferralCoupon;
 use YayLoyalty\Pro\Referrals\ReferralSettings;
 use YayLoyalty\Pro\Repositories\ReferralRepository;
@@ -201,6 +202,40 @@ final class ReferralPayGuardTest extends DeclinedPaymentTestCase {
 
 		$this->assertSame( [ 55.0, 55.0 ], array_column( ScriptedGateway::$attempts, 'total' ) );
 		$this->assertSame( [], $this->fresh( $first )->get_coupon_codes() );
+	}
+
+	public function test_a_free_product_reward_on_the_retried_cart_keeps_the_discount() {
+		$reward = $this->reward( RewardType::FREE_PRODUCT, [ 'product_id' => $this->product( 18 )->get_id() ] );
+		WC()->cart->add_to_cart( $this->product( 50 )->get_id() );
+		WC()->cart->calculate_totals();
+		WC()->checkout()->create_order( [ 'payment_method' => 'yayloyalty_scripted' ] );
+
+		$this->pick( [ (int) $reward->get_id() ] );
+
+		$this->assertCount( 2, WC()->cart->get_cart(), 'The free product is in the cart.' );
+		$this->assertTrue( ( new \WC_Coupon( $this->code ) )->is_valid() );
+		WC()->cart->calculate_totals();
+		$this->assertContains( $this->code, WC()->cart->get_applied_coupons() );
+	}
+
+	public function test_an_order_of_a_deleted_friend_is_paid_without_reading_every_guest_order() {
+		$order = $this->order_in( 'pending', [ $this->code => 10.0 ] );
+		$order->set_customer_id( 0 );
+		$order->save();
+		$queries = 0;
+		add_filter(
+			'woocommerce_order_query_args',
+			static function ( $args ) use ( &$queries ) {
+				$queries += 0 === ( $args['customer_id'] ?? null ) ? 1 : 0;
+
+				return $args;
+			}
+		);
+
+		do_action( 'woocommerce_before_pay_action', $order ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals -- WooCommerce's own hook.
+
+		$this->assertSame( 0, $queries );
+		$this->assertSame( [], $this->errors() );
 	}
 
 	/** Places the cart's order with this shipping rate and leaves at the payment page. */
