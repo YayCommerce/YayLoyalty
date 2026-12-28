@@ -50,6 +50,7 @@ export function ToolsImportCard() {
         {state.step === 'previewed' || state.step === 'applying' ? (
           <ToolsImportPreview
             fileName={state.fileName}
+            separator={state.separator}
             rows={state.rows}
             progress={state.step === 'applying' ? { done: state.done, total: state.total } : undefined}
             onImport={(includeEarlier) => void apply(includeEarlier)}

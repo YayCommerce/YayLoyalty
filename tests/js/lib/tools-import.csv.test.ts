@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 
-import { importIdForRows, MAX_IMPORT_ROWS, parseImportCsv } from '@/pages/tools/tools-import.csv';
+import { importIdForRows, MAX_IMPORT_ROWS, parseImportCsv, readCsvFile } from '@/pages/tools/tools-import.csv';
 
 describe('parseImportCsv @P-8', () => {
   test('reads email, points and note in any order and case, with a BOM and CRLF', () => {
@@ -10,8 +10,20 @@ describe('parseImportCsv @P-8', () => {
 
     expect(result.error).toBeNull();
     expect(result.rows).toEqual([
-      { row: 2, email: 'ann@example.com', points: '100', note: 'Moved, from old store', duplicate: false },
-      { row: 3, email: 'bob@example.com', points: '-5', note: '', duplicate: false },
+      {
+        row: 2,
+        email: 'ann@example.com',
+        points: '100',
+        note: 'Moved, from old store',
+        duplicate: false,
+      },
+      {
+        row: 3,
+        email: 'bob@example.com',
+        points: '-5',
+        note: '',
+        duplicate: false,
+      },
     ]);
   });
 
@@ -55,5 +67,78 @@ describe('importIdForRows @P-8', () => {
 
   test('changes when a row changes', () => {
     expect(idOf('email,points\nann@example.com,11')).not.toBe(idOf('email,points\nann@example.com,10'));
+  });
+});
+
+describe('parseImportCsv with semicolons @P-51', () => {
+  test('reads the same data as with commas, with a BOM, CRLF and empty columns at the end', () => {
+    const comma = parseImportCsv('email,points,note\nann@example.com,100,Old shop\nbob@example.com,-5,');
+    const semicolon = parseImportCsv(
+      '\uFEFFemail;points;note;;\r\nann@example.com;100;Old shop;;\r\nbob@example.com;-5;;;\r\n;;;;\r\n',
+    );
+
+    expect(comma).toMatchObject({ separator: ',', error: null });
+    expect(semicolon).toMatchObject({ separator: ';', error: null });
+    expect(semicolon.rows).toEqual(comma.rows);
+    expect(importIdForRows(semicolon.rows)).toBe(importIdForRows(comma.rows));
+  });
+
+  test.each([',', ';'])('keeps a quoted note whole when fields are split on %s', (separator) => {
+    const text = [
+      ['email', 'points', 'note'],
+      ['ann@example.com', '10', '"Tết; tặng, thêm"'],
+    ];
+    const { rows } = parseImportCsv(text.map((fields) => fields.join(separator)).join('\n'));
+
+    expect(rows).toMatchObject([{ email: 'ann@example.com', points: '10', note: 'Tết; tặng, thêm' }]);
+  });
+
+  test('still reads a comma file with commas when a column name or a note holds a semicolon', () => {
+    const result = parseImportCsv('id;ref,points,email,note\n7;x,10,ann@example.com,a;b');
+
+    expect(result).toMatchObject({
+      separator: ',',
+      rows: [{ email: 'ann@example.com', points: '10', note: 'a;b' }],
+    });
+  });
+
+  test.each(['email\tpoints\nann@example.com\t10', 'mail;amount\nann@example.com;10'])('refuses %j', (text) => {
+    expect(parseImportCsv(text).error).toBe('missing_columns');
+  });
+
+  test("drops the errors file's formula guard from points and email, not from a note", () => {
+    const { rows } = parseImportCsv("email;points;note\n'+ann@example.com;'-1000;'+ bonus\n'bob@example.com;5;");
+
+    expect(rows).toMatchObject([
+      { email: '+ann@example.com', points: '-1000', note: "'+ bonus" },
+      { email: "'bob@example.com", points: '5' },
+    ]);
+  });
+});
+
+describe('a file not saved as UTF-8 @P-51', () => {
+  const parse = async (text: string, encoding: BufferEncoding = 'latin1') => {
+    const { text: read, isUtf8 } = await readCsvFile(new File([Buffer.from(text, encoding)], 'points.csv'));
+    return parseImportCsv(read, isUtf8);
+  };
+
+  test.each([',', ';'])('is refused for damaged letters in a note or an email, split on %s', async (separator) => {
+    const file = (...fields: string[]) => `email${separator}points${separator}note\n${fields.join(separator)}`;
+
+    expect((await parse(file('ann@example.com', '5', 'Grüße'))).error).toBe('unreadable');
+    expect((await parse(file('jörg@example.com', '5', ''))).error).toBe('unreadable');
+    expect((await parse(file('ann@example.com', '5', 'Hello'))).error).toBeNull();
+  });
+
+  test('imports when only a column the import does not use is damaged', async () => {
+    const result = await parse('name;email;points;größe\nJörg;ann@example.com;5;ü');
+
+    expect(result).toMatchObject({ error: null, rows: [{ email: 'ann@example.com', points: '5', note: '' }] });
+  });
+
+  test('a UTF-8 file whose own data holds a replacement character still imports', async () => {
+    const result = await parse('email,points,note\nann@example.com,5,Gr\uFFFD\uFFFDe', 'utf8');
+
+    expect(result).toMatchObject({ error: null, rows: [{ note: 'Gr\uFFFD\uFFFDe' }] });
   });
 });

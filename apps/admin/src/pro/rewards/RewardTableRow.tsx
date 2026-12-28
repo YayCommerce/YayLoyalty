@@ -76,10 +76,10 @@ export function RewardTableRow({
           <DragHandle isBuiltin={reward.is_builtin} attributes={attributes} listeners={listeners} />
         )}
       </TableCell>
-      <TableCell>
+      <TableCell className="py-2">
         <button
           type="button"
-          className="text-foreground cursor-pointer text-sm font-semibold hover:underline"
+          className="text-foreground w-max max-w-52 cursor-pointer text-left text-sm font-semibold wrap-anywhere whitespace-normal hover:underline 2xl:max-w-80"
           onClick={() => navigate(`/rewards/${reward.id}/edit`)}
         >
           {reward.name}

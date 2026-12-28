@@ -1,7 +1,7 @@
 ---
 area: e2e
 updated: 2026-12-28
-updated_ref: ddd82efa
+updated_ref: f6f223c8
 covers: [tests/e2e/]
 ---
 
@@ -105,7 +105,7 @@ A second wp-env site, http://localhost:9290, for testing a built zip as a store 
 | Renewal campaign: card with WooCommerce Subscriptions, earns per renewal order, replaces order points, refunds claw back | admin | important | `specs/renewal-campaign.spec.ts` @flow-renewal-campaign (installs its own mu-plugin stand-in for WooCommerce Subscriptions; the last test skips while another one is active) | `includes/Pro/Renewals/RenewalTriggers.php` |
 | Tier at placement: a Gold customer's block-checkout order, completed on the order screen, pays order and milestone points at Gold with the tier note | admin, customer (a fresh one, logged in by form) | critical | `specs/order-tier-awards.spec.ts` @flow-order-tier-awards (turns tiers on with the seeded Gold, off after) | `includes/Pro/Services/OrderTierSnapshot.php` |
 | Early renewal from My Account ("Renew now" → block checkout's "Renew subscription"): the renewal keeps the tier held when placed, and a replacing campaign that misses earns order points once with the note | admin, customer (a fresh one, logged in by form) | important | `specs/order-tier-awards.spec.ts` @flow-order-tier-early-renewal (skips unless the real WooCommerce Subscriptions is active; it isn't in the repo or CI) | `includes/Pro/Services/OrderTierSnapshot.php`, `includes/Pro/Renewals/RenewalTriggers.php` |
-| Tools import: preview errors, apply, re-upload applies nothing | admin | critical | `specs/tools-import.spec.ts` @flow-tools-import | `apps/admin/src/pages/tools/ToolsImportCard.tsx` |
+| Tools import: preview errors, apply, re-upload applies nothing; a semicolon file's errors CSV imports once fixed | admin | critical | `specs/tools-import.spec.ts` @P-51 @flow-tools-import | `apps/admin/src/pages/tools/ToolsImportCard.tsx` |
 | Campaign create, edit, pause | admin | important | candidate | `apps/admin/src/pro/campaigns/editor/CampaignEditor.tsx` |
 | Reward create and edit | admin | important | candidate | `apps/admin/src/pro/rewards/editor/RewardEditor.tsx` |
 | Customer drawer, ledger and activity tabs | admin | important | candidate | `apps/admin/src/pages/customers/drawer/CustomerDrawer.tsx` |
