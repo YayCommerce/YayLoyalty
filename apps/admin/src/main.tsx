@@ -6,6 +6,7 @@ import { createRoot } from 'react-dom/client';
 import { RouterProvider } from 'react-router';
 
 import { watchSession } from '@/lib/api/session-notice';
+import { keepEnglishRuleForUntranslatedPlurals } from '@/lib/untranslated-plurals';
 import { registerPro } from '@/pro';
 import { getManagerRouter } from '@/router';
 
@@ -29,6 +30,7 @@ const queryClient = new QueryClient({
 });
 
 watchSession();
+keepEnglishRuleForUntranslatedPlurals();
 
 createRoot(document.getElementById('yayloyalty') as HTMLElement).render(
   <React.StrictMode>

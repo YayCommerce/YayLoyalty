@@ -68,9 +68,16 @@ class RegisterFacade {
                 'domain' => 'messages',
             ],
         ];
-        $entries      = $translations->entries;
-        foreach ( $entries as $key => $entry ) {
-            $messages[ $entry->singular ] = $entry->translations;
+
+        $headers      = $translations->headers;
+        $plural_forms = $headers['Plural-Forms'] ?? '';
+        // wp.i18n throws on a rule without this shape.
+        if ( preg_match( '/^nplurals\s*=\s*\d+\s*;\s*plural=/', $plural_forms ) ) {
+            $messages['']['plural_forms'] = $plural_forms;
+        }
+
+        foreach ( $translations->entries as $entry ) {
+            $messages[ $entry->key() ] = $entry->translations;
         }
 
         return wp_json_encode(

@@ -46,6 +46,7 @@
     "@tanstack/react-table": "^8.21.3",
     "@wordpress/date": "^5.45.0",
     "@wordpress/element": "^6.38.0",
+    "@wordpress/hooks": "^4.57.0",
     "@wordpress/i18n": "^6.6.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
