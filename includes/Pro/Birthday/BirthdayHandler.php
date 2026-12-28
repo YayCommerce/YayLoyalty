@@ -48,14 +48,26 @@ final class BirthdayHandler implements TriggerHandler {
      * @param Campaign[] $campaigns
      */
     public static function widest_days_before( array $campaigns ): int {
-        return max( 0, ...array_map( [ self::class, 'days_before' ], $campaigns ) );
+        return max( array_merge( [ 0 ], array_map( [ self::class, 'days_before' ], $campaigns ) ) );
     }
 
-    /** The site-calendar day of the customer's last birthday bonus; null when they never had one. */
+    /**
+     * The site-calendar day of the customer's last birthday bonus; null when they never had one. Never after the
+     * birthday it paid, so a run that crosses midnight costs nobody the next one.
+     */
     public static function last_bonus_day( int $user_id ): ?\DateTimeImmutable {
         $rows = ( new LedgerRepository() )->earn_rows_by_source( $user_id, LedgerSource::BIRTHDAY );
 
-        return [] === $rows ? null : Dates::site_day_start( end( $rows )->get_created_at() );
+        if ( [] === $rows ) {
+            return null;
+        }
+
+        $last     = end( $rows );
+        $paid_on  = Dates::site_day_start( $last->get_created_at() );
+        $birthday = \DateTimeImmutable::createFromFormat( '!Ymd', (string) $last->get_reference_id(), wp_timezone() );
+
+        // A row from before 1.1.2 holds only a year, which is no date.
+        return false === $birthday || null === $paid_on ? $paid_on : min( $paid_on, $birthday );
     }
 
     public function compute_points( Campaign $campaign, Context $ctx ): Breakdown {

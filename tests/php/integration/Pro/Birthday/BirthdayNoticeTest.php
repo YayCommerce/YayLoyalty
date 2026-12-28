@@ -5,6 +5,7 @@ use WP_UnitTestCase;
 use YayLoyalty\Enums\CampaignTrigger;
 use YayLoyalty\Enums\LedgerSource;
 use YayLoyalty\Enums\Status;
+use YayLoyalty\Helpers\SettingsHelper;
 use YayLoyalty\Models\Campaign;
 use YayLoyalty\Pro\Birthday\BirthdayFields;
 use YayLoyalty\Pro\Birthday\BirthdayRunner;
@@ -51,6 +52,8 @@ final class BirthdayNoticeTest extends WP_UnitTestCase {
     public function tear_down() {
         unset( $_POST[ BirthdayFields::FIELD_MONTH ], $_POST[ BirthdayFields::FIELD_DAY ] );
         wc_clear_notices();
+        // Settings are cached per request, past the rollback.
+        SettingsHelper::update_settings( [ 'enabled' => true ] );
         parent::tear_down();
     }
 
@@ -98,6 +101,27 @@ final class BirthdayNoticeTest extends WP_UnitTestCase {
 
         $this->save( 0, 0 );
         $this->assertSame( [], $this->notices(), 'a cleared birthday' );
+    }
+
+    public function test_the_date_ignores_a_campaign_that_does_not_pay_this_shopper() {
+        ( new CampaignRepository() )->insert(
+            new Campaign( null, 'VIP birthday', 'birthday-vip', CampaignTrigger::BIRTHDAY, Status::ACTIVE, 5, [ 'points' => 500, 'days_before' => 30 ], [] )
+        );
+        add_filter( 'yayloyalty_campaign_matches', static fn( $matches, $campaign ) => $matches && 'birthday-vip' !== $campaign->get_slug(), 10, 2 );
+
+        $this->test_feb_29_names_the_next_leap_year();
+    }
+
+    public function test_a_shopper_who_cannot_earn_is_promised_nothing() {
+        add_filter( 'yayloyalty_campaign_matches', '__return_false' );
+        $this->save( 2, 29 );
+        $this->assertSame( [], $this->notices(), 'no campaign pays them' );
+
+        remove_filter( 'yayloyalty_campaign_matches', '__return_false' );
+        SettingsHelper::update_settings( [ 'enabled' => false ] );
+        $this->save_day( $this->day_from_today( 40 ) );
+        $this->save( 2, 29 );
+        $this->assertSame( [], $this->notices(), 'the program is off' );
     }
 
     public function test_registration_says_nothing() {

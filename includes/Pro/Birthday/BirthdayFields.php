@@ -1,8 +1,13 @@
 <?php
 namespace YayLoyalty\Pro\Birthday;
 
+use YayLoyalty\Engine\Earning\EarningService;
 use YayLoyalty\Engine\Earning\ProgramGate;
+use YayLoyalty\Engine\Points\ContextFactory;
+use YayLoyalty\Engine\Points\PointsEngine;
+use YayLoyalty\Engine\Points\Result;
 use YayLoyalty\Enums\CampaignTrigger;
+use YayLoyalty\Models\Campaign;
 use YayLoyalty\Repositories\CampaignRepository;
 use YayLoyalty\Repositories\CustomerRepository;
 use YayLoyalty\Utils\Dates;
@@ -122,14 +127,19 @@ final class BirthdayFields {
             return;
         }
 
-        $notice = self::next_bonus_notice( (int) $user_id, $month, $day );
+        try {
+            $notice = self::next_bonus_notice( (int) $user_id, $month, $day );
+        } catch ( \Throwable $e ) {
+            $notice = null;
+            Log::error( 'BirthdayFields', sprintf( 'the next birthday bonus of user %d failed: %s', (int) $user_id, $e->getMessage() ) );
+        }
 
         if ( null !== $notice ) {
             wc_add_notice( $notice, 'notice' );
         }
     }
 
-    /** Null when the next birthday is paid as anyone would expect. */
+    /** Null when the next birthday is paid as anyone would expect, or this customer earns no birthday points. */
     private static function next_bonus_notice( int $user_id, int $month, int $day ): ?string {
         $today = Dates::site_day_start( Dates::now() );
         $next  = BirthdayWindow::next( $month, $day, $today, BirthdayHandler::last_bonus_day( $user_id ) );
@@ -144,10 +154,33 @@ final class BirthdayFields {
             return null;
         }
 
-        $days_before = BirthdayHandler::widest_days_before( ( new CampaignRepository() )->live_for_trigger( CampaignTrigger::BIRTHDAY, Dates::now() ) );
-        $arrives     = max( $today, $next['date']->modify( '-' . $days_before . ' days' ) );
+        $campaigns = self::paying_campaigns( $user_id );
+
+        if ( [] === $campaigns ) {
+            return null;
+        }
+
+        $arrives = max( $today, $next['date']->modify( '-' . BirthdayHandler::widest_days_before( $campaigns ) . ' days' ) );
 
         return sprintf( $text, esc_html( Dates::to_site_date( Dates::to_utc( $arrives ) ) ) );
+    }
+
+    /**
+     * The live campaigns that would pay this customer on a birthday: none when a gate or the conditions refuse them.
+     *
+     * @return Campaign[]
+     */
+    private static function paying_campaigns( int $user_id ): array {
+        $ctx = ContextFactory::from_user( $user_id, Dates::now(), [ BirthdayHandler::EXTRA_DAYS_UNTIL => 0 ] );
+
+        if ( null !== EarningService::gate_reason( CampaignTrigger::BIRTHDAY, $ctx ) ) {
+            return [];
+        }
+
+        return array_map(
+            static fn( Result $result ): Campaign => $result->get_campaign(),
+            PointsEngine::build( new CampaignRepository() )->evaluate_each( CampaignTrigger::BIRTHDAY, $ctx )
+        );
     }
 
     /** Whether a posted birthday field holds no real date while the field is offered. */

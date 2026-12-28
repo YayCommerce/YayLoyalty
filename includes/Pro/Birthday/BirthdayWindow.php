@@ -57,6 +57,7 @@ final class BirthdayWindow {
     private static function a_year_after( \DateTimeImmutable $day ): \DateTimeImmutable {
         $is_feb_29 = '02-29' === $day->format( 'm-d' );
 
-        return $day->setTime( 0, 0 )->setDate( (int) $day->format( 'Y' ) + 1, (int) $day->format( 'n' ), $is_feb_29 ? 28 : (int) $day->format( 'j' ) );
+        // Midnight last: a day whose clocks change at midnight starts at 01:00, which must not carry over.
+        return $day->setDate( (int) $day->format( 'Y' ) + 1, (int) $day->format( 'n' ), $is_feb_29 ? 28 : (int) $day->format( 'j' ) )->setTime( 0, 0 );
     }
 }

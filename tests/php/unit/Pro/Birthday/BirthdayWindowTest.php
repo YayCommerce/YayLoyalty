@@ -44,6 +44,15 @@ final class BirthdayWindowTest extends TestCase {
         $this->assertSame( $days_until, $next['days_until'] );
     }
 
+    public function test_a_day_without_midnight_does_not_cost_the_next_birthday(): void {
+        // Santiago's clocks go from 00:00 to 01:00 on 6 September 2026.
+        $santiago = new \DateTimeZone( 'America/Santiago' );
+        $paid     = ( new \DateTimeImmutable( '2026-09-06 12:00', $santiago ) )->setTime( 0, 0 );
+        $this->assertSame( '01:00', $paid->format( 'H:i' ) );
+
+        $this->assertSame( 0, BirthdayWindow::next( 9, 6, new \DateTimeImmutable( '2027-09-06', $santiago ), $paid )['days_until'] );
+    }
+
     public function test_due_days_spans_new_year(): void {
         $this->assertSame(
             [
