@@ -9,7 +9,7 @@ picture: confirmed 2026-12-28
 mockup:
 type: fix
 branch: fix/p-44-the-referral-discount-stays-on-one-unpaid-ord
-pr:
+pr: 357
 editions: [pro, lite]
 created: 2026-12-28
 ---
