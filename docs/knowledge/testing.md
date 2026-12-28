@@ -45,7 +45,7 @@ Run one test with `vendor/bin/phpunit -c tests/php/unit.xml.dist --filter <Name>
 - **`Installer::install()` in a test commits:** on MariaDB `dbDelta` repeats `ALTER`s, which end the suite's transaction, so any row the test wrote stays in the tests site for good. Create nothing in such a test. Leftovers show as extra points in the first test of a run: look in `wp_yayloyalty_*` and in `wp_woocommerce_order_items`, whose rows a new order with the same id picks up.
 - **Licence pause:** the bootstrap stores a placeholder key, so Pro is unpaused. A pause test deletes `yayloyalty_license_key` (the delete hook opens the pause) and restores it with `update_option`, which closes it; both roll back with the test. WooCommerce's mailer outlives the hooks each test resets, so `woocommerce_email` may not fire again: a test that needs `PauseGate`'s email filters calls `PauseGate::register_email_filters()`.
 - **Transactions:** `Database\Transaction` detects the test suite's open transaction and nests with savepoints, so plugin writes roll back with each test.
-- **Multisite:** a test that calls `skipWithoutMultisite()` runs only with `WP_MULTISITE=1`: `wp-env run tests-cli --env-cwd=wp-content/plugins/yayloyalty env WP_MULTISITE=1 vendor/bin/phpunit -c tests/php/integration.xml.dist --group B-23` from `tests/e2e/`.
+- **Multisite:** a test that calls `skipWithoutMultisite()` runs only with `WP_MULTISITE=1`: `wp-env run tests-cli --env-cwd=wp-content/plugins/yayloyalty env WP_MULTISITE=1 vendor/bin/phpunit -c tests/php/integration.xml.dist --group B-23,P-55` from `tests/e2e/`.
 
 ## Traps hit while setting up
 
@@ -169,6 +169,7 @@ Run one test with `vendor/bin/phpunit -c tests/php/unit.xml.dist --filter <Name>
 | `Capabilities::migrate`, `defaults` | integration | important | candidate | `includes/Access/Capabilities.php` |
 | `RegisterFacade::use_mo_file_for_script_translations` | integration | medium | `tests/php/integration/Engine/Register/ScriptTranslationsTest.php` @P-53 | `includes/Engine/Register/RegisterFacade.php` |
 | `keepEnglishRuleForUntranslatedPlurals` | js | medium | `tests/js/lib/untranslated-plurals.test.ts` @P-53 | `apps/admin/src/lib/untranslated-plurals.ts` |
+| `ActDeact::deactivate`, `ExpiryRunner::schedule` | integration | high | `tests/php/integration/Engine/ActDeactTest.php` @P-55 (the network tests with `WP_MULTISITE=1`) | `includes/Engine/ActDeact.php`, `includes/Engine/Expiry/ExpiryRunner.php` |
 | SPA `api.ts` plain-permalink URLs, error messages | js | important | candidate | `apps/admin/src/lib/api/api.ts` |
 | SPA `fetchAllPages` | js | important | candidate | `apps/admin/src/lib/api/paginated.ts` |
 | SPA expiry settings form | js | important | candidate | `apps/admin/src/pages/settings/expiry-settings.form.ts` |
