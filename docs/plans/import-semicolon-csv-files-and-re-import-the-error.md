@@ -64,7 +64,7 @@ Assumptions, accepted:
 - [x] T1 Read semicolon files: `records()` takes the separator and can stop after the first row; `parseImportCsv()` picks the separator from that row, commas first, and returns it with the rows. `importIdForRows()` doesn't change. JS tests — `apps/admin/src/pages/tools/tools-import.csv.ts`, `tests/js/lib/tools-import.csv.test.ts` [size: S]
 - [x] T2 Let `toCsv()` and `csvField()` take a separator, a comma by default, and quote a field that contains it. JS tests — `apps/admin/src/lib/helpers/csv.helper.ts`, `tests/js/lib/helpers/csv.helper.test.ts` [size: S]
 - [x] T3 Write an errors file that imports again: keep the separator in the import state, through applying and the return to the preview after an expired session, and pass it to the preview; `downloadErrors()` writes the fixed English columns with the note, in that separator; remove `columnReason()`, which nothing else uses. JS test — `apps/admin/src/pages/tools/tools-import.use-import.ts`, `apps/admin/src/pages/tools/ToolsImportCard.tsx`, `apps/admin/src/pages/tools/ToolsImportPreview.tsx`, `apps/admin/src/pages/tools/tools-page.copy.ts`, `tests/js/pages/tools/import-errors-file.test.tsx` (new) [size: S]
-- [ ] T4 Add the round trip to the import spec: a semicolon file with a bad row, Download errors CSV, fix, import again — `tests/e2e/specs/tools-import.spec.ts` [size: S]
+- [x] T4 Add the round trip to the import spec: a semicolon file with a bad row, Download errors CSV, fix, import again — `tests/e2e/specs/tools-import.spec.ts` [size: S]
 - [ ] T5 Document the separator and the new tests — `docs/knowledge/helpers.md`, `docs/knowledge/testing.md`, `docs/knowledge/e2e.md` [size: S]
 
 ## Verify
@@ -76,7 +76,7 @@ Assumptions, accepted:
 - The import flow still passes, with the new round trip: `@flow-tools-import`, `@smoke` (e2e)
 - In the browser, before the change: a semicolon file, and an errors file with Vietnamese column names, are each refused with "The first row must name the columns email and points."
 - In the browser, Tools → Import balances: `excel-semicolon.csv` shows the same rows, balances and summary as `comma.csv`; import one, choose the other, and every row is "Already imported"; the balances and ledger changed once
-- In the browser, `quoted-notes.csv` (notes with `;`, `,`, `"`, a line break, Vietnamese and an emoji): each note is whole in the database and in the customer's Activity tab, with the line break stored as a space, as today
+- In the browser, `quoted-notes.csv` (notes with `;`, `,`, `"`, a line break, Vietnamese and an emoji): each note is whole in the database and in the customer's Points ledger tab, with the line break stored as a space, as today
 - In the browser, `errors-semicolon.csv` and `errors-comma.csv` (points "1.000", an unknown email, a repeated email, one good row): Download errors CSV has the separator of the upload and each row's note; import the good row, fix the downloaded file, choose it, and the fixed rows are Ready and import with their notes
 - In the browser, the same errors file uploaded again without a fix shows the same errors and Import is off; a repeated email whose first row was imported shows "Imported before" and stays out unless ticked
 - In the browser, the same round trip with the admin in Vietnamese: the screen and the reasons are translated, the column names stay English, and the fixed file imports. No Vietnamese translation ships in the repo, so the test site gets a temporary one for these strings
