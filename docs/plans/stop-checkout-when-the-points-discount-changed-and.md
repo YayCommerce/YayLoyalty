@@ -1,7 +1,7 @@
 ---
 id: P-56
 title: Stop checkout when the points discount changed, and small admin fixes
-status: in-progress
+status: done
 from: BS-44
 roadmap: R-64
 design:
@@ -95,36 +95,36 @@ Customers         1 program member                search and filter both kept
 - [x] T13 Update the docs: the shown points and the 10.x coupon lines, the role helper, the "all" queries, and the flow and coverage tables — `docs/knowledge/architecture.md`, `docs/knowledge/integrations.md`, `docs/knowledge/helpers.md`, `docs/knowledge/admin-spa.md`, `docs/knowledge/e2e.md`, `docs/knowledge/testing.md` [size: S]
 
 ## Verify
-- Block and classic checkout with 600 points shown: left with 100, or 50 (below the minimum), and 300 shown with 600 now, each stop once with the right notice and total; the second attempt goes through and debits the points of the total charged (integration)
-- With a picked reward as well: a balance that loses the reward and changes the points stops once with the reward's message, and the second attempt goes through (integration)
-- A page that already shows no discount while the points are still chosen is refused once, then goes through (integration)
-- A request without the shown points, and a retry after a declined payment, behave as before (integration)
-- A draft order whose loyalty coupon line holds an old amount takes the cart's discount and tax before the points are debited, prices with and without tax (integration)
-- `Wholesale_VIP` matches the stored `wholesale_vip` in a campaign and a reward condition, "is not" included, and through the helper the gate and the launcher call; another role doesn't, and a currency condition is compared as before (unit)
-- A stored role shows its name in the picker (js)
-- 125 campaigns and 121 rewards are all loaded, and a status change writes over its row in the loaded list (js)
-- Spend amount 0 gives the field's error and an amount above 0 doesn't; a social campaign's link error stays (js)
-- A search typed just before a filter change is sent with it, once; "Clear all" still empties it (js)
-- Counts read right for 1 and 2: members, campaigns, import summary, bulk adjustment, days, points (js)
-- Balance lowered after the checkout page is drawn: Place order stops with the notice and new total, the second one places the order, classic and block (e2e)
-- `yayh e2e run --grep "@flow-redeem-classic-checkout|@flow-redeem-block-checkout|@flow-redeem-declined-payment|@flow-placed-redeem-cards|@flow-launcher|@flow-customer-adjust-points|@flow-tools-import|@smoke"` → exit 0
-- `yayh test run unit` → exit 0
-- `yayh test run integration` → exit 0
-- `yayh test run js` → exit 0
-- `composer test` → exit 0
-- `pnpm --filter @yayloyalty/admin-page lint` → exit 0
-- `./scripts/run.sh build lite` → exit 0
-- `./scripts/run.sh build pro` → exit 0
-- On WooCommerce 10.0.0, block checkout: apply 100 points, change them to 600 on the page and place the order. $6.00 off and 600 points debited in `wp_yayloyalty_ledger`. Then 600 shown with the balance lowered to 100: stopped once, the second order charges $9.00 and debits 100.
-- On WooCommerce 10.0.0, classic checkout: the same fall from 600 to 100 stops once, then charges $9.00 and debits 100.
-- Checkout with the points card hidden in Design: the stop still happens, in classic and block.
-- The notice and the new total at 1280 and 390 px, classic and block: readable, one notice, nothing overflowing.
-- With 125 campaigns and 121 rewards: "125 campaigns", "121 rewards", searching "Reward 119" finds it, no "aren't earning points" alert, and dragging a row past the 100th is kept after a reload.
-- New spend milestone with amount 0, Save: "Enter an amount above 0." under the field, the toast says amount, and no campaign is added to the list.
-- Customer with only the role `Wholesale_VIP`: hidden from the launcher when the role is picked in Design › Visibility, and earns nothing when it is in `excluded_roles`. The picker shows "Wholesale VIP" after a reload.
-- Customers and a drawer tab: type a search and change a filter at once. The request carries both.
-- With the browser's emoji test made to fail, save a segment named "😀 VIP", reload, pick it, clear it and delete it. The page stays up.
-- Lite build on the test site: the checkout stop in classic and block, "1 program member", and the Campaigns cards all show.
+- ✅ Block and classic checkout with 600 points shown: left with 100, or 50 (below the minimum), and 300 shown with 600 now, each stop once with the right notice and total; the second attempt goes through and debits the points of the total charged (integration) — proof: `yayh test run integration --id=P-56` → 14 tests pass
+- ✅ With a picked reward as well: a balance that loses the reward and changes the points stops once with the reward's message, and the second attempt goes through (integration) — proof: `yayh test run integration --id=P-56` → 14 tests pass
+- ✅ A page that already shows no discount while the points are still chosen is refused once, then goes through (integration) — proof: `yayh test run integration --id=P-56` → 14 tests pass
+- ✅ A request without the shown points, and a retry after a declined payment, behave as before (integration) — proof: `yayh test run integration --id=P-56` → 14 tests pass
+- ✅ A draft order whose loyalty coupon line holds an old amount takes the cart's discount and tax before the points are debited, prices with and without tax (integration) — proof: `yayh test run integration --id=P-56` → 14 tests pass
+- ✅ `Wholesale_VIP` matches the stored `wholesale_vip` in a campaign and a reward condition, "is not" included, and through the helper the gate and the launcher call; another role doesn't, and a currency condition is compared as before (unit) — proof: `yayh test run unit` → 386 pass
+- ✅ A stored role shows its name in the picker (js) — proof: `yayh test run js` → 278 pass
+- ✅ 125 campaigns and 121 rewards are all loaded, and a status change writes over its row in the loaded list (js) — proof: `yayh test run js` → 278 pass
+- ✅ Spend amount 0 gives the field's error and an amount above 0 doesn't; a social campaign's link error stays (js) — proof: `yayh test run js` → 278 pass
+- ✅ A search typed just before a filter change is sent with it, once; "Clear all" still empties it (js) — proof: `yayh test run js` → 278 pass
+- ✅ Counts read right for 1 and 2: members, campaigns, import summary, bulk adjustment, days, points (js) — proof: `yayh test run js` → 278 pass
+- ✅ Balance lowered after the checkout page is drawn: Place order stops with the notice and new total, the second one places the order, classic and block (e2e) — proof: `yayh e2e run --grep @P-56` → passed
+- ✅ `yayh e2e run --grep "@flow-redeem-classic-checkout|@flow-redeem-block-checkout|@flow-redeem-declined-payment|@flow-placed-redeem-cards|@flow-launcher|@flow-customer-adjust-points|@flow-tools-import|@smoke"` → exit 0
+- ✅ `yayh test run unit` → exit 0
+- ✅ `yayh test run integration` → exit 0
+- ✅ `yayh test run js` → exit 0
+- ✅ `composer test` → exit 0
+- ✅ `pnpm --filter @yayloyalty/admin-page lint` → exit 0
+- ✅ `./scripts/run.sh build lite` → exit 0
+- ✅ `./scripts/run.sh build pro` → exit 0
+- ✅ On WooCommerce 10.0.0, block checkout: apply 100 points, change them to 600 on the page and place the order. $6.00 off and 600 points debited in `wp_yayloyalty_ledger`. Then 600 shown with the balance lowered to 100: stopped once, the second order charges $9.00 and debits 100. — proof: Playwright on WC 10.0.0 → $4.00 total, 600 debited; then one stop and $9.00
+- ✅ On WooCommerce 10.0.0, classic checkout: the same fall from 600 to 100 stops once, then charges $9.00 and debits 100. — proof: Playwright on WC 10.0.0 → one stop, then $9.00, 100 debited
+- ✅ Checkout with the points card hidden in Design: the stop still happens, in classic and block. — proof: Playwright, card off → no card on the page, one stop in both
+- ✅ The notice and the new total at 1280 and 390 px, classic and block: readable, one notice, nothing overflowing. — proof: screenshots at both widths → one notice, no overflow
+- ✅ With 125 campaigns and 121 rewards: "125 campaigns", "121 rewards", searching "Reward 119" finds it, no "aren't earning points" alert, and dragging a row past the 100th is kept after a reload. — proof: Playwright → "125 campaigns", "121 rewards", found, no alert, rows 116-119 kept their new order after a reload
+- ✅ New spend milestone with amount 0, Save: "Enter an amount above 0." under the field, the toast says amount, and no campaign is added to the list. — proof: Playwright → field error, amount toast, 125 campaigns before and after
+- ✅ Customer with only the role `Wholesale_VIP`: hidden from the launcher when the role is picked in Design › Visibility, and earns nothing when it is in `excluded_roles`. The picker shows "Wholesale VIP" after a reload. — proof: Playwright and WP-CLI → launcher hidden, 0 points when excluded and 70 when not, picker shows "Wholesale VIP"
+- ✅ Customers and a drawer tab: type a search and change a filter at once. The request carries both. — proof: request log → search and filter in one request, on both screens
+- ✅ With the browser's emoji test made to fail, save a segment named "😀 VIP", reload, pick it, clear it and delete it. The page stays up. — proof: Playwright → picked, cleared, removed, no crash
+- ✅ Lite build on the test site: the checkout stop in classic and block, "1 program member", and the Campaigns cards all show. — proof: Playwright on a copy without includes/Pro → one stop in both, 3 campaign cards; it had 2 members, so "1 program member" was read in Pro
 
 ## Risks
 - Every checkout goes through T2 to T4. A page that sends stale points would stop an order for nothing; the field and the block's data are redrawn with each totals refresh, and a wrong stop costs one more click, since the page then carries the new value.

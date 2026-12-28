@@ -13,7 +13,7 @@ covers: [phpcs.xml.dist, YayLoyaltyPluginAdapter.php, tests/integration/bootstra
 
 | Check | Result on `dev` (2026-11-12) | Cause |
 |---|---|---|
-| `composer lint` | Fails: 23 errors, 8 warnings in 5 product files, and over 11,000 in `tests/` | The `tests/` ones are nearly all tab indents and the `YayTests` namespace. All 23 product errors are `Generic.WhiteSpace.DisallowTabIndent` in `YayLoyaltyPluginAdapter.php`. The warnings are parameters named `list` / `default` (`Universal.NamingConventions.NoReservedKeywordParameterNames`) in `CustomerRowFilters`, `CustomerItemSchema`, `CampaignConditionSet`, `RewardConditionSet` |
+| `composer lint` | Fails: 23 errors, 4 warnings in 5 product files, and over 11,000 in `tests/` | The `tests/` ones are nearly all tab indents and the `YayTests` namespace. All 23 product errors are `Generic.WhiteSpace.DisallowTabIndent` in `YayLoyaltyPluginAdapter.php`. The warnings are parameters named `list` / `default` (`Universal.NamingConventions.NoReservedKeywordParameterNames`) in `CustomerRowFilters`, `CustomerItemSchema`, `CampaignConditionSet`, `RewardConditionSet` |
 | `composer test` | Passes: 70 tests, 185 assertions | — |
 
 Judge a failing check against these numbers: if it fails the same way on `dev`, it was already failing.
