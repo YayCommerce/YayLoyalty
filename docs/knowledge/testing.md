@@ -1,7 +1,7 @@
 ---
 area: testing
 updated: 2026-12-28
-updated_ref: ef13cbdf
+updated_ref: ca909b96
 covers: [tests/php/, tests/js/, tests/unit/, tests/integration/, tests/bootstrap.php, phpunit.xml.dist, phpunit-integration.xml.dist, tests/e2e/.wp-env.json]
 ---
 
@@ -167,6 +167,7 @@ Run one test with `vendor/bin/phpunit -c tests/php/unit.xml.dist --filter <Name>
 | SPA `fetchAllPages` | js | important | candidate | `apps/admin/src/lib/api/paginated.ts` |
 | SPA expiry settings form | js | important | candidate | `apps/admin/src/pages/settings/expiry-settings.form.ts` |
 | SPA setup wizard form | js | important | candidate | `apps/admin/src/components/setup-wizard/setup-wizard.form.ts` |
+| Lite build fails when `src/pro/` code is left in it, and names the files | js | important | `tests/js/build/lite-without-pro.test.ts` @P-48 | `apps/admin/vite.lite-without-pro.ts` |
 
 ## Open questions from the scouts
 
