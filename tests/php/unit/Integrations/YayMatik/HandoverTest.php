@@ -163,18 +163,79 @@ final class HandoverTest extends TestCase {
 		$this->assertFalse( $handover->add_email_state( [ 'id' => 'x' ], self::email( Handover::EXPIRING_EMAIL_ID ) )['handover']['replaced'] );
 		$this->assertTrue( $handover->add_email_state( [ 'id' => 'x' ], self::email( Handover::EARNED_EMAIL_ID ) )['handover']['replaced'] );
 		$this->assertSame( [ 'id' => 'x' ], $handover->add_email_state( [ 'id' => 'x' ], self::email( 'yayloyalty_points_adjusted' ) ) );
+	}
 
-		$capped = new class() {
+	public function test_a_workflow_holding_a_capped_email_stops_at_the_weekly_limit() {
+		$this->given_customer_with_sends( 1, 1 );
+		$handover = new Handover();
+		$send     = self::send( [ Handover::EARNED_FEATURE ] );
 
-			/** @var string */
-			public $id = Handover::EARNED_EMAIL_ID;
+		$this->assertSame( 'The customer reached YayLoyalty’s weekly email limit.', $handover->hold_capped_send( '', $send ) );
+		$this->assertSame( 'The customer reached YayLoyalty’s weekly email limit.', $handover->hold_capped_send( '', self::send( [ Handover::REFERRAL_FEATURE ] ) ) );
+		$this->assertSame( '', $handover->hold_capped_send( '', self::send( [ Handover::EXPIRING_FEATURE ] ) ), 'The expiry reminder is uncapped.' );
+		$this->assertSame( '', $handover->hold_capped_send( '', self::send( [ 'another_plugin_feature' ] ) ), 'Another plugin’s workflow.' );
+		$this->assertSame( '', $handover->hold_capped_send( '', [ 'audience' => 'staff' ] + $send ), 'A staff email.' );
+		$this->assertSame( 'held', $handover->hold_capped_send( 'held', $send ), 'Another reason stays.' );
+	}
 
-			public function is_capped(): bool {
+	public function test_a_workflow_holding_a_capped_email_sends_below_the_limit() {
+		$this->given_customer_with_sends( 3, 1 );
+
+		$this->assertSame( '', ( new Handover() )->hold_capped_send( '', self::send( [ Handover::EARNED_FEATURE ] ) ) );
+	}
+
+	public function test_a_workflows_email_counts_toward_the_week_only_for_a_yayloyalty_feature() {
+		$this->given_customer_with_sends( 3, 0 );
+		$recorded = [];
+		Functions\when( 'update_user_meta' )->alias(
+			static function ( $user_id, $key, $value ) use ( &$recorded ) {
+				$recorded[] = [ $user_id, $key, count( $value ) ];
 				return true;
 			}
+		);
+		$handover = new Handover();
+
+		$handover->count_send( self::send( [ Handover::EXPIRING_FEATURE ] ) );
+		$handover->count_send( self::send( [ 'another_plugin_feature' ] ) );
+
+		$this->assertSame( [ [ 5, '_yayloyalty_email_sends', 1 ] ], $recorded, 'Uncapped still counts, as YayLoyalty counts its reminder.' );
+	}
+
+	/**
+	 * A customer #5 at ann@example.test with $sent sends this week, under a weekly limit of $cap.
+	 *
+	 * @param int $cap
+	 * @param int $sent
+	 */
+	private function given_customer_with_sends( int $cap, int $sent ): void {
+		defined( 'WEEK_IN_SECONDS' ) || define( 'WEEK_IN_SECONDS', 604800 );
+		$this->given_settings( [ 'emails' => [ 'throttle_per_week' => $cap ] ] );
+		$user = new class() extends \WP_User {
+
+			/** @var int */
+			public $ID = 5;
 		};
-		$this->assertTrue( $handover->add_email_state( [ 'id' => 'x' ], $capped )['handover']['capped'], 'The page says a workflow skips the weekly limit.' );
-		$this->assertFalse( $handover->add_email_state( [ 'id' => 'x' ], self::email( Handover::EXPIRING_EMAIL_ID ) )['handover']['capped'] );
+		Functions\when( 'get_user_by' )->alias(
+			static function ( $field, $value ) use ( $user ) {
+				return 'email' === $field && 'ann@example.test' === $value ? $user : false;
+			}
+		);
+		Functions\when( 'get_user_meta' )->justReturn( array_fill( 0, $sent, time() - 60 ) );
+	}
+
+	/**
+	 * What YayMatik passes for a customer email of a workflow holding $features.
+	 *
+	 * @param string[] $features
+	 */
+	private static function send( array $features ): array {
+		return [
+			'to'          => 'ann@example.test',
+			'audience'    => 'customer',
+			'workflow_id' => 7,
+			'features'    => $features,
+			'mark'        => '7.1',
+		];
 	}
 
 	public function test_the_draft_from_the_default_settings() {

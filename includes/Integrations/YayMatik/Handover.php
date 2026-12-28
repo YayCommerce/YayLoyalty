@@ -1,6 +1,7 @@
 <?php
 namespace YayLoyalty\Integrations\YayMatik;
 
+use YayLoyalty\Engine\Emails\EmailThrottle;
 use YayLoyalty\Engine\Expiry\ExpiryPolicy;
 use YayLoyalty\Helpers\EmailsHelper;
 use YayLoyalty\Enums\LedgerSource;
@@ -54,6 +55,71 @@ final class Handover {
             add_filter( 'woocommerce_email_enabled_' . $email_id, [ $this, 'is_email_enabled' ], 10, 3 );
         }
         add_filter( 'yayloyalty_email_row', [ $this, 'add_email_state' ], 10, 2 );
+        add_filter( 'yaymatik_email_hold', [ $this, 'hold_capped_send' ], 10, 2 );
+        add_action( 'yaymatik_email_sent', [ $this, 'count_send' ] );
+    }
+
+    /**
+     * Holds back a workflow's email in place of a capped YayLoyalty email once the customer reached the weekly limit,
+     * as YayLoyalty would.
+     *
+     * @param mixed $reason Why YayMatik holds it; '' sends it.
+     * @param mixed $send   `to`, `audience`, `features` the workflow holds, and more.
+     * @return mixed
+     */
+    public function hold_capped_send( $reason, $send ) {
+        if ( '' !== $reason || ! is_array( $send ) ) {
+            return $reason;
+        }
+
+        // Both send the Points earned email, which the limit stops; the expiry reminder is uncapped.
+        $features = (array) ( $send['features'] ?? [] );
+        $capped   = in_array( self::EARNED_FEATURE, $features, true ) || in_array( self::REFERRAL_FEATURE, $features, true );
+        $user_id  = self::customer_id( $send );
+
+        if ( ! $capped || null === $user_id || EmailThrottle::allows( $user_id ) ) {
+            return $reason;
+        }
+
+        return __( 'The customer reached YayLoyalty’s weekly email limit.', 'yayloyalty' );
+    }
+
+    /**
+     * Counts a workflow's email in place of a YayLoyalty email toward the customer's week, as YayLoyalty counts its own.
+     *
+     * @param mixed $send As in hold_capped_send().
+     */
+    public function count_send( $send ): void {
+        $user_id = is_array( $send ) && [] !== self::held( $send ) ? self::customer_id( $send ) : null;
+
+        if ( null !== $user_id ) {
+            EmailThrottle::record( $user_id );
+        }
+    }
+
+    /**
+     * The YayLoyalty features among those the sending workflow holds.
+     *
+     * @param array $send
+     * @return string[]
+     */
+    private static function held( array $send ): array {
+        return array_values( array_intersect( array_keys( self::TRIGGERS ), (array) ( $send['features'] ?? [] ) ) );
+    }
+
+    /**
+     * The customer a workflow's customer email goes to, or null for a staff email or an address with no account.
+     *
+     * @param array $send
+     */
+    private static function customer_id( array $send ): ?int {
+        if ( 'customer' !== ( $send['audience'] ?? '' ) || ! is_string( $send['to'] ?? null ) ) {
+            return null;
+        }
+
+        $user = get_user_by( 'email', $send['to'] );
+
+        return $user instanceof \WP_User ? (int) $user->ID : null;
     }
 
     /**
@@ -73,8 +139,7 @@ final class Handover {
         $state = self::state( $feature );
 
         if ( null !== $state ) {
-            // A workflow's sends skip the weekly cap and don't count toward it.
-            $row['handover'] = $state + [ 'capped' => is_callable( [ $email, 'is_capped' ] ) && true === $email->is_capped() ];
+            $row['handover'] = $state;
         }
 
         return $row;
