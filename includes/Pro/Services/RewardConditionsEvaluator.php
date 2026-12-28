@@ -66,7 +66,7 @@ final class RewardConditionsEvaluator {
                     $roles = EarnContextFactory::user_roles( $user_id );
                 }
 
-                return self::in_set( Roles::keys( $roles ), $operator, Roles::keys( (array) $value ) );
+                return self::in_set( Roles::keys( $roles ), $operator, $value );
 
             case RewardConditionType::CUSTOMER_IDS:
                 return self::in_set( [ $user_id ], $operator, $value );

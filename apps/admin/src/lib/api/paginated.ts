@@ -20,7 +20,7 @@ export function parsePaginated<T extends z.ZodTypeAny>(item: T, payload: unknown
 }
 
 /** Mirrors AbstractRepository::MAX_PER_PAGE, the source of truth. The server's per_page cap, so a full walk takes the fewest requests. */
-export const MAX_PER_PAGE = 100;
+const MAX_PER_PAGE = 100;
 
 /** Ceiling on pages one walk fetches; beyond that, fail fast rather than hang the tab. */
 export const MAX_PAGES = 500;

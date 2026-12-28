@@ -114,7 +114,7 @@ covers: [includes/Utils/, includes/Helpers/, includes/Database/Transaction.php, 
 - `isHttpUrl` (`lib/schema/campaign.schema.ts`): the form's side of `ConfigSpec`'s `url` type, so a save the server would refuse is blocked first.
 - `isOverCharacterLimit`, `characterLimitError` (`lib/helpers/text.helper.ts`): a text limit counted as the database counts it, and its message. zod's `max()` and `maxlength` count most emoji as two, and `maxlength` cuts a paste silently.
 - `api`, `toastApiError`, `getApiErrorMessage`, `isNotFoundError`, `isAbortError` (`lib/api/api.ts`): every REST call and failure toast.
-- `parsePaginated`, `paginatedSchema`, `fetchAllPages`, `listTooLong`, `MAX_PER_PAGE` (`lib/api/paginated.ts`): list responses. A table that counts, searches or reorders in the browser needs every row: `useCampaignsQuery`, `useAllRewardsQuery`.
+- `parsePaginated`, `paginatedSchema`, `fetchAllPages`, `listTooLong` (`lib/api/paginated.ts`): list responses. A table that counts, searches or reorders in the browser needs every row: `useCampaignsQuery`, `useAllRewardsQuery`.
 - `Can`, `can`, `useCapability`, `CAP` (`lib/access.tsx`): hide or disable by capability.
 - `IS_PRO_BUILD` (`lib/is-pro-build.ts`) and `ProGate` (`components/pro/ProGate.tsx`): edition gating and the upsell.
 - `MoneyInput`, `PointsInput` (`components/ui/custom/amount-inputs.tsx`): money in a currency and whole points with their unit; `MoneyInput` takes an `id` for its label.

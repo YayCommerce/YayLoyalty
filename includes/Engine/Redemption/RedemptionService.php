@@ -573,28 +573,24 @@ final class RedemptionService {
             $cart->calculate_totals();
         }
 
-        if ( ! $is_changed || in_array( $key, [ self::REASON_REWARDS_REMOVED, self::REASON_DISCOUNT_REMOVED, self::REASON_REWARD_UNAVAILABLE ], true ) ) {
-            return [
-                'key'     => (string) $key,
-                'message' => self::message_for( (string) $key ),
-            ];
-        }
+        $has_own_message = in_array( $key, [ self::REASON_REWARDS_REMOVED, self::REASON_DISCOUNT_REMOVED, self::REASON_REWARD_UNAVAILABLE ], true );
+        $message         = $is_changed && ! $has_own_message ? $this->changed_message( $shown_points, $quote->get_value() ) : null;
 
         return [
-            'key'     => self::REASON_DISCOUNT_CHANGED,
-            'message' => $this->changed_message( $shown_points, $quote->get_value(), (string) $key ),
+            'key'     => null !== $message ? self::REASON_DISCOUNT_CHANGED : (string) $key,
+            'message' => $message ?? self::message_for( (string) $key ),
         ];
     }
 
-    /** The old and new discount in money, or $key's sentence when both read the same. */
-    private function changed_message( int $shown_points, float $value, string $key ): string {
+    /** The old and new discount in money, or null when both read the same. */
+    private function changed_message( int $shown_points, float $value ): ?string {
         $reward = $this->quoted_reward();
         $shown  = null === $reward ? 0.0 : Clamp::value_for( $shown_points, $reward, wc_get_price_decimals(), CurrencyRate::rate( CurrencyRate::current() ) );
         $before = Text::plain( wc_price( $shown ) );
         $after  = Text::plain( wc_price( $value ) );
 
         if ( $before === $after ) {
-            return self::message_for( $key );
+            return null;
         }
 
         /* translators: 1: the discount the page showed, as "$6.00"; 2: the discount now, as "$1.00". */

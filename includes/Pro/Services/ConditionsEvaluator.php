@@ -100,7 +100,7 @@ final class ConditionsEvaluator {
 
         switch ( $type ) {
             case CampaignConditionType::USER_ROLE:
-                return $this->apply_set( $result, Roles::keys( $ctx->get_user_roles() ), $operator, Roles::keys( (array) $value ) );
+                return $this->apply_set( $result, Roles::keys( $ctx->get_user_roles() ), $operator, $value );
 
             case CampaignConditionType::CUSTOMER_IDS:
                 return $this->apply_set( $result, [ (string) $ctx->get_user_id() ], $operator, $value );

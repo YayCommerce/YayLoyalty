@@ -364,12 +364,13 @@ final class StoreApiAdapter {
         $user_id = RedemptionService::shopper_id();
 
         if ( $this->is_placing_order ) {
-            $refusal = $this->service->refuse_checkout( $cart, $user_id, $this->shown_points );
+            $shown = $this->shown_points;
+            // Compared once: a request that stops validates again for the cart it answers with, which has the new discount.
+            $this->shown_points = null;
+            $refusal            = $this->service->refuse_checkout( $cart, $user_id, $shown );
 
             if ( null !== $refusal ) {
                 $errors->add( 'yayloyalty_redeem_' . $refusal['key'], $refusal['message'] );
-                // The refused request validates again for the cart it answers with, which already has the new discount.
-                $this->shown_points = null;
             }
 
             return;
@@ -417,9 +418,6 @@ final class StoreApiAdapter {
      * @throws RouteException When the points discount could not be debited.
      */
     public function on_order_processed( \WC_Order $order ): void {
-        // Checked by now. A refused commit clears the discount, and validating its answer would report that as a change.
-        $this->shown_points = null;
-
         $key = RedemptionService::commit_error( $this->is_paying_order ? $this->service->pay( $order ) : $this->service->commit( $order ) );
 
         if ( null !== $key ) {

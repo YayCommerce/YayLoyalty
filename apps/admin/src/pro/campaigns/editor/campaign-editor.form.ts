@@ -1,6 +1,6 @@
 import { createContext, useContext } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import type { FieldErrors, Resolver, ResolverResult } from 'react-hook-form';
+import type { FieldErrors, Resolver } from 'react-hook-form';
 import { __ } from '@wordpress/i18n';
 
 import { dateToStored } from '@/lib/helpers/format.helper';
@@ -92,47 +92,27 @@ export function synthesizeDraftCampaign(): Campaign {
 /** One resolver for both editor modes: the fields it validates are the same in each. */
 export const campaignFormResolver: Resolver<CampaignFormValues> = async (values, context, options) => {
   const result = await zodResolver(campaignUpdateInputSchema)(values, context, options);
-  return mergeSpendAmountError(mergeConfigUrlError(mergeConditionErrors(result, values), values), values);
+  const merged = mergeConditionErrors(result, values);
+  const config = configError(values.config ?? {});
+
+  return config ? { values: {}, errors: { ...merged.errors, config } } : merged;
 };
 
-/** A spend milestone's amount must be above 0, or the server refuses the save. */
-function mergeSpendAmountError(
-  result: ResolverResult<CampaignFormValues>,
-  values: CampaignFormValues,
-): ResolverResult<CampaignFormValues> {
-  if (!('spend_amount' in (values.config ?? {})) || Number(values.config.spend_amount) > 0) {
-    return result;
+/** What the server would refuse in the trigger's settings, or undefined. */
+function configError(config: CampaignFormValues['config']): FieldErrors<CampaignFormValues>['config'] {
+  if ('url' in config && !isHttpUrl(config.url)) {
+    // config is an open record, so its error type is the nested map; this error is the whole field's.
+    return {
+      type: 'validate',
+      message: __('Enter a full link that starts with https://', 'yayloyalty'),
+    } as FieldErrors<CampaignFormValues>['config'];
   }
 
-  return {
-    values: {},
-    errors: {
-      ...result.errors,
-      config: { spend_amount: { type: 'validate', message: __('Enter an amount above 0.', 'yayloyalty') } },
-    },
-  };
-}
-
-/** A config `url` (a social campaign's link) must be one the server's `url` spec accepts, or the save is refused. */
-function mergeConfigUrlError(
-  result: ResolverResult<CampaignFormValues>,
-  values: CampaignFormValues,
-): ResolverResult<CampaignFormValues> {
-  if (!('url' in (values.config ?? {})) || isHttpUrl(values.config.url)) {
-    return result;
+  if ('spend_amount' in config && !(Number(config.spend_amount) > 0)) {
+    return { spend_amount: { type: 'validate', message: __('Enter an amount above 0.', 'yayloyalty') } };
   }
 
-  return {
-    values: {},
-    errors: {
-      ...result.errors,
-      // config is an open record, so its error type is the nested map; this error is the whole field's.
-      config: {
-        type: 'validate',
-        message: __('Enter a full link that starts with https://', 'yayloyalty'),
-      } as FieldErrors<CampaignFormValues>['config'],
-    },
-  };
+  return undefined;
 }
 
 // Editor context: the loaded campaign, outside form state
