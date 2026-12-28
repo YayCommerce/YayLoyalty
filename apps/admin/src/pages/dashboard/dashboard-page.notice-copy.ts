@@ -113,7 +113,12 @@ function copyFor(n: TypedNotice): NoticeCopy {
               )
             : sprintf(
                 /* translators: %d: number of campaigns edited that day. */
-                __('%d campaigns were edited that day.', 'yayloyalty'),
+                _n(
+                  '%d campaign was edited that day.',
+                  '%d campaigns were edited that day.',
+                  edits.length,
+                  'yayloyalty',
+                ),
                 edits.length,
               );
 

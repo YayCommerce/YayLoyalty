@@ -1,4 +1,4 @@
-import { __, sprintf } from '@wordpress/i18n';
+import { __, _n, sprintf } from '@wordpress/i18n';
 
 import { formatCount } from '@/lib/helpers/points.helper';
 
@@ -96,7 +96,12 @@ export function expiringBannerBody(days: number, points: string, sharePercent: s
   if (null === sharePercent) {
     return sprintf(
       /* translators: %1$d: days until expiry, %2$s: points about to expire, e.g. "500 points" */
-      __('In %1$d days. That is %2$s about to be lost.', 'yayloyalty'),
+      _n(
+        'In %1$d day. That is %2$s about to be lost.',
+        'In %1$d days. That is %2$s about to be lost.',
+        days,
+        'yayloyalty',
+      ),
       days,
       points,
     );
@@ -104,7 +109,12 @@ export function expiringBannerBody(days: number, points: string, sharePercent: s
 
   return sprintf(
     /* translators: %1$d: days until expiry, %2$s: points about to expire, e.g. "500 points", %3$s: percentage of balance */
-    __('In %1$d days. That is %2$s about to be lost, and %3$s%% of the balance.', 'yayloyalty'),
+    _n(
+      'In %1$d day. That is %2$s about to be lost, and %3$s%% of the balance.',
+      'In %1$d days. That is %2$s about to be lost, and %3$s%% of the balance.',
+      days,
+      'yayloyalty',
+    ),
     days,
     points,
     sharePercent,
@@ -126,7 +136,7 @@ export const ACTION_SEND_REMINDER_NOW = () => __('Send the reminder now', 'yaylo
 export function expiringInDaysLabel(days: number): string {
   return sprintf(
     /* translators: %d: days until the points expire. */
-    __('Expiring in %d days', 'yayloyalty'),
+    _n('Expiring in %d day', 'Expiring in %d days', days, 'yayloyalty'),
     days,
   );
 }

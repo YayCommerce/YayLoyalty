@@ -31,7 +31,7 @@ export function DashboardAnomalyPanel({ data }: { data: PointsJumpData }) {
               {first
                 ? sprintf(
                     /* translators: 1: the first day shown; 2: yesterday; 3: number of days shown. */
-                    __('%1$s – %2$s · %3$d days', 'yayloyalty'),
+                    _n('%1$s – %2$s · %3$d day', '%1$s – %2$s · %3$d days', data.daily.length, 'yayloyalty'),
                     formatWPDay(first),
                     formatWPDay(data.yesterday),
                     data.daily.length,

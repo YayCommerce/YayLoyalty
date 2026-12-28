@@ -105,16 +105,16 @@ export function summary(ready: number, points: number, errors: number, imported:
   return [
     /* translators: 1: rows ready to import, 2: their points in total, signed. */
     sprintf(
-      _n('%1$d ready · %2$s points', '%1$d ready · %2$s points', ready, 'yayloyalty'),
+      _n('%1$d ready · %2$s point', '%1$d ready · %2$s points', Math.abs(points), 'yayloyalty'),
       ready,
       formatSignedPoints(points),
     ),
     /* translators: %d: rows with an error. */
     sprintf(_n('%d error', '%d errors', errors, 'yayloyalty'), errors),
     /* translators: %d: rows already imported. */
-    sprintf(__('%d already imported', 'yayloyalty'), imported),
+    sprintf(_n('%d already imported', '%d already imported', imported, 'yayloyalty'), imported),
     /* translators: %d: rows whose customer was imported from another file. */
-    sprintf(__('%d imported from an earlier file', 'yayloyalty'), earlier),
+    sprintf(_n('%d imported from an earlier file', '%d imported from an earlier file', earlier, 'yayloyalty'), earlier),
   ].join('   ');
 }
 

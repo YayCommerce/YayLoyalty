@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Outlet, useSearchParams } from 'react-router';
-import { __, sprintf } from '@wordpress/i18n';
+import { __, _n, sprintf } from '@wordpress/i18n';
 
 import { IS_PRO_BUILD } from '@/lib/is-pro-build';
 import { useCustomersQuery } from '@/lib/queries/customer.queries';
@@ -119,7 +119,7 @@ export default function CustomersPage() {
         ) : customersQuery.isLoadingError ? null : (
           sprintf(
             /* translators: %d: number of program members. */
-            __('%d program members', 'yayloyalty'),
+            _n('%d program member', '%d program members', totalItems, 'yayloyalty'),
             totalItems,
           )
         )

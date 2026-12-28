@@ -5,7 +5,7 @@ import { __, _n, sprintf } from '@wordpress/i18n';
 export function bulkHeaderTitle(count: number): string {
   return sprintf(
     /* translators: %d: number of customers. */
-    __('Adjust points for %d customers', 'yayloyalty'),
+    _n('Adjust points for %d customer', 'Adjust points for %d customers', count, 'yayloyalty'),
     count,
   );
 }
