@@ -9,7 +9,7 @@ picture: skipped brief R-50 covers it
 mockup:
 type: fix
 branch: fix/p-49-refuse-a-too-long-reason-or-name-with-its-lim
-pr:
+pr: 363
 editions: [pro, lite]
 created: 2026-12-28
 ---
