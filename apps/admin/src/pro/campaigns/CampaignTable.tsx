@@ -103,7 +103,7 @@ interface CampaignGroup {
 export function CampaignTable() {
   const navigate = useNavigate();
 
-  const { data, isPending, isLoadingError, error, refetch } = useCampaignsQuery({ perPage: 100 });
+  const { data, isPending, isLoadingError, error, refetch } = useCampaignsQuery();
   const allRows = useMemo(() => (data?.data ?? []).map(toDisplayCampaign), [data]);
 
   const [statusFilter, setStatusFilter] = useState<DisplayStatus | undefined>();

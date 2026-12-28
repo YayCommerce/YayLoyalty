@@ -10,21 +10,19 @@ import {
   updateCampaignConfig,
   updateCampaignStatus,
 } from '@/lib/api/campaign.api';
+import { fetchAllPages, listTooLong } from '@/lib/api/paginated';
 import { setPaginatedRow } from '@/lib/helpers/paginated-row.helper';
 import { settleInChunks } from '@/lib/helpers/settle-in-chunks.helper';
-import type {
-  Campaign,
-  CampaignCreateInput,
-  CampaignListParams,
-  CampaignUpdateInput,
-  Status,
-} from '@/lib/schema/campaign.schema';
+import type { Campaign, CampaignCreateInput, CampaignUpdateInput, Status } from '@/lib/schema/campaign.schema';
 
 export const CAMPAIGN_QUERIES = {
-  list: (params: CampaignListParams) =>
+  /** Every campaign; the screens search and group them in the browser. `{ data }` is the shape setPaginatedRow() writes to. */
+  list: () =>
     queryOptions({
-      queryKey: ['campaign', 'list', params],
-      queryFn: () => getCampaigns(params),
+      queryKey: ['campaign', 'list'],
+      queryFn: async () => ({
+        data: await fetchAllPages((page, perPage) => getCampaigns({ page, perPage }), listTooLong),
+      }),
     }),
 
   detail: (id: number) =>
@@ -35,8 +33,8 @@ export const CAMPAIGN_QUERIES = {
     }),
 };
 
-export function useCampaignsQuery(params: CampaignListParams = {}) {
-  return useQuery(CAMPAIGN_QUERIES.list(params));
+export function useCampaignsQuery() {
+  return useQuery(CAMPAIGN_QUERIES.list());
 }
 
 export function useCampaignQuery(id: number) {

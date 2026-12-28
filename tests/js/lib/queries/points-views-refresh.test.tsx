@@ -44,7 +44,7 @@ const POINTS_SCREENS: Record<string, QueryKey> = {
 };
 const OTHER_SCREENS: Record<string, QueryKey> = {
   Approvals: REFERRAL_QUERIES.list({ status: 'on_hold' }).queryKey,
-  Campaigns: CAMPAIGN_QUERIES.list({}).queryKey,
+  Campaigns: CAMPAIGN_QUERIES.list().queryKey,
   Settings: SETTINGS_QUERIES.main.queryKey,
 };
 const ALL_POINTS = Object.keys(POINTS_SCREENS);

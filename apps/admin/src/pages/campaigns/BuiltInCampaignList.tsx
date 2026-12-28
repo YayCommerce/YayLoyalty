@@ -33,7 +33,7 @@ const BUILTIN_TRIGGER_ORDER: Campaign['trigger'][] = ['purchase', 'signup', 'rev
  * draft); config fields are a draft until "Save changes".
  */
 export default function BuiltInCampaignList() {
-  const { data, isPending, isLoadingError, error, refetch } = useCampaignsQuery({ perPage: 100 });
+  const { data, isPending, isLoadingError, error, refetch } = useCampaignsQuery();
   const [expandedId, setExpandedId] = useState<number | undefined>();
 
   if (isPending) {
