@@ -41,4 +41,9 @@ describe('toCsv @P-51', () => {
   it('writes semicolons, and quotes a field that holds one', () => {
     expect(toCsv(['x', 'y', 'z'], rows, ';')).toBe('x;y;z\r\n"a;b";a,b;5');
   });
+
+  it('writes a formula after a comma as text when the comma is not quoted', () => {
+    expect(csvField('a,=1+1', ';')).toBe("a,'=1+1");
+    expect(csvField('a,=1+1')).toBe('"a,=1+1"');
+  });
 });

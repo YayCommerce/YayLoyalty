@@ -60,6 +60,9 @@ function records(text: string, separator: CsvSeparator, max = Infinity): string[
 /** Column names, trimmed and in lower case. */
 const columnNames = (header: string[] = []) => header.map((name) => name.trim().toLowerCase());
 
+/** The value without the quote csvField() puts before a formula character, as in an errors file's '-1,000. */
+const withoutGuard = (value = '') => value.trim().replace(/^'(?=[=+\-@])/, '');
+
 /** Whether the first row, split on `separator`, names the email and points columns. */
 function hasRequiredColumns(csv: string, separator: CsvSeparator): boolean {
   const names = columnNames(records(csv, separator, 1)[0]);
@@ -88,13 +91,13 @@ export function parseImportCsv(text: string): ImportCsvResult {
   all.slice(1).forEach((fields, index) => {
     if (fields.every((value) => value.trim() === '')) return;
 
-    const email = (fields[emailAt] ?? '').trim();
+    const email = withoutGuard(fields[emailAt]);
     const key = email.toLowerCase();
 
     rows.push({
       row: index + 2,
       email,
-      points: (fields[pointsAt] ?? '').trim(),
+      points: withoutGuard(fields[pointsAt]),
       note: noteAt < 0 ? '' : (fields[noteAt] ?? '').trim(),
       duplicate: seen.has(key),
     });

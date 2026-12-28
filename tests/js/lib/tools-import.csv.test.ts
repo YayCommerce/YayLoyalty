@@ -105,4 +105,13 @@ describe('parseImportCsv with semicolons @P-51', () => {
   test.each(['email\tpoints\nann@example.com\t10', 'mail;amount\nann@example.com;10'])('refuses %j', (text) => {
     expect(parseImportCsv(text).error).toBe('missing_columns');
   });
+
+  test("drops the errors file's formula guard from points and email, not from a note", () => {
+    const { rows } = parseImportCsv("email;points;note\n'+ann@example.com;'-1000;'+ bonus\n'bob@example.com;5;");
+
+    expect(rows).toMatchObject([
+      { email: '+ann@example.com', points: '-1000', note: "'+ bonus" },
+      { email: "'bob@example.com", points: '5' },
+    ]);
+  });
 });

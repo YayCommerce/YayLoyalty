@@ -30,7 +30,7 @@ A merchant whose spreadsheet saves CSV files with semicolons can import balances
 - **Commas are tried first, semicolons only when the first row then lacks email or points** (BS-39): a file that imports today can't be read differently.
 - **The errors file uses the separator of the uploaded file** (the user, 2026-12-28; the brief doesn't say).
 - **`row` and `reason` are English too; the reason text stays translated** (BS-39): a translated name could match `email`, `points` or `note` by chance.
-- **The formula guard stays** (the user, 2026-12-28): a note starting with `=`, `+`, `-` or `@` comes back with a leading `'`.
+- **The formula guard stays** (the user, 2026-12-28): a note starting with `=`, `+`, `-` or `@` comes back with a leading `'`, as does one of these after a separator inside the note. Reading a file drops that quote from points and email only, so a fixed `-1,000` imports.
 - **The test files are made here, in the format Excel writes: UTF-8 with a BOM, CRLF line ends, quotes only where needed** (the user has no real file, 2026-12-28). The report says a file saved by Excel itself was not tried.
 - **Every "In the browser" check is run live, on Pro and on a Free copy without `includes/Pro`, with the downloaded file read and the database checked** (the user, 2026-12-28). One that can't be run is reported as not verified.
 
