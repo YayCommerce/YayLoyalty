@@ -29,7 +29,9 @@ Done means (from the R-57 brief):
 - after network activation again, each site's daily jobs return.
 
 ## Decisions
-- A site that activated YayLoyalty itself keeps running it after the network deactivation. Its jobs come back on the next admin or cron load, and its held emails are queued again then (the user, BS-43).
+- A site that activated YayLoyalty itself keeps running it after the network deactivation (the user, BS-43). It's skipped, so its jobs and emails go on without a break. The first build stopped them and brought them back; `/code-review` found that this could send an email twice and lose a one-time referral check.
+- The cleanup waits until WordPress has saved the plugin as off (`update_site_option_active_sitewide_plugins`). Before that, a request on a cleaned site would schedule its jobs again, and a site's own activation can't be told apart.
+- Either edition counts as still running, because a network can run Lite with Pro active on one site.
 - The shared loop asks only for the current network's sites. It goes through every network's sites today, which would stop jobs where the plugin stays on (developer).
 - A site without Action Scheduler's tables skips the emails and jobs (BS-43). The check looks for the table, because a site can have WooCommerce files and no tables.
 - A site that fails is logged with `Log::error()` and the loop goes on (BS-43). Activation keeps stopping on an error, as today.
@@ -42,7 +44,7 @@ Done means (from the R-57 brief):
 from BS-43
 
 - After a network deactivation, every site has no YayLoyalty job left and its pending emails are held. After network activation, both come back on every site.
-- **A site that had activated YayLoyalty itself before the network did:** WordPress leaves the plugin running there. Its jobs come back on the next admin or cron load, and its held emails are queued again at the same time, instead of waiting for the next activation and being dropped after 7 days.
+- **A site that had activated YayLoyalty itself before the network did:** WordPress leaves the plugin running there. Its jobs and emails go on without a break. (Changed while building P-55: they were going to stop and come back on the next admin or cron load.)
 - Data: nothing new is stored; points and customer data stay.
 - Free and Pro: the same, Pro's own jobs included.
 - A site without WooCommerce has no job tables: the jobs part is skipped there.
@@ -50,17 +52,18 @@ from BS-43
 
 ## Tasks
 - [x] T1 Do today's single-site deactivation on every site when WordPress says the network is deactivating: `deactivate()` takes the network flag, and shares `activate_network()`'s paged loop, limited to the current network — `includes/Engine/ActDeact.php`, `tests/php/integration/Engine/ActDeactTest.php` (new) [size: S]
-- [x] T2 Release held emails when `ExpiryRunner::schedule()` finds its daily job missing — `includes/Engine/Expiry/ExpiryRunner.php`, `tests/php/integration/Engine/ActDeactTest.php` (new, with T1) [size: S]
-- [x] T3 Say what a network deactivation does and when held emails come back, and add the test to the Coverage table — `docs/knowledge/integrations.md`, `docs/knowledge/testing.md` [size: S]
+- [x] T2 Wait for WordPress to save the deactivation, and skip a site that still runs either edition — `includes/Engine/ActDeact.php`, `tests/php/integration/Engine/ActDeactTest.php` (new, with T1) [size: S]
+- [x] T3 Say what a network deactivation does, and add the test to the Coverage table — `docs/knowledge/integrations.md`, `docs/knowledge/testing.md` [size: S]
 
 ## Verify
-- [ ] On a network, `deactivate( true )` leaves no job of the group on any site and holds each site's email; `deactivate( false )` changes only the current site (integration, with `WP_MULTISITE=1`)
+- [ ] On a network, a network deactivation leaves no job of the group on any site and holds each site's email; deactivating one site changes only the current site (integration, with `WP_MULTISITE=1`)
 - [ ] A site without the job tables causes no database error, a site that throws doesn't stop the next one, and a site on another network keeps its jobs (integration, with `WP_MULTISITE=1`)
-- [ ] With the daily job missing, `schedule()` puts it back and queues the held email; with the job there, or while emails are held, the email stays held (integration)
-- [ ] Live, Pro, a network of 4 sites (main, a second, one that activated the plugin itself, one without WooCommerce): Network Admin › Plugins › Network Deactivate leaves no job on the first three and holds their emails; the third gets both back after one admin page; nothing new in `debug.log`
+- [ ] A site that activated the plugin itself keeps its jobs and emails, and nothing stops before WordPress has saved the deactivation (integration, with `WP_MULTISITE=1`)
+- [ ] Live, Pro, a network of 4 sites (main, a second, one that activated the plugin itself, one without WooCommerce): Network Admin › Plugins › Network Deactivate leaves no job on the first two and holds their emails; the third keeps both; nothing new in `debug.log`
 - [ ] Live, Pro: Network Activate, then one admin page per site, brings the daily jobs and the emails back
 - [ ] Live, Pro: with the plugin activated per site, Deactivate on one site leaves the others' jobs
 - [ ] Live, Pro: with 105 sites, the last one also has no job left, and the time it took is noted
+- [ ] Live, one edition on for the network and the other active on one site itself: that site keeps its jobs
 - [ ] Live, Free without `includes/Pro`: the first two live checks pass
 - [ ] `yayh e2e run --grep @smoke` → passed
 

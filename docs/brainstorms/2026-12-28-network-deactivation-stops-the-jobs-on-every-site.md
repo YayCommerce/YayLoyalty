@@ -25,7 +25,7 @@ Seen on 2026-12-28 on a wp-env network of 4 sites, Pro: after `wp plugin deactiv
 Rests on: brief R-57 (ready), as it says for the steps, rules and done when.
 
 - After a network deactivation, every site has no YayLoyalty job left and its pending emails are held. After network activation, both come back on every site.
-- **A site that had activated YayLoyalty itself before the network did** (not in the brief): WordPress leaves the plugin running there. Its jobs come back on the next admin or cron load, and its held emails are queued again at the same time, instead of waiting for the next activation and being dropped after 7 days. Confirmed by the user on 2026-12-28.
+- **A site that had activated YayLoyalty itself before the network did** (not in the brief): WordPress leaves the plugin running there. Its jobs and emails go on without a break. (Changed while building P-55: they were going to stop and come back on the next admin or cron load.) Confirmed by the user on 2026-12-28.
 - Data: nothing new is stored; points and customer data stay.
 - Free and Pro: the same, Pro's own jobs included.
 - A site without WooCommerce has no job tables: the jobs part is skipped there.
@@ -36,6 +36,8 @@ Rests on: brief R-57 (ready), as it says for the steps, rules and done when.
 - `ActDeact::deactivate()` takes WordPress's network flag. When it's set, it does today's single-site work on every site, through the paged loop `activate_network()` already has, shared by both.
 - A site without Action Scheduler's tables skips the emails and jobs; a failing site is logged and the loop goes on.
 - `ExpiryRunner::schedule()`, which puts a missing daily job back, also calls `EmailQueue::release()` when the job was missing.
+
+**Built differently in P-55** after its code review: the cleanup runs once WordPress has saved the plugin as off. By then each site's own activation is known, so such a site is skipped and `ExpiryRunner::schedule()` stays as it was. It also closes a gap where a request on a cleaned site scheduled its jobs again.
 
 Why this one: it reuses the activation loop and today's deactivation, and Action Scheduler follows `switch_to_blog()`. A throwaway loop, run just before the network deactivation, left no job on any site and held each site's email; both came back after network activation.
 

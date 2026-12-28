@@ -169,7 +169,7 @@ Run one test with `vendor/bin/phpunit -c tests/php/unit.xml.dist --filter <Name>
 | `Capabilities::migrate`, `defaults` | integration | important | candidate | `includes/Access/Capabilities.php` |
 | `RegisterFacade::use_mo_file_for_script_translations` | integration | medium | `tests/php/integration/Engine/Register/ScriptTranslationsTest.php` @P-53 | `includes/Engine/Register/RegisterFacade.php` |
 | `keepEnglishRuleForUntranslatedPlurals` | js | medium | `tests/js/lib/untranslated-plurals.test.ts` @P-53 | `apps/admin/src/lib/untranslated-plurals.ts` |
-| `ActDeact::deactivate`, `ExpiryRunner::schedule` | integration | high | `tests/php/integration/Engine/ActDeactTest.php` @P-55 (the network tests with `WP_MULTISITE=1`) | `includes/Engine/ActDeact.php`, `includes/Engine/Expiry/ExpiryRunner.php` |
+| `ActDeact::deactivate` | integration | high | `tests/php/integration/Engine/ActDeactTest.php` @P-55 (the network tests with `WP_MULTISITE=1`) | `includes/Engine/ActDeact.php` |
 | SPA `api.ts` plain-permalink URLs, error messages | js | important | candidate | `apps/admin/src/lib/api/api.ts` |
 | SPA `fetchAllPages` | js | important | candidate | `apps/admin/src/lib/api/paginated.ts` |
 | SPA expiry settings form | js | important | candidate | `apps/admin/src/pages/settings/expiry-settings.form.ts` |
