@@ -9,7 +9,7 @@ picture: confirmed 2026-12-28
 mockup:
 type: fix
 branch: fix/p-56-stop-checkout-when-the-points-discount-change
-pr:
+pr: 369
 editions: [pro, lite]
 created: 2026-12-28
 ---
