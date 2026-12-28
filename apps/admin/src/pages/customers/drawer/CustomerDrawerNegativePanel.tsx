@@ -36,7 +36,7 @@ export function CustomerDrawerNegativePanel({
           <li>
             {negativeBalanceFactEarned(
               customerFirstName,
-              formatPoints(earned.points),
+              earned.points,
               String(earned.order_id),
               formatStoredDate(earned.occurred_at),
             )}
@@ -48,12 +48,10 @@ export function CustomerDrawerNegativePanel({
               formatWPCurrency(spent.value),
             )}
           </li>
-          <li>{negativeBalanceFactReversed(String(reversed.order_id), formatPoints(reversed.points))}</li>
+          <li>{negativeBalanceFactReversed(String(reversed.order_id), reversed.points)}</li>
         </ol>
       ) : (
-        <p className="text-muted-foreground text-xs">
-          {negativeBalanceGenericExplanation(customerFirstName, formatPoints(deficit))}
-        </p>
+        <p className="text-muted-foreground text-xs">{negativeBalanceGenericExplanation(customerFirstName, deficit)}</p>
       )}
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -63,7 +61,7 @@ export function CustomerDrawerNegativePanel({
         </div>
         <div className="flex flex-col gap-1">
           <p className="text-xs font-medium">{NEGATIVE_WHAT_HAPPENS_NEXT_TITLE()}</p>
-          <p className="text-muted-foreground text-xs">{negativeWhatHappensNextBody(formatPoints(deficit))}</p>
+          <p className="text-muted-foreground text-xs">{negativeWhatHappensNextBody(deficit)}</p>
         </div>
       </div>
     </div>

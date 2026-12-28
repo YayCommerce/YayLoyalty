@@ -1,6 +1,6 @@
-import { __, sprintf } from '@wordpress/i18n';
+import { __, _n, sprintf } from '@wordpress/i18n';
 
-import { formatCount, formatPoints } from '@/lib/helpers/points.helper';
+import { formatCount, pointsPhrase } from '@/lib/helpers/points.helper';
 import type { CampaignPerformance } from '@/lib/schema/campaign-performance.schema';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -37,7 +37,7 @@ function SkippedCard({ skipped }: { skipped: NonNullable<Skipped> }) {
         <CardTitle className="text-sm">
           {sprintf(
             /* translators: %s: number of orders that earned nothing from this campaign. */
-            __('Where the other %s orders went', 'yayloyalty'),
+            _n('Where the other %s order went', 'Where the other %s orders went', total, 'yayloyalty'),
             formatCount(total),
           )}
         </CardTitle>
@@ -72,14 +72,16 @@ function EstimateCard({ estimate }: { estimate: NonNullable<Estimate> }) {
 
 function estimateSentence(estimate: NonNullable<Estimate>): string {
   return sprintf(
-    /* translators: 1: number of orders in the same week last year, 2: that year, 3: estimated points. */
-    __(
-      'Based on the %1$s orders in the same week of %2$s, this campaign would have issued about %3$s points.',
+    /* translators: 1: number of orders in the same week last year, 2: that year, 3: estimated points, as "500 points". */
+    _n(
+      'Based on the %1$s order in the same week of %2$s, this campaign would have issued about %3$s.',
+      'Based on the %1$s orders in the same week of %2$s, this campaign would have issued about %3$s.',
+      estimate.orders,
       'yayloyalty',
     ),
     formatCount(estimate.orders),
     estimate.from.slice(0, 4),
-    formatPoints(estimate.points),
+    pointsPhrase(estimate.points),
   );
 }
 

@@ -1,6 +1,6 @@
 import { formatStoredDate, formatWPDate, formatWPTime, utcToDate } from '@/lib/helpers/format.helper';
 import { formatSignedPoints } from '@/lib/helpers/ledger.helper';
-import { formatCount, formatPoints } from '@/lib/helpers/points.helper';
+import { formatCount, formatPoints, pointsPhrase } from '@/lib/helpers/points.helper';
 import type { ActivityEntry, ActivityEventType } from '@/lib/schema/activity.schema';
 import {
   ACTIVITY_TITLE_ACCOUNT_DELETED,
@@ -17,7 +17,6 @@ import {
   activityEarningLimitedSubLine,
   activityExpiringSoonEmailSubLine,
   activityExpiryResetSubLine,
-  activityMembershipStartedSubLine,
   activityPointsAdjustedSubLine,
   activityRewardRedeemedSubLine,
   activityTierChangedSubLine,
@@ -89,7 +88,7 @@ function subLineFor(entry: ActivityEntry): string {
 
   switch (entry.event_type) {
     case 'membership_started':
-      return activityMembershipStartedSubLine(formatPoints(num(data, 'points')));
+      return pointsPhrase(num(data, 'points'));
     case 'points_adjusted':
       return activityPointsAdjustedSubLine(formatSignedPoints(num(data, 'points')), str(data, 'note'));
     case 'tier_changed':
@@ -122,13 +121,13 @@ function subLineFor(entry: ActivityEntry): string {
 
       return activityEarningLimitedSubLine(
         formatPoints(num(data, 'held_back')),
-        formatPoints(num(data, 'evaluated')),
+        num(data, 'evaluated'),
         orderId > 0 ? String(orderId) : '',
         str(data, 'trigger'),
       );
     }
     case 'account_deleted':
-      return activityAccountDeletedSubLine(str(data, 'email'), formatPoints(num(data, 'balance_at_deletion')));
+      return activityAccountDeletedSubLine(str(data, 'email'), num(data, 'balance_at_deletion'));
   }
 }
 

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { toast } from 'sonner';
-import { __, sprintf } from '@wordpress/i18n';
+import { __, _n, sprintf } from '@wordpress/i18n';
 
 import { Can, CAP } from '@/lib/access';
 import { toastApiError } from '@/lib/api/api';
@@ -181,7 +181,7 @@ function tierPointsLabel(period: TiersCalendarPeriod | null, windowMonths: numbe
   if (windowMonths !== null) {
     return sprintf(
       /* translators: %s: the rolling window's length in months. */
-      __('Tier points, last %s months', 'yayloyalty'),
+      _n('Tier points, last %s month', 'Tier points, last %s months', windowMonths, 'yayloyalty'),
       String(windowMonths),
     );
   }

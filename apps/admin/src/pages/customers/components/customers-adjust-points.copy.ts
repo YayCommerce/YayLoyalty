@@ -1,4 +1,6 @@
-import { __, sprintf } from '@wordpress/i18n';
+import { __, _n, sprintf } from '@wordpress/i18n';
+
+import { formatPoints } from '@/lib/helpers/points.helper';
 
 /** The Adjust-points dialog's strings. Functions, not constants: `__()` must run after the locale loads. */
 
@@ -7,12 +9,12 @@ import { __, sprintf } from '@wordpress/i18n';
 export const ADJUST_POINTS_TITLE = () => __('Adjust points', 'yayloyalty');
 
 /** "Daniel Okonkwo · 9,850 points" */
-export function singleCustomerHeader(name: string, balancePoints: string): string {
+export function singleCustomerHeader(name: string, balancePoints: number): string {
   return sprintf(
     /* translators: 1: the customer's name; 2: their balance in points, formatted. */
-    __('%1$s · %2$s points', 'yayloyalty'),
+    _n('%1$s · %2$s point', '%1$s · %2$s points', Math.abs(balancePoints), 'yayloyalty'),
     name,
-    balancePoints,
+    formatPoints(balancePoints),
   );
 }
 
@@ -38,18 +40,18 @@ export function pointsLimitError(max: string, min: string): string {
 }
 
 /** "Add 500 points" / "Remove 500 points" / plain "Adjust points" while amount is 0. */
-export function submitLabel(direction: 'add' | 'remove', amount: string, isZero: boolean): string {
-  if (isZero) return ADJUST_POINTS_TITLE();
+export function submitLabel(direction: 'add' | 'remove', amount: number): string {
+  if (amount === 0) return ADJUST_POINTS_TITLE();
   return direction === 'remove'
     ? sprintf(
         /* translators: %s: number of points, formatted. */
-        __('Remove %s points', 'yayloyalty'),
-        amount,
+        _n('Remove %s point', 'Remove %s points', amount, 'yayloyalty'),
+        formatPoints(amount),
       )
     : sprintf(
         /* translators: %s: number of points, formatted. */
-        __('Add %s points', 'yayloyalty'),
-        amount,
+        _n('Add %s point', 'Add %s points', amount, 'yayloyalty'),
+        formatPoints(amount),
       );
 }
 
@@ -77,41 +79,55 @@ export function singleSummaryTitle(direction: 'add' | 'remove', name: string): s
 
 export const NEW_BALANCE_EMPTY = () => __('New balance: —', 'yayloyalty');
 
-export function addsToLiability(points: string): string {
+export function addsToLiability(points: number): string {
   return sprintf(
     /* translators: %s: number of points, formatted. */
-    __('Adds %s points to your outstanding liability.', 'yayloyalty'),
-    points,
+    _n(
+      'Adds %s point to your outstanding liability.',
+      'Adds %s points to your outstanding liability.',
+      points,
+      'yayloyalty',
+    ),
+    formatPoints(points),
   );
 }
-export function reducesLiability(points: string): string {
+export function reducesLiability(points: number): string {
   return sprintf(
     /* translators: %s: number of points, formatted. */
-    __('Reduces your outstanding liability by %s points.', 'yayloyalty'),
-    points,
+    _n(
+      'Reduces your outstanding liability by %s point.',
+      'Reduces your outstanding liability by %s points.',
+      points,
+      'yayloyalty',
+    ),
+    formatPoints(points),
   );
 }
 
 /** Negative-outcome panel (this adjustment would go below zero) — the two sentences are always shown together. */
-export function negativeOutcomeSpendable(name: string, coversAmount: string): string {
+export function negativeOutcomeSpendable(name: string, coversAmount: number): string {
   return sprintf(
     /* translators: 1: the customer's name; 2: points they must earn to clear the deficit, formatted. */
-    __(
+    _n(
+      '%1$s will see 0 in their account with no mention of a negative balance, and their next %2$s point will cover the difference before they can spend anything.',
       '%1$s will see 0 in their account with no mention of a negative balance, and their next %2$s points will cover the difference before they can spend anything.',
+      coversAmount,
       'yayloyalty',
     ),
     name,
-    coversAmount,
+    formatPoints(coversAmount),
   );
 }
-export function negativeOutcomeLiability(points: string): string {
+export function negativeOutcomeLiability(points: number): string {
   return sprintf(
     /* translators: %s: number of points, formatted. */
-    __(
+    _n(
+      'Reduces your outstanding liability by %s point. Balances below zero are not counted as liability.',
       'Reduces your outstanding liability by %s points. Balances below zero are not counted as liability.',
+      points,
       'yayloyalty',
     ),
-    points,
+    formatPoints(points),
   );
 }
 
@@ -171,12 +187,17 @@ export function stillBelowZeroBadge(): string {
   return __('still below zero · nothing spendable yet', 'yayloyalty');
 }
 /** "Tom needs 400 more points before he can use any. To clear it outright, add 1,000." */
-export function needsMoreBeforeSpendable(name: string, needed: string, toClear: string): string {
+export function needsMoreBeforeSpendable(name: string, needed: number, toClear: string): string {
   return sprintf(
     /* translators: 1: the customer's name; 2: points still needed after this adjustment, formatted; 3: points that would clear the deficit now, formatted. */
-    __('%1$s needs %2$s more points before they can use any. To clear it outright, add %3$s.', 'yayloyalty'),
+    _n(
+      '%1$s needs %2$s more point before they can use any. To clear it outright, add %3$s.',
+      '%1$s needs %2$s more points before they can use any. To clear it outright, add %3$s.',
+      needed,
+      'yayloyalty',
+    ),
     name,
-    needed,
+    formatPoints(needed),
     toClear,
   );
 }
@@ -185,11 +206,11 @@ export const NEVER_SHOWN_NEGATIVE = () =>
 
 // Balance changed while open
 
-export function staleHeaderSubtitle(openedBalance: string): string {
+export function staleHeaderSubtitle(openedBalance: number): string {
   return sprintf(
     /* translators: %s: the balance in points when the dialog opened, formatted. */
-    __('was %s points when this opened', 'yayloyalty'),
-    openedBalance,
+    _n('was %s point when this opened', 'was %s points when this opened', Math.abs(openedBalance), 'yayloyalty'),
+    formatPoints(openedBalance),
   );
 }
 export function staleBannerTitle(name: string): string {

@@ -2,7 +2,7 @@ import type { VariantProps } from 'class-variance-authority';
 import { __, sprintf } from '@wordpress/i18n';
 
 import { formatWPDate } from '@/lib/helpers/format.helper';
-import { pointsPerCurrencyLabel } from '@/lib/helpers/points.helper';
+import { pointsPerCurrencyLabel, pointsPhrase } from '@/lib/helpers/points.helper';
 import {
   CAMPAIGN_CONDITION_TYPES,
   CampaignConditionType,
@@ -57,11 +57,7 @@ export function givesLabel(trigger: CampaignTrigger, config: Record<string, unkn
   }
 
   // Every other trigger's config carries a flat `points`.
-  return sprintf(
-    /* translators: %s: points awarded. */
-    __('%s points', 'yayloyalty'),
-    String(config.points ?? 0),
-  );
+  return pointsPhrase(Number(config.points ?? 0));
 }
 
 /** An all list reads as a comma list, "Country, Order count"; an any list as "Country OR Order count". */

@@ -1,4 +1,4 @@
-import { __, sprintf } from '@wordpress/i18n';
+import { __, _n, sprintf } from '@wordpress/i18n';
 
 import { formatWPCurrency } from '@/lib/helpers/format.helper';
 import { formatCount, formatPoints } from '@/lib/helpers/points.helper';
@@ -24,7 +24,7 @@ function ordersSubline(totals: Totals, hasData: boolean): string {
   }
   return sprintf(
     /* translators: %s: total number of completed orders the store has ever had. */
-    __('of %s completed orders', 'yayloyalty'),
+    _n('of %s completed order', 'of %s completed orders', totals.orders_count_all_time, 'yayloyalty'),
     formatCount(totals.orders_count_all_time),
   );
 }

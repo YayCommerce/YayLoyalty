@@ -39,7 +39,7 @@ export const APPROVALS_COPY = {
   empty: () => __('Nothing waiting. Held referrals appear here until their hold ends.', 'yayloyalty'),
   /* translators: 1: points, 2: the advocate's name */
   paid: (points: number, name: string) =>
-    sprintf(__('Paid %1$s points to %2$s', 'yayloyalty'), formatCount(points), name),
+    sprintf(_n('Paid %1$s point to %2$s', 'Paid %1$s points to %2$s', points, 'yayloyalty'), formatCount(points), name),
   /* translators: %d: number of referrals paid */
   paidMany: (count: number) => sprintf(_n('Paid %d referral', 'Paid %d referrals', count, 'yayloyalty'), count),
   rejected: () => __('Referral rejected', 'yayloyalty'),
@@ -53,8 +53,10 @@ export const APPROVALS_COPY = {
   /* translators: 1: points, 2: the advocate's name */
   dialogBody: (points: number, name: string) =>
     sprintf(
-      __(
+      _n(
+        "Rejecting withholds %1$s point from %2$s. The friend keeps their discount. This can't be undone.",
         "Rejecting withholds %1$s points from %2$s. The friend keeps their discount. This can't be undone.",
+        points,
         'yayloyalty',
       ),
       formatCount(points),

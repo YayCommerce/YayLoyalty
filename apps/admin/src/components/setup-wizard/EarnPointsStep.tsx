@@ -2,7 +2,7 @@ import { Controller, useWatch } from 'react-hook-form';
 import { __, sprintf } from '@wordpress/i18n';
 
 import { formatWPCurrency, storeCurrency } from '@/lib/helpers/format.helper';
-import { formatPoints, pointsPerCurrencyLabel, rateFromSpend } from '@/lib/helpers/points.helper';
+import { pointsPerCurrencyLabel, pointsPhrase, rateFromSpend } from '@/lib/helpers/points.helper';
 import { MoneyInput, PointsInput } from '@/components/ui/custom/amount-inputs';
 import { Switch } from '@/components/ui/switch';
 import { pointsForSpend, type SetupForm, type WizardStepProps } from './setup-wizard.form';
@@ -50,10 +50,10 @@ export function EarnPointsStep({ form }: WizardStepProps) {
         </div>
         <WizardPreview>
           {sprintf(
-            /* translators: 1: a sample order total, formatted; 2: the points it earns, formatted. */
-            __('A %1$s order earns %2$s points', 'yayloyalty'),
+            /* translators: 1: a sample order total, formatted; 2: the points it earns, as "50 points". */
+            __('A %1$s order earns %2$s', 'yayloyalty'),
             formatWPCurrency(50),
-            formatPoints(pointsForSpend({ earnPoints, earnSpend }, 50)),
+            pointsPhrase(pointsForSpend({ earnPoints, earnSpend }, 50)),
           )}
         </WizardPreview>
         <div className="flex flex-col border-t pt-4">

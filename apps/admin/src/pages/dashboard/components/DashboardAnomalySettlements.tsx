@@ -1,6 +1,6 @@
 import { __, _n, sprintf } from '@wordpress/i18n';
 
-import { formatCount, formatPoints } from '@/lib/helpers/points.helper';
+import { formatCount, pointsPhrase } from '@/lib/helpers/points.helper';
 import type { PointsJumpData, PointsJumpWhatChanged } from '@/lib/schema/dashboard-notice.schema';
 import { formatMultiple } from '../dashboard-page.notice-copy';
 
@@ -27,9 +27,9 @@ export function DashboardAnomalySettlements({
     formatCount(orderCount),
   );
   const issued = sprintf(
-    /* translators: 1: points, 2: order count phrase, 3: day. */
-    __('the %1$s points issued across %2$s on %3$s', 'yayloyalty'),
-    formatPoints(points),
+    /* translators: 1: points, as "500 points", 2: order count phrase, 3: day. */
+    __('the %1$s issued across %2$s on %3$s', 'yayloyalty'),
+    pointsPhrase(points),
     orders,
     day,
   );

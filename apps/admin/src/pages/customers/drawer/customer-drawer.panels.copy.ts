@@ -1,6 +1,6 @@
 import { __, _n, sprintf } from '@wordpress/i18n';
 
-import { formatCount } from '@/lib/helpers/points.helper';
+import { formatCount, formatPoints } from '@/lib/helpers/points.helper';
 
 /**
  * Strings for the drawer's deleted, expiring and negative-balance panels.
@@ -17,14 +17,16 @@ export function deletedBannerTitle(date: string): string {
     date,
   );
 }
-export function deletedBannerBody(keptEntries: string): string {
+export function deletedBannerBody(keptEntries: number): string {
   return sprintf(
     /* translators: %s: number of ledger entries kept, formatted. */
-    __(
+    _n(
+      'The account is gone, but the ledger is not: %s entry is kept so your liability, your reports and any refund on their past orders still add up.',
       'The account is gone, but the ledger is not: %s entries are kept so your liability, your reports and any refund on their past orders still add up.',
+      keptEntries,
       'yayloyalty',
     ),
-    keptEntries,
+    formatCount(keptEntries),
   );
 }
 
@@ -61,29 +63,39 @@ export function countedInMembersValue(counted: boolean | null): string {
   if (null === counted) return LOOSE_END_NOT_TRACKED_YET();
   return counted ? YES_LABEL() : NO_LABEL();
 }
-export function looseEndsLiabilitySentence(balance: string, erased: boolean): string {
+export function looseEndsLiabilitySentence(balance: number, erased: boolean): string {
   if (erased) {
     return sprintf(
       /* translators: %s: the balance in points, formatted. */
-      __('Their %s points stay in your outstanding liability.', 'yayloyalty'),
-      balance,
+      _n(
+        'Their %s point stays in your outstanding liability.',
+        'Their %s points stay in your outstanding liability.',
+        Math.abs(balance),
+        'yayloyalty',
+      ),
+      formatPoints(balance),
     );
   }
   return sprintf(
     /* translators: %s: the balance in points, formatted. */
-    __('Their %s points stay in your outstanding liability until the record is anonymised.', 'yayloyalty'),
-    balance,
+    _n(
+      'Their %s point stays in your outstanding liability until the record is anonymised.',
+      'Their %s points stay in your outstanding liability until the record is anonymised.',
+      Math.abs(balance),
+      'yayloyalty',
+    ),
+    formatPoints(balance),
   );
 }
 
 // Expiring points
 
 /** "6,300 of 9,850 points expire on 14 August 2027" */
-export function expiringBannerTitle(expiringPoints: string, balance: string, date: string): string {
+export function expiringBannerTitle(expiringPoints: number, balance: string, date: string): string {
   return sprintf(
     /* translators: 1: points expiring, formatted; 2: the balance in points, formatted; 3: the expiry date, formatted. */
-    __('%1$s of %2$s points expire on %3$s', 'yayloyalty'),
-    expiringPoints,
+    _n('%1$s of %2$s points expires on %3$s', '%1$s of %2$s points expire on %3$s', expiringPoints, 'yayloyalty'),
+    formatPoints(expiringPoints),
     balance,
     date,
   );
@@ -163,12 +175,17 @@ export const EXPIRY_FREE_EXPLANATION = () =>
 export const NEGATIVE_BALANCE_HEADING = () => __('Why this balance is negative', 'yayloyalty');
 
 /** The three-step refund story, composed from each leg's fields, never a sentence from the API. */
-export function negativeBalanceFactEarned(firstName: string, points: string, orderId: string, date: string): string {
+export function negativeBalanceFactEarned(firstName: string, points: number, orderId: string, date: string): string {
   return sprintf(
     /* translators: 1: the customer's first name; 2: points earned, formatted; 3: the order number; 4: the date, formatted. */
-    __('%1$s earned %2$s points on order #%3$s on %4$s.', 'yayloyalty'),
+    _n(
+      '%1$s earned %2$s point on order #%3$s on %4$s.',
+      '%1$s earned %2$s points on order #%3$s on %4$s.',
+      points,
+      'yayloyalty',
+    ),
     firstName,
-    points,
+    formatPoints(points),
     orderId,
     date,
   );
@@ -182,24 +199,31 @@ export function negativeBalanceFactSpent(points: string, orderId: string, value:
     value,
   );
 }
-export function negativeBalanceFactReversed(orderId: string, points: string): string {
+export function negativeBalanceFactReversed(orderId: string, points: number): string {
   return sprintf(
     /* translators: 1: the refunded order's number; 2: points reversed, formatted. */
-    __(
+    _n(
+      'Order #%1$s was then refunded, so the %2$s point it issued was reversed. There was nothing left to take back, so the balance went below zero.',
       'Order #%1$s was then refunded, so the %2$s points it issued were reversed. There was nothing left to take back, so the balance went below zero.',
+      points,
       'yayloyalty',
     ),
     orderId,
-    points,
+    formatPoints(points),
   );
 }
 /** `shape: 'other'`: an adjustment or an expiry, not a refund, so one sentence replaces the numbered story. */
-export function negativeBalanceGenericExplanation(firstName: string, deficit: string): string {
+export function negativeBalanceGenericExplanation(firstName: string, deficit: number): string {
   return sprintf(
     /* translators: 1: the customer's first name; 2: points below zero, formatted. */
-    __('%1$s’s balance went %2$s points below zero — an earlier change reversed points already spent.', 'yayloyalty'),
+    _n(
+      '%1$s’s balance went %2$s point below zero — an earlier change reversed points already spent.',
+      '%1$s’s balance went %2$s points below zero — an earlier change reversed points already spent.',
+      deficit,
+      'yayloyalty',
+    ),
     firstName,
-    deficit,
+    formatPoints(deficit),
   );
 }
 
@@ -217,14 +241,16 @@ export const NEGATIVE_WHAT_CUSTOMER_SEES_BODY = () =>
   );
 
 export const NEGATIVE_WHAT_HAPPENS_NEXT_TITLE = () => __('What happens next', 'yayloyalty');
-export function negativeWhatHappensNextBody(deficit: string): string {
+export function negativeWhatHappensNextBody(deficit: number): string {
   return sprintf(
     /* translators: %s: the deficit in points, formatted. */
-    __(
+    _n(
+      'The first %s point earned clears the deficit before anything becomes spendable. Nothing expires while the balance is negative, and it is not counted in your liability.',
       'The first %s points earned clear the deficit before anything becomes spendable. Nothing expires while the balance is negative, and it is not counted in your liability.',
+      deficit,
       'yayloyalty',
     ),
-    deficit,
+    formatPoints(deficit),
   );
 }
 

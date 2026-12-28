@@ -39,7 +39,7 @@ export function AdjustPointsNegativeBalancePanel({
           <p className="text-muted-foreground">
             {needsMoreBeforeSpendable(
               customerName,
-              formatPoints(pointsToClearDeficit(balanceAfter)),
+              pointsToClearDeficit(balanceAfter),
               formatPoints(pointsToClearDeficit(balance)),
             )}
           </p>

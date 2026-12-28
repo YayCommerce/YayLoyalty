@@ -1,6 +1,5 @@
 import { __ } from '@wordpress/i18n';
 
-import { formatPoints } from '@/lib/helpers/points.helper';
 import { Button, LoadingButton } from '@/components/ui/button';
 import { DialogFooter } from '@/components/ui/custom/dialog';
 import { bulkSubmitLabel } from '../customers-adjust-points.bulk.copy';
@@ -65,8 +64,8 @@ export function AdjustPointsFooter({
           variant="inverse"
         >
           {isSingle
-            ? submitLabel(state.direction, formatPoints(state.amount), state.amount === 0)
-            : bulkSubmitLabel(state.direction, formatPoints(state.amount), effectiveCount)}
+            ? submitLabel(state.direction, state.amount)
+            : bulkSubmitLabel(state.direction, state.amount, effectiveCount)}
         </LoadingButton>
       </DialogFooter>
     </div>

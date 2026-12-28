@@ -8,7 +8,7 @@ import {
   formatWPTime,
   utcToDate,
 } from '@/lib/helpers/format.helper';
-import { formatCount, formatPoints } from '@/lib/helpers/points.helper';
+import { formatCount, formatPoints, pointsPhrase } from '@/lib/helpers/points.helper';
 import { parseNoticeData, type TypedNotice } from '@/lib/schema/dashboard-notice.schema';
 import type { DashboardNotice } from '@/lib/schema/dashboard.schema';
 import { scrollToAnomalyPanel, type NoticeAction } from './dashboard-page.notice-actions';
@@ -96,9 +96,9 @@ function copyFor(n: TypedNotice): NoticeCopy {
     case 'points_jump': {
       const edits = n.data.what_changed;
       const base = sprintf(
-        /* translators: 1: points issued yesterday; 2: yesterday's date; 3: the 30-day daily average, in points. */
-        __('%1$s points on %2$s against a 30-day average of %3$s.', 'yayloyalty'),
-        formatPoints(n.data.yesterday_points),
+        /* translators: 1: points issued yesterday, as "500 points"; 2: yesterday's date; 3: the 30-day daily average, in points. */
+        __('%1$s on %2$s against a 30-day average of %3$s.', 'yayloyalty'),
+        pointsPhrase(n.data.yesterday_points),
         formatWPDay(n.data.yesterday),
         formatPoints(n.data.active_day_average),
       );

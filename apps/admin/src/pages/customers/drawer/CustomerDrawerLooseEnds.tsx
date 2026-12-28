@@ -1,4 +1,3 @@
-import { formatPoints } from '@/lib/helpers/points.helper';
 import type { LooseEnds } from '@/lib/schema/customer.schema';
 import {
   countedInMembersValue,
@@ -37,7 +36,7 @@ export function CustomerDrawerLooseEnds({
           <dd>{countedInMembersValue(counted_in_members)}</dd>
         </div>
       </dl>
-      <p className="text-muted-foreground text-xs">{looseEndsLiabilitySentence(formatPoints(balance), erased)}</p>
+      <p className="text-muted-foreground text-xs">{looseEndsLiabilitySentence(balance, erased)}</p>
     </div>
   );
 }
