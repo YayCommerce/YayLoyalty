@@ -1,7 +1,7 @@
 ---
 id: P-52
 title: Every change to points refreshes the same screens
-status: in-progress
+status: done
 from: BS-40
 roadmap: R-54
 design:
@@ -62,20 +62,20 @@ Data: nothing new stored
 
 ## Verify
 The js checks run the real mutations on a real query cache with only the API client mocked, and read which cached screens are out of date afterwards.
-- Approving a referral marks the advocate's ledger, activity, detail and referrals, the Customers list, the Ledger page, the tier card, the referral lists and both Dashboard requests (js)
-- An approval the server refuses with a 409 marks the same screens (js)
-- Rejecting a referral marks the drawer's Referrals tab and the referral lists (js)
-- Adjusting one customer marks the tier card and the Dashboard as well as the customer's screens (js)
-- Adjusting several, with one of them failing, still marks all of them (js)
-- An import that stops halfway still marks the tier card, the customer screens and the Dashboard (js)
-- Unrelated cached data, such as campaigns and settings, is left alone (js)
-- After Approve selected on two advocates, each drawer seen before shows the payout in its Points ledger, the change in its Activity log and the new tier, and the Dashboard's Points issued went up, with no page reload (e2e)
-- `yayh e2e run --grep "@flow-referral-approvals|@flow-customer-adjust-points|@flow-tools-import"` → exit 0
-- `yayh test run js` → exit 0
-- `./scripts/run.sh build lite` → exit 0
-- `./scripts/run.sh build pro` → exit 0
-- With the Lite build on the test site: open the Dashboard, then Customers › a customer › Adjust points, add 900, and go back to the Dashboard by its menu link. Points issued is 900 higher, and no request to `/tiers` or `/customers/<id>/tier` was sent.
-- With the Pro build on the test site, repeat BS-40's seven actions (approve one, approve two, reject, adjust one, adjust two, import two, remove a manual tier): every screen shows the new figures.
+- ✅ Approving a referral marks the advocate's ledger, activity, detail and referrals, the Customers list, the Ledger page, the tier card, the referral lists and both Dashboard requests (js) — proof: `yayh test run js --id=P-52` → 6 passed; 5 of them failed without the fix
+- ✅ An approval the server refuses with a 409 marks the same screens (js) — proof: `yayh test run js --id=P-52` → 6 passed; 5 of them failed without the fix
+- ✅ Rejecting a referral marks the drawer's Referrals tab and the referral lists (js) — proof: `yayh test run js --id=P-52` → 6 passed; this one also passes without the fix, it guards what already worked
+- ✅ Adjusting one customer marks the tier card and the Dashboard as well as the customer's screens (js) — proof: `yayh test run js --id=P-52` → 6 passed; 5 of them failed without the fix
+- ✅ Adjusting several, with one of them failing, still marks all of them (js) — proof: `yayh test run js --id=P-52` → 6 passed; 5 of them failed without the fix
+- ✅ An import that stops halfway still marks the tier card, the customer screens and the Dashboard (js) — proof: `yayh test run js --id=P-52` → 6 passed; 5 of them failed without the fix
+- ✅ Unrelated cached data, such as campaigns and settings, is left alone (js) — proof: `yayh test run js --id=P-52` → 6 passed; 5 of them failed without the fix
+- ✅ After Approve selected on two advocates, each drawer seen before shows the payout in its Points ledger, the change in its Activity log and the new tier, and the Dashboard's Points issued went up, with no page reload (e2e) — proof: `yayh e2e run --grep "@P-52"` → passed; on the old build it failed with the Dashboard 2,000 points short
+- ✅ `yayh e2e run --grep "@flow-referral-approvals|@flow-customer-adjust-points|@flow-tools-import"` → exit 0
+- ✅ `yayh test run js` → exit 0
+- ✅ `./scripts/run.sh build lite` → exit 0
+- ✅ `./scripts/run.sh build pro` → exit 0
+- ✅ With the Lite build on the test site: open the Dashboard, then Customers › a customer › Adjust points, add 900, and go back to the Dashboard by its menu link. Points issued is 900 higher, and no request to `/tiers` or `/customers/<id>/tier` was sent. — proof: Playwright on the Lite build → 6,090 before, 6,990 after, 0 tier requests of 12
+- ✅ With the Pro build on the test site, repeat BS-40's seven actions (approve one, approve two, reject, adjust one, adjust two, import two, remove a manual tier): every screen shows the new figures. — proof: Playwright on the Pro build → 63 of 63 screen checks right, against 39 of 63 on the old build
 
 ## Risks
 - A screen seen before shows its old figures for a moment while it reloads: under 0.2 seconds locally, longer on a slow host.
