@@ -92,8 +92,26 @@ export function synthesizeDraftCampaign(): Campaign {
 /** One resolver for both editor modes: the fields it validates are the same in each. */
 export const campaignFormResolver: Resolver<CampaignFormValues> = async (values, context, options) => {
   const result = await zodResolver(campaignUpdateInputSchema)(values, context, options);
-  return mergeConfigUrlError(mergeConditionErrors(result, values), values);
+  return mergeSpendAmountError(mergeConfigUrlError(mergeConditionErrors(result, values), values), values);
 };
+
+/** A spend milestone's amount must be above 0, or the server refuses the save. */
+function mergeSpendAmountError(
+  result: ResolverResult<CampaignFormValues>,
+  values: CampaignFormValues,
+): ResolverResult<CampaignFormValues> {
+  if (!('spend_amount' in (values.config ?? {})) || Number(values.config.spend_amount) > 0) {
+    return result;
+  }
+
+  return {
+    values: {},
+    errors: {
+      ...result.errors,
+      config: { spend_amount: { type: 'validate', message: __('Enter an amount above 0.', 'yayloyalty') } },
+    },
+  };
+}
 
 /** A config `url` (a social campaign's link) must be one the server's `url` spec accepts, or the save is refused. */
 function mergeConfigUrlError(

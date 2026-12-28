@@ -4,7 +4,7 @@ import { __ } from '@wordpress/i18n';
 import { storeCurrency } from '@/lib/helpers/format.helper';
 import type { FirstOrderConfig, OrderCountConfig, SpendMilestoneConfig } from '@/lib/schema/campaign.schema';
 import { AMOUNT_INPUT_WIDTH, MoneyInput } from '@/components/ui/custom/amount-inputs';
-import { Field, FieldContent, FieldDescription, FieldLabel } from '@/components/ui/field';
+import { Field, FieldContent, FieldDescription, FieldError, FieldLabel } from '@/components/ui/field';
 import { NumberInputInput, NumberInputRoot, NumberInputUnit } from '@/components/ui/number-input';
 import { Switch } from '@/components/ui/switch';
 import { CampaignFormValues } from './campaign-editor.form';
@@ -15,9 +15,10 @@ type MilestoneConfig = FirstOrderConfig & OrderCountConfig & SpendMilestoneConfi
 
 /** Reward fields for the milestone triggers: flat points once a shopper's completed orders reach a milestone. */
 export function CampaignEditorEarnMilestone({ trigger }: { trigger: MilestoneTrigger }) {
-  const { watch, setValue } = useFormContext<CampaignFormValues>();
+  const { watch, setValue, formState } = useFormContext<CampaignFormValues>();
   const config = watch('config') as MilestoneConfig;
   const currency = storeCurrency();
+  const spendAmountError = formState.errors.config?.spend_amount;
 
   function patchConfig(patch: Partial<MilestoneConfig>) {
     setValue('config', { ...config, ...patch }, { shouldDirty: true, shouldValidate: true });
@@ -88,9 +89,13 @@ export function CampaignEditorEarnMilestone({ trigger }: { trigger: MilestoneTri
               currency={currency}
               onValueChange={(spend_amount) => patchConfig({ spend_amount })}
             />
-            <FieldDescription>
-              {__('Total of completed orders after refunds, in the store currency.', 'yayloyalty')}
-            </FieldDescription>
+            {spendAmountError ? (
+              <FieldError errors={[spendAmountError]} />
+            ) : (
+              <FieldDescription>
+                {__('Total of completed orders after refunds, in the store currency.', 'yayloyalty')}
+              </FieldDescription>
+            )}
           </FieldContent>
         </Field>
       ) : null}

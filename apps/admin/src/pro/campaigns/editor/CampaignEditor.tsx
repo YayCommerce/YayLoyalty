@@ -260,7 +260,9 @@ function toastInvalidFields(errors: FieldErrors<CampaignFormValues>) {
     toast.error(__('Please fix the highlighted conditions before saving.', 'yayloyalty'));
   }
 
-  if (errors.config) {
+  if (errors.config?.spend_amount) {
+    toast.error(__('Please fix the highlighted amount before saving.', 'yayloyalty'));
+  } else if (errors.config) {
     toast.error(__('Please fix the highlighted link before saving.', 'yayloyalty'));
   }
 }
