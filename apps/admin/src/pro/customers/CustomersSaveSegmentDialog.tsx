@@ -14,7 +14,7 @@ import {
 } from '@/components/ui/custom/dialog';
 import { Field, FieldContent, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
-import { saveSegment, type SavedSegment } from './customer-segments.api';
+import { limitSegmentName, saveSegment, type SavedSegment } from './customer-segments.api';
 
 /** The "Save current filters as segment" dialog: the name input and the save mutation only. */
 export function CustomersSaveSegmentDialog({
@@ -52,6 +52,18 @@ export function CustomersSaveSegmentDialog({
     onOpenChange(next);
   }
 
+  function setLimitedName(input: HTMLInputElement) {
+    const limited = limitSegmentName(input.value);
+
+    if (limited !== input.value) {
+      // Written here, not by React, which would send the caret to the end.
+      const caret = input.selectionStart;
+      input.value = limited;
+      input.setSelectionRange(caret, caret);
+    }
+    setName(limited);
+  }
+
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent>
@@ -68,7 +80,11 @@ export function CustomersSaveSegmentDialog({
             <Input
               id="save-segment-name"
               value={name}
-              onChange={(event) => setName(event.target.value)}
+              // Cutting while an input method composes a letter would break that letter.
+              onChange={({ target, nativeEvent }) =>
+                (nativeEvent as InputEvent).isComposing ? setName(target.value) : setLimitedName(target)
+              }
+              onCompositionEnd={({ currentTarget }) => setLimitedName(currentTarget)}
               placeholder={__('e.g. High balance', 'yayloyalty')}
             />
           </FieldContent>
