@@ -39,6 +39,11 @@ export function csvError(error: ImportCsvError): string {
         __('This file has more than %s rows. Split it into smaller files.', 'yayloyalty'),
         formatCount(MAX_IMPORT_ROWS),
       );
+    case 'unreadable':
+      return __(
+        'Some letters in this file can\'t be read. In Excel, save it as "CSV UTF-8" and choose it again.',
+        'yayloyalty',
+      );
     default:
       return __('This file has no rows to import.', 'yayloyalty');
   }
@@ -91,7 +96,6 @@ export const columnEmail = () => __('Email', 'yayloyalty');
 export const columnPoints = () => __('Points', 'yayloyalty');
 export const columnBalance = () => __('Balance now → after', 'yayloyalty');
 export const columnStatus = () => __('Status', 'yayloyalty');
-export const columnReason = () => __('Reason', 'yayloyalty');
 
 /* translators: 1: rows shown, 2: rows matching the filter. */
 export const showingFirst = (shown: number, total: number) =>

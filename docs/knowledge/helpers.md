@@ -1,7 +1,7 @@
 ---
 area: helpers
 updated: 2026-12-28
-updated_ref: b14d25fe
+updated_ref: 5c99c375
 covers: [includes/Utils/, includes/Helpers/, includes/Database/Transaction.php, includes/Access/, includes/Services/, includes/Controllers/AbstractRestController.php, includes/Engine/Earning/, includes/Engine/Expiry/ExpiryRunner.php, includes/Engine/Emails/Emails.php, includes/Engine/Storefront/, includes/Engine/Points/, apps/admin/src/lib/, apps/admin/src/hooks/, apps/admin/src/components/layout/]
 ---
 
@@ -122,7 +122,7 @@ covers: [includes/Utils/, includes/Helpers/, includes/Database/Transaction.php, 
 - `formatWPDate`, `formatStoredDate`, `utcToDate`, `dateToStored`, `formatWPCurrency`, `formatStoreNumber` (`lib/helpers/format.helper.ts`): every date and money display. `storedToSiteParts` / `sitePartsToStored` turn a stored UTC datetime into the site-local date and time of a picker and back, daylight saving included; `formatLastDayBefore` names the last day before an exclusive end.
 - `lib/points-math/points-math.ts`: client copy of `PointsMath`.
 - `invalidatePointsViews` (`lib/queries/customer.queries.ts`): after any write that moves points, refreshes the drawer, Customers, Ledger, tier card and Dashboard. Add a key there when a new screen shows points;
-- `settleInChunks` (`lib/helpers/settle-in-chunks.helper.ts`), `setPaginatedRow` (`lib/helpers/paginated-row.helper.ts`), `useCsvExport` (`hooks/`): bulk writes, cache patching, CSV. `fetchCustomerIdsToAdjust` (`pages/customers/customers-page.matching-customers.ts`): a customer selection's ids, read once before a bulk write; never page the live list for one. Reading a CSV: `parseImportCsv`, `importIdForRows` (`pages/tools/tools-import.csv.ts`).
+- `settleInChunks` (`lib/helpers/settle-in-chunks.helper.ts`), `setPaginatedRow` (`lib/helpers/paginated-row.helper.ts`), `useCsvExport` (`hooks/`): bulk writes, cache patching, CSV. `fetchCustomerIdsToAdjust` (`pages/customers/customers-page.matching-customers.ts`): a customer selection's ids, read once before a bulk write; never page the live list for one. Writing a CSV: `toCsv` (`lib/helpers/csv.helper.ts`), split on commas unless passed `;`; only the import errors file does, to match the upload. Reading one: `parseImportCsv`, `importIdForRows` (`pages/tools/tools-import.csv.ts`); it tries commas, then semicolons, returns the `separator`, and drops `csvField()`'s formula quote from points and email. It refuses a file whose email or note holds letters not saved as UTF-8.
 
 ## Hooks the plugin exposes
 

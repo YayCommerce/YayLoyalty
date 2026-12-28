@@ -4,9 +4,10 @@ import { useQueryClient } from '@tanstack/react-query';
 import { getApiErrorMessage, isAbortError } from '@/lib/api/api';
 import { SessionExpiredError } from '@/lib/api/session';
 import { APPLY_CHUNK, applyImport, ImportRowInput, PREVIEW_CHUNK, previewImport } from '@/lib/api/tools.api';
+import type { CsvSeparator } from '@/lib/helpers/csv.helper';
 import { invalidatePointsViews } from '@/lib/queries/customer.queries';
 import type { ImportPreviewRow } from '@/lib/schema/tools-import.schema';
-import { ImportCsvRow, importIdForRows, parseImportCsv } from './tools-import.csv';
+import { ImportCsvRow, importIdForRows, parseImportCsv, readCsvFile } from './tools-import.csv';
 import { csvError, previewFailed, readFailed } from './tools-page.copy';
 
 /** One file row as the preview table shows it: the CSV's values with the server's verdict. */
@@ -18,6 +19,8 @@ const FILE_NAME_MAX_LENGTH = 100;
 interface Previewed {
   importId: number;
   fileName: string;
+  /** The uploaded file's, which its errors file uses too. */
+  separator: CsvSeparator;
   rows: PreviewRow[];
   /** What this file already imported before the session expired: sent again, those rows come back `duplicate`. */
   before?: { imported: number; points: number };
@@ -54,9 +57,9 @@ export function useToolsImport() {
     const controller = new AbortController();
     abortRef.current = controller;
 
-    let text: string;
+    let read: Awaited<ReturnType<typeof readCsvFile>>;
     try {
-      text = await file.text();
+      read = await readCsvFile(file);
     } catch {
       if (!controller.signal.aborted) setState({ step: 'failed', message: readFailed() });
       return;
@@ -65,7 +68,7 @@ export function useToolsImport() {
     // A file picked since this one started reading owns the state now.
     if (controller.signal.aborted) return;
 
-    const parsed = parseImportCsv(text);
+    const parsed = parseImportCsv(read.text, read.isUtf8);
     if (parsed.error !== null) {
       setState({ step: 'failed', message: csvError(parsed.error) });
       return;
@@ -92,6 +95,7 @@ export function useToolsImport() {
       step: 'previewed',
       importId,
       fileName: file.name.slice(0, FILE_NAME_MAX_LENGTH),
+      separator: parsed.separator,
       rows: parsed.rows.map((row) => merge(row, verdicts)),
     });
   }
@@ -105,7 +109,7 @@ export function useToolsImport() {
   async function apply(includeEarlier: boolean) {
     if (state.step !== 'previewed') return;
 
-    const { importId, fileName, rows, before } = state;
+    const { importId, fileName, separator, rows, before } = state;
     const ready = rows.filter((row) => isToApply(row, includeEarlier));
     let imported = before?.imported ?? 0;
     let points = before?.points ?? 0;
@@ -115,7 +119,7 @@ export function useToolsImport() {
 
     for (let i = 0; i < ready.length; i += APPLY_CHUNK) {
       const chunk = ready.slice(i, i + APPLY_CHUNK);
-      setState({ step: 'applying', importId, fileName, rows, done: i, total: ready.length });
+      setState({ step: 'applying', importId, fileName, separator, rows, done: i, total: ready.length });
 
       try {
         const results = await applyImport(importId, fileName, toInput(chunk));
@@ -135,7 +139,7 @@ export function useToolsImport() {
         if (error instanceof SessionExpiredError) {
           refreshBalances();
           // Refused before anything ran, so the same preview can be imported after logging in.
-          setState({ step: 'previewed', importId, fileName, rows, before: { imported, points } });
+          setState({ step: 'previewed', importId, fileName, separator, rows, before: { imported, points } });
           return;
         }
 
