@@ -68,22 +68,23 @@ Assumptions, accepted:
 - [x] T5 Document the separator and the new tests — `docs/knowledge/helpers.md`, `docs/knowledge/testing.md`, `docs/knowledge/e2e.md` [size: S]
 
 ## Verify
-- The same data with commas and with semicolons gives the same rows and the same import id, with a BOM, CRLF and trailing empty columns too (js)
-- A quoted note with `;` or `,` stays one note under both separators; a comma file whose extra column name holds a `;` is still read with commas; a tab file and `mail;amount` still give `missing_columns` (js)
-- `toCsv()` without a separator writes exactly what it writes today; with `;` it quotes `a;b` and leaves `a,b` as it is (js)
-- With every admin string translated, the errors file starts with `row,email,points,note,reason`, or the same with `;`, holds each row's note, and `parseImportCsv()` reads it back (js)
-- An expired session mid-import keeps the separator: Download errors CSV still writes semicolons (js)
-- The import flow still passes, with the new round trip: `@flow-tools-import`, `@smoke` (e2e)
-- In the browser, before the change: a semicolon file, and an errors file with Vietnamese column names, are each refused with "The first row must name the columns email and points."
-- In the browser, Tools → Import balances: `excel-semicolon.csv` shows the same rows, balances and summary as `comma.csv`; import one, choose the other, and every row is "Already imported"; the balances and ledger changed once
-- In the browser, `quoted-notes.csv` (notes with `;`, `,`, `"`, a line break, Vietnamese and an emoji): each note is whole in the database and in the customer's Points ledger tab, with the line break stored as a space, as today
-- In the browser, `errors-semicolon.csv` and `errors-comma.csv` (points "1.000", an unknown email, a repeated email, one good row): Download errors CSV has the separator of the upload and each row's note; import the good row, fix the downloaded file, choose it, and the fixed rows are Ready and import with their notes
-- In the browser, the same errors file uploaded again without a fix shows the same errors and Import is off; a repeated email whose first row was imported shows "Imported before" and stays out unless ticked
-- In the browser, the same round trip with the admin in Vietnamese: the screen and the reasons are translated, the column names stay English, and the fixed file imports. No Vietnamese translation ships in the repo, so the test site gets a temporary one for these strings
-- In the browser, `old-1.1.1.csv` (commas, columns in another order and case, two extra columns) imports as it does before the change
-- In the browser, `tabs.csv`, `mail;amount` and an empty file each show today's message
-- In the browser, on the Free copy: the semicolon import, the errors round trip and the 1.1.1 file work the same
-- In the browser: the sample CSV and the Customers export are the same as before the change
+- ✅ The same data with commas and with semicolons gives the same rows and the same import id, with a BOM, CRLF and trailing empty columns too (js) — proof: `yayh test run js` → passed
+- ✅ A quoted note with `;` or `,` stays one note under both separators; a comma file whose extra column name holds a `;` is still read with commas; a tab file and `mail;amount` still give `missing_columns` (js) — proof: `yayh test run js` → passed
+- ✅ `toCsv()` without a separator writes exactly what it writes today; with `;` it quotes `a;b` and leaves `a,b` as it is (js) — proof: `yayh test run js` → passed
+- ✅ With every admin string translated, the errors file starts with `row,email,points,note,reason`, or the same with `;`, holds each row's note, and `parseImportCsv()` reads it back (js) — proof: `yayh test run js` → passed
+- ✅ An expired session mid-import keeps the separator: Download errors CSV still writes semicolons (js) — proof: `yayh test run js` → passed
+- ✅ The import flow still passes, with the new round trip: `@flow-tools-import`, `@smoke` (e2e) — proof: `yayh e2e run --grep "@P-51|@flow-tools-import|@smoke"` → 7 passed
+- ✅ In the browser, before the change: a semicolon file, and an errors file with Vietnamese column names, are each refused with "The first row must name the columns email and points." — proof: live script on the old build → both refused with that message
+- ✅ In the browser, Tools → Import balances: `excel-semicolon.csv` shows the same rows, balances and summary as `comma.csv`; import one, choose the other, and every row is "Already imported"; the balances and ledger changed once — proof: live script and database read on Pro and Free, in both orders → same rows, balances and summary; second file "Already imported"; one ledger row each
+- ✅ In the browser, `quoted-notes.csv` (notes with `;`, `,`, `"`, a line break, Vietnamese and an emoji): each note is whole in the database and in the customer's Points ledger tab, with the line break stored as a space, as today — proof: live script and database read on Pro and Free, both separators → every note whole; shown in the Points ledger
+- ✅ In the browser, `errors-semicolon.csv` and `errors-comma.csv` (points "1.000", an unknown email, a repeated email, one good row): Download errors CSV has the separator of the upload and each row's note; import the good row, fix the downloaded file, choose it, and the fixed rows are Ready and import with their notes — proof: live script, the downloaded file read and the database checked on Pro and Free → as written
+- ✅ In the browser, the same errors file uploaded again without a fix shows the same errors and Import is off; a repeated email whose first row was imported shows "Imported before" and stays out unless ticked — proof: live script on Pro and Free → as written (the tick box itself is covered by the import spec)
+- ✅ In the browser, the same round trip with the admin in Vietnamese: the screen and the reasons are translated, the column names stay English, and the fixed file imports. No Vietnamese translation ships in the repo, so the test site gets a temporary one for these strings — proof: live script on Pro with the user language set to vi and temporary translations → reasons translated, columns English, fixed file imported
+- ✅ In the browser, `old-1.1.1.csv` (commas, columns in another order and case, two extra columns) imports as it does before the change — proof: live script on the old build, Pro and Free → same preview, points and notes
+- ✅ In the browser, `tabs.csv`, `mail;amount` and an empty file each show today's message — proof: live script on Pro and Free, also a file with only the header → today's messages
+- ✅ In the browser, on the Free copy: the semicolon import, the errors round trip and the 1.1.1 file work the same — proof: live script on a copy without `includes/Pro` → 35 of 35
+- ✅ In the browser: the sample CSV and the Customers export are the same as before the change — proof: downloads compared → sample header unchanged; Customers export identical by checksum on both builds
+- ✅ In the browser: an errors file with points `-1,000` and `+1,000` imports once the comma is removed, and a formula after a comma in a note is written as text — proof: live script and database read on Pro and Free, both separators → as written
 
 ## Risks
 - A comma file read as semicolons would import wrong notes or points. Commas are tried first, and semicolons only for a file that is refused today.
