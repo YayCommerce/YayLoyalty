@@ -1,7 +1,7 @@
 ---
 id: P-50
 title: Segment names keep their first 60 letters in every language
-status: in-progress
+status: done
 from: R-51
 roadmap: R-51
 design:
