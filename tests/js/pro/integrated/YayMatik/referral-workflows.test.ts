@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 
 import type { ReferralWorkflows } from '@/types/localize.type';
-import { toTriggerLine } from '@/components/integrated/YayMatik/workflow-line';
+import { toLineState, toTriggerLine } from '@/components/integrated/YayMatik/workflow-line';
 import { toReferralWorkflowLines } from '@/pro/integrated/YayMatik/referral-workflows';
 
 const data = (overrides: Partial<ReferralWorkflows>): ReferralWorkflows => ({
@@ -56,6 +56,8 @@ describe('toReferralWorkflowLines @P-15', () => {
         names: 'Referral reward',
         url: 'https://example.test/wf/9',
       },
+      triggerActive: true,
+      workflowsUrl: 'https://example.test/workflows',
     });
     expect(lines.friendJoined).toEqual({
       kind: 'active',
@@ -94,5 +96,36 @@ describe('toTriggerLine @P-15', () => {
   test('an active workflow opens YayMatik, none offers the template', () => {
     expect(toTriggerLine(true, 'w', 't')).toEqual({ kind: 'active', url: 'w' });
     expect(toTriggerLine(false, 'w', 't')).toEqual({ kind: 'template', url: 't' });
+  });
+});
+
+describe('toLineState @P-15', () => {
+  const state = (active: boolean, triggerActive: boolean, enabled = true) =>
+    toLineState(
+      toReferralWorkflowLines(
+        data({
+          reward: {
+            replaced: false,
+            trigger_active: triggerActive,
+            workflows: [{ name: 'R', url: 'u', active }],
+            upgrade_url: '',
+          },
+          reward_email_enabled: enabled,
+        }),
+      ).reward,
+    );
+
+  test('is active while another workflow uses the trigger, whether the email is on or off', () => {
+    expect(state(false, true)).toBe('active');
+    expect(state(false, true, false)).toBe('active');
+  });
+
+  test('needs attention when the handed-over workflow is active but cannot send', () => {
+    expect(state(true, true)).toBe('attention');
+  });
+
+  test('is inactive when no workflow runs', () => {
+    expect(state(false, false)).toBe('inactive');
+    expect(state(false, false, false)).toBe('inactive');
   });
 });

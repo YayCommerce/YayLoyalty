@@ -9,7 +9,12 @@ import { toTriggerLine, WorkflowLine } from '@/components/integrated/YayMatik/wo
 export function toReferralWorkflowLines(data: ReferralWorkflows): { reward: WorkflowLine; friendJoined: WorkflowLine } {
   const reward: WorkflowLine =
     data.reward.workflows.length > 0
-      ? { kind: 'status', status: toHandoverStatus(data.reward, data.reward_email_enabled) }
+      ? {
+          kind: 'status',
+          status: toHandoverStatus(data.reward, data.reward_email_enabled),
+          triggerActive: data.reward.trigger_active,
+          workflowsUrl: data.workflows_url,
+        }
       : toTriggerLine(data.reward.trigger_active, data.workflows_url, data.reward_template_url);
 
   return {

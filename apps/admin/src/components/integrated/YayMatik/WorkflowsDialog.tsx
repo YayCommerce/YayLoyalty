@@ -12,7 +12,7 @@ import {
   DialogTrigger,
 } from '@/components/ui/custom/dialog';
 import { HandoverStatus } from './handover-status';
-import { WorkflowLine } from './workflow-line';
+import { toLineState, WorkflowLine } from './workflow-line';
 
 export type WorkflowItem = { title: string; description: string; icon: LucideIcon; line: WorkflowLine };
 
@@ -92,12 +92,20 @@ function WorkflowCard({ item }: { item: WorkflowItem }) {
   );
 }
 
-function badgeOf(line: WorkflowLine): { label: string; variant: 'success-soft' | 'destructive-soft' | 'dimmed' } {
-  if (line.kind === 'template') return { label: __('No workflow', 'yayloyalty'), variant: 'dimmed' };
-  if (line.kind === 'active' || line.status.kind === 'sent')
-    return { label: __('Active', 'yayloyalty'), variant: 'success-soft' };
-
-  return { label: __('Inactive', 'yayloyalty'), variant: 'destructive-soft' };
+function badgeOf(line: WorkflowLine): {
+  label: string;
+  variant: 'success-soft' | 'warning-soft' | 'destructive-soft' | 'dimmed';
+} {
+  switch (toLineState(line)) {
+    case 'none':
+      return { label: __('No workflow', 'yayloyalty'), variant: 'dimmed' };
+    case 'active':
+      return { label: __('Active', 'yayloyalty'), variant: 'success-soft' };
+    case 'attention':
+      return { label: __('Needs attention', 'yayloyalty'), variant: 'warning-soft' };
+    default:
+      return { label: __('Inactive', 'yayloyalty'), variant: 'destructive-soft' };
+  }
 }
 
 function actionOf(line: WorkflowLine): { label: string; url: string } | null {
@@ -106,7 +114,9 @@ function actionOf(line: WorkflowLine): { label: string; url: string } | null {
 
   const link = statusText(line.status).link;
 
-  return link ? { label: __('Open workflow', 'yayloyalty'), url: link.url } : null;
+  if (link) return { label: __('Open workflow', 'yayloyalty'), url: link.url };
+
+  return line.triggerActive ? { label: __('Open YayMatik', 'yayloyalty'), url: line.workflowsUrl } : null;
 }
 
 /** An email's hand-over, worded as on the Emails page. */
