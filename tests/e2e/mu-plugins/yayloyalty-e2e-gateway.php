@@ -1,7 +1,8 @@
 <?php
 /**
  * Test sites only. A payment gateway that does what the `yayloyalty_e2e_gateway` option says: `decline` marks the order
- * Failed, `approve` pays it. While the option is set it is the store's only gateway; without it, it is not offered.
+ * Failed, `approve` pays it, `leave` sends the shopper to the shop with the order still Pending, as someone who gives up
+ * on an off-site payment page. While the option is set it is the store's only gateway; without it, it is not offered.
  * Every charge is appended to the `yayloyalty_e2e_charges` option as the order total it asked for.
  */
 add_filter(
@@ -28,6 +29,13 @@ add_filter(
                         return [
                             'result'   => 'success',
                             'redirect' => $this->get_return_url( $order ),
+                        ];
+                    }
+
+                    if ( 'leave' === get_option( 'yayloyalty_e2e_gateway' ) ) {
+                        return [
+                            'result'   => 'success',
+                            'redirect' => add_query_arg( 'left_payment', 1, wc_get_page_permalink( 'shop' ) ),
                         ];
                     }
 

@@ -73,3 +73,94 @@ test.describe( 'The referred friend’s discount at checkout', { tag: [ '@P-4', 
 		await expect( page.locator( '.wc-block-components-totals-item' ).filter( { hasText: 'Referral discount' } ) ).toHaveCount( 0 );
 	} );
 } );
+
+/** The friend's orders, oldest first. */
+function ordersOf( login: string ): { id: number; status: string; total: string }[] {
+	return JSON.parse(
+		wp(
+			'eval',
+			`echo wp_json_encode( array_map( fn( $o ) => [ 'id' => $o->get_id(), 'status' => $o->get_status(), 'total' => $o->get_total() ], wc_get_orders( [ 'customer_id' => get_user_by( 'login', '${ login }' )->ID, 'orderby' => 'ID', 'order' => 'ASC', 'limit' => -1 ] ) ) );`
+		)
+	);
+}
+
+function setBillingAddress( login: string ): void {
+	wp(
+		'eval',
+		`$c = new WC_Customer( get_user_by( 'login', '${ login }' )->ID ); $c->set_props( [ 'billing_first_name' => 'Fay', 'billing_last_name' => 'Friend', 'billing_address_1' => '1 Main St', 'billing_city' => 'San Francisco', 'billing_state' => 'CA', 'billing_postcode' => '94103', 'billing_country' => 'US', 'billing_phone' => '4155550100', 'billing_email' => '${ login }@example.test' ] ); $c->save();`
+	);
+}
+
+test.describe( 'An unpaid order holds the referred friend’s discount', { tag: [ '@P-44', '@flow-referral-checkout' ] }, () => {
+	let advocate: number;
+	let product: string;
+
+	test.beforeAll( () => {
+		advocate = userId( 'customer' );
+		product = wp( 'post', 'list', '--post_type=product', '--name=e2e-simple-product', '--field=ID' );
+		shortcodePage( 'e2e-classic-checkout', 'woocommerce_checkout' );
+		wp( 'option', 'update', 'yayloyalty_referral_settings', '{"enabled":true}', '--format=json' );
+		wp( 'option', 'update', 'yayloyalty_e2e_gateway', 'leave' );
+	} );
+
+	test.afterAll( () => {
+		wp( 'option', 'update', 'yayloyalty_referral_settings', '{"enabled":false}', '--format=json' );
+		wp( 'option', 'delete', 'yayloyalty_e2e_gateway' );
+		wp( 'option', 'delete', 'yayloyalty_e2e_charges' );
+	} );
+
+	for ( const { kind, path, total } of [
+		{ kind: 'classic', path: '/e2e-classic-checkout/', total: '#order_review .order-total' },
+		{ kind: 'block', path: '/checkout/', total: '.wc-block-components-totals-footer-item' },
+	] ) {
+		async function leaveAtPayment( page: Page, amount: string ): Promise< void > {
+			await page.goto( path );
+			await expect( page.locator( total ) ).toContainText( amount );
+			await page.getByRole( 'button', { name: /^Place order$/i } ).click();
+			await page.waitForURL( /left_payment/ );
+		}
+
+		test( `${ kind }: a changed cart pays full price with one notice, until the first order is cancelled`, async ( { browser, baseURL } ) => {
+			const login = referredFriend( advocate );
+			setBillingAddress( login );
+			const page = await logIn( browser, baseURL, login );
+			await page.goto( `/?add-to-cart=${ product }&quantity=6` );
+			await leaveAtPayment( page, '$50.00' );
+			const [ first ] = ordersOf( login );
+			const notice = page.getByText( `Your referral discount is on order #${ first.id }` );
+
+			await page.goto( `/?add-to-cart=${ product }` );
+			await page.goto( path );
+			await expect( page.locator( total ) ).toContainText( '$70.00' );
+			await expect( notice ).toHaveCount( 1 );
+			await page.reload();
+			await expect( page.locator( total ) ).toContainText( '$70.00' );
+			await expect( notice ).toHaveCount( 1 );
+			await page.goto( '/shop/' );
+			await expect( notice ).toHaveCount( 0 );
+
+			await page.goto( path );
+			await page.getByRole( 'link', { name: `View order #${ first.id }` } ).click();
+			await page.getByRole( 'link', { name: `Cancel order ${ first.id }` } ).click();
+			await expect( page.getByText( 'Your order was cancelled.' ) ).toBeVisible();
+
+			await page.goto( path );
+			await expect( page.locator( total ) ).toContainText( '$60.00' );
+			await expect( notice ).toHaveCount( 0 );
+		} );
+
+		test( `${ kind }: the same cart placed again keeps the discount`, async ( { browser, baseURL } ) => {
+			const login = referredFriend( advocate );
+			setBillingAddress( login );
+			const page = await logIn( browser, baseURL, login );
+			await page.goto( `/?add-to-cart=${ product }&quantity=6` );
+			await leaveAtPayment( page, '$50.00' );
+			await leaveAtPayment( page, '$50.00' );
+
+			// WooCommerce's block checkout sometimes forgets the first order and makes a second one, so only the price is certain.
+			for ( const order of ordersOf( login ) ) {
+				expect( order ).toMatchObject( { status: 'pending', total: '50.00' } );
+			}
+		} );
+	}
+} );

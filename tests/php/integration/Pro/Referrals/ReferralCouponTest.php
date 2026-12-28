@@ -83,6 +83,44 @@ final class ReferralCouponTest extends WP_UnitTestCase {
 		$this->assertFalse( $this->is_valid() );
 	}
 
+	/**
+	 * @group P-44
+	 */
+	public function test_an_unpaid_order_that_carries_it_stops_a_second_use_but_not_its_own() {
+		$first  = $this->order_with_the_code();
+		$second = wc_create_order( [ 'customer_id' => $this->friend_id ] );
+		$coupon = new \WC_Coupon( ReferralCoupon::code_for( $this->referral_id ) );
+
+		$this->assertFalse( $this->is_valid() );
+		$this->assertTrue( ( new \WC_Discounts( $first ) )->is_coupon_valid( $coupon ) );
+		$this->assertWPError( ( new \WC_Discounts( $second ) )->is_coupon_valid( $coupon ) );
+	}
+
+	/**
+	 * @group P-44
+	 */
+	public function test_an_order_past_checkout_keeps_it_when_an_admin_edits_it() {
+		$first = $this->order_with_the_code();
+		$first->update_status( 'completed' );
+		$first->recalculate_coupons();
+
+		$this->assertSame( 10.0, (float) $first->get_discount_total() );
+		$this->assertTrue( ( new \WC_Discounts( $first ) )->is_coupon_valid( new \WC_Coupon( ReferralCoupon::code_for( $this->referral_id ) ) ) );
+	}
+
+	private function order_with_the_code(): \WC_Order {
+		$product = new \WC_Product_Simple();
+		$product->set_regular_price( '60' );
+		$product->save();
+
+		$order = wc_create_order( [ 'customer_id' => $this->friend_id ] );
+		$order->add_product( $product );
+		$order->calculate_totals();
+		$this->assertTrue( $order->apply_coupon( ReferralCoupon::code_for( $this->referral_id ) ) );
+
+		return $order;
+	}
+
 	public function test_it_is_invalid_with_the_program_off() {
 		update_option( ReferralSettings::OPTION, [ 'enabled' => false ] );
 

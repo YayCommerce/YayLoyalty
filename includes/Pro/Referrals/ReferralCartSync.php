@@ -7,6 +7,7 @@ use YayLoyalty\Engine\Redemption\Adapters\StoreApiAdapter;
 use YayLoyalty\Engine\Redemption\RedemptionService;
 use YayLoyalty\Engine\Redemption\RewardCoupons;
 use YayLoyalty\Integrations\Subscriptions\SubscriptionsIntegration;
+use YayLoyalty\Pro\Models\Referral;
 use YayLoyalty\Pro\Repositories\ReferralRepository;
 use YayLoyalty\Utils\CurrencyRate;
 
@@ -194,12 +195,33 @@ final class ReferralCartSync {
         $this->on_cart = null !== $wanted ? ReferralCoupon::referral_id( $wanted ) : null;
     }
 
-    /** The code the cart should carry: the logged-in friend's, while usable, not declined, the cart meets the minimum and no individual-use coupon is on it. */
+    /** The code the cart should carry: the logged-in friend's, unless another order has the discount. */
     private function wanted_code( \WC_Cart $cart ): ?string {
+        $referral = $this->referral_for( $cart );
+
+        return null === $referral || [] !== ReferralCoupon::other_uses( $referral, null ) ? null : ReferralCoupon::code_for( (int) $referral->get_id() );
+    }
+
+    /** The unpaid order that alone keeps the discount off $cart: once it is cancelled, the cart gets it. Null when there is none, or another order used it. */
+    public function unpaid_order_with_discount( \WC_Cart $cart ): ?\WC_Order {
+        $referral = $this->referral_for( $cart );
+        $orders   = null === $referral ? [] : ReferralCoupon::other_uses( $referral, null );
+
+        foreach ( $orders as $order ) {
+            if ( ! ReferralDiscountOrders::is_unpaid( $order ) ) {
+                return null;
+            }
+        }
+
+        return $orders[0] ?? null;
+    }
+
+    /** The logged-in friend's referral, while open, not declined, the cart meets the minimum and no individual-use coupon is on it. */
+    private function referral_for( \WC_Cart $cart ): ?Referral {
         $user_id  = get_current_user_id();
         $referral = $user_id > 0 ? $this->referrals->find_pending_for_friend( $user_id ) : null;
 
-        if ( null === $referral || $this->is_declined( (int) $referral->get_id() ) || ! $this->coupon->is_usable( $referral, null ) ) {
+        if ( null === $referral || $this->is_declined( (int) $referral->get_id() ) || ! $this->coupon->is_open( $referral, null ) ) {
             return null;
         }
 
@@ -210,7 +232,7 @@ final class ReferralCartSync {
             return null;
         }
 
-        return self::has_individual_use_coupon( $cart->get_applied_coupons() ) ? null : ReferralCoupon::code_for( (int) $referral->get_id() );
+        return self::has_individual_use_coupon( $cart->get_applied_coupons() ) ? null : $referral;
     }
 
     /**
