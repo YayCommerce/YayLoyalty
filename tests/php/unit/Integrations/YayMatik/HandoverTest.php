@@ -287,13 +287,50 @@ final class HandoverTest extends TestCase {
 		$this->assertSame( [ [ 5, '_yayloyalty_email_sends', 1 ] ], $recorded, 'Uncapped still counts, as YayLoyalty counts its reminder.' );
 	}
 
+	public function test_the_limit_follows_the_account_when_the_billing_email_differs() {
+		// #5 signs in as ann@example.test and is billed at billing@example.test; #9 is billed at #5's account address.
+		$this->given_customer_with_sends(
+			3,
+			3,
+			'billing@example.test',
+			[
+				'billing@example.test' => 5,
+				'ann@example.test'     => 9,
+			]
+		);
+		$recorded = [];
+		Functions\when( 'update_user_meta' )->alias(
+			static function ( $user_id ) use ( &$recorded ) {
+				$recorded[] = $user_id;
+				return true;
+			}
+		);
+		$handover = new Handover();
+		$to_ann   = self::send( [ Handover::EARNED_FEATURE ] );
+		$to_5     = [ 'to' => 'billing@example.test' ] + $to_ann;
+
+		$this->assertSame( 'The customer reached YayLoyalty’s weekly email limit.', $handover->hold_capped_send( '', $to_5 ) );
+		$handover->count_send( $to_5 );
+		$handover->count_send( $to_ann );
+		$handover->count_send( [ 'to' => 'nobody@example.test' ] + $to_ann );
+		$this->assertSame( [ 5, 9 ], $recorded );
+	}
+
+	public function test_an_account_address_nobody_is_billed_at_still_counts_for_the_account() {
+		$this->given_customer_with_sends( 3, 3, 'billing@example.test' );
+
+		$this->assertSame( 'The customer reached YayLoyalty’s weekly email limit.', ( new Handover() )->hold_capped_send( '', self::send( [ Handover::EARNED_FEATURE ] ) ) );
+	}
+
 	/**
 	 * A customer #5 at ann@example.test with $sent sends this week, under a weekly limit of $cap.
 	 *
-	 * @param int $cap
-	 * @param int $sent
+	 * @param int                $cap
+	 * @param int                $sent
+	 * @param string             $billing_email #5's own; '' before a first checkout.
+	 * @param array<string, int> $billed        Billing address => the user billed at it.
 	 */
-	private function given_customer_with_sends( int $cap, int $sent ): void {
+	private function given_customer_with_sends( int $cap, int $sent, string $billing_email = '', array $billed = [] ): void {
 		defined( 'WEEK_IN_SECONDS' ) || define( 'WEEK_IN_SECONDS', 604800 );
 		$this->given_settings( [ 'emails' => [ 'throttle_per_week' => $cap ] ] );
 		$user = new class() extends \WP_User {
@@ -306,7 +343,16 @@ final class HandoverTest extends TestCase {
 				return 'email' === $field && 'ann@example.test' === $value ? $user : false;
 			}
 		);
-		Functions\when( 'get_user_meta' )->justReturn( array_fill( 0, $sent, time() - 60 ) );
+		Functions\when( 'get_users' )->alias(
+			static function ( $args ) use ( $billed ) {
+				return isset( $billed[ $args['meta_value'] ] ) ? [ (string) $billed[ $args['meta_value'] ] ] : [];
+			}
+		);
+		Functions\when( 'get_user_meta' )->alias(
+			static function ( $user_id, $key ) use ( $sent, $billing_email ) {
+				return 'billing_email' === $key ? $billing_email : array_fill( 0, $sent, time() - 60 );
+			}
+		);
 	}
 
 	/**

@@ -193,6 +193,8 @@ final class Handover {
 
     /**
      * The customer a workflow's customer email goes to, or null for a staff email or an address with no account.
+     * YayMatik emails the billing address, or the account's when there is none, so an account that has another
+     * billing address is only the last guess.
      *
      * @param array $send
      */
@@ -201,9 +203,26 @@ final class Handover {
             return null;
         }
 
-        $user = get_user_by( 'email', $send['to'] );
+        $user       = get_user_by( 'email', $send['to'] );
+        $account_id = $user instanceof \WP_User ? (int) $user->ID : null;
+        $billing    = null === $account_id ? '' : (string) get_user_meta( $account_id, 'billing_email', true );
 
-        return $user instanceof \WP_User ? (int) $user->ID : null;
+        if ( null !== $account_id && ( '' === $billing || 0 === strcasecmp( $billing, $send['to'] ) ) ) {
+            return $account_id;
+        }
+
+        // Accounts sharing the address share its inbox: always the same one counts for it.
+        $billed = get_users(
+            [
+                'meta_key'   => 'billing_email', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
+                'meta_value' => $send['to'], // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value
+                'orderby'    => 'ID',
+                'number'     => 1,
+                'fields'     => 'ID',
+            ]
+        );
+
+        return [] === $billed ? $account_id : (int) $billed[0];
     }
 
     /**
