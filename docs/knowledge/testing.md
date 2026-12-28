@@ -1,7 +1,7 @@
 ---
 area: testing
 updated: 2026-12-28
-updated_ref: 76b0c35e
+updated_ref: ef13cbdf
 covers: [tests/php/, tests/js/, tests/unit/, tests/integration/, tests/bootstrap.php, phpunit.xml.dist, phpunit-integration.xml.dist, tests/e2e/.wp-env.json]
 ---
 
@@ -79,7 +79,7 @@ Run one test with `vendor/bin/phpunit -c tests/php/unit.xml.dist --filter <Name>
 | Renewal fallback to order points (conditions, dates, daily limit), never both, notes once | integration | critical | `tests/php/integration/Pro/Renewals/RenewalEarningTest.php` @P-16 | `includes/Pro/Renewals/` |
 | Pro custom CSS printed once, after YayLoyalty styles, footer pass, no element, no licence | integration | important | `tests/php/integration/Pro/Storefront/CustomCssTest.php` @P-15 | `includes/Pro/Storefront/CustomCss.php` |
 | `removedCssLines` | js | minor | `tests/js/pro/design/removed-css-lines.test.ts` @P-15 | `apps/admin/src/pro/design/removed-css-lines.ts` |
-| SPA `format.helper` money and UTC dates | js | important | `tests/js/lib/helpers/format.helper.test.ts` @baseline | `apps/admin/src/lib/helpers/format.helper.ts` |
+| SPA `format.helper` money, UTC dates, and schedule times across daylight saving | js | important | `tests/js/lib/helpers/format.helper.test.ts` @baseline @P-47 | `apps/admin/src/lib/helpers/format.helper.ts` |
 | `ConditionMatch` and `CampaignConditionSet` match rules, v1/v2 encoding | unit | critical | `tests/php/unit/Models/CampaignConditionSetTest.php` @P-1 | `includes/Utils/ConditionMatch.php`, `includes/Models/CampaignConditionSet.php` |
 | Pro `ConditionsEvaluator` all/any fold | unit | critical | `tests/php/unit/Pro/Services/ConditionsEvaluatorTest.php` @P-1 | `includes/Pro/Services/ConditionsEvaluator.php` |
 | Pro `RewardConditionsEvaluator`, lazy facts | unit | critical | `tests/php/unit/Pro/Services/RewardConditionsEvaluatorTest.php` @P-1 | `includes/Pro/Services/RewardConditionsEvaluator.php` |

@@ -1,12 +1,13 @@
+import { useState } from 'react';
 import { getSettings } from '@wordpress/date';
 import { __, sprintf } from '@wordpress/i18n';
 
 import {
+  formatLastDayBefore,
   formatWPDate,
   formatWPTime,
-  joinStoredDateTime,
-  splitStoredDateTime,
-  utcToDate,
+  sitePartsToStored,
+  storedToSiteParts,
 } from '@/lib/helpers/format.helper';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -62,11 +63,23 @@ function ScheduleBoundField({
   value: string | null;
   onChange: (next: string | null) => void;
 }) {
-  // Site-local for editing; onChange converts back to the raw UTC string.
-  const { date, time } = utcStringToSiteLocalParts(value);
+  // Site-local for editing; change() converts back to the raw UTC string.
+  const [picked, setPicked] = useState({ date: '', time: '' });
+  const [isTyping, setIsTyping] = useState(false);
+  const stored = storedToSiteParts(value);
+
+  // A time a daylight saving change skips is stored as a later one, maybe on the next day. What was picked stays
+  // the base for the next keystroke or date, while it is still what the value came from.
+  const chosen = value && sitePartsToStored(picked.date, picked.time) === value ? picked : stored;
+  const { date, time } = isTyping ? chosen : stored;
+
+  function change(next: { date: string; time: string }) {
+    setPicked(next);
+    onChange(sitePartsToStored(next.date, next.time));
+  }
 
   function handleDateChange(nextDate: Date | undefined) {
-    onChange(siteLocalPartsToUtcString(localDateToDateString(nextDate), time || '00:00'));
+    change({ date: localDateToDateString(nextDate), time: chosen.time });
   }
 
   function handleTimeChange(nextTime: string) {
@@ -74,7 +87,8 @@ function ScheduleBoundField({
       return;
     }
 
-    onChange(siteLocalPartsToUtcString(date, nextTime));
+    setIsTyping(true);
+    change({ date, time: nextTime });
   }
 
   return (
@@ -97,6 +111,7 @@ function ScheduleBoundField({
                 className="w-28"
                 value={time}
                 onChange={(event) => handleTimeChange(event.target.value)}
+                onBlur={() => setIsTyping(false)}
               />
               <Button type="button" variant="ghost" size="sm" onClick={() => onChange(null)}>
                 {__('Clear', 'yayloyalty')}
@@ -107,60 +122,6 @@ function ScheduleBoundField({
       </FieldContent>
     </Field>
   );
-}
-
-// UTC <-> site-local, converted at the picker
-
-/**
- * The site's UTC offset in minutes. A fixed offset, not DST-aware: it can
- * disagree with dateI18n right around a transition, and keeps this
- * dependency-free.
- */
-function getSiteOffsetMinutes(): number {
-  const settings = getSettings() as unknown as { timezone?: { offset?: number } };
-  const offsetHours = typeof settings.timezone?.offset === 'number' ? settings.timezone.offset : 0;
-
-  return Math.round(offsetHours * 60);
-}
-
-/** Stored UTC to the site-local pair the picker shows; exact inverse of siteLocalPartsToUtcString. */
-function utcStringToSiteLocalParts(stored: string | null | undefined): { date: string; time: string } {
-  const { date, time } = splitStoredDateTime(stored);
-
-  if (!date) {
-    return { date: '', time: '' };
-  }
-
-  const [year, month, day] = date.split('-').map(Number);
-  const [hour, minute] = (time || '00:00').split(':').map(Number);
-  const siteMs = Date.UTC(year, (month || 1) - 1, day || 1, hour || 0, minute || 0) + getSiteOffsetMinutes() * 60000;
-
-  return utcMsToParts(siteMs);
-}
-
-/** Reverse of utcStringToSiteLocalParts. */
-function siteLocalPartsToUtcString(date: string, time: string): string | null {
-  if (!date) {
-    return null;
-  }
-
-  const [year, month, day] = date.split('-').map(Number);
-  const [hour, minute] = (time || '00:00').split(':').map(Number);
-  const utcMs = Date.UTC(year, (month || 1) - 1, day || 1, hour || 0, minute || 0) - getSiteOffsetMinutes() * 60000;
-  const { date: utcDate, time: utcTime } = utcMsToParts(utcMs);
-
-  return joinStoredDateTime(utcDate, utcTime);
-}
-
-/** A timestamp's UTC calendar fields; no local-tz involvement. */
-function utcMsToParts(ms: number): { date: string; time: string } {
-  const shifted = new Date(ms);
-  const pad = (n: number) => String(n).padStart(2, '0');
-
-  return {
-    date: `${shifted.getUTCFullYear()}-${pad(shifted.getUTCMonth() + 1)}-${pad(shifted.getUTCDate())}`,
-    time: `${pad(shifted.getUTCHours())}:${pad(shifted.getUTCMinutes())}`,
-  };
 }
 
 // date <-> Date, for the picker only; never a bare `new Date(str)`
@@ -200,20 +161,6 @@ function localDateToDateString(date: Date | undefined): string {
 /** Formats a stored moment for the sentence. A real UTC instant, so dateI18n's own site-tz conversion is not double-shifted. */
 function formatStoredMoment(stored: string): string {
   return `${formatWPDate(stored)} ${formatWPTime(stored)}`;
-}
-
-/**
- * The last day the window runs. ends_at is exclusive, so one day earlier
- * when it lands on a site-local midnight; a non-midnight end runs through
- * its own day. Subtracts 24h from the instant, not a calendar field, so the
- * result stays on the right site-local day.
- */
-function formatDayBeforeStoredMoment(stored: string): string {
-  const utcInstant = utcToDate(stored).getTime();
-  const isSiteLocalMidnight = utcStringToSiteLocalParts(stored).time === '00:00';
-  const lastDayInstant = isSiteLocalMidnight ? utcInstant - 24 * 60 * 60 * 1000 : utcInstant;
-
-  return formatWPDate(new Date(lastDayInstant));
 }
 
 /**
@@ -267,7 +214,7 @@ function describeWindow(startsAt: string | null, endsAt: string | null, zoneLabe
       __('Runs from %1$s up to but not including %2$s — ending as %3$s closes. Times are in %4$s.', 'yayloyalty'),
       formatStoredMoment(startsAt),
       formatStoredMoment(endsAt),
-      formatDayBeforeStoredMoment(endsAt),
+      formatLastDayBefore(endsAt),
       zoneLabel,
     );
   }
@@ -285,7 +232,7 @@ function describeWindow(startsAt: string | null, endsAt: string | null, zoneLabe
     /* translators: 1: end date+time (exclusive), 2: the last day it actually runs, 3: site timezone. */
     __('Runs until %1$s, exclusive — ending as %2$s closes. Times are in %3$s.', 'yayloyalty'),
     formatStoredMoment(endsAt as string),
-    formatDayBeforeStoredMoment(endsAt as string),
+    formatLastDayBefore(endsAt as string),
     zoneLabel,
   );
 }
