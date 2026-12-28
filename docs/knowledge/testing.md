@@ -1,7 +1,7 @@
 ---
 area: testing
 updated: 2026-12-28
-updated_ref: 52907443
+updated_ref: ff062ea1
 covers: [tests/php/, tests/js/, tests/unit/, tests/integration/, tests/bootstrap.php, phpunit.xml.dist, phpunit-integration.xml.dist, tests/e2e/.wp-env.json]
 ---
 
@@ -167,6 +167,8 @@ Run one test with `vendor/bin/phpunit -c tests/php/unit.xml.dist --filter <Name>
 | `CustomerSegmentsHelper`: the limit of 50 segments | unit | important | candidate | `includes/Pro/Helpers/CustomerSegmentsHelper.php` |
 | `Installer::maybe_upgrade` lock | integration | important | candidate | `includes/Database/Installer.php` |
 | `Capabilities::migrate`, `defaults` | integration | important | candidate | `includes/Access/Capabilities.php` |
+| `RegisterFacade::use_mo_file_for_script_translations` | integration | medium | `tests/php/integration/Engine/Register/ScriptTranslationsTest.php` @P-53 | `includes/Engine/Register/RegisterFacade.php` |
+| `keepEnglishRuleForUntranslatedPlurals` | js | medium | `tests/js/lib/untranslated-plurals.test.ts` @P-53 | `apps/admin/src/lib/untranslated-plurals.ts` |
 | SPA `api.ts` plain-permalink URLs, error messages | js | important | candidate | `apps/admin/src/lib/api/api.ts` |
 | SPA `fetchAllPages` | js | important | candidate | `apps/admin/src/lib/api/paginated.ts` |
 | SPA expiry settings form | js | important | candidate | `apps/admin/src/pages/settings/expiry-settings.form.ts` |
