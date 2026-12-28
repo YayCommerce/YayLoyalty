@@ -9,7 +9,7 @@ picture: skipped brief R-51 covers it
 mockup:
 type: fix
 branch: fix/p-50-segment-names-keep-their-first-60-letters-in
-pr:
+pr: 362
 editions: [pro, lite]
 created: 2026-12-28
 ---
