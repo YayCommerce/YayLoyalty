@@ -49,31 +49,34 @@ final class Declarations {
                     ],
                 ]
             );
-            $module->feature(
-                Handover::REFERRAL_FEATURE,
-                [
-                    'label'        => __( 'Points earned email for referral rewards', 'yayloyalty' ),
-                    'triggers'     => [ 'yayloyalty_referral_points_rewarded' ],
-                    'settings_url' => admin_url( 'admin.php?page=yayloyalty#/referral/settings' ),
-                    'ideas'        => [
-                        __( 'Add a coupon to thank them for the referral', 'yayloyalty' ),
-                        __( 'Invite them to refer another friend', 'yayloyalty' ),
-                    ],
-                ]
-            );
-            $module->feature(
-                Handover::BIRTHDAY_FEATURE,
-                [
-                    'label'        => __( 'Birthday points email', 'yayloyalty' ),
-                    'triggers'     => [ 'yayloyalty_birthday_points' ],
-                    'settings_url' => admin_url( 'admin.php?page=yayloyalty#/settings/emails' ),
-                    'draft'        => [ $handover, 'points_birthday_draft' ],
-                    'ideas'        => [
-                        __( 'Add a birthday coupon to the points', 'yayloyalty' ),
-                        __( 'Give your top tier a bigger birthday gift', 'yayloyalty' ),
-                    ],
-                ]
-            );
+            // The referral payout and Birthday points emails exist only in PRO.
+            if ( $this->adapter->is_pro() ) {
+                $module->feature(
+                    Handover::REFERRAL_FEATURE,
+                    [
+                        'label'        => __( 'Points earned email for referral rewards', 'yayloyalty' ),
+                        'triggers'     => [ 'yayloyalty_referral_points_rewarded' ],
+                        'settings_url' => admin_url( 'admin.php?page=yayloyalty#/referral/settings' ),
+                        'ideas'        => [
+                            __( 'Add a coupon to thank them for the referral', 'yayloyalty' ),
+                            __( 'Invite them to refer another friend', 'yayloyalty' ),
+                        ],
+                    ]
+                );
+                $module->feature(
+                    Handover::BIRTHDAY_FEATURE,
+                    [
+                        'label'        => __( 'Birthday points email', 'yayloyalty' ),
+                        'triggers'     => [ 'yayloyalty_birthday_points' ],
+                        'settings_url' => admin_url( 'admin.php?page=yayloyalty#/settings/emails' ),
+                        'draft'        => [ $handover, 'points_birthday_draft' ],
+                        'ideas'        => [
+                            __( 'Add a birthday coupon to the points', 'yayloyalty' ),
+                            __( 'Give your top tier a bigger birthday gift', 'yayloyalty' ),
+                        ],
+                    ]
+                );
+            }
             $module->feature(
                 Handover::EARNED_FEATURE,
                 [

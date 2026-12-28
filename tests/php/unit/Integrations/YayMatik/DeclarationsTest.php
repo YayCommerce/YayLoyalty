@@ -121,13 +121,40 @@ final class DeclarationsTest extends TestCase {
 		$this->assertFalse( has_filter( 'woocommerce_email_enabled_' . Handover::EARNED_EMAIL_ID ) );
 	}
 
+	public function test_lite_offers_no_feature_for_an_email_only_pro_sends() {
+		$module = new class() {
+
+			/** @var array<string, array> */
+			public $features = [];
+
+			public function ok(): bool {
+				return true;
+			}
+
+			public function feature( string $id, array $args ): bool {
+				$this->features[ $id ] = $args;
+
+				return true;
+			}
+
+			public function __call( $name, $args ) {
+				return true;
+			}
+		};
+
+		$this->register( $module, false );
+
+		$this->assertSame( [ Handover::EXPIRING_FEATURE, Handover::EARNED_FEATURE ], array_keys( $module->features ) );
+	}
+
 	/**
 	 * @param object $module What the registrar hands back.
+	 * @param bool   $is_pro
 	 */
-	private function register( $module ): void {
+	private function register( $module, bool $is_pro = true ): void {
 		$registrar = \Mockery::mock();
 		$registrar->shouldReceive( 'module' )->once()->andReturn( $module );
 
-		( new Declarations( new Adapter( \Mockery::mock( CustomerReader::class ), null, true ) ) )->register( $registrar );
+		( new Declarations( new Adapter( \Mockery::mock( CustomerReader::class ), null, $is_pro ) ) )->register( $registrar );
 	}
 }

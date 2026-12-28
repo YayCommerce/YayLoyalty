@@ -147,8 +147,20 @@ final class DeclarationsCatalogTest extends TestCase {
 		$this->assertSame( [ 'points' ], array_keys( $trigger['facts'] ) );
 		$this->assertSame( [ $this->adapter, 'birthday_setup_issue' ], $trigger['setup_issue'] );
 		$this->assertStringEndsWith( '(YayLoyalty PRO)', $trigger['description'] );
-		$this->assertSame( '', $this->adapter->birthday_setup_issue() );
 		$this->assertSame( 'Needs YayLoyalty PRO with a birthday points campaign.', ( new Adapter( \Mockery::mock( CustomerReader::class ), null, false ) )->birthday_setup_issue() );
+	}
+
+	public function test_the_birthday_setup_issue_per_program_and_campaign_state() {
+		$adapter = new Adapter( \Mockery::mock( CustomerReader::class ), null, true, static fn(): bool => false );
+
+		$this->given_settings( [ 'enabled' => false ] );
+		$this->assertSame( 'Turn on the loyalty program in YayLoyalty to use this trigger.', $adapter->birthday_setup_issue() );
+
+		$this->given_settings( [] );
+		$this->assertSame( 'Turn on a birthday points campaign in YayLoyalty to use this trigger.', $adapter->birthday_setup_issue() );
+
+		$adapter = new Adapter( \Mockery::mock( CustomerReader::class ), null, true, static fn(): bool => true );
+		$this->assertSame( '', $adapter->birthday_setup_issue() );
 	}
 
 	public function test_no_text_names_the_paid_edition_except_as_pro() {
