@@ -1,7 +1,7 @@
 ---
 area: e2e
 updated: 2026-12-28
-updated_ref: dbaf9ace
+updated_ref: eace010f
 covers: [tests/e2e/]
 ---
 

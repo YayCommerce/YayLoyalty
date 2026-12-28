@@ -1,7 +1,7 @@
 ---
 id: P-54
 title: Untouched point names follow the site language everywhere
-status: in-progress
+status: done
 from: BS-42
 roadmap: R-62
 design:
