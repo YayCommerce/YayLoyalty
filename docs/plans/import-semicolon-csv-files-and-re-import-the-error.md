@@ -65,7 +65,7 @@ Assumptions, accepted:
 - [x] T2 Let `toCsv()` and `csvField()` take a separator, a comma by default, and quote a field that contains it. JS tests — `apps/admin/src/lib/helpers/csv.helper.ts`, `tests/js/lib/helpers/csv.helper.test.ts` [size: S]
 - [x] T3 Write an errors file that imports again: keep the separator in the import state, through applying and the return to the preview after an expired session, and pass it to the preview; `downloadErrors()` writes the fixed English columns with the note, in that separator; remove `columnReason()`, which nothing else uses. JS test — `apps/admin/src/pages/tools/tools-import.use-import.ts`, `apps/admin/src/pages/tools/ToolsImportCard.tsx`, `apps/admin/src/pages/tools/ToolsImportPreview.tsx`, `apps/admin/src/pages/tools/tools-page.copy.ts`, `tests/js/pages/tools/import-errors-file.test.tsx` (new) [size: S]
 - [x] T4 Add the round trip to the import spec: a semicolon file with a bad row, Download errors CSV, fix, import again — `tests/e2e/specs/tools-import.spec.ts` [size: S]
-- [ ] T5 Document the separator and the new tests — `docs/knowledge/helpers.md`, `docs/knowledge/testing.md`, `docs/knowledge/e2e.md` [size: S]
+- [x] T5 Document the separator and the new tests — `docs/knowledge/helpers.md`, `docs/knowledge/testing.md`, `docs/knowledge/e2e.md` [size: S]
 
 ## Verify
 - The same data with commas and with semicolons gives the same rows and the same import id, with a BOM, CRLF and trailing empty columns too (js)

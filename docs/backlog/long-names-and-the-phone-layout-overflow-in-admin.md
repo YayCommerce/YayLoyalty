@@ -20,5 +20,6 @@ Seen in the browser while testing P-49, on the build before it too. Nothing is l
 - **Rewards and Campaigns lists:** a long name stretches its column, so the other columns are only reached by scrolling the table sideways (`RewardTableRow.tsx`, `CampaignTable.tsx`).
 - **Campaign editor:** a long name without spaces runs off the page title.
 - **Adjust points at 375px:** the four quick reasons are 374px wide in a 341px dialog, so its body scrolls sideways (`AdjustPointsReasonField.tsx`).
+- **Import preview on Tools at 375px:** the row filter (All, Ready, Errors, Already imported) is wider than the card (`ToolsImportPreview.tsx`), seen while testing P-51.
 
 P-49 fixed only what hid its own message or part of a saved reason: the reward dialog and the customer's activity.
