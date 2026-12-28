@@ -1,6 +1,6 @@
 import { type Page } from '@playwright/test';
 
-import { userId } from '../fixtures/loyalty';
+import { setBalance, userId } from '../fixtures/loyalty';
 import { expect, test, wp } from '../fixtures/test';
 
 /**
@@ -83,10 +83,11 @@ test.describe( 'Referral approvals', { tag: [ '@P-5', '@flow-referral-approvals'
 		const settings = wp( 'option', 'get', 'yayloyalty_settings', '--format=json' );
 		wp( 'eval', '\\YayLoyalty\\Helpers\\SettingsHelper::update_settings( [ "tiers_enabled" => true ] );' );
 		const names = [ 'Ada', 'Bea' ].map( ( name ) => `${ name } ${ Date.now() }` );
-		for ( const name of names ) {
+		const advocates = names.map( ( name ) => {
 			const login = name.replace( ' ', '-' ).toLowerCase();
-			heldReferral( Number( wp( 'user', 'create', login, `${ login }@example.test`, '--role=customer', `--display_name=${ name }`, '--porcelain' ) ) );
-		}
+			return Number( wp( 'user', 'create', login, `${ login }@example.test`, '--role=customer', `--display_name=${ name }`, '--porcelain' ) );
+		} );
+		advocates.forEach( heldReferral );
 
 		const menu = ( name: string ) => page.locator( '#yayloyalty' ).getByRole( 'link', { name } ).first();
 		const drawer = page.getByRole( 'dialog' );
@@ -135,6 +136,8 @@ test.describe( 'Referral approvals', { tag: [ '@P-5', '@flow-referral-approvals'
 			expect( await page.evaluate( () => 'notReloaded' in window ) ).toBe( true );
 		} finally {
 			wp( 'option', 'update', 'yayloyalty_settings', settings, '--format=json' );
+			// Customers lists the highest balances first, so these would push other specs' customers off its first page.
+			advocates.forEach( ( id ) => setBalance( id, 0 ) );
 		}
 	} );
 } );
