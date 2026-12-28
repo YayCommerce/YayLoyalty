@@ -1,0 +1,169 @@
+<?php
+namespace YayTests\Integration\Pro\Birthday;
+
+use WP_UnitTestCase;
+use YayLoyalty\Enums\CampaignTrigger;
+use YayLoyalty\Enums\LedgerSource;
+use YayLoyalty\Enums\Status;
+use YayLoyalty\Models\Campaign;
+use YayLoyalty\Pro\Birthday\BirthdayFields;
+use YayLoyalty\Pro\Birthday\BirthdayRunner;
+use YayLoyalty\Repositories\CampaignRepository;
+use YayLoyalty\Repositories\LedgerRepository;
+use YayLoyalty\Utils\Dates;
+use YayLoyalty\Utils\Table;
+
+/**
+ * Saving Account details says when the next birthday bonus arrives, only when the 12 months push it later or the
+ * birthday is Feb 29. Dates are relative to the real today, and Award early is 7 days.
+ *
+ * @group P-45
+ */
+final class BirthdayNoticeTest extends WP_UnitTestCase {
+
+    private const DAYS_BEFORE = 7;
+
+    /** @var int */
+    private $user_id;
+
+    /** @var \DateTimeImmutable */
+    private $today;
+
+    public function set_up() {
+        parent::set_up();
+        wc_load_cart();
+        wc_clear_notices();
+
+        $this->today = Dates::site_day_start( Dates::now() );
+
+        if ( '02-29' === $this->today->format( 'm-d' ) ) {
+            $this->markTestSkipped( 'Today is Feb 29, which has rules of its own.' );
+        }
+
+        $this->user_id = self::factory()->user->create( [ 'role' => 'customer' ] );
+        wp_set_current_user( $this->user_id );
+
+        ( new CampaignRepository() )->insert(
+            new Campaign( null, 'Birthday', 'birthday-notice', CampaignTrigger::BIRTHDAY, Status::ACTIVE, 0, [ 'points' => 150, 'days_before' => self::DAYS_BEFORE ], [] )
+        );
+    }
+
+    public function tear_down() {
+        unset( $_POST[ BirthdayFields::FIELD_MONTH ], $_POST[ BirthdayFields::FIELD_DAY ] );
+        wc_clear_notices();
+        parent::tear_down();
+    }
+
+    public function test_a_change_inside_the_12_months_names_the_day_the_run_then_pays() {
+        $this->save_day( $this->today );
+        $this->run_on( $this->today );
+        $this->assertSame( 1, $this->bonuses() );
+
+        $moved = $this->day_from_today( 20 );
+        $this->save_day( $moved );
+
+        $next    = $this->occurrence_from( $moved, $this->today->modify( '+1 year' ) );
+        $arrives = $next->modify( '-' . self::DAYS_BEFORE . ' days' );
+        $this->assertSame( [ 'Birthday points come once every 12 months. Your next ones arrive on ' . $this->site_date( $arrives ) . '.' ], $this->notices() );
+
+        $this->run_on( $moved );
+        $this->run_on( $arrives->modify( '-1 day' ) );
+        $this->assertSame( 1, $this->bonuses() );
+        $this->run_on( $arrives );
+        $this->assertSame( 2, $this->bonuses() );
+    }
+
+    public function test_feb_29_names_the_next_leap_year() {
+        $this->save( 2, 29 );
+
+        $arrives = max( $this->today, $this->next_feb_29()->modify( '-' . self::DAYS_BEFORE . ' days' ) );
+        $this->assertSame( [ 'February 29 birthdays earn points in leap years only. Your next ones arrive on ' . $this->site_date( $arrives ) . '.' ], $this->notices() );
+    }
+
+    public function test_other_saves_say_nothing() {
+        $first = $this->day_from_today( 40 );
+        $this->save_day( $first );
+        $this->assertSame( [], $this->notices(), 'a first birthday' );
+
+        $this->save_day( $this->today );
+        $this->run_on( $this->today );
+        $this->assertSame( [], $this->notices(), 'a change before any bonus' );
+
+        $this->save_day( $this->today );
+        $this->assertSame( [], $this->notices(), 'the same birthday again' );
+
+        $this->date_bonus( $this->today->modify( '-13 months' ) );
+        $this->save_day( $first );
+        $this->assertSame( [], $this->notices(), 'a change long after the last bonus' );
+
+        $this->save( 0, 0 );
+        $this->assertSame( [], $this->notices(), 'a cleared birthday' );
+    }
+
+    public function test_registration_says_nothing() {
+        $_POST[ BirthdayFields::FIELD_MONTH ] = '2';
+        $_POST[ BirthdayFields::FIELD_DAY ]   = '29';
+        do_action( 'woocommerce_created_customer', $this->user_id, [], '' );
+
+        $this->assertSame( [], $this->notices() );
+    }
+
+    private function save( int $month, int $day ): void {
+        $_POST[ BirthdayFields::FIELD_MONTH ] = $month > 0 ? (string) $month : '';
+        $_POST[ BirthdayFields::FIELD_DAY ]   = $day > 0 ? (string) $day : '';
+        do_action( 'woocommerce_save_account_details', $this->user_id );
+        $this->assertSame( 0, wc_notice_count( 'error' ) );
+    }
+
+    private function save_day( \DateTimeImmutable $day ): void {
+        $this->save( (int) $day->format( 'n' ), (int) $day->format( 'j' ) );
+    }
+
+    /** @return string[] */
+    private function notices(): array {
+        return array_column( wc_get_notices( 'notice' ), 'notice' );
+    }
+
+    /** A day some days from now, a day later when that is Feb 29, which has rules of its own. */
+    private function day_from_today( int $days ): \DateTimeImmutable {
+        $day = $this->today->modify( '+' . $days . ' days' );
+
+        return '02-29' === $day->format( 'm-d' ) ? $day->modify( '+1 day' ) : $day;
+    }
+
+    private function occurrence_from( \DateTimeImmutable $day, \DateTimeImmutable $from ): \DateTimeImmutable {
+        while ( $day < $from ) {
+            $day = $day->modify( '+1 year' );
+        }
+
+        return $day;
+    }
+
+    private function next_feb_29(): \DateTimeImmutable {
+        $year = (int) $this->today->format( 'Y' );
+
+        while ( ! checkdate( 2, 29, $year ) || $this->today->setDate( $year, 2, 29 ) < $this->today ) {
+            ++$year;
+        }
+
+        return $this->today->setDate( $year, 2, 29 );
+    }
+
+    private function site_date( \DateTimeImmutable $day ): string {
+        return wp_date( get_option( 'date_format' ), $day->getTimestamp() );
+    }
+
+    private function run_on( \DateTimeImmutable $day ): void {
+        ( new BirthdayRunner( $day ) )->run();
+    }
+
+    private function bonuses(): int {
+        return count( ( new LedgerRepository() )->earn_rows_by_source( $this->user_id, LedgerSource::BIRTHDAY ) );
+    }
+
+    private function date_bonus( \DateTimeImmutable $day ): void {
+        global $wpdb;
+
+        $this->assertSame( 1, $wpdb->update( Table::name( 'ledger' ), [ 'created_at' => Dates::to_utc( $day ) ], [ 'user_id' => $this->user_id, 'source' => LedgerSource::BIRTHDAY ] ) );
+    }
+}

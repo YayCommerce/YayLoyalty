@@ -42,6 +42,15 @@ final class BirthdayHandler implements TriggerHandler {
         return (int) ( $campaign->get_config()['days_before'] ?? 0 );
     }
 
+    /**
+     * The longest early window of these campaigns, in days.
+     *
+     * @param Campaign[] $campaigns
+     */
+    public static function widest_days_before( array $campaigns ): int {
+        return max( 0, ...array_map( [ self::class, 'days_before' ], $campaigns ) );
+    }
+
     /** The site-calendar day of the customer's last birthday bonus; null when they never had one. */
     public static function last_bonus_day( int $user_id ): ?\DateTimeImmutable {
         $rows = ( new LedgerRepository() )->earn_rows_by_source( $user_id, LedgerSource::BIRTHDAY );

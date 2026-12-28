@@ -38,7 +38,7 @@ final class BirthdayFields {
         add_action( 'woocommerce_edit_account_form_fields', [ $this, 'render_edit_account' ] );
         add_action( 'woocommerce_edit_account_form', [ $this, 'render_edit_account' ] );
         add_action( 'woocommerce_save_account_details_errors', [ $this, 'validate' ] );
-        add_action( 'woocommerce_save_account_details', [ $this, 'save' ] );
+        add_action( 'woocommerce_save_account_details', [ $this, 'save_account_details' ] );
     }
 
     /** Whether customers are asked for a birthday: a birthday campaign is live. */
@@ -101,6 +101,53 @@ final class BirthdayFields {
         } catch ( \Throwable $e ) {
             Log::error( 'BirthdayFields', sprintf( 'saving the birthday of user %d failed: %s', (int) $user_id, $e->getMessage() ) );
         }
+    }
+
+    /** Stores the birthday from Account details, and says when the next bonus arrives when a changed one makes that later than expected. */
+    public function save_account_details( $user_id ): void {
+        $customers = new CustomerRepository();
+        $before    = $customers->find_by_user_id( (int) $user_id );
+
+        $this->save( $user_id );
+
+        $after = $customers->find_by_user_id( (int) $user_id );
+        $month = null !== $after ? $after->get_birthday_month() : null;
+        $day   = null !== $after ? $after->get_birthday_day() : null;
+
+        if ( null === $month || null === $day ) {
+            return;
+        }
+
+        if ( null !== $before && $before->get_birthday_month() === $month && $before->get_birthday_day() === $day ) {
+            return;
+        }
+
+        $notice = self::next_bonus_notice( (int) $user_id, $month, $day );
+
+        if ( null !== $notice ) {
+            wc_add_notice( $notice, 'notice' );
+        }
+    }
+
+    /** Null when the next birthday is paid as anyone would expect. */
+    private static function next_bonus_notice( int $user_id, int $month, int $day ): ?string {
+        $today = Dates::site_day_start( Dates::now() );
+        $next  = BirthdayWindow::next( $month, $day, $today, BirthdayHandler::last_bonus_day( $user_id ) );
+
+        if ( $next['date'] > BirthdayWindow::next( $month, $day, $today )['date'] ) {
+            /* translators: %s: the date the next birthday points arrive. */
+            $text = __( 'Birthday points come once every 12 months. Your next ones arrive on %s.', 'yayloyalty' );
+        } elseif ( 2 === $month && 29 === $day ) {
+            /* translators: %s: the date the next birthday points arrive. */
+            $text = __( 'February 29 birthdays earn points in leap years only. Your next ones arrive on %s.', 'yayloyalty' );
+        } else {
+            return null;
+        }
+
+        $days_before = BirthdayHandler::widest_days_before( ( new CampaignRepository() )->live_for_trigger( CampaignTrigger::BIRTHDAY, Dates::now() ) );
+        $arrives     = max( $today, $next['date']->modify( '-' . $days_before . ' days' ) );
+
+        return sprintf( $text, esc_html( Dates::to_site_date( Dates::to_utc( $arrives ) ) ) );
     }
 
     /** Whether a posted birthday field holds no real date while the field is offered. */

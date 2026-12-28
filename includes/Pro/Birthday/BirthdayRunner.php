@@ -50,15 +50,10 @@ final class BirthdayRunner {
             return;
         }
 
-        $days_before = 0;
-
-        foreach ( $campaigns as $campaign ) {
-            $days_before = max( $days_before, BirthdayHandler::days_before( $campaign ) );
-        }
-
-        $site_today = $this->site_today ?? Dates::site_day_start( Dates::now() );
-        $customers  = new CustomerRepository();
-        $birthdays  = $customers->birthdays_on( BirthdayWindow::due_days( $site_today, $days_before ), (int) $after_user_id, self::BATCH_SIZE );
+        $days_before = BirthdayHandler::widest_days_before( $campaigns );
+        $site_today  = $this->site_today ?? Dates::site_day_start( Dates::now() );
+        $customers   = new CustomerRepository();
+        $birthdays   = $customers->birthdays_on( BirthdayWindow::due_days( $site_today, $days_before ), (int) $after_user_id, self::BATCH_SIZE );
 
         if ( [] === $birthdays ) {
             return;
