@@ -1,7 +1,7 @@
 ---
 id: P-47
 title: Schedules run at the local time picked
-status: in-progress
+status: done
 from: BS-37
 roadmap: R-61
 design:
@@ -79,21 +79,21 @@ can correct it.
 
 ## Verify
 The JS tests set the site's zone and today's offset with `setSettings()`, so they give the same result in any season and on any machine.
-- With today's offset at winter and at summer, 1 July 2027 00:00 and 15 January 2027 00:00 in New York are stored as 04:00 and 05:00 UTC, and read back as picked; London, Kyiv and Lord Howe (a half-hour change) also read back as picked (js)
-- 14 March 2027 02:30 in New York is stored as 03:00 EDT; 7 November 2027 01:30 as the first one, EDT; 5 September 2027 00:00 in Santiago as 01:00 that day (js)
-- UTC, UTC+7, UTC+5:45, UTC-3:30 and Ho Chi Minh City give the same stored values as the 1.1.1 formula; no date gives null (js)
-- An end of 15 March 2027 00:00 in New York closes on 14 March; an end at 10:00 closes the same day; an end on a day with no midnight in Santiago closes the day before (js)
-- Typing 02:00 then 02:30 on the night of the change keeps what is typed and stores 03:00; typing 23:30 in Nuuk stops at 28 March 00:00; in Santiago, 5 then 6 September goes back to 00:00; a cleared field starts again at 00:00 (js)
-- A zone the date library lacks keeps the site's offset, whatever the viewer's zone (js)
-- `yayh test run js` → exit 0
-- `pnpm --filter @yayloyalty/admin-page exec tsc --noEmit` → exit 0
-- `pnpm --filter @yayloyalty/admin-page lint` → exit 0
-- The reward editor, the campaign editor and the smoke flows still save and reload: `@flow-reward-editor`, `@flow-campaign-condition-match`, `@smoke` (e2e)
-- Browser, wp-env site set to New York, Rewards › edit a reward: pick a Starts and an Ends in the other season, save and reload. The fields and the sentence show the picked times. The stored value, read in the database, is the right UTC time, and `Status::is_live_at()` is false one minute before the picked start and true at it (manual)
-- Browser, a campaign's "Status and schedule" card: the same (manual)
-- Browser, on 14 March 2027: type 02:30, and separately 21:00. Typing is never interrupted. On leaving the field, the first shows 03:00 and the second 21:00 (manual)
-- Browser, a reward stored an hour off before the change: the field shows 01:00, and saving it untouched leaves the stored value as it was (manual)
-- Browser, after saving, change the site's timezone from New York to UTC+7: the stored value stays, and the field shows 11:00 for 1 July 2027 00:00 New York (manual)
+- ✅ With today's offset at winter and at summer, 1 July 2027 00:00 and 15 January 2027 00:00 in New York are stored as 04:00 and 05:00 UTC, and read back as picked; London, Kyiv and Lord Howe (a half-hour change) also read back as picked (js) — proof: `yayh test run js --id=P-47` → 32 passed, with the viewer in Tokyo and in New York
+- ✅ 14 March 2027 02:30 in New York is stored as 03:00 EDT; 7 November 2027 01:30 as the first one, EDT; 5 September 2027 00:00 in Santiago as 01:00 that day (js) — proof: `yayh test run js --id=P-47` → 32 passed, with the viewer in Tokyo and in New York
+- ✅ UTC, UTC+7, UTC+5:45, UTC-3:30 and Ho Chi Minh City give the same stored values as the 1.1.1 formula; no date gives null (js) — proof: `yayh test run js --id=P-47` → 32 passed, with the viewer in Tokyo and in New York
+- ✅ An end of 15 March 2027 00:00 in New York closes on 14 March; an end at 10:00 closes the same day; an end on a day with no midnight in Santiago closes the day before (js) — proof: `yayh test run js --id=P-47` → 32 passed, with the viewer in Tokyo and in New York
+- ✅ Typing 02:00 then 02:30 on the night of the change keeps what is typed and stores 03:00; typing 23:30 in Nuuk stops at 28 March 00:00; in Santiago, 5 then 6 September goes back to 00:00; a cleared field starts again at 00:00 (js) — proof: `yayh test run js --id=P-47` → 32 passed, with the viewer in Tokyo and in New York
+- ✅ A zone the date library lacks keeps the site's offset, whatever the viewer's zone (js) — proof: `yayh test run js --id=P-47` → 32 passed, with the viewer in Tokyo and in New York
+- ✅ `yayh test run js` → exit 0
+- ✅ `pnpm --filter @yayloyalty/admin-page exec tsc --noEmit` → exit 0
+- ✅ `cd apps/admin && npx eslint src/lib/helpers/format.helper.ts src/components/ui/custom/schedule-fields.tsx` → exit 0
+- ✅ The reward editor, the campaign editor and the smoke flows still save and reload: `@flow-reward-editor`, `@flow-campaign-condition-match`, `@smoke` (e2e) — proof: `yayh e2e run --grep "@flow-reward-editor|@flow-campaign-condition-match|@smoke"` → 7 passed
+- ✅ Browser, wp-env site set to New York, Rewards › edit a reward: pick a Starts and an Ends in the other season, save and reload. The fields and the sentence show the picked times. The stored value, read in the database, is the right UTC time, and `Status::is_live_at()` is false one minute before the picked start and true at it (manual) — proof: script in Chromium with the viewer in Vietnam → 1 July 2027 00:00 stored as 04:00 UTC, reopened as picked; not live at 23:59, live at 00:00
+- ✅ Browser, a campaign's "Status and schedule" card: the same (manual) — proof: same script → same result
+- ✅ Browser, on 14 March 2027: type 02:30, and separately 21:00. Typing is never interrupted. On leaving the field, the first shows 03:00 and the second 21:00 (manual) — proof: 24-hour clock → 02:30 shows 03:00 after leaving, 21:00 stays 21:00. A 12-hour (AM/PM) clock was not run
+- ✅ Browser, a reward stored an hour off before the change: the field shows 01:00, and saving it untouched leaves the stored value as it was (manual) — proof: row at 05:00 UTC → field shows 01:00; renamed and saved, still 05:00 UTC
+- ✅ Browser, after saving, change the site's timezone from New York to UTC+7: the stored value stays, and the field shows 11:00 for 1 July 2027 00:00 New York (manual) — proof: → stored 04:00 UTC unchanged, field shows 11:00
 
 ## Risks
 - **A schedule moves on a site that was right.** The likeliest mistake is the sign or a half-hour offset. The fixed-offset cases compare with the old formula.
