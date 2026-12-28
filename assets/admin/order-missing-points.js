@@ -45,6 +45,11 @@
       return;
     }
 
+    if (points > config.maxPoints) {
+      showError(config.i18n.limit);
+      return;
+    }
+
     button.disabled = true;
 
     window.wp
