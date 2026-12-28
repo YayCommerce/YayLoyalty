@@ -51,4 +51,4 @@ None
 ## For developers
 - Cause: `includes/Pro/Helpers/CustomerSegmentsHelper.php:75`, `substr( sanitize_text_field( $name ), 0, 60 )` cuts by bytes. With a letter cut in half the option row is not written and no database error is reported; the request still returns 200 (reproduced 2026-12-28, P-50).
 - Save dialog `apps/admin/src/pro/customers/CustomersSaveSegmentDialog.tsx:68` has no limit.
-- Fix (P-50): PHP cuts with `\X` and the dialog with `Intl.Segmenter`. `mb_substr` and `maxLength` count the parts of a letter, so they can drop an accent.
+- Fix (P-50): PHP and the dialog cut with the same pattern, a character with its accents. `mb_substr` and `maxLength` count the parts of a letter, so they can drop an accent.

@@ -40,6 +40,12 @@ final class CustomerSegmentNameTest extends WP_UnitTestCase {
         $this->assertSame( [ str_repeat( $letter, 60 ) ], $this->stored_names() );
     }
 
+    public function test_a_hindi_name_is_counted_as_the_field_does() {
+        $this->save( str_repeat( 'क्षि', 40 ) );
+
+        $this->assertSame( [ str_repeat( 'क्षि', 30 ) ], $this->stored_names() );
+    }
+
     public function test_a_chinese_name_of_60_characters_is_stored_whole_and_can_be_removed() {
         $name = str_repeat( '客戶忠誠度計劃會員卡', 6 );
 

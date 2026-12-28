@@ -68,20 +68,12 @@ export async function saveSegment(name: string, filters: SavedSegment['filters']
   return parseSegments(payload);
 }
 
-/** Mirrors CustomerSegmentsHelper::MAX_NAME_LENGTH. */
-const SEGMENT_NAME_MAX = 60;
-
-/** Cuts as CustomerSegmentsHelper::sanitize_name() does. `maxLength` counts UTF-16 units, so it can split a letter from its accent. */
+/**
+ * The first 60 letters, by the same pattern as CustomerSegmentsHelper::sanitize_name(), so the field shows what is saved.
+ * `maxLength` counts UTF-16 units and Intl.Segmenter's rules differ from PHP's.
+ */
 export function limitSegmentName(name: string): string {
-  // Firefox before 125 has no Segmenter; the server still cuts.
-  if (!('Segmenter' in Intl)) return name;
-
-  const letters = Array.from(new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(name));
-
-  return letters
-    .slice(0, SEGMENT_NAME_MAX)
-    .map(({ segment }) => segment)
-    .join('');
+  return /^(?:.\p{M}*(?:\u200D.\p{M}*)*){0,60}/su.exec(name)?.[0] ?? '';
 }
 
 /** `name` goes in the JSON body, not the URL: it is arbitrary text. */

@@ -70,8 +70,8 @@ final class CustomerSegmentsHelper {
 
     /** Sanitises a name as storage does; the controller validates the result, since sanitize_text_field() can blank a tags-only string. */
     public static function sanitize_name( string $name ): string {
-        // \X is a letter as read, accents included: a cut inside one makes a string the database refuses.
-        preg_match( '/^\X{0,' . self::MAX_NAME_LENGTH . '}/u', sanitize_text_field( $name ), $letters );
+        // A letter is a character, its accents and what a joiner ties to it. The same pattern as limitSegmentName() in the SPA.
+        preg_match( '/^(?:.\p{M}*(?:\x{200D}.\p{M}*)*){0,' . self::MAX_NAME_LENGTH . '}/su', sanitize_text_field( $name ), $letters );
 
         return rtrim( $letters[0] ?? '' );
     }

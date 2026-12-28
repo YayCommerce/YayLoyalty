@@ -65,6 +65,23 @@ describe('segment name limit @P-50', () => {
     expect(field().value).toBe(letter.repeat(60));
   });
 
+  it('counts a Hindi name as the server does', () => {
+    input('क्षि'.repeat(40));
+    expect(field().value).toBe('क्षि'.repeat(30));
+  });
+
+  it('leaves the caret after a letter typed in the middle of a full name', () => {
+    input('a'.repeat(60));
+    act(() => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(field(), `aV${'a'.repeat(59)}`);
+      field().setSelectionRange(2, 2);
+      field().dispatchEvent(new InputEvent('input', { bubbles: true }));
+    });
+
+    expect(field().value).toBe(`aV${'a'.repeat(58)}`);
+    expect(field().selectionStart).toBe(2);
+  });
+
   it('waits for the input method to finish a letter before cutting', () => {
     input(LONG, true);
     expect(field().value).toBe(LONG);

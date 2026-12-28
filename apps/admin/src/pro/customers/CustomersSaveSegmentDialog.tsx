@@ -52,6 +52,18 @@ export function CustomersSaveSegmentDialog({
     onOpenChange(next);
   }
 
+  function setLimitedName(input: HTMLInputElement) {
+    const limited = limitSegmentName(input.value);
+
+    if (limited !== input.value) {
+      // Written here, not by React, which would send the caret to the end.
+      const caret = input.selectionStart;
+      input.value = limited;
+      input.setSelectionRange(caret, caret);
+    }
+    setName(limited);
+  }
+
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent>
@@ -70,9 +82,9 @@ export function CustomersSaveSegmentDialog({
               value={name}
               // Cutting while an input method composes a letter would break that letter.
               onChange={({ target, nativeEvent }) =>
-                setName((nativeEvent as InputEvent).isComposing ? target.value : limitSegmentName(target.value))
+                (nativeEvent as InputEvent).isComposing ? setName(target.value) : setLimitedName(target)
               }
-              onCompositionEnd={({ currentTarget }) => setName(limitSegmentName(currentTarget.value))}
+              onCompositionEnd={({ currentTarget }) => setLimitedName(currentTarget)}
               placeholder={__('e.g. High balance', 'yayloyalty')}
             />
           </FieldContent>
