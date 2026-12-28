@@ -46,6 +46,8 @@ export type EmailHandover = {
   trigger_active: boolean;
   workflows: { name: string; url: string; active: boolean }[];
   upgrade_url: string;
+  /** Points earned only: the referral payout's own hand-over, once a workflow holds it. */
+  referral?: EmailHandover;
 };
 
 export type EmailGroup = { group: string; group_label: string; items: EmailItem[] };

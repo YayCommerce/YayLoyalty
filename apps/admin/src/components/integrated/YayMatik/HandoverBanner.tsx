@@ -6,6 +6,7 @@ import { EmailGroup, EmailHandover, EmailItem } from '@/lib/schema/emails.schema
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { HandoverLine } from './HandoverLine';
+import { toHandoverRows } from './handover-status';
 
 /** Customer emails a YayMatik workflow can send in YayLoyalty's place. Hidden without YayMatik. */
 export function HandoverBanner({ groups }: { groups: EmailGroup[] }) {
@@ -39,8 +40,8 @@ export function HandoverBanner({ groups }: { groups: EmailGroup[] }) {
           )}
         </p>
         <ul className="mt-1 flex flex-col gap-1">
-          {items.map((email) => (
-            <HandoverLine key={email.id} title={email.title} handover={email.handover} enabled={email.enabled} />
+          {toHandoverRows(items).map((row) => (
+            <HandoverLine key={row.key} title={row.title} handover={row.handover} enabled={row.enabled} />
           ))}
         </ul>
       </div>

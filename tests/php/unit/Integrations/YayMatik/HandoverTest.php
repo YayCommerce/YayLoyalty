@@ -185,6 +185,34 @@ final class HandoverTest extends TestCase {
 		$this->assertSame( [ 'id' => 'x' ], $handover->add_email_state( [ 'id' => 'x' ], self::email( 'yayloyalty_points_adjusted' ) ) );
 	}
 
+	/**
+	 * @runInSeparateProcess
+	 * @preserveGlobalState disabled
+	 */
+	public function test_the_points_earned_row_shows_who_sends_referral_payouts_once_a_workflow_holds_them() {
+		require_once __DIR__ . '/FakeYayMatik.php';
+		Functions\when( 'esc_url_raw' )->returnArg();
+		$handover = new Handover();
+		$earned   = self::email( Handover::EARNED_EMAIL_ID );
+
+		$this->assertArrayNotHasKey( 'referral', $handover->add_email_state( [], $earned )['handover'], 'No workflow holds it.' );
+
+		\YayMatik\Extension\YayMatik::$replaced                                = [ Handover::REFERRAL_FEATURE ];
+		\YayMatik\Extension\YayMatik::$workflows[ Handover::REFERRAL_FEATURE ] = [
+			[
+				'name'   => 'Referral reward',
+				'url'    => 'https://example.test/wf/9',
+				'active' => true,
+			],
+		];
+		$row = $handover->add_email_state( [], $earned );
+
+		$this->assertFalse( $row['handover']['replaced'], 'Points earned itself is still YayLoyalty’s.' );
+		$this->assertTrue( $row['handover']['referral']['replaced'] );
+		$this->assertSame( 'Referral reward', $row['handover']['referral']['workflows'][0]['name'] );
+		$this->assertArrayNotHasKey( 'referral', $handover->add_email_state( [], self::email( Handover::EXPIRING_EMAIL_ID ) )['handover'] );
+	}
+
 	public function test_a_workflow_holding_a_capped_email_stops_at_the_weekly_limit() {
 		$this->given_customer_with_sends( 1, 1 );
 		$handover = new Handover();

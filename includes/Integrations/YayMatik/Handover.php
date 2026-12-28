@@ -145,9 +145,18 @@ final class Handover {
 
         $state = self::state( $feature );
 
-        if ( null !== $state ) {
-            $row['handover'] = $state;
+        if ( null === $state ) {
+            return $row;
         }
+
+        // A referral payout's Points earned email moves on its own feature: shown on the same row once a workflow holds it.
+        $referral = self::EARNED_FEATURE === $feature ? self::state( self::REFERRAL_FEATURE ) : null;
+
+        if ( null !== $referral && [] !== $referral['workflows'] ) {
+            $state['referral'] = $referral;
+        }
+
+        $row['handover'] = $state;
 
         return $row;
     }
