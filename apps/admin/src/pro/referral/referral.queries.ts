@@ -1,12 +1,13 @@
 import { keepPreviousData, queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import type { ReferralSettingsUpdate } from './referral-settings.schema';
+import { invalidatePointsViews } from '@/lib/queries/customer.queries';
 import type { AdminRejectReason } from './approvals/approvals.copy';
+import type { ReferralSettingsUpdate } from './referral-settings.schema';
 import {
   approveReferral,
   getCustomerReferrals,
-  getReferralSettings,
   getReferrals,
+  getReferralSettings,
   postReferralSettings,
   rejectReferral,
   type ReferralListParams,
@@ -47,7 +48,7 @@ export function useHeldReferralCount(): number {
   return query.data?.counts.on_hold ?? 0;
 }
 
-/** Approve or reject one held referral; the referral lists, the drawer's tab and its balance refetch once it settles. */
+/** Approve or reject one held referral; the referral lists and every screen that shows points refetch once it settles. */
 export function useReferralDecisionMutation() {
   const queryClient = useQueryClient();
 
@@ -55,12 +56,11 @@ export function useReferralDecisionMutation() {
     mutationKey: ['referral', 'decide'],
     mutationFn: ({ id, reason }: { id: number; reason?: AdminRejectReason }) =>
       reason ? rejectReferral(id, reason) : approveReferral(id),
-    onSettled: () =>
-      Promise.all([
-        queryClient.invalidateQueries({ queryKey: ['referral', 'list'] }),
-        queryClient.invalidateQueries({ queryKey: ['customer', 'referrals'] }),
-        queryClient.invalidateQueries({ queryKey: ['customer', 'detail'] }),
-      ]),
+    onSettled: () => {
+      invalidatePointsViews(queryClient);
+
+      return queryClient.invalidateQueries({ queryKey: ['referral', 'list'] });
+    },
   });
 }
 

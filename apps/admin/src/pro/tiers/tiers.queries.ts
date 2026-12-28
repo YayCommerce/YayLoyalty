@@ -1,6 +1,6 @@
 import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import { invalidateCustomerViews } from '@/lib/queries/customer.queries';
+import { invalidatePointsViews } from '@/lib/queries/customer.queries';
 import { SETTINGS_QUERIES, useSettingsQuery } from '@/lib/queries/settings.queries';
 import type { AssignCustomerTierInput, TierInput, TierSettingsInput } from '@/lib/schema/tier.schema';
 import {
@@ -104,30 +104,21 @@ export function useCustomerTierQuery(userId: number, enabled = true) {
   return useQuery({ ...TIER_QUERIES.customer(userId), enabled: enabled && userId > 0 });
 }
 
-/** A manual tier can move the customer, write activity and pay a bonus, so every view of them refreshes. */
-function useInvalidateCustomerTier(userId: number) {
-  const queryClient = useQueryClient();
-
-  return () => {
-    void queryClient.invalidateQueries({ queryKey: TIER_KEY });
-    invalidateCustomerViews(queryClient, userId);
-  };
-}
-
+/** A manual tier can move the customer, write activity and pay a bonus. */
 export function useAssignCustomerTierMutation(userId: number) {
-  const invalidate = useInvalidateCustomerTier(userId);
+  const queryClient = useQueryClient();
 
   return useMutation({
     mutationFn: (input: AssignCustomerTierInput) => assignCustomerTier(userId, input),
-    onSuccess: invalidate,
+    onSuccess: () => invalidatePointsViews(queryClient),
   });
 }
 
 export function useRemoveCustomerTierMutation(userId: number) {
-  const invalidate = useInvalidateCustomerTier(userId);
+  const queryClient = useQueryClient();
 
   return useMutation({
     mutationFn: () => removeCustomerTier(userId),
-    onSuccess: invalidate,
+    onSuccess: () => invalidatePointsViews(queryClient),
   });
 }
