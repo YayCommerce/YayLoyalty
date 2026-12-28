@@ -45,7 +45,19 @@ final class BirthdayNoticeTest extends WP_UnitTestCase {
         wp_set_current_user( $this->user_id );
 
         ( new CampaignRepository() )->insert(
-            new Campaign( null, 'Birthday', 'birthday-notice', CampaignTrigger::BIRTHDAY, Status::ACTIVE, 0, [ 'points' => 150, 'days_before' => self::DAYS_BEFORE ], [] )
+            new Campaign(
+                null,
+                'Birthday',
+                'birthday-notice',
+                CampaignTrigger::BIRTHDAY,
+                Status::ACTIVE,
+                0,
+                [
+                    'points'      => 150,
+                    'days_before' => self::DAYS_BEFORE,
+                ],
+                []
+            )
         );
     }
 
@@ -105,7 +117,19 @@ final class BirthdayNoticeTest extends WP_UnitTestCase {
 
     public function test_the_date_ignores_a_campaign_that_does_not_pay_this_shopper() {
         ( new CampaignRepository() )->insert(
-            new Campaign( null, 'VIP birthday', 'birthday-vip', CampaignTrigger::BIRTHDAY, Status::ACTIVE, 5, [ 'points' => 500, 'days_before' => 30 ], [] )
+            new Campaign(
+                null,
+                'VIP birthday',
+                'birthday-vip',
+                CampaignTrigger::BIRTHDAY,
+                Status::ACTIVE,
+                5,
+                [
+                    'points'      => 500,
+                    'days_before' => 30,
+                ],
+                []
+            )
         );
         add_filter( 'yayloyalty_campaign_matches', static fn( $matches, $campaign ) => $matches && 'birthday-vip' !== $campaign->get_slug(), 10, 2 );
 
@@ -127,7 +151,7 @@ final class BirthdayNoticeTest extends WP_UnitTestCase {
     public function test_registration_says_nothing() {
         $_POST[ BirthdayFields::FIELD_MONTH ] = '2';
         $_POST[ BirthdayFields::FIELD_DAY ]   = '29';
-        do_action( 'woocommerce_created_customer', $this->user_id, [], '' );
+        do_action( 'woocommerce_created_customer', $this->user_id, [], '' ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WooCommerce's own hook.
 
         $this->assertSame( [], $this->notices() );
     }
@@ -135,7 +159,7 @@ final class BirthdayNoticeTest extends WP_UnitTestCase {
     private function save( int $month, int $day ): void {
         $_POST[ BirthdayFields::FIELD_MONTH ] = $month > 0 ? (string) $month : '';
         $_POST[ BirthdayFields::FIELD_DAY ]   = $day > 0 ? (string) $day : '';
-        do_action( 'woocommerce_save_account_details', $this->user_id );
+        do_action( 'woocommerce_save_account_details', $this->user_id ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WooCommerce's own hook.
         $this->assertSame( 0, wc_notice_count( 'error' ) );
     }
 
@@ -188,6 +212,16 @@ final class BirthdayNoticeTest extends WP_UnitTestCase {
     private function date_bonus( \DateTimeImmutable $day ): void {
         global $wpdb;
 
-        $this->assertSame( 1, $wpdb->update( Table::name( 'ledger' ), [ 'created_at' => Dates::to_utc( $day ) ], [ 'user_id' => $this->user_id, 'source' => LedgerSource::BIRTHDAY ] ) );
+        $this->assertSame(
+            1,
+            $wpdb->update(
+                Table::name( 'ledger' ),
+                [ 'created_at' => Dates::to_utc( $day ) ],
+                [
+                    'user_id' => $this->user_id,
+                    'source'  => LedgerSource::BIRTHDAY,
+                ]
+            )
+        );
     }
 }

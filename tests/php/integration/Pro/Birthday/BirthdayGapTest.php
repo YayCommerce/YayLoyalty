@@ -140,7 +140,19 @@ final class BirthdayGapTest extends WP_UnitTestCase {
 
     private function campaign( int $days_before ): int {
         return ( new CampaignRepository() )->insert(
-            new Campaign( null, 'Birthday ' . $days_before, 'birthday-' . $days_before, CampaignTrigger::BIRTHDAY, Status::ACTIVE, 0, [ 'points' => 150, 'days_before' => $days_before ], [] )
+            new Campaign(
+                null,
+                'Birthday ' . $days_before,
+                'birthday-' . $days_before,
+                CampaignTrigger::BIRTHDAY,
+                Status::ACTIVE,
+                0,
+                [
+                    'points'      => 150,
+                    'days_before' => $days_before,
+                ],
+                []
+            )
         );
     }
 }
