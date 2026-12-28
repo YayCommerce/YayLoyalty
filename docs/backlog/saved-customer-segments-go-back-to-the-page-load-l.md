@@ -2,12 +2,13 @@
 id: BL-75
 title: Saved customer segments go back to the page-load list after leaving Customers
 kind: deferred
-status: open
+status: planned:P-42
 from: P-32
 affects: []
 default: 
 decision:
 created: 2026-12-23
+settled: 2026-12-28
 ---
 # BL-75 Saved customer segments go back to the page-load list after leaving Customers
 

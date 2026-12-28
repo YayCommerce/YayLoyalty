@@ -37,7 +37,7 @@ Done means the brief's four checks: a long Vietnamese name is saved at 60 letter
 **Not in this plan:** renaming a segment, the limits of 60 letters and 50 segments, a hint or counter under the field, bringing back segments that were never stored, other text limits (R-50).
 
 ## Tasks
-- [ ] T1 Cut the name after 60 letters instead of 60 bytes, and drop a space left at the end by the cut, in `sanitize_name()`. With its integration tests — `includes/Pro/Helpers/CustomerSegmentsHelper.php`, `tests/php/integration/Pro/Helpers/CustomerSegmentNameTest.php` (new) [size: S]
+- [x] T1 Cut the name after 60 letters instead of 60 bytes, and drop a space left at the end by the cut, in `sanitize_name()`. With its integration tests — `includes/Pro/Helpers/CustomerSegmentsHelper.php`, `tests/php/integration/Pro/Helpers/CustomerSegmentNameTest.php` (new) [size: S]
 - [ ] T2 Keep the first 60 letters of what is typed or pasted in the Segment name field. The limit and the cut sit next to the segments API client, which already mirrors the PHP helper. With its js test — `apps/admin/src/pro/customers/customer-segments.api.ts`, `apps/admin/src/pro/customers/CustomersSaveSegmentDialog.tsx`, `tests/js/pro/customers/segment-name-limit.test.tsx` (new) [size: S]
 - [ ] T3 Move the segment names row from candidate to covered and remove the byte `substr` question; correct the cause in the brief — `docs/knowledge/testing.md`, `docs/briefs/R-51-saved-segment-names-in-vietnamese-or-other-non-lat.md` [size: S]
 

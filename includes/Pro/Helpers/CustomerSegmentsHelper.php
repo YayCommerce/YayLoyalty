@@ -70,7 +70,10 @@ final class CustomerSegmentsHelper {
 
     /** Sanitises a name as storage does; the controller validates the result, since sanitize_text_field() can blank a tags-only string. */
     public static function sanitize_name( string $name ): string {
-        return substr( sanitize_text_field( $name ), 0, self::MAX_NAME_LENGTH );
+        // \X is a letter as read, accents included: a cut inside one makes a string the database refuses.
+        preg_match( '/^\X{0,' . self::MAX_NAME_LENGTH . '}/u', sanitize_text_field( $name ), $letters );
+
+        return rtrim( $letters[0] ?? '' );
     }
 
     /**
