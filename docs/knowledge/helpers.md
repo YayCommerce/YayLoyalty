@@ -1,7 +1,7 @@
 ---
 area: helpers
 updated: 2026-12-28
-updated_ref: ddd82efa
+updated_ref: ef13cbdf
 covers: [includes/Utils/, includes/Helpers/, includes/Database/Transaction.php, includes/Access/, includes/Services/, includes/Controllers/AbstractRestController.php, includes/Engine/Earning/, includes/Engine/Expiry/ExpiryRunner.php, includes/Engine/Emails/Emails.php, includes/Engine/Storefront/, includes/Engine/Points/, apps/admin/src/lib/, apps/admin/src/hooks/, apps/admin/src/components/layout/]
 ---
 
@@ -117,7 +117,7 @@ covers: [includes/Utils/, includes/Helpers/, includes/Database/Transaction.php, 
 - `useEditorSave` (`hooks/useEditorSave.ts`) and `useRouteLeaveGuard` (`hooks/useRouteLeaveGuard.tsx`): save, draft and leave-with-unsaved-changes flow.
 - `resolveQueryLoad` (`components/layout/resolve-query-load.tsx`) and `PageLayout` (`components/layout/PageLayout.tsx`): page loading states and header.
 - `useDebouncedSearchCommit` (`hooks/useDebouncedSearchCommit.ts`): search inputs.
-- `formatWPDate`, `formatStoredDate`, `utcToDate`, `dateToStored`, `formatWPCurrency`, `formatStoreNumber` (`lib/helpers/format.helper.ts`): every date and money display.
+- `formatWPDate`, `formatStoredDate`, `utcToDate`, `dateToStored`, `formatWPCurrency`, `formatStoreNumber` (`lib/helpers/format.helper.ts`): every date and money display. `storedToSiteParts` / `sitePartsToStored` turn a stored UTC datetime into the site-local date and time of a picker and back, daylight saving included; `formatLastDayBefore` names the last day before an exclusive end.
 - `lib/points-math/points-math.ts`: client copy of `PointsMath`.
 - `settleInChunks` (`lib/helpers/settle-in-chunks.helper.ts`), `setPaginatedRow` (`lib/helpers/paginated-row.helper.ts`), `useCsvExport` (`hooks/`): bulk writes, cache patching, CSV. `fetchCustomerIdsToAdjust` (`pages/customers/customers-page.matching-customers.ts`): a customer selection's ids, read once before a bulk write; never page the live list for one. Reading a CSV: `parseImportCsv`, `importIdForRows` (`pages/tools/tools-import.csv.ts`).
 
