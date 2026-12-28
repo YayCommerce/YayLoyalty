@@ -1,4 +1,5 @@
-import { MAX_MANUAL_POINTS, type CustomerListRow } from '@/lib/schema/customer.schema';
+import { isOverCharacterLimit } from '@/lib/helpers/text.helper';
+import { MAX_MANUAL_POINTS, MAX_REASON_LENGTH, type CustomerListRow } from '@/lib/schema/customer.schema';
 
 /** Pure derivations for the Adjust-points dialog, with no React. */
 
@@ -82,7 +83,8 @@ export type SubmitBlockers = {
   acknowledged?: boolean;
 };
 
-export type SubmitBlockerKey = 'amount' | 'amount_limit' | 'reason' | 'acknowledge' | 'stale' | 'unverified';
+export type SubmitBlockerKey =
+  'amount' | 'amount_limit' | 'reason' | 'reason_limit' | 'acknowledge' | 'stale' | 'unverified';
 
 /**
  * Every rule that blocks submit, in one place; submit is enabled when none apply.
@@ -94,6 +96,7 @@ export function submitBlockers(state: AdjustFormState, blockers: SubmitBlockers)
   if (state.amount <= 0) keys.push('amount');
   if (isOverPointsLimit(state.amount)) keys.push('amount_limit');
   if (state.reason.trim() === '') keys.push('reason');
+  if (isOverCharacterLimit(state.reason, MAX_REASON_LENGTH)) keys.push('reason_limit');
   if (blockers.isStale) keys.push('stale');
   if (blockers.isUnverified) keys.push('unverified');
   if (blockers.needsAcknowledgement && !blockers.acknowledged) keys.push('acknowledge');

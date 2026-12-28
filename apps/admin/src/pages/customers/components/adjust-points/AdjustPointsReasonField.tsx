@@ -1,4 +1,6 @@
-import { Field, FieldContent, FieldLabel } from '@/components/ui/field';
+import { characterLimitError, isOverCharacterLimit } from '@/lib/helpers/text.helper';
+import { MAX_REASON_LENGTH } from '@/lib/schema/customer.schema';
+import { Field, FieldContent, FieldError, FieldLabel } from '@/components/ui/field';
 import { Segmented, SegmentedItem } from '@/components/ui/segmented';
 import { Textarea } from '@/components/ui/textarea';
 import { REASON_LABEL, REASON_PLACEHOLDER, REASON_PRESETS } from '../customers-adjust-points.copy';
@@ -8,6 +10,7 @@ export function AdjustPointsReasonField({ reason, onChange }: { reason: string; 
   const presets = REASON_PRESETS();
   // An edited text matches no preset, so no tab shows as picked.
   const picked = presets.find((preset) => preset.text === reason)?.label ?? '';
+  const isOverLimit = isOverCharacterLimit(reason, MAX_REASON_LENGTH);
 
   return (
     <Field>
@@ -38,7 +41,12 @@ export function AdjustPointsReasonField({ reason, onChange }: { reason: string; 
           value={reason}
           onChange={(event) => onChange(event.target.value)}
           placeholder={REASON_PLACEHOLDER()}
+          aria-invalid={isOverLimit}
+          aria-describedby={isOverLimit ? 'adjust-points-reason-error' : undefined}
         />
+        {isOverLimit && (
+          <FieldError id="adjust-points-reason-error">{characterLimitError(MAX_REASON_LENGTH)}</FieldError>
+        )}
       </FieldContent>
     </Field>
   );
