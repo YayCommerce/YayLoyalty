@@ -2,7 +2,7 @@ import { __, _n, sprintf } from '@wordpress/i18n';
 
 import { formatWPCurrency } from '@/lib/helpers/format.helper';
 import { formatPoints } from '@/lib/helpers/points.helper';
-import type { WizardStep, WizardStepProps } from './setup-wizard.form';
+import { pointsName, type WizardStep, type WizardStepProps } from './setup-wizard.form';
 import { WizardSection, WizardStepHeading } from './WizardStepParts';
 
 type ReviewProgramStepProps = WizardStepProps & { onEdit: (step: WizardStep) => void };
@@ -16,7 +16,7 @@ export function ReviewProgramStep({ form, onEdit }: ReviewProgramStepProps) {
   const rows: { label: string; value: string; step: WizardStep }[] = [
     {
       label: __('Points are called', 'yayloyalty'),
-      value: `${v.pointsLabelSingular} · ${v.pointsLabelPlural}`,
+      value: `${pointsName(v, 'pointsLabelSingular')} · ${pointsName(v, 'pointsLabelPlural')}`,
       step: 1,
     },
     {

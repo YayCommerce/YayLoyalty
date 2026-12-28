@@ -1,7 +1,7 @@
 import { api } from '@/lib/api/api';
-import { Setup, setupSchema } from '@/lib/schema/setup.schema';
+import { setupSchema, SetupUpdate } from '@/lib/schema/setup.schema';
 
-export async function completeSetup(data: Setup) {
+export async function completeSetup(data: SetupUpdate) {
   return setupSchema.parse(await api.post('setup', { json: data }).json());
 }
 
