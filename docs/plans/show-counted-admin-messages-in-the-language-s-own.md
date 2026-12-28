@@ -1,7 +1,7 @@
 ---
 id: P-53
 title: Show counted admin messages in the language's own plural form
-status: in-progress
+status: done
 from: BS-41
 roadmap: R-55
 design:
