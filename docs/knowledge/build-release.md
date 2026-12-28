@@ -47,7 +47,7 @@ The Lite patch registers the shell at version `0.0.1`, so a full shell from anot
 
 Checks the zip, not the tree: root folder; manifest, versions and hashes; `includes/Pro/` absent (Lite) or present (Pro); one `assets/dist/admin/js/main.js` entry chunk; `PRO_BUNDLE_SENTINEL` absent from Lite and present in Pro; the Lite upsell copy kept; no Pro flag in localized data; `php -l` on every file; Lite names Pro only in the guarded seam in `includes/YayLoyalty.php` (the product name "YayMail Pro" is allowed anywhere); shell licensing stripped; text domain; no dev artifacts; header names the edition; `YAYLOYALTY_IS_DEVELOPMENT` false; one hard-coded inline Pro field gate (`custom_pages` in `DesignVisibilitySection.tsx`). With `YAYLOYALTY_WP_CLI` set it also boots the build headless; without it the boot check is reported as skipped and the zip still passes, unless `--require-boot` is given, which `run.sh` doesn't pass. The header of the script documents its env vars.
 
-The sentinel only proves whole Pro sections were tree-shaken. A deep `@/pro/...` import or a bare `<ProGate>` around Pro JSX ships Pro code that the validator doesn't see; only review catches it.
+The sentinel only proves `registerPro()` was dropped. A deep `@/pro/...` import or a bare `<ProGate>` around Pro JSX is caught earlier: the Lite build itself fails and names the files (`apps/admin/vite.lite-without-pro.ts`), so no zip is made. The validator can't see such code in a zip packed another way.
 
 ## CI (`.github/workflows/`)
 
