@@ -41,6 +41,30 @@ test.describe( 'Redeem points at the block checkout', { tag: '@flow-redeem-block
 		expect( balanceOf( customer ) ).toBe( 0 );
 	} );
 
+	test( 'points spent elsewhere stop the order once, with the new total', { tag: '@P-56' }, async ( { customerPage: page } ) => {
+		await page.goto( `/?add-to-cart=${ product }` );
+		await page.goto( '/cart/' );
+		const card = page.locator( '[data-yl-redeem]' );
+		await card.getByRole( 'checkbox', { name: /Points discount/ } ).check();
+		await card.getByRole( 'button', { name: 'Add rewards' } ).click();
+		const total = page.locator( '.wc-block-components-totals-footer-item' );
+		await expect( total ).toContainText( '$5.00' );
+		await page.goto( '/checkout/' );
+		await expect( total ).toContainText( '$5.00' );
+
+		setBalance( customer, 200 );
+		await page.getByRole( 'button', { name: 'Place Order' } ).click();
+		await expect( page.getByText( 'Your points discount changed from $5.00 to $2.00.' ).first() ).toBeVisible();
+		await expect( total ).toContainText( '$8.00' );
+		expect( balanceOf( customer ) ).toBe( 200 );
+
+		await page.getByRole( 'button', { name: 'Place Order' } ).click();
+		await expect( page ).toHaveURL( /order-received/ );
+		const order = new URL( page.url() ).pathname.split( '/' ).filter( Boolean ).pop() as string;
+		expect( wp( 'wc', 'shop_order', 'get', order, '--field=total', '--user=admin' ) ).toBe( '8.00' );
+		expect( balanceOf( customer ) ).toBe( 0 );
+	} );
+
 	test( 'a balance below the minimum cannot be ticked', async ( { customerPage: page } ) => {
 		setBalance( customer, 50 );
 		await page.goto( `/?add-to-cart=${ product }` );
