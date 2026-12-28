@@ -10,9 +10,12 @@ function fromMap(map: Record<string, string>): MultiSelectComboboxOption[] {
   return Object.entries(map).map(([value, label]) => ({ value, label }));
 }
 
-/** WP roles, slug => translated name. */
+/** WP roles, slug => translated name. The slug in the form the server stores and compares, Utils\Roles::keys(). */
 export function roleOptions(): MultiSelectComboboxOption[] {
-  return fromMap(window.yayLoyaltyMeta.wpMeta.roles);
+  return fromMap(window.yayLoyaltyMeta.wpMeta.roles).map((option) => ({
+    ...option,
+    value: option.value.toLowerCase().replace(/[^a-z0-9_-]/g, ''),
+  }));
 }
 
 /** Every registered WooCommerce gateway, id => admin title. */

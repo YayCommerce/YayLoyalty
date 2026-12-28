@@ -25,6 +25,7 @@ final class RewardConditionsEvaluatorTest extends TestCase {
                 $roles = [
                     7 => [ 'customer' ],
                     8 => [ 'wholesale' ],
+                    9 => [ 'Wholesale_VIP' ],
                 ];
 
                 return isset( $roles[ $user_id ] ) ? (object) [ 'roles' => $roles[ $user_id ] ] : false;
@@ -37,6 +38,12 @@ final class RewardConditionsEvaluatorTest extends TestCase {
 
         $this->assertTrue( $this->redeemable( $reward, $this->ctx( 8 ) ) );
         $this->assertFalse( $this->redeemable( $reward, $this->ctx( 7 ) ) );
+    }
+
+    /** @group P-56 */
+    public function test_a_role_with_capitals_matches_its_stored_form() {
+        $this->assertTrue( $this->redeemable( $this->reward( [ $this->role_in( 'wholesale_vip' ) ] ), $this->ctx( 9 ) ) );
+        $this->assertFalse( $this->redeemable( $this->reward( [ $this->role_in( 'wholesale' ) ] ), $this->ctx( 9 ) ) );
     }
 
     public function test_a_specific_customers_condition_decides_redeemability() {

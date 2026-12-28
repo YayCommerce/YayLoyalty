@@ -8,6 +8,7 @@ use YayLoyalty\Models\Reward;
 use YayLoyalty\Models\RewardCondition;
 use YayLoyalty\Models\RewardConditionSet;
 use YayLoyalty\Utils\ConditionMatch;
+use YayLoyalty\Utils\Roles;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -65,7 +66,7 @@ final class RewardConditionsEvaluator {
                     $roles = EarnContextFactory::user_roles( $user_id );
                 }
 
-                return self::in_set( $roles, $operator, $value );
+                return self::in_set( Roles::keys( $roles ), $operator, Roles::keys( (array) $value ) );
 
             case RewardConditionType::CUSTOMER_IDS:
                 return self::in_set( [ $user_id ], $operator, $value );

@@ -18,6 +18,11 @@ abstract class TestCase extends PolyfillTestCase {
 		Monkey\setUp();
 		Monkey\Functions\stubTranslationFunctions();
 		Monkey\Functions\stubEscapeFunctions();
+		Monkey\Functions\when( 'sanitize_key' )->alias(
+			static function ( $key ) {
+				return preg_replace( '/[^a-z0-9_\-]/', '', strtolower( (string) $key ) );
+			}
+		);
 	}
 
 	protected function tear_down() {
@@ -40,11 +45,6 @@ abstract class TestCase extends PolyfillTestCase {
 		Monkey\Functions\when( 'rest_sanitize_boolean' )->alias(
 			static function ( $value ) {
 				return is_string( $value ) ? ! in_array( strtolower( $value ), [ 'false', '0', '' ], true ) : (bool) $value;
-			}
-		);
-		Monkey\Functions\when( 'sanitize_key' )->alias(
-			static function ( $key ) {
-				return preg_replace( '/[^a-z0-9_\-]/', '', strtolower( (string) $key ) );
 			}
 		);
 		Monkey\Functions\when( 'sanitize_text_field' )->alias( 'trim' );
