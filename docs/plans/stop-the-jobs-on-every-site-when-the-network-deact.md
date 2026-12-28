@@ -49,7 +49,7 @@ from BS-43
 - A site that fails is logged, and the other sites are still done.
 
 ## Tasks
-- [ ] T1 Do today's single-site deactivation on every site when WordPress says the network is deactivating: `deactivate()` takes the network flag, and shares `activate_network()`'s paged loop, limited to the current network — `includes/Engine/ActDeact.php`, `tests/php/integration/Engine/ActDeactTest.php` (new) [size: S]
+- [x] T1 Do today's single-site deactivation on every site when WordPress says the network is deactivating: `deactivate()` takes the network flag, and shares `activate_network()`'s paged loop, limited to the current network — `includes/Engine/ActDeact.php`, `tests/php/integration/Engine/ActDeactTest.php` (new) [size: S]
 - [x] T2 Release held emails when `ExpiryRunner::schedule()` finds its daily job missing — `includes/Engine/Expiry/ExpiryRunner.php`, `tests/php/integration/Engine/ActDeactTest.php` (new, with T1) [size: S]
 - [ ] T3 Say what a network deactivation does and when held emails come back, and add the test to the Coverage table — `docs/knowledge/integrations.md`, `docs/knowledge/testing.md` [size: S]
 
