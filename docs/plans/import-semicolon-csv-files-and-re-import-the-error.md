@@ -1,7 +1,7 @@
 ---
 id: P-51
 title: Import semicolon CSV files and re-import the errors file
-status: in-progress
+status: done
 from: BS-39
 roadmap: R-53
 design:
