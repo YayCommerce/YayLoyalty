@@ -1,5 +1,8 @@
 import { dateI18n } from '@wordpress/date';
 
+/** What a CSV file puts between fields: Excel writes semicolons in many locales. */
+export type CsvSeparator = ',' | ';';
+
 const SIGNED_NUMBER = /^[+-]\d+(\.\d+)?$/;
 
 /**
@@ -13,14 +16,18 @@ function escapeFormula(text: string): string {
 }
 
 /** One cell: formulas escaped, then quoted only when it needs it, doubling any embedded quotes — RFC 4180. */
-export function csvField(value: string | number): string {
+export function csvField(value: string | number, separator: CsvSeparator = ','): string {
   const text = escapeFormula(String(value));
-  return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+  return text.includes(separator) || /["\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
 }
 
 /** A header line plus one line per row, every field through csvField(). */
-export function toCsv(header: readonly string[], rows: readonly (readonly (string | number)[])[]): string {
-  const lines = [header, ...rows].map((fields) => fields.map(csvField).join(','));
+export function toCsv(
+  header: readonly string[],
+  rows: readonly (readonly (string | number)[])[],
+  separator: CsvSeparator = ',',
+): string {
+  const lines = [header, ...rows].map((fields) => fields.map((value) => csvField(value, separator)).join(separator));
 
   // CRLF: RFC 4180's line ending, and what Excel expects.
   return lines.join('\r\n');
