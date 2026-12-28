@@ -42,7 +42,7 @@ covers: [includes/Utils/, includes/Helpers/, includes/Database/Transaction.php, 
 
 ## Money, points and dates (PHP)
 
-- `Utils\PointsMath::round_points|snap|floor_to_decimals|points_to_currency|pct_of|pct_delta` (`includes/Utils/PointsMath.php`): all points and money math.
+- `Utils\PointsMath::MAX_MANUAL_POINTS|round_points|snap|floor_to_decimals|points_to_currency|pct_of|pct_delta` (`includes/Utils/PointsMath.php`): all points and money math, and the most points an admin may type for one adjustment or grant.
 - `Utils\CurrencyRate::rate|from_base|to_base|base_decimals|current` (`includes/Utils/CurrencyRate.php`): every currency conversion.
 - `Utils\Dates::now|offset|to_utc|to_timestamp|site_day_to_utc|site_day_start|site_month_start|to_site_tz|to_site_date|is_valid` (`includes/Utils/Dates.php`): UTC storage, site-zone display.
 - `Helpers\SettingsHelper::points_label|points_label_plural|points_text|format_number` (`includes/Helpers/SettingsHelper.php`): shopper-facing "50 Points" copy in the store's number format.

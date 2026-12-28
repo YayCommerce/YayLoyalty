@@ -43,7 +43,7 @@ A number a merchant types or pastes by mistake can no longer turn into a wrong p
 - [x] T2 Show the limit in the Adjust points dialog, single and bulk. Add the SPA's copy of the limit and use it as the range of `adjustPointsSchema`; `submitBlockers()` gets a new key for an amount over it, adding or removing; `AdjustPointsAmountField` shows the message under the field and marks the input invalid. No footer hint, since the message is already on the field — `apps/admin/src/lib/schema/customer.schema.ts`, `apps/admin/src/pages/customers/components/customers-adjust-points.form-state.ts`, `apps/admin/src/pages/customers/components/customers-adjust-points.copy.ts`, `apps/admin/src/pages/customers/components/adjust-points/AdjustPointsAmountField.tsx`, `tests/js/pages/customers/adjust-points-limit.test.ts` (new) [size: S]
 - [x] T3 Show the limit in the order's Loyalty points box. `OrderMissingPoints::enqueue()` passes the limit and its message; the script checks it before sending — `includes/Engine/Admin/OrderMissingPoints.php`, `assets/admin/order-missing-points.js`, `tests/js/admin/order-missing-points.test.ts` (new) [size: S] [after: T1]
 - [ ] T4 Prove the dialog in a browser: two tests in the existing spec, one customer and bulk — `tests/e2e/specs/customer-adjust-points.spec.ts` [size: S] [after: T2]
-- [ ] T5 Name the new constant in the `PointsMath` line — `docs/knowledge/helpers.md` [size: S]
+- [x] T5 Name the new constant in the `PointsMath` line — `docs/knowledge/helpers.md` [size: S]
 
 ## Verify
 - `POST /customers/{id}/adjust` answers 400 and writes no ledger row for 1000000000, -1000000000, 15000000000000000000, -15000000000000000000 and 18446744073709555712, sent as raw JSON (integration)
