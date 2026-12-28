@@ -6,6 +6,7 @@ use YayLoyalty\Engine\Redemption\RedemptionService;
 use YayLoyalty\Engine\Rewards\ContextFactory;
 use YayLoyalty\Engine\Storefront\RedeemCard;
 use YayLoyalty\Repositories\CustomerRepository;
+use YayLoyalty\Repositories\RewardRepository;
 
 require_once __DIR__ . '/DeclinedPaymentTestCase.php';
 
@@ -18,6 +19,7 @@ final class ShownPointsTest extends DeclinedPaymentTestCase {
 
     public function tear_down() {
         $_POST = [];
+        $this->forget_the_points_discount();
         \WC_Cache_Helper::invalidate_cache_group( 'taxes' );
         parent::tear_down();
     }
@@ -90,7 +92,7 @@ final class ShownPointsTest extends DeclinedPaymentTestCase {
         $this->show_600_points( $before );
         $this->spend_elsewhere( $before - $now );
 
-        $refused = $this->pay_through_the_block( null, $shown );
+        $refused = $this->pay_through_the_block( null, self::shown( $shown ) );
 
         $this->assertSame( 409, $refused->get_status() );
         $this->assertStringContainsString( $notice, $refused->get_data()['message'] );
@@ -99,7 +101,7 @@ final class ShownPointsTest extends DeclinedPaymentTestCase {
         $this->assertSame( $total, $this->total() );
 
         $points = (int) round( ( 50 - $total ) * 100 );
-        $this->assertSame( 200, $this->pay_through_the_block( null, $points )->get_status() );
+        $this->assertSame( 200, $this->pay_through_the_block( null, self::shown( $points ) )->get_status() );
         $this->assertSame( [ $total ], array_column( ScriptedGateway::$attempts, 'total' ) );
         $this->assertSame( $now - $points, $this->balance() );
     }
@@ -109,12 +111,12 @@ final class ShownPointsTest extends DeclinedPaymentTestCase {
         $this->show_600_points( $before );
         $this->spend_elsewhere( $before - $now );
 
-        $errors = $this->classic_errors( $shown );
+        $errors = $this->classic_errors( self::shown( $shown ) );
 
         $this->assertCount( 1, $errors );
         $this->assertStringContainsString( $notice, $errors[0] );
         $this->assertSame( $total, $this->total() );
-        $this->assertSame( [], $this->classic_errors( (int) round( ( 50 - $total ) * 100 ) ) );
+        $this->assertSame( [], $this->classic_errors( self::shown( (int) round( ( 50 - $total ) * 100 ) ) ) );
     }
 
     public function test_a_lost_reward_and_changed_points_stop_once_with_the_rewards_message() {
@@ -123,10 +125,10 @@ final class ShownPointsTest extends DeclinedPaymentTestCase {
         $this->assertSame( 39.0, $this->total() );
         $this->spend_elsewhere( 950 );
 
-        $this->assertSame( [ RedemptionService::message_for( RedemptionService::REASON_REWARDS_REMOVED ) ], $this->classic_errors( 600 ) );
+        $this->assertSame( [ RedemptionService::message_for( RedemptionService::REASON_REWARDS_REMOVED ) ], $this->classic_errors( self::shown( 600 ) ) );
         $this->assertSame( 50.0, $this->total() );
-        $this->assertSame( [], $this->classic_errors( 0 ) );
-        $this->assertSame( 200, $this->pay_through_the_block( null, 0 )->get_status() );
+        $this->assertSame( [], $this->classic_errors( self::shown( 0 ) ) );
+        $this->assertSame( 200, $this->pay_through_the_block( null, self::shown( 0 ) )->get_status() );
         $this->assertSame( 50, $this->balance() );
     }
 
@@ -135,20 +137,20 @@ final class ShownPointsTest extends DeclinedPaymentTestCase {
         $this->spend_elsewhere( 950 );
         WC()->cart->calculate_totals();
 
-        $this->assertCount( 1, $this->classic_errors( 0 ) );
-        $this->assertSame( [], $this->classic_errors( 0 ) );
+        $this->assertCount( 1, $this->classic_errors( self::shown( 0 ) ) );
+        $this->assertSame( [], $this->classic_errors( self::shown( 0 ) ) );
     }
 
     public function test_unchanged_points_go_through() {
         $this->use_gateway( ScriptedGateway::APPROVE );
         $this->show_600_points( 1000 );
 
-        $this->assertSame( [], $this->classic_errors( 600 ) );
-        $this->assertSame( 200, $this->pay_through_the_block( null, 600 )->get_status() );
+        $this->assertSame( [], $this->classic_errors( self::shown( 600 ) ) );
+        $this->assertSame( 200, $this->pay_through_the_block( null, self::shown( 600 ) )->get_status() );
         $this->assertSame( 400, $this->balance() );
     }
 
-    public function test_a_request_without_the_shown_points_is_not_compared() {
+    public function test_a_request_without_the_shown_discount_is_not_compared() {
         $this->use_gateway( ScriptedGateway::APPROVE );
         $this->show_600_points( 1000 );
         $this->spend_elsewhere( 900 );
@@ -162,7 +164,7 @@ final class ShownPointsTest extends DeclinedPaymentTestCase {
         $this->show_600_points( 1000 );
         add_action( 'woocommerce_store_api_checkout_update_order_meta', fn() => $this->spend_elsewhere( 950 ) );
 
-        $refused = $this->pay_through_the_block( null, 600 );
+        $refused = $this->pay_through_the_block( null, self::shown( 600 ) );
 
         $this->assertSame( 409, $refused->get_status() );
         $this->assertStringNotContainsString( 'changed from', wp_json_encode( $refused->get_data() ) );
@@ -170,14 +172,57 @@ final class ShownPointsTest extends DeclinedPaymentTestCase {
         $this->assertSame( 50, $this->balance() );
     }
 
+    public function test_the_same_points_at_a_new_rate_stop_once() {
+        $this->use_gateway( ScriptedGateway::APPROVE );
+        $this->show_600_points( 1000 );
+        $this->set_rate( 200 );
+
+        $errors = $this->classic_errors( self::shown( 600 ) );
+        $this->assertCount( 1, $errors );
+        $this->assertStringContainsString( 'changed from $6.00 to $3.00.', $errors[0] );
+        $this->assertSame( 47.0, $this->total() );
+        $this->assertSame( [], $this->classic_errors( self::shown( 600, '3.00' ) ) );
+
+        $refused = $this->pay_through_the_block( null, self::shown( 600 ) );
+        $this->assertSame( 409, $refused->get_status() );
+        $this->assertStringContainsString( 'changed from $6.00 to $3.00.', $refused->get_data()['message'] );
+        $this->assertSame( 200, $this->pay_through_the_block( null, self::shown( 600, '3.00' ) )->get_status() );
+        $this->assertSame( [ 47.0 ], array_column( ScriptedGateway::$attempts, 'total' ) );
+        $this->assertSame( 400, $this->balance() );
+    }
+
+    public function test_the_notice_names_the_amount_the_page_showed() {
+        $this->show_600_points( 1000 );
+        $this->set_rate( 200 );
+        $this->spend_elsewhere( 600 );
+
+        $this->assertStringContainsString( 'changed from $6.00 to $2.00.', $this->classic_errors( self::shown( 600 ) )[0] );
+    }
+
+    /** @return array<string, array{0: array}> */
+    public function values_not_compared(): array {
+        return [
+            'another currency'  => [ self::shown( 600, '5.40', 'EUR' ) ],
+            'no value'          => [ [ 'points' => 600 ] ],
+            'an unreadable one' => [ self::shown( 600, 'x' ) ],
+        ];
+    }
+
+    /** @dataProvider values_not_compared */
+    public function test_money_that_cannot_be_compared_does_not_stop_the_order( array $shown ) {
+        $this->show_600_points( 1000 );
+
+        $this->assertSame( [], $this->classic_errors( $shown ) );
+    }
+
     public function test_a_short_retry_keeps_its_own_message() {
         $this->use_gateway( ScriptedGateway::DECLINE );
         $this->show_600_points( 1000 );
-        $this->pay_through_the_block( null, 600 );
+        $this->pay_through_the_block( null, self::shown( 600 ) );
         $this->spend_elsewhere( 800 );
 
-        $this->assertSame( [ RedemptionService::message_for( RedemptionService::REASON_DISCOUNT_REMOVED ) ], $this->classic_errors( 600 ) );
-        $this->assertSame( [], $this->classic_errors( 0 ) );
+        $this->assertSame( [ RedemptionService::message_for( RedemptionService::REASON_DISCOUNT_REMOVED ) ], $this->classic_errors( self::shown( 600 ) ) );
+        $this->assertSame( [], $this->classic_errors( self::shown( 0 ) ) );
     }
 
     /** A 50.00 cart asking for 600 points, and the rewards, from a shopper holding $balance. */
@@ -191,13 +236,30 @@ final class ShownPointsTest extends DeclinedPaymentTestCase {
         $this->pick( $reward_ids );
     }
 
+    /** What a merchant does while the page is open; the next request reads it afresh. */
+    private function set_rate( int $points_per_unit ): void {
+        $reward = $this->flexible();
+        $config = array_merge( $reward->get_config(), [ 'points_per_currency_unit' => $points_per_unit ] );
+        ( new RewardRepository() )->update( (int) $reward->get_id(), [ 'config' => wp_json_encode( $config ) ], [ '%s' ] );
+        $this->forget_the_points_discount();
+    }
+
     private function total(): float {
         return (float) WC()->cart->get_total( 'edit' );
     }
 
-    /** @return string[] What the classic checkout answers to a form that showed $shown_points. */
-    private function classic_errors( ?int $shown_points ): array {
-        $_POST   = null === $shown_points ? [] : [ 'yayloyalty_shown_points' => (string) $shown_points ];
+    /** What a page showing $points at 100 points per 1.00 sends, or at $value. */
+    private static function shown( int $points, ?string $value = null, string $currency = 'USD' ): array {
+        return [
+            'points'   => $points,
+            'value'    => $value ?? number_format( $points / 100, 2, '.', '' ),
+            'currency' => $currency,
+        ];
+    }
+
+    /** @return string[] What the classic checkout answers to a form that showed $shown. */
+    private function classic_errors( ?array $shown ): array {
+        $_POST   = null === $shown ? [] : [ 'yayloyalty_shown' => array_map( 'strval', $shown ) ];
         $service = $this->service();
         $errors  = new \WP_Error();
         // As WC_Checkout::process_checkout() does before it validates.

@@ -3,6 +3,8 @@ namespace YayTests\Integration\Engine\Redemption;
 
 use WP_UnitTestCase;
 use YayLoyalty\Engine\Redemption\CommitWriter;
+use YayLoyalty\Engine\Redemption\CouponProvider;
+use YayLoyalty\Engine\Redemption\RedemptionService;
 use YayLoyalty\Engine\Redemption\RewardCartLines;
 use YayLoyalty\Engine\Redemption\RewardShipping;
 use YayLoyalty\Engine\Redemption\Quoter;
@@ -131,5 +133,20 @@ abstract class FreeRewardTestCase extends WP_UnitTestCase {
 		$coupon->set_code( $reward->get_coupon_code() );
 		$coupon->set_discount( 0 );
 		$order->add_item( $coupon );
+	}
+
+	/** The plugin's own service reads the row once a request, and the whole run is one. */
+	protected function forget_the_points_discount(): void {
+		foreach ( $GLOBALS['wp_filter']['woocommerce_get_shop_coupon_data']->callbacks as $callbacks ) {
+			foreach ( $callbacks as $callback ) {
+				if ( is_array( $callback['function'] ) && $callback['function'][0] instanceof CouponProvider ) {
+					$service = new \ReflectionProperty( CouponProvider::class, 'service' );
+					$is_read = new \ReflectionProperty( RedemptionService::class, 'is_reward_read' );
+					$service->setAccessible( true );
+					$is_read->setAccessible( true );
+					$is_read->setValue( $service->getValue( $callback['function'][0] ), false );
+				}
+			}
+		}
 	}
 }

@@ -2,7 +2,6 @@
 namespace YayTests\Integration\Engine\Redemption;
 
 use YayLoyalty\Engine\Earning\Outcome;
-use YayLoyalty\Engine\Redemption\CouponProvider;
 use YayLoyalty\Engine\Redemption\RedemptionService;
 use YayLoyalty\Engine\Rewards\ContextFactory;
 use YayLoyalty\Engine\Storefront\RedeemCard;
@@ -434,21 +433,6 @@ final class TaxInclusiveCheckoutTest extends FreeRewardTestCase {
             [ '%s', '%s' ]
         );
         $this->forget_the_points_discount();
-    }
-
-    /** The plugin's own service reads the row once a request, and the whole run is one. */
-    private function forget_the_points_discount(): void {
-        foreach ( $GLOBALS['wp_filter']['woocommerce_get_shop_coupon_data']->callbacks as $callbacks ) {
-            foreach ( $callbacks as $callback ) {
-                if ( is_array( $callback['function'] ) && $callback['function'][0] instanceof CouponProvider ) {
-                    $service = new \ReflectionProperty( CouponProvider::class, 'service' );
-                    $is_read = new \ReflectionProperty( RedemptionService::class, 'is_reward_read' );
-                    $service->setAccessible( true );
-                    $is_read->setAccessible( true );
-                    $is_read->setValue( $service->getValue( $callback['function'][0] ), false );
-                }
-            }
-        }
     }
 
     private function points_code(): string {

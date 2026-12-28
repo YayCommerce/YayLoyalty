@@ -2,12 +2,13 @@
 id: BL-97
 title: Stop checkout when the points rate changes after the page is drawn
 kind: deferred
-status: open
+status: planned:P-56
 from: P-56
 affects: []
 default: 
 decision:
 created: 2026-12-28
+settled: 2026-12-28
 ---
 # BL-97 Stop checkout when the points rate changes after the page is drawn
 

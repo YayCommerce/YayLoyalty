@@ -7,6 +7,7 @@ use Automattic\WooCommerce\StoreApi\Schemas\V1\CheckoutSchema;
 use YayLoyalty\Engine\Points\Context as EarnContext;
 use YayLoyalty\Engine\Redemption\RedemptionService;
 use YayLoyalty\Engine\Redemption\SessionIntent;
+use YayLoyalty\Engine\Redemption\ShownDiscount;
 use YayLoyalty\Engine\Storefront\RedeemCard;
 use YayLoyalty\Helpers\DesignHelper;
 
@@ -45,8 +46,8 @@ final class StoreApiAdapter {
     /** Whether the running REST request places an order from the cart. */
     private bool $is_placing_order = false;
 
-    /** The points the page showed, sent with that request; null when it doesn't say. */
-    private ?int $shown_points = null;
+    /** The points discount the page showed, sent with that request; null when it doesn't say. */
+    private ?ShownDiscount $shown = null;
 
     /** Whether the running REST request pays for an existing order. */
     private bool $is_paying_order = false;
@@ -143,16 +144,23 @@ final class StoreApiAdapter {
     public function watch_place_order( $response, $handler, $request ) {
         $this->is_placing_order = self::is_store_request( $request, 'POST', 'checkout' );
         $this->is_paying_order  = self::is_store_request( $request, 'POST', 'checkout/\d+' );
-        $this->shown_points     = $this->is_placing_order ? self::shown_points( $request ) : null;
+        $this->shown            = $this->is_placing_order ? self::shown( $request ) : null;
 
         return $response;
     }
 
-    private static function shown_points( \WP_REST_Request $request ): ?int {
+    private static function shown( \WP_REST_Request $request ): ?ShownDiscount {
         $extensions = $request->get_param( 'extensions' );
-        $points     = is_array( $extensions ) ? $extensions[ self::EXT_NAMESPACE ]['shown_points'] ?? null : null;
 
-        return is_numeric( $points ) ? absint( $points ) : null;
+        $data = is_array( $extensions ) ? $extensions[ self::EXT_NAMESPACE ] ?? null : null;
+
+        return ShownDiscount::from_request(
+            [
+                'points'   => $data['shown_points'] ?? null,
+                'value'    => $data['shown_value'] ?? null,
+                'currency' => $data['shown_currency'] ?? null,
+            ]
+        );
     }
 
     /** @param mixed $request */
@@ -328,13 +336,20 @@ final class StoreApiAdapter {
      * @return array<string, array>
      */
     public function checkout_schema(): array {
-        return [
-            'shown_points' => [
-                'description' => __( 'Points the page showed as applied when the order was placed.', 'yayloyalty' ),
-                'type'        => [ 'integer', 'null' ],
+        // Not one nested object: WooCommerce fills its properties with 0 and '' when the request doesn't send it.
+        $property = static function ( string $type, string $description ): array {
+            return [
+                'description' => $description,
+                'type'        => [ $type, 'null' ],
                 'context'     => [],
                 'optional'    => true,
-            ],
+            ];
+        };
+
+        return [
+            'shown_points'   => $property( 'integer', __( 'Points the page showed as applied when the order was placed.', 'yayloyalty' ) ),
+            'shown_value'    => $property( 'string', __( 'Discount the page showed for those points, as a decimal string.', 'yayloyalty' ) ),
+            'shown_currency' => $property( 'string', __( 'Currency code of that discount.', 'yayloyalty' ) ),
         ];
     }
 
@@ -364,10 +379,10 @@ final class StoreApiAdapter {
         $user_id = RedemptionService::shopper_id();
 
         if ( $this->is_placing_order ) {
-            $shown = $this->shown_points;
+            $shown = $this->shown;
             // Compared once: a request that stops validates again for the cart it answers with, which has the new discount.
-            $this->shown_points = null;
-            $refusal            = $this->service->refuse_checkout( $cart, $user_id, $shown );
+            $this->shown = null;
+            $refusal     = $this->service->refuse_checkout( $cart, $user_id, $shown );
 
             if ( null !== $refusal ) {
                 $errors->add( 'yayloyalty_redeem_' . $refusal['key'], $refusal['message'] );

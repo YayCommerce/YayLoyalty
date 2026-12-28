@@ -556,25 +556,25 @@ final class RedemptionService {
      * the one the page showed, up or down. A stop that leaves no points to spend clears them from the session, unless an
      * unavailable reward is the cause, so placing the order again goes through at the total shown.
      *
-     * @param int|null $shown_points The points the page showed; null when the request doesn't say, which skips that check.
+     * @param ShownDiscount|null $shown The discount the page showed; null when the request doesn't say, which skips that check.
      * @return array{key: string, message: string}|null
      */
-    public function refuse_checkout( \WC_Cart $cart, ?int $user_id, ?int $shown_points ): ?array {
+    public function refuse_checkout( \WC_Cart $cart, ?int $user_id, ?ShownDiscount $shown ): ?array {
         $key        = $this->refusal_key( $cart, $user_id );
         $quote      = $this->quote( $cart, $user_id );
-        $is_changed = null !== $shown_points && $quote->get_points() !== $shown_points;
+        $is_changed = null !== $shown && $shown->differs_from( $quote->get_points(), $quote->get_value() );
 
         if ( null === $key && ! $is_changed ) {
             return null;
         }
 
-        if ( null !== $shown_points && 0 === $quote->get_points() && $this->intent->get() > 0 && self::REASON_REWARD_UNAVAILABLE !== $key ) {
+        if ( null !== $shown && 0 === $quote->get_points() && $this->intent->get() > 0 && self::REASON_REWARD_UNAVAILABLE !== $key ) {
             $this->intent->set( 0 );
             $cart->calculate_totals();
         }
 
         $has_own_message = in_array( $key, [ self::REASON_REWARDS_REMOVED, self::REASON_DISCOUNT_REMOVED, self::REASON_REWARD_UNAVAILABLE ], true );
-        $message         = $is_changed && ! $has_own_message ? $this->changed_message( $shown_points, $quote->get_value() ) : null;
+        $message         = $is_changed && ! $has_own_message ? $this->changed_message( $shown, $quote->get_value() ) : null;
 
         return [
             'key'     => null !== $message ? self::REASON_DISCOUNT_CHANGED : (string) $key,
@@ -582,11 +582,11 @@ final class RedemptionService {
         ];
     }
 
-    /** The old and new discount in money, or null when both read the same. */
-    private function changed_message( int $shown_points, float $value ): ?string {
+    /** The old and new discount in money, or null when both read the same. Points shown in another currency are priced at today's rate. */
+    private function changed_message( ShownDiscount $shown, float $value ): ?string {
         $reward = $this->quoted_reward();
-        $shown  = null === $reward ? 0.0 : Clamp::value_for( $shown_points, $reward, wc_get_price_decimals(), CurrencyRate::rate( CurrencyRate::current() ) );
-        $before = Text::plain( wc_price( $shown ) );
+        $priced = null === $reward ? 0.0 : Clamp::value_for( $shown->get_points(), $reward, wc_get_price_decimals(), CurrencyRate::rate( CurrencyRate::current() ) );
+        $before = Text::plain( wc_price( $shown->get_value() ?? $priced ) );
         $after  = Text::plain( wc_price( $value ) );
 
         if ( $before === $after ) {

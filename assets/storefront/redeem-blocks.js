@@ -92,24 +92,28 @@
     return (cart && cart.extensions && cart.extensions[config.namespace]) || undefined;
   }
 
-  var shownPoints = null;
+  var shown = null;
 
-  /** Place Order sends the points the page shows, so the server can tell when the discount changed since. */
-  function sendShownPoints() {
+  /** Place Order sends the discount the page shows, so the server can tell when the discount changed since. */
+  function sendShown() {
     var data = cartExtension();
     var checkoutStore = window.wp.data.dispatch("wc/store/checkout");
 
-    if (!data || data.applied === shownPoints || !checkoutStore || !checkoutStore.setExtensionData) {
+    if (!data || !checkoutStore || !checkoutStore.setExtensionData) {
+      return;
+    }
+
+    if (shown && shown.shown_points === data.applied && shown.shown_value === data.value && shown.shown_currency === data.currency) {
       return;
     }
 
     // Before the call: it notifies the subscribers again.
-    shownPoints = data.applied;
-    checkoutStore.setExtensionData(config.namespace, { shown_points: shownPoints });
+    shown = { shown_points: data.applied, shown_value: data.value, shown_currency: data.currency };
+    checkoutStore.setExtensionData(config.namespace, shown);
   }
 
   if (window.wp.data) {
-    window.wp.data.subscribe(sendShownPoints);
+    window.wp.data.subscribe(sendShown);
   }
 
   /** The applied rewards from the cart store: WooCommerce runs the `coupons` filter without the cart's extensions. */
