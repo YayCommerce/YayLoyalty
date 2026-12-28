@@ -2,6 +2,7 @@
 namespace YayLoyalty\Engine;
 
 use YayLoyalty\Database\Installer;
+use YayLoyalty\Engine\Earning\Listeners\ListenerGuard;
 use YayLoyalty\Engine\Emails\EmailQueue;
 use YayLoyalty\Engine\Expiry\ExpiryRunner;
 use YayLoyalty\Engine\Storefront\AccountMyPoints;
@@ -46,7 +47,11 @@ class ActDeact {
         }
 
         if ( function_exists( 'is_multisite' ) && is_multisite() && $network_wide ) {
-            self::activate_network();
+            self::on_every_site(
+                static function () {
+                    self::single_activate();
+                }
+            );
 
             return;
         }
@@ -55,16 +60,17 @@ class ActDeact {
     }
 
     /**
-     * Activates on every blog. Paged, because get_sites() defaults to 100 and would skip the rest silently.
+     * Runs $step on every site of this network. Paged, because get_sites() defaults to 100 and would skip the rest silently.
      * try/finally so a throw cannot leave the process on the wrong blog.
      */
-    private static function activate_network(): void {
+    private static function on_every_site( callable $step ): void {
         $paged    = 1;
         $per_page = 100;
 
         do {
             $blogs = get_sites(
                 [
+                    'network_id'    => get_current_network_id(),
                     'number'        => $per_page,
                     'offset'        => ( $paged - 1 ) * $per_page,
                     'fields'        => 'ids',
@@ -78,7 +84,7 @@ class ActDeact {
                 switch_to_blog( (int) $blog_id );
 
                 try {
-                    self::single_activate();
+                    $step();
                 } finally {
                     restore_current_blog();
                 }
@@ -112,7 +118,43 @@ class ActDeact {
         }
     }
 
-    public static function deactivate() {
+    public static function deactivate( bool $network_wide = false ) {
+        if ( ! is_multisite() || ! $network_wide ) {
+            self::single_deactivate();
+
+            return;
+        }
+
+        // Once WordPress has saved the plugin as off: a request on a cleaned site would schedule its jobs again before that.
+        add_action( 'update_site_option_active_sitewide_plugins', [ self::class, 'deactivate_network' ] );
+    }
+
+    /** Deactivates on every site of the network that no longer runs the plugin. A site that fails is logged and the rest go on. */
+    public static function deactivate_network(): void {
+        remove_action( 'update_site_option_active_sitewide_plugins', [ self::class, 'deactivate_network' ] );
+
+        self::on_every_site(
+            static function () {
+                ListenerGuard::run(
+                    'ActDeact',
+                    'deactivation failed on site #' . get_current_blog_id(),
+                    static function () {
+                        if ( self::is_running_here() ) {
+                            return;
+                        }
+
+                        if ( self::has_job_tables() ) {
+                            self::single_deactivate();
+                        } else {
+                            delete_option( AccountMyPoints::OPTION_REWRITE_VERSION );
+                        }
+                    }
+                );
+            }
+        );
+    }
+
+    protected static function single_deactivate() {
         // The next activation flushes the rewrite rules again.
         delete_option( AccountMyPoints::OPTION_REWRITE_VERSION );
 
@@ -120,6 +162,31 @@ class ActDeact {
 
         // Every job in the group, so a build's own jobs stop too; the next request after reactivation schedules them again.
         ExpiryRunner::unschedule_group();
+    }
+
+    /** Whether either edition is still active on this site, by its own activation or the network's. */
+    private static function is_running_here(): bool {
+        $active = array_merge(
+            (array) get_option( 'active_plugins', [] ),
+            array_keys( (array) get_site_option( 'active_sitewide_plugins', [] ) )
+        );
+
+        foreach ( $active as $plugin ) {
+            if ( '/yayloyalty.php' === substr( $plugin, -15 ) && file_exists( WP_PLUGIN_DIR . '/' . $plugin ) ) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /** False on a site of the network without WooCommerce. MySQL can store the name in lowercase. */
+    private static function has_job_tables(): bool {
+        global $wpdb;
+
+        $table = $wpdb->prefix . 'actionscheduler_actions';
+
+        return 0 === strcasecmp( $table, (string) $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( $table ) ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- a schema probe; WordPress has no API for it.
     }
 
     protected static function single_activate() {
