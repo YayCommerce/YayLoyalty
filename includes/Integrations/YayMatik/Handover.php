@@ -312,18 +312,71 @@ final class Handover {
         ];
     }
 
+    /**
+     * The Birthday points email as a workflow, from its current settings: what "Create with YayMatik" opens.
+     *
+     * @return array[] A template chain; [] when the email isn't registered (Lite).
+     */
+    public function points_birthday_draft(): array {
+        $email = ( $this->find_email )( self::BIRTHDAY_EMAIL_ID );
+
+        if ( ! $email ) {
+            return [];
+        }
+
+        $additional = self::merge_tags( (string) $email->get_option( 'additional_content' ), $email );
+
+        return [
+            [
+                'id'   => 'trigger',
+                'step' => 'yayloyalty_birthday_points',
+            ],
+            [
+                'id'     => 'email',
+                'step'   => 'send_email',
+                'config' => [
+                    'to'      => '{{ customer.email }}',
+                    'subject' => self::merge_tags( (string) $email->get_option( 'subject', $email->get_default_subject() ), $email ),
+                    'heading' => self::merge_tags( (string) $email->get_option( 'heading', $email->get_default_heading() ), $email ),
+                    'message' => self::birthday_message() . ( '' === trim( $additional ) ? '' : wpautop( $additional ) ),
+                ],
+            ],
+        ];
+    }
+
+    /** The template's body as merge-tag sentences: greeting, the birthday gift, the balance, the shop button. */
+    private static function birthday_message(): string {
+        $label = esc_html( SettingsHelper::points_label_plural() );
+        /* translators: 1: number of points, 2: the store's points label, e.g. "Points". */
+        $gift = '<strong>' . sprintf( _x( '%1$s %2$s', 'points amount', 'yayloyalty' ), '{{ trigger.points }}', $label ) . '</strong>';
+
+        /* translators: %s: points with label, e.g. "150 Points". */
+        $sentence = sprintf( esc_html__( 'To celebrate your birthday, we added %s to your account.', 'yayloyalty' ), $gift );
+
+        return '<p>' . self::greeting() . '</p><p>' . $sentence . '</p><p>' . self::balance_sentence( $label ) . '</p><p>{{ site.shop_button }}</p>';
+    }
+
+    /**
+     * "Your balance is now …", with the balance as a merge tag.
+     *
+     * @param string $label The escaped plural points label.
+     */
+    private static function balance_sentence( string $label ): string {
+        /* translators: 1: number of points, 2: the store's points label, e.g. "Points". */
+        $balance = sprintf( _x( '%1$s %2$s', 'points amount', 'yayloyalty' ), '{{ customer.yayloyalty_points }}', $label );
+
+        /* translators: %s: points with label, e.g. "120 Points". */
+        return sprintf( esc_html__( 'Your balance is now %s.', 'yayloyalty' ), '<strong>' . $balance . '</strong>' );
+    }
+
     /** The template's body as merge-tag sentences: greeting, what they earned, the balance, the shop button. */
     private static function earned_message(): string {
         $label = esc_html( SettingsHelper::points_label_plural() );
         /* translators: 1: number of points, 2: the store's points label, e.g. "Points". */
         $earned = '<strong>' . sprintf( _x( '%1$s %2$s', 'points amount', 'yayloyalty' ), '{{ trigger.points }}', $label ) . '</strong>';
-        /* translators: 1: number of points, 2: the store's points label, e.g. "Points". */
-        $balance = sprintf( _x( '%1$s %2$s', 'points amount', 'yayloyalty' ), '{{ customer.yayloyalty_points }}', $label );
 
         /* translators: %s: points with label, e.g. "50 Points". */
-        $sentence = sprintf( esc_html__( 'You earned %s.', 'yayloyalty' ), $earned ) . ' '
-            /* translators: %s: points with label, e.g. "120 Points". */
-            . sprintf( esc_html__( 'Your balance is now %s.', 'yayloyalty' ), '<strong>' . $balance . '</strong>' );
+        $sentence = sprintf( esc_html__( 'You earned %s.', 'yayloyalty' ), $earned ) . ' ' . self::balance_sentence( $label );
 
         return '<p>' . self::greeting() . '</p><p>' . $sentence . '</p><p>{{ site.shop_button }}</p>';
     }

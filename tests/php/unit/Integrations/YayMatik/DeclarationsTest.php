@@ -98,7 +98,7 @@ final class DeclarationsTest extends TestCase {
 
 		$birthday = $module->features[ Handover::BIRTHDAY_FEATURE ];
 		$this->assertSame( [ 'yayloyalty_birthday_points' ], $birthday['triggers'] );
-		$this->assertArrayNotHasKey( 'draft', $birthday );
+		$this->assertSame( 'points_birthday_draft', $birthday['draft'][1] );
 		$this->assertDoesNotMatchRegularExpression( '/\bpro\b/i', $birthday['label'] . implode( ' ', $birthday['ideas'] ) );
 	}
 

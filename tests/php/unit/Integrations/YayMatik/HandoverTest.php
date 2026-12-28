@@ -368,6 +368,49 @@ final class HandoverTest extends TestCase {
 		);
 	}
 
+	public function test_the_birthday_draft_from_the_default_settings() {
+		$this->given_settings( [] );
+
+		$this->assertSame(
+			[
+				[
+					'id'   => 'trigger',
+					'step' => 'yayloyalty_birthday_points',
+				],
+				[
+					'id'     => 'email',
+					'step'   => 'send_email',
+					'config' => [
+						'to'      => '{{ customer.email }}',
+						'subject' => '[{{ site.name }}]: Happy birthday! Here are your points',
+						'heading' => 'Happy birthday!',
+						'message' => '<p>Hi {{ customer.first_name | default: "there" }},</p><p>To celebrate your birthday, we added <strong>{{ trigger.points }} points</strong> to your account.</p><p>Your balance is now <strong>{{ customer.yayloyalty_points }} points</strong>.</p><p>{{ site.shop_button }}</p>',
+					],
+				],
+			],
+			$this->birthday_draft( [] )
+		);
+	}
+
+	public function test_the_birthday_draft_maps_the_merchants_text() {
+		$this->given_settings( [ 'points_label_plural' => 'Stars' ] );
+
+		$config = $this->birthday_draft(
+			[
+				'subject'            => '{points} {points_label} for you',
+				'additional_content' => 'Love, {site_title}',
+			]
+		)[1]['config'];
+
+		$this->assertSame( '{{ trigger.points }} Stars for you', $config['subject'] );
+		$this->assertStringContainsString( '<strong>{{ trigger.points }} Stars</strong>', $config['message'] );
+		$this->assertStringEndsWith( '<p>Love, {{ site.name }}</p>', $config['message'] );
+	}
+
+	public function test_no_birthday_email_gives_no_birthday_draft() {
+		$this->assertSame( [], ( new Handover( static fn() => null ) )->points_birthday_draft(), 'Lite has no Birthday points email.' );
+	}
+
 	public function test_the_earned_draft_maps_the_balance_and_the_merchants_text() {
 		$this->given_settings( [ 'points_label_plural' => 'Stars' ] );
 
@@ -396,6 +439,13 @@ final class HandoverTest extends TestCase {
 	 */
 	private function draft( array $saved ): array {
 		return ( new Handover( $this->find_email( $saved, '[{site_title}]: Your {points_label} expire soon', 'Your {points_label} expire soon' ) ) )->points_expiring_draft();
+	}
+
+	/**
+	 * @param array<string, string> $saved The email's saved WooCommerce settings.
+	 */
+	private function birthday_draft( array $saved ): array {
+		return ( new Handover( $this->find_email( $saved, '[{site_title}]: Happy birthday! Here are your points', 'Happy birthday!' ) ) )->points_birthday_draft();
 	}
 
 	/**
