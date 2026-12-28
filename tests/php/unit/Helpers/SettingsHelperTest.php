@@ -126,4 +126,27 @@ final class SettingsHelperTest extends TestCase {
 			$written
 		);
 	}
+
+	/** @group P-54 */
+	public function test_default_names_follow_a_language_switch_that_leaves_the_site_locale_alone() {
+		$locale = 'en_US';
+		\Brain\Monkey\Functions\when( 'get_locale' )->justReturn( 'vi' );
+		\Brain\Monkey\Functions\when( 'determine_locale' )->alias(
+			static function () use ( &$locale ) {
+				return $locale;
+			}
+		);
+		\Brain\Monkey\Functions\when( '__' )->alias(
+			static function ( $text ) use ( &$locale ) {
+				return 'vi' === $locale ? "vi:$text" : $text;
+			}
+		);
+
+		$this->assertSame( 'points', SettingsHelper::points_label_plural() );
+
+		$locale = 'vi';
+
+		$this->assertSame( 'vi:points', SettingsHelper::points_label_plural() );
+		$this->assertSame( 'vi:point', SettingsHelper::points_label( 1 ) );
+	}
 }

@@ -1,10 +1,9 @@
 import type { UseFormReturn } from 'react-hook-form';
-import { __ } from '@wordpress/i18n';
 
 import { rateFromSpend, ratePair } from '@/lib/helpers/points.helper';
 import { ROUNDING, roundPoints } from '@/lib/points-math/points-math';
 import { DEFAULT_CAMPAIGN_CONFIG } from '@/lib/schema/campaign.schema';
-import type { Setup } from '@/lib/schema/setup.schema';
+import type { SetupUpdate } from '@/lib/schema/setup.schema';
 
 export type WizardStep = 1 | 2 | 3 | 4 | 5;
 
@@ -44,15 +43,16 @@ export type SetupForm = {
 export type WizardStepProps = { form: UseFormReturn<SetupForm> };
 
 /**
- * Mirrors Reward::default_config() and SettingsHelper::get_default_settings()'s labels, the source of truth.
- * The first-run values. Earning comes from DEFAULT_CAMPAIGN_CONFIG.
+ * The first-run values. The names are the store's, in the site language; earning comes from
+ * DEFAULT_CAMPAIGN_CONFIG; the rest mirrors Reward::default_config(), the source of truth.
  */
 export function setupDefaults(): SetupForm {
+  const { settings } = window.yayLoyaltyAdmin;
   const earn = ratePair(DEFAULT_CAMPAIGN_CONFIG.purchase.points_per_unit as number);
 
   return {
-    pointsLabelSingular: __('point', 'yayloyalty'),
-    pointsLabelPlural: __('points', 'yayloyalty'),
+    pointsLabelSingular: settings.points_label_singular,
+    pointsLabelPlural: settings.points_label_plural,
     earnPoints: earn.points,
     earnSpend: earn.amount,
     signupEnabled: true,
@@ -67,10 +67,27 @@ export function setupDefaults(): SetupForm {
   };
 }
 
-export function toSetupPayload(form: SetupForm): Setup {
+type NameField = 'pointsLabelSingular' | 'pointsLabelPlural';
+
+/** A name as shoppers will see it: an emptied one is never saved, so the suggestion stands. */
+export function pointsName(typed: string, field: NameField): string {
+  return typed.trim() || setupDefaults()[field];
+}
+
+/**
+ * The wizard's answers. A name left as suggested is not sent: once stored, it would stop following the site language.
+ * One sent by `failed`, an attempt that ended in an error, is sent again: it may have been stored before the error.
+ */
+export function toSetupPayload(form: SetupForm, failed?: SetupUpdate): SetupUpdate {
+  const suggested = setupDefaults();
+  const nameToSend = (field: NameField, key: 'points_label_singular' | 'points_label_plural') => {
+    const name = pointsName(form[field], field);
+    return name !== suggested[field] || failed?.[key] ? name : undefined;
+  };
+
   return {
-    points_label_singular: form.pointsLabelSingular,
-    points_label_plural: form.pointsLabelPlural,
+    points_label_singular: nameToSend('pointsLabelSingular', 'points_label_singular'),
+    points_label_plural: nameToSend('pointsLabelPlural', 'points_label_plural'),
     // An amount of 0 has no rate; both rates below send 0 so the server refuses it rather than store a guess.
     purchase: { points_per_unit: rateFromSpend(form.earnSpend, form.earnPoints) ?? 0 },
     signup: { enabled: form.signupEnabled, points: form.signupPoints },

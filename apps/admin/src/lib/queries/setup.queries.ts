@@ -3,14 +3,14 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { completeSetup, dismissSetup } from '@/lib/api/setup.api';
 import { DESIGN_QUERIES } from '@/lib/queries/design.queries';
 import { SETTINGS_QUERIES } from '@/lib/queries/settings.queries';
-import type { Setup } from '@/lib/schema/setup.schema';
+import type { SetupUpdate } from '@/lib/schema/setup.schema';
 
 /** "Turn on my program": every screen the wizard wrote into reads fresh data afterwards. */
 export function useCompleteSetupMutation() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationKey: ['setup', 'complete'],
-    mutationFn: (data: Setup) => completeSetup(data),
+    mutationFn: (data: SetupUpdate) => completeSetup(data),
     onSuccess: async () => {
       queryClient.invalidateQueries({ queryKey: ['campaign'] });
       queryClient.invalidateQueries({ queryKey: ['reward'] });

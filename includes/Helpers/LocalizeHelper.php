@@ -17,7 +17,7 @@ class LocalizeHelper {
     public static function get_admin_data() {
         $admin_data = array_merge(
             [
-                'settings' => SettingsHelper::get_settings(),
+                'settings' => self::settings_in_site_language(),
                 'design'   => DesignHelper::get_design(),
             ],
             Capabilities::payload()
@@ -29,6 +29,18 @@ class LocalizeHelper {
          * @param array<string, mixed> $admin_data Settings, design and the capability payload.
          */
         return apply_filters( 'yayloyalty_localize_admin_data', $admin_data );
+    }
+
+    /** The default point names as the storefront shows them, not in the admin's own language. */
+    private static function settings_in_site_language(): array {
+        $switched = switch_to_locale( get_locale() );
+        $settings = SettingsHelper::get_settings();
+
+        if ( $switched ) {
+            restore_previous_locale();
+        }
+
+        return $settings;
     }
 
     public static function get_meta() {

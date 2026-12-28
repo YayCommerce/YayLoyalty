@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-/** Mirrors SetupService::payload(), the source of truth. POST /setup takes it and returns the saved values. */
+/** Mirrors SetupService::payload(), the source of truth. POST /setup returns the saved values in it. */
 export const setupSchema = z.object({
   points_label_singular: z.string(),
   points_label_plural: z.string(),
@@ -18,4 +18,8 @@ export const setupSchema = z.object({
   brand_color: z.string(),
 });
 
-export type Setup = z.infer<typeof setupSchema>;
+type Setup = z.infer<typeof setupSchema>;
+type PointsNames = 'points_label_singular' | 'points_label_plural';
+
+/** What POST /setup takes: a name is there only when the merchant changed it. */
+export type SetupUpdate = Omit<Setup, PointsNames> & Partial<Pick<Setup, PointsNames>>;

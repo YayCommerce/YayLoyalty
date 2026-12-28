@@ -1,7 +1,7 @@
 ---
 area: testing
 updated: 2026-12-28
-updated_ref: ff062ea1
+updated_ref: d06c19b5
 covers: [tests/php/, tests/js/, tests/unit/, tests/integration/, tests/bootstrap.php, phpunit.xml.dist, phpunit-integration.xml.dist, tests/e2e/.wp-env.json]
 ---
 
@@ -26,7 +26,7 @@ Run one test with `vendor/bin/phpunit -c tests/php/unit.xml.dist --filter <Name>
 
 - `tests/php/unit/bootstrap.php`: Composer autoload, `ABSPATH`, and an autoloader for `YayLoyalty\` → `includes/` (Composer autoloads only `vendor-prefixed/`).
 - `YayTests\Unit\TestCase`: Brain Monkey with translation and escaping stubs; `apply_filters()` returns its value, so a unit test runs as **Lite** (no Pro filters).
-  - `given_settings( $saved )`: stubs the `yayloyalty_settings` option, `get_locale`, `rest_sanitize_boolean`, `sanitize_key`, `sanitize_text_field`, and clears `SettingsHelper`'s static cache. Anything that reads `SettingsHelper::get_settings()` or `ExpiryPolicy::current()` needs it.
+  - `given_settings( $saved )`: stubs the `yayloyalty_settings` option, `determine_locale`, `rest_sanitize_boolean`, `sanitize_key`, `sanitize_text_field`, and clears `SettingsHelper`'s static cache. Anything that reads `SettingsHelper::get_settings()` or `ExpiryPolicy::current()` needs it.
   - `given_batch_mode_is_available()`: makes `batch` a runnable expiry mode, as Pro does through `yayloyalty_expiry_modes`.
 - `tests/php/integration/bootstrap.php`: loads WooCommerce and `yayloyalty.php` on `muplugins_loaded`, runs `WC_Install::install()`. The plugin's own `Installer` creates its tables on `plugins_loaded`, before any test transaction. That is a fresh install, which stores the program off, so the bootstrap deletes `yayloyalty_settings` to start every test from the defaults (program on); `tests/e2e/bin/setup-env.sh` turns it on for the e2e site.
 - `tests/php/integration/Engine/Redemption/FreeRewardTestCase.php`: a signed-in customer with 1,000 points and an empty cart; `reward()` stores a live Pro reward, `product()`, `pick()` runs the totals as the redeem endpoints do, `order()` builds the order checkout leaves for a free product and free shipping (optionally with a paid line), `commit_writer()`.
@@ -64,6 +64,7 @@ Run one test with `vendor/bin/phpunit -c tests/php/unit.xml.dist --filter <Name>
 | `LotService::record` open and take order | unit | critical | `tests/php/unit/Services/LotServiceTest.php` @baseline | `includes/Services/LotService.php` |
 | `RewardCoupons::percent_for_cap`, `in_currency` | unit | critical | `tests/php/unit/Engine/Redemption/RewardCouponsTest.php` @baseline | `includes/Engine/Redemption/RewardCoupons.php` (fix `6342a296`) |
 | Points and coupon rewards on prices entered with tax: card, order and points agree on both checkouts for home, VAT-exempt and foreign shoppers; the quote base against WooCommerce's own totals | integration | critical | `tests/php/integration/Engine/Redemption/TaxInclusiveCheckoutTest.php` @P-39 | `includes/Engine/Rewards/ContextFactory.php`, `includes/Engine/Redemption/RewardCoupons.php` |
+| `SettingsHelper::get_settings`: the default names follow a language switch inside one request | unit | important | `tests/php/unit/Helpers/SettingsHelperTest.php` @P-54 | `includes/Helpers/SettingsHelper.php` |
 | `SettingsHelper::validate`, `sanitize_output`, `is_valid`, `update_settings` | unit | critical | `tests/php/unit/Helpers/SettingsHelperTest.php` @baseline | `includes/Helpers/SettingsHelper.php` |
 | `GuestOrders::is_past_limit` | unit | critical | `tests/php/unit/Engine/Earning/GuestOrdersTest.php` @P-24 | `includes/Engine/Earning/GuestOrders.php` |
 | `GuestOrders::settle`, the claim link and the guest line | integration | critical | `tests/php/integration/Engine/Earning/GuestOrderEarningTest.php` @P-24 | `includes/Engine/Earning/GuestOrders.php`, `includes/Engine/Storefront/` |
@@ -173,7 +174,7 @@ Run one test with `vendor/bin/phpunit -c tests/php/unit.xml.dist --filter <Name>
 | SPA `api.ts` plain-permalink URLs, error messages | js | important | candidate | `apps/admin/src/lib/api/api.ts` |
 | SPA `fetchAllPages` | js | important | candidate | `apps/admin/src/lib/api/paginated.ts` |
 | SPA expiry settings form | js | important | candidate | `apps/admin/src/pages/settings/expiry-settings.form.ts` |
-| SPA setup wizard form | js | important | candidate | `apps/admin/src/components/setup-wizard/setup-wizard.form.ts` |
+| SPA setup wizard: only changed point names are sent, an emptied one shows its suggestion | js | important | `tests/js/components/setup-wizard/setup-wizard.form.test.ts` @P-54 | `apps/admin/src/components/setup-wizard/setup-wizard.form.ts` |
 | Lite build fails when `src/pro/` code is left in it, and names the files | js | important | `tests/js/build/lite-without-pro.test.ts` @P-48 | `apps/admin/vite.lite-without-pro.ts` |
 
 ## Open questions from the scouts
