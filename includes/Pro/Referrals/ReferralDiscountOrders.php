@@ -9,7 +9,7 @@ defined( 'ABSPATH' ) || exit;
 final class ReferralDiscountOrders {
 
     /** Statuses that give the discount back, or never took it. A trashed order is in no list wc_get_order_statuses() returns. */
-    private const NOT_A_USE = [ 'failed', 'cancelled', 'checkout-draft' ];
+    private const NOT_A_USE = [ 'wc-failed', 'wc-cancelled', 'wc-checkout-draft' ];
 
     /**
      * The friend's orders that carry $code, besides $exclude_order_id and an order $cart is only trying to pay again.
@@ -22,14 +22,10 @@ final class ReferralDiscountOrders {
             return [];
         }
 
-        $statuses = array_map(
-            static fn( string $status ): string => preg_replace( '/^wc-/', '', $status ),
-            array_keys( wc_get_order_statuses() )
-        );
-        $orders   = wc_get_orders(
+        $orders = wc_get_orders(
             [
                 'customer_id' => $friend_user_id,
-                'status'      => array_values( array_diff( $statuses, self::NOT_A_USE ) ),
+                'status'      => array_values( array_diff( array_keys( wc_get_order_statuses() ), self::NOT_A_USE ) ),
                 'limit'       => -1,
             ]
         );
