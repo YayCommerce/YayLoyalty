@@ -1,7 +1,7 @@
 ---
 id: P-45
 title: Birthday points come at least 12 months apart
-status: in-progress
+status: done
 from: BS-34
 roadmap: R-58
 design:
@@ -35,6 +35,8 @@ A shopper who changes their birthday after a Birthday bonus gets no second one u
 - **One method gives the next birthday that can be paid, for the run and for the line on save** (user, BS-34), so the two can't disagree.
 - **The line shows on Account details only, not on registration** (developer): the picture shows it there.
 - **The date in the line is never before today** (developer): when Award early has already begun, the next run pays.
+- **The last bonus never counts as later than the birthday it paid** (developer, from the review): a run that crosses midnight would otherwise cost the shopper the next year's bonus.
+- **The line on save shows only to a shopper a live campaign would pay** (developer, from the review), and its date uses only those campaigns' Award early.
 
 **Keeps working:** a bonus paid before the update under the year key isn't paid again; each campaign's own Award early window; erased customers; saving the same birthday again; clearing the birthday.
 
@@ -82,18 +84,18 @@ Assumptions, confirmed by the user:
 
 ## Verify
 Integration tests set the bonus row's date themselves: the runner's test day doesn't change the time the ledger stores.
-- The next birthday after a bonus: 31 December then 1 January skips to the year after; the same birthday a year later is not skipped, with or without Award early; no bonus yet skips nothing (unit)
-- 29 February: from March 2027 the next is 29 February 2028, 28 February is not a due day for it, and with 7 days early it is due from 22 February 2028; paid in June 2027 and changed to it, the next is 2032 (unit)
-- Paid on 29 February 2028 and changed to 28 February: 28 February 2029 is paid (unit)
-- Paid on 31 December and changed to 1 January: the run on 1 January writes no ledger row, and the run a year later writes one (integration)
-- Paid on the day last year with Award early at 0, then raised to 7: this year's run pays 7 days early, once (integration)
-- Paid early on 26 December 2025 for 2 January 2026 under the old key `2026`: nothing more on 27 December 2025; changed to 30 December, the run on 30 December 2026 pays (integration)
-- On a UTC+7 site, a bonus stored at 18:00 UTC on 14 June counts as 15 June: the run on the next 15 June pays, and a birthday moved to 14 June isn't paid that year (integration)
-- Saving a changed birthday shows the 12-month line with the date the run then pays on; 29 February shows its own line; a first birthday, an unchanged one, a cleared one and a change the 12 months don't affect show none (integration)
-- `yayh test run unit` → exit 0
-- `yayh test run integration` → exit 0
-- `vendor/bin/phpcs includes/Pro/Birthday` → exit 0
-- My Account › Account details: after a bonus, change the birthday to a date that comes sooner and save. One line shows with the next date, next to "Account details changed successfully.", and reads well at 375px wide (manual)
+- ✅ The next birthday after a bonus: 31 December then 1 January skips to the year after; the same birthday a year later is not skipped, with or without Award early; no bonus yet skips nothing (unit) — proof: `yayh test run unit --id=P-45` → OK (17 tests, 34 assertions)
+- ✅ 29 February: from March 2027 the next is 29 February 2028, 28 February is not a due day for it, and with 7 days early it is due from 22 February 2028; paid in June 2027 and changed to it, the next is 2032 (unit) — proof: `yayh test run unit --id=P-45` → OK (17 tests, 34 assertions)
+- ✅ Paid on 29 February 2028 and changed to 28 February: 28 February 2029 is paid (unit) — proof: `yayh test run unit --id=P-45` → OK (17 tests, 34 assertions)
+- ✅ Paid on 31 December and changed to 1 January: the run on 1 January writes no ledger row, and the run a year later writes one (integration) — proof: `yayh test run integration --id=P-45` → OK (11 tests, 45 assertions)
+- ✅ Paid on the day last year with Award early at 0, then raised to 7: this year's run pays 7 days early, once (integration) — proof: `yayh test run integration --id=P-45` → OK (11 tests, 45 assertions)
+- ✅ Paid early on 26 December 2025 for 2 January 2026 under the old key `2026`: nothing more on 27 December 2025; changed to 30 December, the run on 30 December 2026 pays (integration) — proof: `yayh test run integration --id=P-45` → OK (11 tests, 45 assertions)
+- ✅ On a UTC+7 site, a bonus stored at 18:00 UTC on 14 June counts as 15 June: the run on the next 15 June pays, and a birthday moved to 14 June isn't paid that year (integration) — proof: `yayh test run integration --id=P-45` → OK (11 tests, 45 assertions)
+- ✅ Saving a changed birthday shows the 12-month line with the date the run then pays on; 29 February shows its own line; a first birthday, an unchanged one, a cleared one and a change the 12 months don't affect show none (integration) — proof: `yayh test run integration --id=P-45` → OK (11 tests, 45 assertions)
+- ✅ `yayh test run unit` → exit 0
+- ✅ `yayh test run integration` → exit 0
+- ✅ `vendor/bin/phpcs includes/Pro/Birthday` → exit 0
+- ✅ My Account › Account details: after a bonus, change the birthday to a date that comes sooner and save. One line shows with the next date, next to "Account details changed successfully.", and reads well at 375px wide (manual) — proof: headless browser at 375px on the wp-env site → "Birthday points come once every 12 months. Your next ones arrive on January 3, 2028." under the save message
 
 ## Risks
 - **A shopper loses a bonus they are due.** The likeliest mistake is one day off at exactly 12 months: the same birthday every year must always pass. The unit and UTC+7 cases guard it.
