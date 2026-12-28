@@ -2,12 +2,13 @@
 id: BL-96
 title: Import balances damages accented letters in a CSV not saved as UTF-8
 kind: deferred
-status: open
+status: planned:P-51
 from: R-53
 affects: []
 default: 
 decision:
 created: 2026-12-28
+settled: 2026-12-28
 ---
 # BL-96 Import balances damages accented letters in a CSV not saved as UTF-8
 

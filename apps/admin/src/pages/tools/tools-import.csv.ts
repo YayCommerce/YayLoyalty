@@ -9,7 +9,10 @@ export interface ImportCsvRow extends ImportRowInput {
   duplicate: boolean;
 }
 
-export type ImportCsvError = 'empty' | 'missing_columns' | 'too_many_rows';
+/** What reading a file as UTF-8 leaves for each letter saved in another encoding. */
+const UNREADABLE = '\uFFFD';
+
+export type ImportCsvError = 'empty' | 'missing_columns' | 'too_many_rows' | 'unreadable';
 
 export type ImportCsvResult =
   { rows: ImportCsvRow[]; separator: CsvSeparator; error: null } | { error: ImportCsvError };
@@ -106,6 +109,9 @@ export function parseImportCsv(text: string): ImportCsvResult {
 
   if (rows.length === 0) return { error: 'empty' };
   if (rows.length > MAX_IMPORT_ROWS) return { error: 'too_many_rows' };
+  if (rows.some((row) => row.email.includes(UNREADABLE) || row.note.includes(UNREADABLE))) {
+    return { error: 'unreadable' };
+  }
 
   return { rows, separator, error: null };
 }

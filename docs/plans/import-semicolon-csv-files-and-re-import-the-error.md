@@ -33,10 +33,11 @@ A merchant whose spreadsheet saves CSV files with semicolons can import balances
 - **The formula guard stays** (the user, 2026-12-28): a note starting with `=`, `+`, `-` or `@` comes back with a leading `'`, as does one of these after a separator inside the note. Reading a file drops that quote from points and email only, so a fixed `-1,000` imports.
 - **The test files are made here, in the format Excel writes: UTF-8 with a BOM, CRLF line ends, quotes only where needed** (the user has no real file, 2026-12-28). The report says a file saved by Excel itself was not tried.
 - **Every "In the browser" check is run live, on Pro and on a Free copy without `includes/Pro`, with the downloaded file read and the database checked** (the user, 2026-12-28). One that can't be run is reported as not verified.
+- **A file with damaged letters in the email or note column is refused, not guessed at** (the user, 2026-12-28, BL-96): a CSV doesn't say its encoding, and a wrong guess would save wrong letters unseen. This is the one exception to "a comma file that imported in 1.1.1 still imports": such a file did import, with the damaged note.
 
 **Keeps working:** the import id, so a file imported before the update still shows "Already imported"; the other four CSV exports, byte for byte; the sample CSV, with commas.
 
-**Not in this plan:** tabs, .xlsx, thousands separators and translated column names (brief); files not saved as UTF-8 (BL-96).
+**Not in this plan:** tabs, .xlsx, thousands separators and translated column names (brief).
 
 ## Picture
 From BS-39.
@@ -67,6 +68,7 @@ Assumptions, accepted:
 - [x] T4 Add the round trip to the import spec: a semicolon file with a bad row, Download errors CSV, fix, import again — `tests/e2e/specs/tools-import.spec.ts` [size: S]
 - [x] T5 Document the separator and the new tests — `docs/knowledge/helpers.md`, `docs/knowledge/testing.md`, `docs/knowledge/e2e.md` [size: S]
 - [x] T6 Keep long names and the phone layout on the screen (BL-94, added on the user's request on 2026-12-28): names wrap in the Rewards and Campaigns lists, page titles wrap, the quick reasons in Adjust points become two rows on a phone, and the import preview's filter scrolls inside its card — `apps/admin/src/components/layout/PageLayout.tsx`, `apps/admin/src/pro/campaigns/CampaignTable.tsx`, `apps/admin/src/pro/rewards/RewardTableRow.tsx`, `apps/admin/src/pages/customers/components/adjust-points/AdjustPointsReasonField.tsx`, `apps/admin/src/pages/tools/ToolsImportPreview.tsx` [size: S]
+- [x] T7 Refuse a file whose email or note column holds letters not saved as UTF-8 (BL-96, added on the user's request on 2026-12-28), and say how to save it. JS tests — `apps/admin/src/pages/tools/tools-import.csv.ts`, `apps/admin/src/pages/tools/tools-page.copy.ts`, `tests/js/lib/tools-import.csv.test.ts` [size: S]
 
 ## Verify
 - ✅ The same data with commas and with semicolons gives the same rows and the same import id, with a BOM, CRLF and trailing empty columns too (js) — proof: `yayh test run js` → passed
@@ -88,6 +90,7 @@ Assumptions, accepted:
 - ✅ In the browser: an errors file with points `-1,000` and `+1,000` imports once the comma is removed, and a formula after a comma in a note is written as text — proof: live script and database read on Pro and Free, both separators → as written
 - ✅ In the browser, 191-character names, with and without spaces: whole in the Rewards and Campaigns lists with no sideways scroll at 1300px, and whole in the campaign editor and performance titles at 1300px and 375px; a short name's row keeps its size — proof: measured on the old and new Pro builds → 2384px and 2416px of sideways scroll before, 0 after; short row 52px on both
 - ✅ In the browser at 375px: Adjust points doesn't scroll sideways and every quick reason can be picked, also with longer labels; the import filter stays in its card and its last option can be used — proof: measured with screenshots on Pro and Free → dialog 374px in 341px before, nothing over after
+- ✅ In the browser: German, Vietnamese and Polish files saved in their Windows encodings, and a German one from an old Mac, are refused with "Some letters in this file can't be read. In Excel, save it as "CSV UTF-8" and choose it again." and nothing is sent; the same German and Vietnamese text in UTF-8 imports whole; a file with only plain letters, or with damaged letters only in a column the import doesn't use, still imports — proof: live script and database read on Pro and Free → 9 of 9 on each; the old build saved the note as "Gr��e aus K�ln"
 
 ## Risks
 - A comma file read as semicolons would import wrong notes or points. Commas are tried first, and semicolons only for a file that is refused today.

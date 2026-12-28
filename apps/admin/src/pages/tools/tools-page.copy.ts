@@ -39,6 +39,11 @@ export function csvError(error: ImportCsvError): string {
         __('This file has more than %s rows. Split it into smaller files.', 'yayloyalty'),
         formatCount(MAX_IMPORT_ROWS),
       );
+    case 'unreadable':
+      return __(
+        'Some letters in this file can\'t be read. In Excel, save it as "CSV UTF-8" and choose it again.',
+        'yayloyalty',
+      );
     default:
       return __('This file has no rows to import.', 'yayloyalty');
   }

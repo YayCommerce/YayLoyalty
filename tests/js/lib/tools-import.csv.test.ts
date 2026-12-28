@@ -115,3 +115,23 @@ describe('parseImportCsv with semicolons @P-51', () => {
     ]);
   });
 });
+
+describe('parseImportCsv with a file not saved as UTF-8 @P-51', () => {
+  // As Excel's plain "CSV" writes it: one byte a letter. Then read as the import reads a file.
+  const saved = (text: string) => new TextDecoder().decode(Buffer.from(text, 'latin1'));
+
+  test.each([',', ';'])('refuses damaged letters in a note or an email, split on %s', (separator) => {
+    const parse = (...fields: string[]) =>
+      parseImportCsv(saved(`email${separator}points${separator}note\n${fields.join(separator)}`));
+
+    expect(parse('ann@example.com', '5', 'Grüße').error).toBe('unreadable');
+    expect(parse('jörg@example.com', '5', '').error).toBe('unreadable');
+    expect(parse('ann@example.com', '5', 'Hello').error).toBeNull();
+  });
+
+  test('ignores damaged letters in a column the import does not use', () => {
+    const result = parseImportCsv(saved('name;email;points;größe\nJörg;ann@example.com;5;ü'));
+
+    expect(result).toMatchObject({ error: null, rows: [{ email: 'ann@example.com', points: '5', note: '' }] });
+  });
+});
