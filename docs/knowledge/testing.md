@@ -1,7 +1,7 @@
 ---
 area: testing
 updated: 2026-12-28
-updated_ref: 5bdb85c0
+updated_ref: 2e02bb42
 covers: [tests/php/, tests/js/, tests/unit/, tests/integration/, tests/bootstrap.php, phpunit.xml.dist, phpunit-integration.xml.dist, tests/e2e/.wp-env.json]
 ---
 
@@ -160,7 +160,9 @@ Run one test with `vendor/bin/phpunit -c tests/php/unit.xml.dist --filter <Name>
 | `DesignCoercion::coerce`, `DesignHelper::update_design` | unit | important | candidate | `includes/Helpers/` |
 | `LauncherVisibility::is_visible` | unit | important | candidate | `includes/Engine/Storefront/LauncherVisibility.php` |
 | `EmailThrottle` | unit | important | candidate | `includes/Engine/Emails/EmailThrottle.php` |
-| `CustomerSegmentsHelper` names: duplicates, limit, length | unit | important | candidate | `includes/Pro/Helpers/CustomerSegmentsHelper.php` |
+| A segment name keeps its first 60 letters in any language and is stored; a real duplicate is refused | integration | important | `tests/php/integration/Pro/Helpers/CustomerSegmentNameTest.php` @P-50 | `includes/Pro/Helpers/CustomerSegmentsHelper.php` |
+| The Segment name field stops at 60 letters, and waits for an input method to finish | js | important | `tests/js/pro/customers/segment-name-limit.test.tsx` @P-50 | `apps/admin/src/pro/customers/CustomersSaveSegmentDialog.tsx` |
+| `CustomerSegmentsHelper`: the limit of 50 segments | unit | important | candidate | `includes/Pro/Helpers/CustomerSegmentsHelper.php` |
 | `Installer::maybe_upgrade` lock | integration | important | candidate | `includes/Database/Installer.php` |
 | `Capabilities::migrate`, `defaults` | integration | important | candidate | `includes/Access/Capabilities.php` |
 | SPA `api.ts` plain-permalink URLs, error messages | js | important | candidate | `apps/admin/src/lib/api/api.ts` |
@@ -172,7 +174,6 @@ Run one test with `vendor/bin/phpunit -c tests/php/unit.xml.dist --filter <Name>
 ## Open questions from the scouts
 
 - `LotService::rebuild` with a positive balance and no positive ledger rows opens no lot, so SUM(open) ≠ balance; its docblock says the oldest lot absorbs the gap.
-- `CustomerSegmentsHelper::sanitize_name` truncates with byte `substr` although names may be multibyte.
 - `ConfigSpec` `int` / `number` accept `INF` when no max is set (`ConditionValueRules::is_int_like`).
 - `Installer::acquire_lock` never reclaims a lock row whose value is 0 or non-numeric.
 - `SettingsHelper::sanitize_output` reads a corrupt stored limit of 0 as "no limit".

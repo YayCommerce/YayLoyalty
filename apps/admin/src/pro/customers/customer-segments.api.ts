@@ -68,6 +68,14 @@ export async function saveSegment(name: string, filters: SavedSegment['filters']
   return parseSegments(payload);
 }
 
+/**
+ * The first 60 letters, by the same pattern as CustomerSegmentsHelper::sanitize_name(), so the field shows what is saved.
+ * `maxLength` counts UTF-16 units and Intl.Segmenter's rules differ from PHP's.
+ */
+export function limitSegmentName(name: string): string {
+  return /^(?:.\p{M}*(?:\u200D.\p{M}*)*){0,60}/su.exec(name)?.[0] ?? '';
+}
+
 /** `name` goes in the JSON body, not the URL: it is arbitrary text. */
 export async function removeSegment(name: string): Promise<SavedSegment[]> {
   const payload = await api.delete('customers/segments', { json: { name } }).json();
