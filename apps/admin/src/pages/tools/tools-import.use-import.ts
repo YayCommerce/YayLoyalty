@@ -5,6 +5,7 @@ import { getApiErrorMessage, isAbortError } from '@/lib/api/api';
 import { SessionExpiredError } from '@/lib/api/session';
 import { APPLY_CHUNK, applyImport, ImportRowInput, PREVIEW_CHUNK, previewImport } from '@/lib/api/tools.api';
 import type { CsvSeparator } from '@/lib/helpers/csv.helper';
+import { invalidatePointsViews } from '@/lib/queries/customer.queries';
 import type { ImportPreviewRow } from '@/lib/schema/tools-import.schema';
 import { ImportCsvRow, importIdForRows, parseImportCsv, readCsvFile } from './tools-import.csv';
 import { csvError, previewFailed, readFailed } from './tools-page.copy';
@@ -101,8 +102,7 @@ export function useToolsImport() {
 
   /** Even a partly failed import moved real balances. */
   function refreshBalances() {
-    void queryClient.invalidateQueries({ queryKey: ['customer'] });
-    void queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+    invalidatePointsViews(queryClient);
   }
 
   /** `includeEarlier` also imports the customers already imported from another file. */
