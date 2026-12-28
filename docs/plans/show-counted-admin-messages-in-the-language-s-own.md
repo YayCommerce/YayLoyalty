@@ -42,7 +42,7 @@ Done means (from the R-55 brief):
 ## Tasks
 - [x] T1 Send the language's plural rule and keep each text's context in `use_mo_file_for_script_translations()`: `plural_forms` in the `''` entry from a well-formed `Plural-Forms` header, entries keyed by `Translation_Entry::key()`. Cover it with an integration test that loads small Vietnamese and Russian MO files it writes to a temporary folder with WordPress's `MO` class — `includes/Engine/Register/RegisterFacade.php`, `tests/php/integration/Engine/Register/ScriptTranslationsTest.php` (new) [size: S]
 - [x] T2 Keep the English rule for untranslated counted messages, with a JS test — `apps/admin/src/lib/untranslated-plurals.ts` (new), `apps/admin/src/main.tsx`, `apps/admin/package.json`, `tests/js/lib/untranslated-plurals.test.ts` (new), `tests/js/vitest.config.mjs` [size: S]
-- [ ] T3 Say in the docs that the plural rule and context come from the MO file too, and add the test to the Coverage table — `docs/knowledge/admin-spa.md`, `docs/knowledge/testing.md` [size: S]
+- [x] T3 Say in the docs that the plural rule and context come from the MO file too, and add the test to the Coverage table — `docs/knowledge/admin-spa.md`, `docs/knowledge/testing.md` [size: S]
 
 ## Verify
 - [ ] With a Russian or Vietnamese file loaded, the filter's JSON holds that file's plural rule and every plural form (integration)

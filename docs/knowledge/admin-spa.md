@@ -19,7 +19,7 @@ React 18, TypeScript, Vite, react-router (hash router), TanStack Query, react-ho
 - Handles are in `Engine/Register/ScriptName.php`. Any handle containing `yayloyalty/module/` gets `type="module"`; rename it and the bundle stops loading.
 - PHP localizes `window.yayLoyaltyMeta` (WP URLs, REST root and nonce, plugin meta, WooCommerce currency/countries) and `window.yayLoyaltyAdmin` (settings, design, the user's capabilities) — `Helpers/LocalizeHelper.php`, typed in `src/types/localize.type.ts`. Both are filterable; Pro adds `segments` and `has_subscriptions` (WooCommerce Subscriptions is active). **There is no Pro flag in localized data.**
 - The localized `segments` only seed `useSavedSegments()` (`src/pro/customers/customer-segments.queries.ts`), the one list the Customers picker and the Delete tier dialog read; a save or remove stores the server's answer there. The page works out by itself that a chosen tier was deleted, by its absence from the loaded `GET /tiers`.
-- Script translations are served from the plugin's MO file (`pre_load_script_translations` in `RegisterFacade.php`).
+- Script translations are served from the plugin's MO file (`pre_load_script_translations` in `RegisterFacade.php`), with its `Plural-Forms` rule and each text's context, so `_n` follows the language. `src/lib/untranslated-plurals.ts` keeps an untranslated `_n` on the English rule.
 
 ## API bridge
 
