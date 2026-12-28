@@ -1,7 +1,7 @@
 ---
 area: testing
 updated: 2026-12-28
-updated_ref: ddd82efa
+updated_ref: 6e6a5726
 covers: [tests/php/, tests/js/, tests/unit/, tests/integration/, tests/bootstrap.php, phpunit.xml.dist, phpunit-integration.xml.dist, tests/e2e/.wp-env.json]
 ---
 
@@ -71,6 +71,7 @@ Run one test with `vendor/bin/phpunit -c tests/php/unit.xml.dist --filter <Name>
 | `LedgerService` lot invariant, idempotent earn, correction, `import`, `adjust_once` | integration | critical | `tests/php/integration/Services/LedgerServiceTest.php` @baseline @P-8 | `includes/Services/LedgerService.php` |
 | Tier points: `window_total()` override, before-refund total, closed period with restores | integration | critical | `tests/integration/Repositories/LedgerWindowTotalTest.php` @P-9 | `includes/Repositories/LedgerRepository.php` |
 | Pro tier refund rule (`refund_move`, `ledger_policy`) and the evaluator per mode | unit + integration | critical | `tests/unit/Pro/TierDecisionTest.php`, `tests/integration/Services/TierEvaluatorTest.php` @P-9 (older suites: run one file at a time in wp-env) | `includes/Pro/Services/TierDecision.php`, `TierEvaluator.php` |
+| Birthday bonuses 12 months apart: the next birthday (Feb 29 too), the run across an edited birthday, old year keys and a UTC+7 site, the line on save | unit + integration | critical | `tests/php/unit/Pro/Birthday/BirthdayWindowTest.php`, `tests/php/integration/Pro/Birthday/BirthdayGapTest.php`, `BirthdayNoticeTest.php` @P-45 | `includes/Pro/Birthday/` |
 | The daily tier run clears gone customers, never blocks real ones, rechecks a floor's end | integration | critical | `tests/php/integration/Pro/Tiers/TierRunnerTest.php` @P-34 | `includes/Pro/Services/TierRunner.php`, `TierEvaluator.php` |
 | Adjust `adjust_tier` sent only when set | js | important | `tests/js/lib/api/customer-adjust.api.test.ts` @P-9 | `apps/admin/src/lib/api/customer.api.ts` |
 | `CssSanitizer::clean`: imports, outside `url()`, escape and comment bypasses, `</style`, cleaned on read | unit | critical | `tests/php/unit/Helpers/CssSanitizerTest.php` @P-15 | `includes/Helpers/CssSanitizer.php` |

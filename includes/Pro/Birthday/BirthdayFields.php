@@ -1,8 +1,13 @@
 <?php
 namespace YayLoyalty\Pro\Birthday;
 
+use YayLoyalty\Engine\Earning\EarningService;
 use YayLoyalty\Engine\Earning\ProgramGate;
+use YayLoyalty\Engine\Points\ContextFactory;
+use YayLoyalty\Engine\Points\PointsEngine;
+use YayLoyalty\Engine\Points\Result;
 use YayLoyalty\Enums\CampaignTrigger;
+use YayLoyalty\Models\Campaign;
 use YayLoyalty\Repositories\CampaignRepository;
 use YayLoyalty\Repositories\CustomerRepository;
 use YayLoyalty\Utils\Dates;
@@ -19,6 +24,9 @@ final class BirthdayFields {
     /** @var bool Whether the Account details field was printed, so the fallback hook doesn't print it twice. */
     private $is_edit_account_rendered = false;
 
+    /** @var \DateTimeImmutable|null */
+    private $site_today;
+
     public const FIELD_MONTH = 'yayloyalty_birthday_month';
 
     public const FIELD_DAY = 'yayloyalty_birthday_day';
@@ -29,6 +37,11 @@ final class BirthdayFields {
      */
     private const SELECT_STYLE = 'appearance: menulist-button; background-image: none; width: 100%;';
 
+    /** @param \DateTimeImmutable|null $site_today The site-calendar day a birthday is saved on; null for today. */
+    public function __construct( ?\DateTimeImmutable $site_today = null ) {
+        $this->site_today = $site_today;
+    }
+
     public function register(): void {
         add_action( 'woocommerce_register_form', [ $this, 'render_register' ] );
         add_filter( 'woocommerce_registration_errors', [ $this, 'validate' ] );
@@ -38,7 +51,7 @@ final class BirthdayFields {
         add_action( 'woocommerce_edit_account_form_fields', [ $this, 'render_edit_account' ] );
         add_action( 'woocommerce_edit_account_form', [ $this, 'render_edit_account' ] );
         add_action( 'woocommerce_save_account_details_errors', [ $this, 'validate' ] );
-        add_action( 'woocommerce_save_account_details', [ $this, 'save' ] );
+        add_action( 'woocommerce_save_account_details', [ $this, 'save_account_details' ] );
     }
 
     /** Whether customers are asked for a birthday: a birthday campaign is live. */
@@ -101,6 +114,93 @@ final class BirthdayFields {
         } catch ( \Throwable $e ) {
             Log::error( 'BirthdayFields', sprintf( 'saving the birthday of user %d failed: %s', (int) $user_id, $e->getMessage() ) );
         }
+    }
+
+    /** Stores the birthday from Account details, and says when the next bonus arrives when a changed one makes that later than expected. */
+    public function save_account_details( $user_id ): void {
+        $customers = new CustomerRepository();
+        $before    = $customers->find_by_user_id( (int) $user_id );
+
+        $this->save( $user_id );
+
+        $after = $customers->find_by_user_id( (int) $user_id );
+        $month = null !== $after ? $after->get_birthday_month() : null;
+        $day   = null !== $after ? $after->get_birthday_day() : null;
+
+        if ( null === $month || null === $day ) {
+            return;
+        }
+
+        if ( null !== $before && $before->get_birthday_month() === $month && $before->get_birthday_day() === $day ) {
+            return;
+        }
+
+        try {
+            $notice = $this->next_bonus_notice( (int) $user_id, $month, $day );
+        } catch ( \Throwable $e ) {
+            $notice = null;
+            Log::error( 'BirthdayFields', sprintf( 'the next birthday bonus of user %d failed: %s', (int) $user_id, $e->getMessage() ) );
+        }
+
+        if ( null !== $notice ) {
+            wc_add_notice( $notice, 'notice' );
+        }
+    }
+
+    /** Null when the next birthday is paid as anyone would expect, or this customer earns no birthday points. */
+    private function next_bonus_notice( int $user_id, int $month, int $day ): ?string {
+        $from = $this->next_run_day();
+        $next = BirthdayWindow::next( $month, $day, $from, BirthdayHandler::last_bonus_day( $user_id ) );
+
+        if ( $next['date'] > BirthdayWindow::next( $month, $day, $from )['date'] ) {
+            /* translators: %s: the date the next birthday points arrive. */
+            $text = __( 'Birthday points come once every 12 months. Your next ones arrive on %s.', 'yayloyalty' );
+        } elseif ( 2 === $month && 29 === $day ) {
+            /* translators: %s: the date the next birthday points arrive. */
+            $text = __( 'February 29 birthdays earn points in leap years only. Your next ones arrive on %s.', 'yayloyalty' );
+        } else {
+            return null;
+        }
+
+        $arrivals = [];
+
+        foreach ( self::paying_campaigns( $user_id ) as $campaign ) {
+            $arrives = Dates::to_utc( max( $from, $next['date']->modify( '-' . BirthdayHandler::days_before( $campaign ) . ' days' ) ) );
+
+            // One scheduled to end before that day won't pay.
+            if ( $campaign->is_live_at( max( Dates::now(), $arrives ) ) ) {
+                $arrivals[] = $arrives;
+            }
+        }
+
+        return [] === $arrivals ? null : sprintf( $text, esc_html( Dates::to_site_date( min( $arrivals ) ) ) );
+    }
+
+    /** The site-calendar day of the next birthday run: tomorrow once today's has run, so a date it missed isn't promised. */
+    private function next_run_day(): \DateTimeImmutable {
+        $today = $this->site_today ?? Dates::site_day_start( Dates::now() );
+        $next  = function_exists( 'as_next_scheduled_action' ) ? as_next_scheduled_action( BirthdayRunner::RUN_ACTION ) : false;
+
+        // True while it runs, false when none is scheduled yet: today either way.
+        return is_int( $next ) && Dates::site_day_start( gmdate( Dates::MYSQL_FORMAT, $next ) ) > $today ? $today->modify( '+1 day' ) : $today;
+    }
+
+    /**
+     * The live campaigns that would pay this customer on a birthday: none when a gate or the conditions refuse them.
+     *
+     * @return Campaign[]
+     */
+    private static function paying_campaigns( int $user_id ): array {
+        $ctx = ContextFactory::from_user( $user_id, Dates::now(), [ BirthdayHandler::EXTRA_DAYS_UNTIL => 0 ] );
+
+        if ( null !== EarningService::gate_reason( CampaignTrigger::BIRTHDAY, $ctx ) ) {
+            return [];
+        }
+
+        return array_map(
+            static fn( Result $result ): Campaign => $result->get_campaign(),
+            PointsEngine::build( new CampaignRepository() )->evaluate_each( CampaignTrigger::BIRTHDAY, $ctx )
+        );
     }
 
     /** Whether a posted birthday field holds no real date while the field is offered. */

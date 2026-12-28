@@ -4,28 +4,30 @@ namespace YayLoyalty\Pro\Birthday;
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Birthday date maths on site-calendar days. A Feb 29 birthday is kept on Feb 28 in other years,
- * so it is paid every year rather than one year in four.
+ * Birthday date maths on site-calendar days. A Feb 29 birthday comes in leap years only, never on Feb 28.
  */
 final class BirthdayWindow {
 
     /**
-     * The next occurrence of a birthday on or after $site_today: its year, which keys the award, and the days to it.
+     * The next birthday that can be paid, on or after $site_today: its date and the days to it. Never one less than
+     * 12 months after the last bonus.
      *
-     * @return array{year: int, days_until: int}
+     * @param \DateTimeImmutable|null $last_bonus_day The site-calendar day of the last bonus; null when there is none.
+     * @return array{date: \DateTimeImmutable, days_until: int}
      */
-    public static function next( int $month, int $day, \DateTimeImmutable $site_today ): array {
+    public static function next( int $month, int $day, \DateTimeImmutable $site_today, ?\DateTimeImmutable $last_bonus_day = null ): array {
         $today = $site_today->setTime( 0, 0 );
-        $year  = (int) $today->format( 'Y' );
-        $date  = self::occurrence( $month, $day, $year, $today );
+        $from  = null === $last_bonus_day ? $today : max( $today, self::a_year_after( $last_bonus_day ) );
+        $year  = (int) $from->format( 'Y' );
 
-        if ( $date < $today ) {
+        while ( ! checkdate( $month, $day, $year ) || $today->setDate( $year, $month, $day ) < $from ) {
             ++$year;
-            $date = self::occurrence( $month, $day, $year, $today );
         }
 
+        $date = $today->setDate( $year, $month, $day );
+
         return [
-            'year'       => $year,
+            'date'       => $date,
             'days_until' => (int) $today->diff( $date )->days,
         ];
     }
@@ -40,35 +42,22 @@ final class BirthdayWindow {
         $days  = [];
 
         for ( $offset = 0; $offset <= $days_before; $offset++ ) {
-            $date  = $today->modify( '+' . $offset . ' days' );
-            $month = (int) $date->format( 'n' );
-            $day   = (int) $date->format( 'j' );
+            $date = $today->modify( '+' . $offset . ' days' );
 
             $days[] = [
-                'month' => $month,
-                'day'   => $day,
+                'month' => (int) $date->format( 'n' ),
+                'day'   => (int) $date->format( 'j' ),
             ];
-
-            if ( 2 === $month && 28 === $day && ! self::is_leap( (int) $date->format( 'Y' ) ) ) {
-                $days[] = [
-                    'month' => 2,
-                    'day'   => 29,
-                ];
-            }
         }
 
         return $days;
     }
 
-    private static function occurrence( int $month, int $day, int $year, \DateTimeImmutable $today ): \DateTimeImmutable {
-        if ( 2 === $month && 29 === $day && ! self::is_leap( $year ) ) {
-            $day = 28;
-        }
+    /** The same day a year later; Feb 28 after Feb 29, where PHP would roll over to Mar 1. */
+    private static function a_year_after( \DateTimeImmutable $day ): \DateTimeImmutable {
+        $is_feb_29 = '02-29' === $day->format( 'm-d' );
 
-        return $today->setDate( $year, $month, $day );
-    }
-
-    private static function is_leap( int $year ): bool {
-        return checkdate( 2, 29, $year );
+        // Midnight last: a day whose clocks change at midnight starts at 01:00, which must not carry over.
+        return $day->setDate( (int) $day->format( 'Y' ) + 1, (int) $day->format( 'n' ), $is_feb_29 ? 28 : (int) $day->format( 'j' ) )->setTime( 0, 0 );
     }
 }
