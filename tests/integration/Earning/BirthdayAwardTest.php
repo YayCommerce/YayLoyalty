@@ -12,7 +12,7 @@ use YayLoyalty\Repositories\CustomerRepository;
 use YayLoyalty\Tests\Integration\IntegrationTestCase;
 use YayLoyalty\Tests\Integration\WooCommerceOrdersFixture;
 
-/** The daily birthday run: once per birthday year, and only inside the paying campaign's window. Every run is pinned to a mid-year site day. */
+/** The daily birthday run: once per birthday, and only inside the paying campaign's window. Every run is pinned to a mid-year site day. */
 final class BirthdayAwardTest extends IntegrationTestCase {
 
     use WooCommerceOrdersFixture;
@@ -36,7 +36,7 @@ final class BirthdayAwardTest extends IntegrationTestCase {
         parent::tearDown();
     }
 
-    public function test_pays_once_per_birthday_year(): void {
+    public function test_pays_once_per_birthday(): void {
         $user_id = $this->customer_with_birthday( 6, 15 );
         $this->live_birthday_campaign( 150, 0 );
 
@@ -46,7 +46,7 @@ final class BirthdayAwardTest extends IntegrationTestCase {
         $rows = $this->birthday_rows( $user_id );
         $this->assertCount( 1, $rows );
         $this->assertSame( 150, (int) $rows[0]['points'] );
-        $this->assertSame( 2026, (int) $rows[0]['reference_id'] );
+        $this->assertSame( 20260615, (int) $rows[0]['reference_id'] );
         $this->assertSame( 150, (int) $this->customer_row( $user_id )['balance'] );
     }
 

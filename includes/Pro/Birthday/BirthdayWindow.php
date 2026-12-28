@@ -9,22 +9,25 @@ defined( 'ABSPATH' ) || exit;
 final class BirthdayWindow {
 
     /**
-     * The next occurrence of a birthday on or after $site_today: its year, which keys the award, and the days to it.
+     * The next birthday that can be paid, on or after $site_today: its date and the days to it. Never one less than
+     * 12 months after the last bonus.
      *
-     * @return array{year: int, days_until: int}
+     * @param \DateTimeImmutable|null $last_bonus_day The site-calendar day of the last bonus; null when there is none.
+     * @return array{date: \DateTimeImmutable, days_until: int}
      */
-    public static function next( int $month, int $day, \DateTimeImmutable $site_today ): array {
+    public static function next( int $month, int $day, \DateTimeImmutable $site_today, ?\DateTimeImmutable $last_bonus_day = null ): array {
         $today = $site_today->setTime( 0, 0 );
-        $year  = (int) $today->format( 'Y' );
+        $from  = null === $last_bonus_day ? $today : max( $today, self::a_year_after( $last_bonus_day ) );
+        $year  = (int) $from->format( 'Y' );
 
-        while ( ! checkdate( $month, $day, $year ) || $today->setDate( $year, $month, $day ) < $today ) {
+        while ( ! checkdate( $month, $day, $year ) || $today->setDate( $year, $month, $day ) < $from ) {
             ++$year;
         }
 
         $date = $today->setDate( $year, $month, $day );
 
         return [
-            'year'       => $year,
+            'date'       => $date,
             'days_until' => (int) $today->diff( $date )->days,
         ];
     }
@@ -48,5 +51,12 @@ final class BirthdayWindow {
         }
 
         return $days;
+    }
+
+    /** The same day a year later; Feb 28 after Feb 29, where PHP would roll over to Mar 1. */
+    private static function a_year_after( \DateTimeImmutable $day ): \DateTimeImmutable {
+        $is_feb_29 = '02-29' === $day->format( 'm-d' );
+
+        return $day->setTime( 0, 0 )->setDate( (int) $day->format( 'Y' ) + 1, (int) $day->format( 'n' ), $is_feb_29 ? 28 : (int) $day->format( 'j' ) );
     }
 }

@@ -2,14 +2,12 @@
 namespace YayLoyalty\Pro\Birthday;
 
 use YayLoyalty\Engine\Earning\EarningService;
-use YayLoyalty\Engine\Earning\IdempotencyKey;
 use YayLoyalty\Engine\Earning\Listeners\PreviewLog;
 use YayLoyalty\Engine\Expiry\ExpiryRunner;
 use YayLoyalty\Engine\Points\ContextFactory;
 use YayLoyalty\Enums\CampaignTrigger;
 use YayLoyalty\Repositories\CampaignRepository;
 use YayLoyalty\Repositories\CustomerRepository;
-use YayLoyalty\Repositories\LedgerRepository;
 use YayLoyalty\Utils\Dates;
 use YayLoyalty\Utils\Log;
 
@@ -18,7 +16,8 @@ defined( 'ABSPATH' ) || exit;
 /**
  * The daily Action Scheduler job that pays birthday campaigns. It awards every customer whose birthday
  * falls within the widest live campaign's early window, not only on the day itself, so a late or missed run
- * still pays; the ledger's idempotency key keeps that to once per birthday. Batches resume by user id.
+ * still pays; the ledger's idempotency key keeps that to once per birthday, and BirthdayWindow::next() keeps two
+ * bonuses 12 months apart. Batches resume by user id.
  */
 final class BirthdayRunner {
 
@@ -66,11 +65,10 @@ final class BirthdayRunner {
         }
 
         $service = EarningService::build();
-        $ledger  = new LedgerRepository();
 
         foreach ( $birthdays as $birthday ) {
             try {
-                $this->award( $service, $ledger, $birthday['user_id'], $birthday['month'], $birthday['day'], $site_today );
+                $this->award( $service, $birthday['user_id'], $birthday['month'], $birthday['day'], $site_today, $days_before );
             } catch ( \Throwable $e ) {
                 Log::error( 'BirthdayRunner', sprintf( 'birthday award for user %d failed: %s', $birthday['user_id'], $e->getMessage() ) );
             }
@@ -81,15 +79,15 @@ final class BirthdayRunner {
         }
     }
 
-    private function award( EarningService $service, LedgerRepository $ledger, int $user_id, int $month, int $day, \DateTimeImmutable $site_today ): void {
+    private function award( EarningService $service, int $user_id, int $month, int $day, \DateTimeImmutable $site_today, int $days_before ): void {
         if ( ! get_userdata( $user_id ) ) {
             return;
         }
 
-        $next = BirthdayWindow::next( $month, $day, $site_today );
+        $next = BirthdayWindow::next( $month, $day, $site_today, BirthdayHandler::last_bonus_day( $user_id ) );
 
-        // Already paid for this birthday: skip the engine and the transaction a duplicate would cost.
-        if ( null !== $ledger->find_by_idempotency_key( IdempotencyKey::for_earn( $user_id, ( new BirthdayHandler() )->reference_type(), $next['year'], CampaignTrigger::BIRTHDAY ) ) ) {
+        // The birthday due now is paid, or comes less than 12 months after the last bonus.
+        if ( $next['days_until'] > $days_before ) {
             return;
         }
 
@@ -99,12 +97,12 @@ final class BirthdayRunner {
                 $user_id,
                 Dates::now(),
                 [
-                    BirthdayHandler::EXTRA_YEAR       => $next['year'],
+                    BirthdayHandler::EXTRA_DATE       => $next['date']->format( 'Ymd' ),
                     BirthdayHandler::EXTRA_DAYS_UNTIL => $next['days_until'],
                 ]
             )
         );
 
-        PreviewLog::write_outcome( 'BirthdayRunner', 'user #' . $user_id . ' birthday ' . $next['year'], $outcome );
+        PreviewLog::write_outcome( 'BirthdayRunner', 'user #' . $user_id . ' birthday ' . $next['date']->format( 'Y-m-d' ), $outcome );
     }
 }

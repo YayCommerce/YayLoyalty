@@ -8,17 +8,20 @@ use YayLoyalty\Enums\CampaignTrigger;
 use YayLoyalty\Enums\LedgerSource;
 use YayLoyalty\Enums\ReferenceType;
 use YayLoyalty\Models\Campaign;
+use YayLoyalty\Repositories\LedgerRepository;
+use YayLoyalty\Utils\Dates;
 
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Flat points once per birthday. The reference is the birthday's year, so the ledger's idempotency key
- * pays each customer once a year however often their birthday is edited or the run repeats.
+ * Flat points once per birthday, at least 12 months apart (BirthdayWindow::next()). The reference is the birthday's
+ * full date as a number, e.g. 20280101, so the ledger's idempotency key pays each birthday once however often the
+ * run repeats. Rows from before 1.1.2 hold its year.
  */
 final class BirthdayHandler implements TriggerHandler {
 
-    /** Context extra: the year of the birthday being paid, from BirthdayWindow::next(). */
-    public const EXTRA_YEAR = 'birthday_year';
+    /** Context extra: the date of the birthday being paid as Ymd, from BirthdayWindow::next(). */
+    public const EXTRA_DATE = 'birthday_date';
 
     /** Context extra: days from the site's today to that birthday. */
     public const EXTRA_DAYS_UNTIL = 'birthday_days_until';
@@ -39,6 +42,13 @@ final class BirthdayHandler implements TriggerHandler {
         return (int) ( $campaign->get_config()['days_before'] ?? 0 );
     }
 
+    /** The site-calendar day of the customer's last birthday bonus; null when they never had one. */
+    public static function last_bonus_day( int $user_id ): ?\DateTimeImmutable {
+        $rows = ( new LedgerRepository() )->earn_rows_by_source( $user_id, LedgerSource::BIRTHDAY );
+
+        return [] === $rows ? null : Dates::site_day_start( end( $rows )->get_created_at() );
+    }
+
     public function compute_points( Campaign $campaign, Context $ctx ): Breakdown {
         return Breakdown::flat( $campaign->flat_points() );
     }
@@ -52,9 +62,9 @@ final class BirthdayHandler implements TriggerHandler {
     }
 
     public function reference_id( Context $ctx ): ?int {
-        $year = $ctx->get_extra( self::EXTRA_YEAR );
+        $date = $ctx->get_extra( self::EXTRA_DATE );
 
-        return null !== $year ? (int) $year : null;
+        return null !== $date ? (int) $date : null;
     }
 
     public function source(): string {
