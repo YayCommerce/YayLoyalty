@@ -2,6 +2,7 @@
 namespace YayLoyalty\Engine\Expiry;
 
 use YayLoyalty\Engine\Earning\Outcome;
+use YayLoyalty\Engine\Emails\EmailQueue;
 use YayLoyalty\Engine\Emails\Emails;
 use YayLoyalty\Enums\ExpiryMode;
 use YayLoyalty\Repositories\CampaignRepository;
@@ -37,7 +38,10 @@ final class ExpiryRunner {
 
     /** Keeps the daily action scheduled. Hooked on init. */
     public function schedule(): void {
-        self::keep_daily( self::RUN_ACTION );
+        // Missing after a network deactivation on a site that activated the plugin itself.
+        if ( self::keep_daily( self::RUN_ACTION ) ) {
+            EmailQueue::release();
+        }
     }
 
     /**
@@ -59,11 +63,19 @@ final class ExpiryRunner {
         add_action( $action, $run, 10, $accepted_args );
     }
 
-    /** Schedules $action to recur daily in GROUP unless it already is. */
-    public static function keep_daily( string $action ): void {
-        if ( ! as_has_scheduled_action( $action ) ) {
-            as_schedule_recurring_action( time(), DAY_IN_SECONDS, $action, [], self::GROUP );
+    /**
+     * Schedules $action to recur daily in GROUP unless it already is.
+     *
+     * @return bool True when it was missing.
+     */
+    public static function keep_daily( string $action ): bool {
+        if ( as_has_scheduled_action( $action ) ) {
+            return false;
         }
+
+        as_schedule_recurring_action( time(), DAY_IN_SECONDS, $action, [], self::GROUP );
+
+        return true;
     }
 
     public function run(): void {
