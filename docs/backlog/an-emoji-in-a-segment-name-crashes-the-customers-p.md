@@ -2,12 +2,13 @@
 id: BL-95
 title: An emoji in a segment name crashes the Customers page on WordPress 7.1.3
 kind: deferred
-status: open
+status: planned:P-56
 from: P-50
 affects: []
 default: 
 decision:
 created: 2026-12-28
+settled: 2026-12-28
 ---
 # BL-95 An emoji in a segment name crashes the Customers page on WordPress 7.1.3
 
