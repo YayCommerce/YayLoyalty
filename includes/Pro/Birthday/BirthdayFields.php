@@ -24,6 +24,9 @@ final class BirthdayFields {
     /** @var bool Whether the Account details field was printed, so the fallback hook doesn't print it twice. */
     private $is_edit_account_rendered = false;
 
+    /** @var \DateTimeImmutable|null */
+    private $site_today;
+
     public const FIELD_MONTH = 'yayloyalty_birthday_month';
 
     public const FIELD_DAY = 'yayloyalty_birthday_day';
@@ -33,6 +36,11 @@ final class BirthdayFields {
      * others draw their own as a background image: this shows the browser's arrow alone, so there is always exactly one.
      */
     private const SELECT_STYLE = 'appearance: menulist-button; background-image: none; width: 100%;';
+
+    /** @param \DateTimeImmutable|null $site_today The site-calendar day a birthday is saved on; null for today. */
+    public function __construct( ?\DateTimeImmutable $site_today = null ) {
+        $this->site_today = $site_today;
+    }
 
     public function register(): void {
         add_action( 'woocommerce_register_form', [ $this, 'render_register' ] );
@@ -128,7 +136,7 @@ final class BirthdayFields {
         }
 
         try {
-            $notice = self::next_bonus_notice( (int) $user_id, $month, $day );
+            $notice = $this->next_bonus_notice( (int) $user_id, $month, $day );
         } catch ( \Throwable $e ) {
             $notice = null;
             Log::error( 'BirthdayFields', sprintf( 'the next birthday bonus of user %d failed: %s', (int) $user_id, $e->getMessage() ) );
@@ -140,11 +148,11 @@ final class BirthdayFields {
     }
 
     /** Null when the next birthday is paid as anyone would expect, or this customer earns no birthday points. */
-    private static function next_bonus_notice( int $user_id, int $month, int $day ): ?string {
-        $today = Dates::site_day_start( Dates::now() );
-        $next  = BirthdayWindow::next( $month, $day, $today, BirthdayHandler::last_bonus_day( $user_id ) );
+    private function next_bonus_notice( int $user_id, int $month, int $day ): ?string {
+        $from = $this->next_run_day();
+        $next = BirthdayWindow::next( $month, $day, $from, BirthdayHandler::last_bonus_day( $user_id ) );
 
-        if ( $next['date'] > BirthdayWindow::next( $month, $day, $today )['date'] ) {
+        if ( $next['date'] > BirthdayWindow::next( $month, $day, $from )['date'] ) {
             /* translators: %s: the date the next birthday points arrive. */
             $text = __( 'Birthday points come once every 12 months. Your next ones arrive on %s.', 'yayloyalty' );
         } elseif ( 2 === $month && 29 === $day ) {
@@ -154,15 +162,27 @@ final class BirthdayFields {
             return null;
         }
 
-        $campaigns = self::paying_campaigns( $user_id );
+        $arrivals = [];
 
-        if ( [] === $campaigns ) {
-            return null;
+        foreach ( self::paying_campaigns( $user_id ) as $campaign ) {
+            $arrives = Dates::to_utc( max( $from, $next['date']->modify( '-' . BirthdayHandler::days_before( $campaign ) . ' days' ) ) );
+
+            // One scheduled to end before that day won't pay.
+            if ( $campaign->is_live_at( max( Dates::now(), $arrives ) ) ) {
+                $arrivals[] = $arrives;
+            }
         }
 
-        $arrives = max( $today, $next['date']->modify( '-' . BirthdayHandler::widest_days_before( $campaigns ) . ' days' ) );
+        return [] === $arrivals ? null : sprintf( $text, esc_html( Dates::to_site_date( min( $arrivals ) ) ) );
+    }
 
-        return sprintf( $text, esc_html( Dates::to_site_date( Dates::to_utc( $arrives ) ) ) );
+    /** The site-calendar day of the next birthday run: tomorrow once today's has run, so a date it missed isn't promised. */
+    private function next_run_day(): \DateTimeImmutable {
+        $today = $this->site_today ?? Dates::site_day_start( Dates::now() );
+        $next  = function_exists( 'as_next_scheduled_action' ) ? as_next_scheduled_action( BirthdayRunner::RUN_ACTION ) : false;
+
+        // True while it runs, false when none is scheduled yet: today either way.
+        return is_int( $next ) && Dates::site_day_start( gmdate( Dates::MYSQL_FORMAT, $next ) ) > $today ? $today->modify( '+1 day' ) : $today;
     }
 
     /**

@@ -66,8 +66,12 @@ final class BirthdayHandler implements TriggerHandler {
         $paid_on  = Dates::site_day_start( $last->get_created_at() );
         $birthday = \DateTimeImmutable::createFromFormat( '!Ymd', (string) $last->get_reference_id(), wp_timezone() );
 
-        // A row from before 1.1.2 holds only a year, which is no date.
-        return false === $birthday || null === $paid_on ? $paid_on : min( $paid_on, $birthday );
+        if ( null === $paid_on || false !== $birthday ) {
+            return null === $paid_on ? null : min( $paid_on, $birthday );
+        }
+
+        // A row from before 1.1.2 holds only a year, so it can't tell whether its run crossed midnight: allow for that day.
+        return $paid_on->modify( '-1 day' );
     }
 
     public function compute_points( Campaign $campaign, Context $ctx ): Breakdown {

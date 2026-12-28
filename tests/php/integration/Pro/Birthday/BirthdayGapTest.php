@@ -99,6 +99,16 @@ final class BirthdayGapTest extends WP_UnitTestCase {
         $this->assertSame( [ 20260615, 20270615 ], $this->paid() );
     }
 
+    public function test_an_old_row_written_after_midnight_does_not_cost_the_next_birthday() {
+        $this->campaign( 0 );
+        $this->birthday( 6, 15 );
+        $this->run_on( '2026-06-15', '2026-06-16 00:00:05' );
+        $this->rewrite_as_before_the_update( 2026 );
+
+        $this->run_on( '2027-06-15' );
+        $this->assertSame( [ 2026, 20270615 ], $this->paid() );
+    }
+
     /** Runs on a site day, then dates the newest bonus when $paid_at_utc is given. */
     private function run_on( string $ymd, ?string $paid_at_utc = null ): void {
         ( new BirthdayRunner( new \DateTimeImmutable( $ymd, wp_timezone() ) ) )->run();

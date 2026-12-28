@@ -10,6 +10,7 @@ use YayLoyalty\Models\Campaign;
 use YayLoyalty\Pro\Birthday\BirthdayFields;
 use YayLoyalty\Pro\Birthday\BirthdayRunner;
 use YayLoyalty\Repositories\CampaignRepository;
+use YayLoyalty\Repositories\CustomerRepository;
 use YayLoyalty\Repositories\LedgerRepository;
 use YayLoyalty\Utils\Dates;
 use YayLoyalty\Utils\Table;
@@ -167,6 +168,35 @@ final class BirthdayNoticeTest extends WP_UnitTestCase {
         $this->assertSame( [], $this->notices() );
     }
 
+    public function test_feb_29_saved_on_the_day_counts_on_a_run_only_when_one_is_still_to_come() {
+        $feb_29                               = new \DateTimeImmutable( '2028-02-29', wp_timezone() );
+        $_POST[ BirthdayFields::FIELD_MONTH ] = '2';
+        $_POST[ BirthdayFields::FIELD_DAY ]   = '29';
+
+        $this->next_run_at( '2028-02-29 20:00:00' );
+        ( new BirthdayFields( $feb_29 ) )->save_account_details( $this->user_id );
+        $this->assertStringContainsString( $this->site_date( $feb_29 ), $this->notices()[0] );
+
+        wc_clear_notices();
+        ( new CustomerRepository() )->set_birthday( $this->user_id, 5, 5 );
+        $this->next_run_at( '2028-03-01 03:00:00' );
+        ( new BirthdayFields( $feb_29 ) )->save_account_details( $this->user_id );
+        $this->assertStringContainsString( $this->site_date( new \DateTimeImmutable( '2032-02-22', wp_timezone() ) ), $this->notices()[0] );
+    }
+
+    public function test_a_campaign_that_ends_before_the_date_promises_nothing() {
+        $campaigns = new CampaignRepository();
+        $campaigns->update( (int) $campaigns->find_by_slug( 'birthday-notice' )->get_id(), [ 'ends_at' => Dates::offset( 10 * DAY_IN_SECONDS ) ] );
+        $this->assertCount( 1, $campaigns->live_for_trigger( CampaignTrigger::BIRTHDAY, Dates::now() ) );
+
+        if ( $this->next_feb_29() < $this->today->modify( '+20 days' ) ) {
+            $this->markTestSkipped( 'Feb 29 comes before the campaign ends.' );
+        }
+
+        $this->save( 2, 29 );
+        $this->assertSame( [], $this->notices() );
+    }
+
     public function test_registration_says_nothing() {
         $_POST[ BirthdayFields::FIELD_MONTH ] = '2';
         $_POST[ BirthdayFields::FIELD_DAY ]   = '29';
@@ -180,6 +210,11 @@ final class BirthdayNoticeTest extends WP_UnitTestCase {
         $_POST[ BirthdayFields::FIELD_DAY ]   = $day > 0 ? (string) $day : '';
         do_action( 'woocommerce_save_account_details', $this->user_id ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WooCommerce's own hook.
         $this->assertSame( 0, wc_notice_count( 'error' ) );
+    }
+
+    private function next_run_at( string $utc ): void {
+        as_unschedule_all_actions( BirthdayRunner::RUN_ACTION );
+        as_schedule_single_action( Dates::to_timestamp( $utc ), BirthdayRunner::RUN_ACTION );
     }
 
     private function save_day( \DateTimeImmutable $day ): void {
