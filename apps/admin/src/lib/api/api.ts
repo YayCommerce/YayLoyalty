@@ -226,7 +226,9 @@ export async function getApiErrorMessage(error: unknown, fallback: string): Prom
       if (typeof body?.message === 'string' && body.message.length > 0) {
         return body.message;
       }
-    } catch {}
+    } catch {
+      // Not JSON: the fallback answers.
+    }
   } else if (error instanceof Error && error.message.length > 0) {
     return error.message;
   }

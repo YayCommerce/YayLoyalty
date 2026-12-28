@@ -50,7 +50,7 @@ export default function CustomersPage() {
   const sortBy: SortKey = !showTiers && liveSortBy === 'tier' ? 'balance' : liveSortBy;
   const tierLabel = useTierLabel(queryFilters.tier);
 
-  const { commit: commitSearch, cancelPending: cancelPendingSearch } = useDebouncedSearchCommit((search) =>
+  const { commit: commitSearch, flush: flushSearch } = useDebouncedSearchCommit((search) =>
     setQueryFilters((current) => ({ ...current, search })),
   );
 
@@ -92,8 +92,8 @@ export default function CustomersPage() {
       return;
     }
 
-    // A search commit still in flight would otherwise overwrite this change when it fires.
-    cancelPendingSearch();
+    // First, so a patch that carries its own search wins.
+    flushSearch();
     setQueryFilters((current) => ({
       ...current,
       ...patch,
