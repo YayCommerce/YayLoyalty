@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { __ } from '@wordpress/i18n';
 
+import { characterLimitError, isOverCharacterLimit } from '@/lib/helpers/text.helper';
 import {
   CampaignConditionType,
   deleteResponseSchema,
@@ -115,9 +116,19 @@ export const rewardConditionSchema = z.object({
 
 export type RewardCondition = z.infer<typeof rewardConditionSchema>;
 
+/** Mirrors Reward::NAME_MAX, the source of truth. */
+export const REWARD_NAME_MAX = 191;
+
 /** The editable fields, unrefined so the editor form can pick from them. */
 export const rewardFieldsSchema = z.object({
-  name: z.string().trim().min(1, __('A reward needs a name.', 'yayloyalty')),
+  name: z
+    .string()
+    .trim()
+    .min(1, __('A reward needs a name.', 'yayloyalty'))
+    .refine(
+      (name) => !isOverCharacterLimit(name, REWARD_NAME_MAX),
+      () => ({ message: characterLimitError(REWARD_NAME_MAX) }),
+    ),
   status: rewardStatusSchema,
   cost_points: z.number().int().nullable(),
   config: z.record(z.string(), z.unknown()),

@@ -88,6 +88,32 @@ final class RewardRestControllerTest extends WP_UnitTestCase {
         $this->assertSame( $before, $this->points_discount()->get_name() );
     }
 
+    /** @group P-49 */
+    public function test_a_name_over_the_limit_is_refused_with_its_limit_and_changes_nothing() {
+        $before = $this->points_discount()->get_name();
+
+        foreach ( [ $this->create( 'active', str_repeat( 'a', 192 ) ), $this->rename_points_discount( str_repeat( 'a', 192 ) ) ] as $response ) {
+            $this->assertSame( 400, $response->get_status() );
+            $this->assertSame( 'The reward name can have up to 191 characters.', $response->get_data()['message'] );
+        }
+
+        $this->assertSame( $before, $this->points_discount()->get_name() );
+    }
+
+    /** @group P-49 */
+    public function test_a_name_of_191_characters_is_saved_whole_and_a_pause_sends_none() {
+        $emoji = str_repeat( '😀', 191 );
+
+        $this->assertSame( $emoji, $this->create( 'active', $emoji )->get_data()['name'] );
+        $this->assertSame( 200, $this->rename_points_discount( ' ' . str_repeat( 'ế', 191 ) . ' ' )->get_status() );
+
+        $pause = new WP_REST_Request( 'PUT', '/yayloyalty/v1/rewards/' . $this->points_discount()->get_id() );
+        $pause->set_body_params( [ 'status' => 'paused' ] );
+
+        $this->assertSame( 200, rest_do_request( $pause )->get_status() );
+        $this->assertSame( str_repeat( 'ế', 191 ), $this->points_discount()->get_name() );
+    }
+
     private function points_discount(): Reward {
         return ( new RewardRepository() )->find_by_slug( RewardRepository::FLEXIBLE_DISCOUNT_SLUG );
     }

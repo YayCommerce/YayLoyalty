@@ -18,7 +18,7 @@ export function RewardEditorModal({ children }: { children: ReactNode }) {
 
   return (
     <Dialog open onOpenChange={(open) => !open && navigate('/rewards')}>
-      <DialogContent className="max-h-[90vh] grid-rows-[auto_minmax(0,1fr)_auto] gap-0 overflow-hidden p-0 sm:max-w-2xl">
+      <DialogContent className="max-h-[90vh] grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)_auto] gap-0 overflow-hidden p-0 sm:max-w-2xl">
         {children}
       </DialogContent>
     </Dialog>

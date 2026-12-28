@@ -1,7 +1,7 @@
 ---
 area: testing
 updated: 2026-12-28
-updated_ref: ca909b96
+updated_ref: 5bdb85c0
 covers: [tests/php/, tests/js/, tests/unit/, tests/integration/, tests/bootstrap.php, phpunit.xml.dist, phpunit-integration.xml.dist, tests/e2e/.wp-env.json]
 ---
 
@@ -133,6 +133,8 @@ Run one test with `vendor/bin/phpunit -c tests/php/unit.xml.dist --filter <Name>
 | `POST customers/{id}/adjust` with a repeated `run_id`: one row, one email | integration | critical | `tests/php/integration/Controllers/CustomerRestControllerTest.php` @P-40 | `includes/Controllers/CustomerRestController.php` |
 | Manual points over 9 digits: refused before the cast, nothing written | integration | critical | `tests/php/integration/Controllers/CustomerRestControllerTest.php`, `OrderPointsRestControllerTest.php` @P-46 | `includes/Controllers/Schemas/CustomerRouteArgs.php`, `OrderPointsRouteArgs.php` |
 | The same limit in the Adjust points dialog and the order's Loyalty points box | js | important | `tests/js/pages/customers/adjust-points-limit.test.ts`, `tests/js/admin/order-missing-points.test.ts` @P-46 | `apps/admin/src/pages/customers/components/customers-adjust-points.form-state.ts`, `assets/admin/order-missing-points.js` |
+| A reason over 500 or a campaign or reward name over 191 characters: refused with the limit, nothing written; exactly the limit saves whole | integration | important | `tests/php/integration/Controllers/CustomerRestControllerTest.php`, `CampaignRestControllerTest.php`, `RewardRestControllerTest.php` @P-49 | `includes/Controllers/` |
+| The same limits in the editors, the Free Rewards screen and the Adjust points dialog, emoji counted as one | js | important | `tests/js/lib/schema/name-limit.test.ts`, `tests/js/pages/rewards/built-in-reward-name-limit.test.tsx`, `tests/js/pages/customers/adjust-reason-limit.test.tsx` @P-49 | `apps/admin/src/lib/helpers/text.helper.ts` |
 | `fetchCustomersForExport` (every customer once, past 50,000) | js | important | `tests/js/pages/customers/customers-page.export.test.ts` @P-23 | `apps/admin/src/pages/customers/customers-page.export.ts` |
 | `csvField` (formulas written as text) | js | important | `tests/js/lib/helpers/csv.helper.test.ts` @BL-60 | `apps/admin/src/lib/helpers/csv.helper.ts` |
 | `CouponProvider::drop_stale_rewards` | integration | important | `tests/php/integration/Engine/Redemption/RewardShippingTest.php` @P-11 | `includes/Engine/Redemption/CouponProvider.php` |

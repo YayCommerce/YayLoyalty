@@ -143,7 +143,7 @@ function DrawerTimelineEntry({ item }: { item: DrawerTimelineItem }) {
         {item.subLines
           ?.filter((line) => line !== null && line !== undefined && line !== '' && line !== false)
           .map((line, index) => (
-            <span key={index} className="text-muted-foreground text-xs">
+            <span key={index} className="text-muted-foreground text-xs wrap-break-word">
               {line}
             </span>
           ))}

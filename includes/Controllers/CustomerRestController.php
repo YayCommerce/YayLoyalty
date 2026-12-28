@@ -7,7 +7,9 @@ use YayLoyalty\Controllers\Schemas\CustomerRouteArgs;
 use YayLoyalty\Engine\Earning\Outcome;
 use YayLoyalty\Engine\Emails\Emails;
 use YayLoyalty\Enums\ActivityEvent;
+use YayLoyalty\Helpers\SettingsHelper;
 use YayLoyalty\Models\Customer;
+use YayLoyalty\Models\LedgerEntry;
 use YayLoyalty\Repositories\CustomerMetaRepository;
 use YayLoyalty\Repositories\CustomerRepository;
 use YayLoyalty\Repositories\LedgerRepository;
@@ -146,6 +148,16 @@ final class CustomerRestController extends AbstractRestController {
 
         if ( 0 === $points ) {
             return $this->error_invalid_arguments( __( 'An adjustment must be a non-zero number of points.', 'yayloyalty' ) );
+        }
+
+        if ( mb_strlen( (string) $request['note'] ) > LedgerEntry::NOTE_MAX ) {
+            return $this->error_invalid_arguments(
+                sprintf(
+                    /* translators: %s: the longest reason, in characters. */
+                    __( 'The reason can have up to %s characters.', 'yayloyalty' ),
+                    SettingsHelper::format_number( LedgerEntry::NOTE_MAX )
+                )
+            );
         }
 
         try {
