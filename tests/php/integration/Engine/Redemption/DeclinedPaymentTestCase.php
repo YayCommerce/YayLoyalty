@@ -68,6 +68,26 @@ abstract class DeclinedPaymentTestCase extends FreeRewardTestCase {
         return rest_get_server()->dispatch( $request );
     }
 
+    /** @param array<string, string> $fields Over the form a shopper submits on $order's Pay page. */
+    protected function submit_pay_form( \WC_Order $order, array $fields = [] ): void {
+        global $wp;
+
+        $_GET['key'] = $order->get_order_key();
+        $_POST       = array_merge(
+            [
+                'woocommerce_pay' => '1',
+                'payment_method'  => 'yayloyalty_scripted',
+            ],
+            $fields
+        );
+        $_REQUEST    = [ 'woocommerce-pay-nonce' => wp_create_nonce( 'woocommerce-pay' ) ];
+
+        $wp->query_vars['order-pay'] = $order->get_id();
+        \WC_Form_Handler::pay_action();
+        ob_end_clean();
+        unset( $wp->query_vars['order-pay'] );
+    }
+
     /** The one order the shopper has, read fresh. */
     protected function last_order(): \WC_Order {
         return wc_get_orders(

@@ -163,21 +163,6 @@ final class PayOrderTest extends DeclinedPaymentTestCase {
 
     /** @param array<string, string> $fields Over the form a shopper submits. */
     private function submit_pay_page( array $fields = [] ): void {
-        global $wp;
-
-        $_GET['key'] = $this->order->get_order_key();
-        $_POST       = array_merge(
-            [
-                'woocommerce_pay' => '1',
-                'payment_method'  => 'yayloyalty_scripted',
-            ],
-            $fields
-        );
-        $_REQUEST    = [ 'woocommerce-pay-nonce' => wp_create_nonce( 'woocommerce-pay' ) ];
-
-        $wp->query_vars['order-pay'] = $this->order->get_id();
-        \WC_Form_Handler::pay_action();
-        ob_end_clean();
-        unset( $wp->query_vars['order-pay'] );
+        $this->submit_pay_form( $this->order, $fields );
     }
 }
