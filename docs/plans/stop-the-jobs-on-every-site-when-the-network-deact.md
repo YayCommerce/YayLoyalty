@@ -56,18 +56,18 @@ from BS-43
 - [x] T3 Say what a network deactivation does, and add the test to the Coverage table — `docs/knowledge/integrations.md`, `docs/knowledge/testing.md` [size: S]
 
 ## Verify
-- [ ] On a network, a network deactivation leaves no job of the group on any site and holds each site's email; deactivating one site changes only the current site (integration, with `WP_MULTISITE=1`)
-- [ ] A site without the job tables causes no database error, a site that throws doesn't stop the next one, and a site on another network keeps its jobs (integration, with `WP_MULTISITE=1`)
-- [ ] A site that activated the plugin itself keeps its jobs and emails, and nothing stops before WordPress has saved the deactivation (integration, with `WP_MULTISITE=1`)
-- [ ] Live, Pro, a network of 4 sites (main, a second, one that activated the plugin itself, one without WooCommerce): Network Admin › Plugins › Network Deactivate leaves no job on the first two and holds their emails; the third keeps both; nothing new in `debug.log`
-- [ ] Live, Pro: Network Activate, then one admin page per site, brings the daily jobs and the emails back
-- [ ] Live, Pro: with the plugin activated per site, Deactivate on one site leaves the others' jobs
-- [ ] Live, Pro: with 105 sites, the last one also has no job left, and the time it took is noted
-- [ ] Live, one edition on for the network and the other active on one site itself: that site keeps its jobs
-- [ ] Live, Free without `includes/Pro`: the first two live checks pass
-- [ ] `yayh e2e run --grep @smoke` → passed
+- [x] On a network, a network deactivation leaves no job of the group on any site and holds each site's email; deactivating one site changes only the current site (integration, with `WP_MULTISITE=1`) — proof: `ActDeactTest` with `WP_MULTISITE=1` → passed
+- [x] A site without the job tables causes no database error, a site that throws doesn't stop the next one, and a site on another network keeps its jobs (integration, with `WP_MULTISITE=1`) — proof: `ActDeactTest` with `WP_MULTISITE=1` → passed
+- [x] A site that activated the plugin itself keeps its jobs and emails, and nothing stops before WordPress has saved the deactivation (integration, with `WP_MULTISITE=1`) — proof: `ActDeactTest` with `WP_MULTISITE=1` → passed
+- [x] Live, Pro, a network of 4 sites (main, a second, one that activated the plugin itself, one without WooCommerce): Network Admin › Plugins › Network Deactivate leaves no job on the first two and holds their emails; the third keeps both; nothing new in `debug.log` — proof: browser script → main and second 0 jobs and 1 held email each, third 5 jobs, no new database error
+- [x] Live, Pro: Network Activate, then one admin page per site, brings the daily jobs and the emails back — proof: browser script → 6, 5 and 5 jobs, no held email
+- [x] Live, Pro: with the plugin activated per site, Deactivate on one site leaves the others' jobs — proof: browser script → second site 0 jobs, the others unchanged
+- [x] Live, Pro: with 105 sites, the last one also has no job left, and the time it took is noted — proof: WP-CLI → 209 pending jobs to 0, 104 emails held, 0.31 s
+- [x] Live, one edition on for the network and the other active on one site itself: that site keeps its jobs — proof: WP-CLI → that site kept its job, the others had none
+- [x] Live, Free without `includes/Pro`: the first two live checks pass — proof: browser script on a copy without `includes/Pro` → 6 of 6
+- [x] `yayh e2e run --grep @smoke` → passed — proof: 5 passed
 
 ## Risks
-- On a very large network the deactivation takes longer. Four sites took 0.02 s; the 105-site check gives a better number.
+- On a very large network the deactivation takes longer. 105 sites took 0.31 s.
 - The new tests need `WP_MULTISITE=1`, so the normal integration run skips the network ones; the command is in `docs/knowledge/testing.md`.
 - Roll back by reverting the commits; nothing new is stored.
