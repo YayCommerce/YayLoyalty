@@ -43,20 +43,11 @@ final class ReferralDiscountOrders {
     }
 
     /**
-     * Whether $cart is $order's own cart, back from an unfinished payment. The total isn't compared: shipping and tax
-     * change while the friend fills in the address.
+     * Whether $cart is $order's own cart, back from an unfinished payment. Judged by the products alone: block checkout
+     * can lose the session's order id when its requests overlap, and shipping and tax change with the address.
      */
     private static function is_retry( \WC_Order $order, \WC_Cart $cart ): bool {
-        $session = WC()->session;
-
-        if ( ! self::is_unpaid( $order ) || ! $session instanceof \WC_Session ) {
-            return false;
-        }
-
-        $order_id = absint( $session->get( 'order_awaiting_payment' ) );
-        $order_id = $order_id > 0 ? $order_id : absint( $session->get( 'store_api_draft_order' ) );
-
-        return (int) $order->get_id() === $order_id && self::order_quantities( $order ) === self::cart_quantities( $cart );
+        return self::is_unpaid( $order ) && self::order_quantities( $order ) === self::cart_quantities( $cart );
     }
 
     /** @return array<string, float> Quantity by "product:variation". */

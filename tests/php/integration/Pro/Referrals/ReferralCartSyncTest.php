@@ -244,10 +244,9 @@ final class ReferralCartSyncTest extends WP_UnitTestCase {
 
 	/**
 	 * @group P-44
-	 * @dataProvider session_keys
 	 */
-	public function test_the_same_cart_tried_again_keeps_the_discount( string $session_key ) {
-		$this->leave_unpaid( $session_key );
+	public function test_the_same_cart_tried_again_keeps_the_discount() {
+		$this->leave_unpaid();
 		$this->assert_discount( true );
 
 		$key = array_key_first( WC()->cart->get_cart() );
@@ -255,25 +254,20 @@ final class ReferralCartSyncTest extends WP_UnitTestCase {
 		$this->assert_discount( false );
 
 		WC()->cart->set_quantity( $key, 1 );
-		$this->reopen_order( $session_key );
 		$this->assert_discount( true );
 	}
 
-	public function session_keys(): array {
-		return [
-			'classic checkout' => [ 'order_awaiting_payment' ],
-			'block checkout'   => [ 'store_api_draft_order' ],
-		];
-	}
-
 	/**
+	 * Block checkout can lose the order's id from the session when its requests overlap.
+	 *
 	 * @group P-44
 	 */
-	public function test_the_same_cart_in_another_session_gets_no_discount() {
+	public function test_the_same_cart_keeps_the_discount_when_the_session_lost_the_order() {
 		$this->leave_unpaid();
 		WC()->session->set( 'order_awaiting_payment', null );
+		WC()->session->set( 'store_api_draft_order', null );
 
-		$this->assert_discount( false );
+		$this->assert_discount( true );
 	}
 
 	/**
@@ -288,12 +282,10 @@ final class ReferralCartSyncTest extends WP_UnitTestCase {
 
 		WC()->cart->empty_cart();
 		WC()->cart->add_to_cart( $parent, 1, $blue, [ 'attribute_color' => 'blue' ] );
-		$this->reopen_order();
 		$this->assert_discount( false );
 
 		WC()->cart->empty_cart();
 		WC()->cart->add_to_cart( $parent, 1, $red, [ 'attribute_color' => 'red' ] );
-		$this->reopen_order();
 		$this->assert_discount( true );
 	}
 
@@ -309,7 +301,6 @@ final class ReferralCartSyncTest extends WP_UnitTestCase {
 		WC()->cart->empty_cart();
 		WC()->cart->add_to_cart( $product, 1, 0, [], [ 'engraving' => 'A' ] );
 		WC()->cart->add_to_cart( $product, 1, 0, [], [ 'engraving' => 'B' ] );
-		$this->reopen_order();
 
 		$this->assertCount( 2, WC()->cart->get_cart() );
 		$this->assert_discount( true );
@@ -412,24 +403,16 @@ final class ReferralCartSyncTest extends WP_UnitTestCase {
 		$wpdb->update( Table::name( 'referrals' ), [ 'terms' => wp_json_encode( $terms ) ], [ 'id' => $this->referral_id ] ); // phpcs:ignore WordPress.DB
 	}
 
-	/** @var int */
-	private $unpaid_id = 0;
-
 	/** Checks the cart out and leaves at the payment page, as an off-site gateway does. */
-	private function leave_unpaid( string $session_key = 'order_awaiting_payment' ): \WC_Order {
+	private function leave_unpaid(): \WC_Order {
 		$this->assert_discount( true );
-		$this->unpaid_id = WC()->checkout()->create_order( [ 'payment_method' => '' ] );
-		WC()->session->set( $session_key, $this->unpaid_id );
-		$order = wc_get_order( $this->unpaid_id );
+		$order_id = WC()->checkout()->create_order( [ 'payment_method' => '' ] );
+		WC()->session->set( 'order_awaiting_payment', $order_id );
+		$order = wc_get_order( $order_id );
 		$this->assertTrue( $order->has_status( 'pending' ) );
 		$this->assertContains( $this->code, $order->get_coupon_codes() );
 
 		return $order;
-	}
-
-	/** The session's order, which empty_cart() forgets, and so does an earlier test's empty cart that still listens. */
-	private function reopen_order( string $session_key = 'order_awaiting_payment' ): void {
-		WC()->session->set( $session_key, $this->unpaid_id );
 	}
 
 	private function assert_discount( bool $is_on ): void {
