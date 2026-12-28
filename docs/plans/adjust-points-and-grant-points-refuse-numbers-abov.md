@@ -46,24 +46,24 @@ A number a merchant types or pastes by mistake can no longer turn into a wrong p
 - [x] T5 Name the new constant in the `PointsMath` line — `docs/knowledge/helpers.md` [size: S]
 
 ## Verify
-- `POST /customers/{id}/adjust` answers 400 and writes no ledger row for 1000000000, -1000000000, 15000000000000000000, -15000000000000000000 and 18446744073709555712, sent as raw JSON (integration)
-- The same route saves 999999999 and -999999999, and the balance moves by exactly that (integration)
-- `POST /orders/{id}/grant-points` answers 400 and grants nothing for 1000000000 and 15000000000000000000; 999999999 is granted; 0 is still refused (integration)
-- `submitBlockers()` blocks 1,000,000,000 when adding and when removing, and lets 999,999,999 through both ways (js)
-- The order box shows the limit and sends no request for 1000000000, still shows "Enter a whole number of points above 0." for 0, and sends 999999999 (js)
-- One customer: type 9999999999 and leave the field. The number stays as typed, the message shows, the submit button is off and the balance is unchanged. Change it to 25 and it saves (e2e)
-- Bulk: tick two customers, type 9999999999, acknowledge the total. The submit button stays off and neither balance changes (e2e)
-- `yayh test run integration` → exit 0
-- `yayh test run js` → exit 0
-- `yayh e2e run --grep "@flow-customer-adjust-points|@smoke"` → exit 0
-- `pnpm --filter @yayloyalty/admin-page exec tsc --noEmit` → exit 0
-- `pnpm --filter @yayloyalty/admin-page exec eslint src/lib/schema/customer.schema.ts src/pages/customers/components/customers-adjust-points.form-state.ts src/pages/customers/components/customers-adjust-points.copy.ts src/pages/customers/components/adjust-points/AdjustPointsAmountField.tsx` → exit 0
-- `pnpm --filter @yayloyalty/admin-page exec prettier --check src/lib/schema/customer.schema.ts src/pages/customers/components/customers-adjust-points.form-state.ts src/pages/customers/components/customers-adjust-points.copy.ts src/pages/customers/components/adjust-points/AdjustPointsAmountField.tsx` → exit 0
-- `vendor/bin/phpcs includes/Utils/PointsMath.php includes/Controllers/Schemas/CustomerRouteArgs.php includes/Controllers/Schemas/OrderPointsRouteArgs.php includes/Engine/Admin/OrderMissingPoints.php` → exit 0
-- `./scripts/run.sh build lite` → exit 0
-- `./scripts/run.sh build pro` → exit 0
-- Paste a 25-digit number in the dialog: the message stays and the layout holds at 375px wide (manual)
-- On a completed order that earned no points, type 10 digits in the Loyalty points box: the limit shows in the box, and the order itself can still be saved with Update (manual)
+- ✅ `POST /customers/{id}/adjust` answers 400 and writes no ledger row for 1000000000, -1000000000, 15000000000000000000, -15000000000000000000 and 18446744073709555712, sent as raw JSON (integration) — proof: `yayh test run integration --id=P-46` → 10 tests OK, 8 of them red without the limit
+- ✅ The same route saves 999999999 and -999999999, and the balance moves by exactly that (integration) — proof: `yayh test run integration --id=P-46` → 10 tests OK, 8 of them red without the limit
+- ✅ `POST /orders/{id}/grant-points` answers 400 and grants nothing for 1000000000 and 15000000000000000000; 999999999 is granted; 0 is still refused (integration) — proof: `yayh test run integration --id=P-46` → 10 tests OK, 8 of them red without the limit
+- ✅ `submitBlockers()` blocks 1,000,000,000 when adding and when removing, and lets 999,999,999 through both ways (js) — proof: `yayh test run js` → 162 passed
+- ✅ The order box shows the limit and sends no request for 1000000000, still shows "Enter a whole number of points above 0." for 0, and sends 999999999 (js) — proof: `yayh test run js` → 162 passed
+- ✅ One customer: type 9999999999 and leave the field. The number stays as typed, the message shows, the submit button is off and the balance is unchanged. Change it to 25 and it saves (e2e) — proof: `yayh e2e run --grep "@P-46"` → 4 passed
+- ✅ Bulk: tick two customers, type 9999999999, acknowledge the total. The submit button stays off and neither balance changes (e2e) — proof: `yayh e2e run --grep "@P-46"` → 4 passed
+- ✅ `yayh test run integration` → exit 0
+- ✅ `yayh test run js` → exit 0
+- ✅ `yayh e2e run --grep "@flow-customer-adjust-points|@smoke"` → exit 0
+- ✅ `pnpm --filter @yayloyalty/admin-page exec tsc --noEmit` → exit 0
+- ✅ `pnpm --filter @yayloyalty/admin-page exec eslint src/lib/schema/customer.schema.ts src/pages/customers/components/customers-adjust-points.form-state.ts src/pages/customers/components/customers-adjust-points.copy.ts src/pages/customers/components/adjust-points/AdjustPointsAmountField.tsx` → exit 0
+- ✅ `pnpm --filter @yayloyalty/admin-page exec prettier --check src/lib/schema/customer.schema.ts src/pages/customers/components/customers-adjust-points.form-state.ts src/pages/customers/components/customers-adjust-points.copy.ts src/pages/customers/components/adjust-points/AdjustPointsAmountField.tsx` → exit 0
+- ✅ `vendor/bin/phpcs includes/Utils/PointsMath.php includes/Controllers/Schemas/CustomerRouteArgs.php includes/Controllers/Schemas/OrderPointsRouteArgs.php includes/Engine/Admin/OrderMissingPoints.php` → exit 0
+- ✅ `./scripts/run.sh build lite` → exit 0
+- ✅ `./scripts/run.sh build pro` → exit 0
+- ✅ Paste a 25-digit number in the dialog: the message stays and the layout holds at 375px wide (manual) — proof: Playwright at 375px with 25 digits → message shown, dialog no wider than its box (a 19-digit amount makes the disabled submit button 15px too wide)
+- ✅ On a completed order that earned no points, type 10 digits in the Loyalty points box: the limit shows in the box, and the order itself can still be saved with Update (manual) — proof: Playwright screenshot → the limit in the box, then "Order updated." after Update
 
 ## Risks
 - **Someone's own script sends more than 9 digits to these routes:** it now gets a 400. Intended by the brief; the response's details name the allowed range.
