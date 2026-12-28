@@ -9,7 +9,7 @@ picture: skipped brief R-56 covers it
 mockup:
 type: fix
 branch: fix/p-46-adjust-points-and-grant-points-refuse-numbers
-pr:
+pr: 359
 editions: [pro, lite]
 created: 2026-12-28
 ---
