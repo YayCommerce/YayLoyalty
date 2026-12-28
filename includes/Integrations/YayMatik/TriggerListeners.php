@@ -2,6 +2,7 @@
 namespace YayLoyalty\Integrations\YayMatik;
 
 use YayLoyalty\Controllers\OrderPointsRestController;
+use YayLoyalty\Engine\Earning\IdempotencyKey;
 use YayLoyalty\Engine\Earning\Listeners\ListenerGuard;
 use YayLoyalty\Engine\Earning\ProgramGate;
 use YayLoyalty\Engine\Emails\Emails;
@@ -37,17 +38,24 @@ final class TriggerListeners {
     /** @var callable */
     private $milestone_points;
 
+    /** @var callable */
+    private $has_points_left;
+
     /** @var int The user of the last ledger row when it was an imported one, else 0. */
     private $imported_user_id = 0;
 
     /**
      * @param callable|null $find_tiers       fn( int[] $ids ): array<int, Tier>. Default: TierRepository::find_many().
      * @param callable|null $milestone_points fn( int $order_id, int $user_id ): int. Default: LedgerRepository::milestone_points_left().
+     * @param callable|null $has_points_left  fn( LedgerEntry $entry ): bool. Default: LedgerRepository::has_points_left().
      */
-    public function __construct( ?callable $find_tiers = null, ?callable $milestone_points = null ) {
+    public function __construct( ?callable $find_tiers = null, ?callable $milestone_points = null, ?callable $has_points_left = null ) {
         $this->find_tiers       = $find_tiers ?? [ new TierRepository(), 'find_many' ];
         $this->milestone_points = $milestone_points ?? static function ( int $order_id, int $user_id ): int {
             return ( new LedgerRepository() )->milestone_points_left( $order_id, $user_id );
+        };
+        $this->has_points_left  = $has_points_left ?? static function ( LedgerEntry $entry ): bool {
+            return ( new LedgerRepository() )->has_points_left( $entry );
         };
     }
 
@@ -75,6 +83,11 @@ final class TriggerListeners {
 
         // A staff grant waits for on_order_points_granted(), which knows whether its admin asked to notify.
         if ( ! self::is_award( $entry ) || null !== $entry->get_actor_id() ) {
+            return;
+        }
+
+        // A review approved again gets its points back; the customer was told when it first earned them.
+        if ( IdempotencyKey::is_review_again( (string) $entry->get_idempotency_key() ) ) {
             return;
         }
 
@@ -204,13 +217,14 @@ final class TriggerListeners {
     }
 
     /**
-     * Starts "points earned" for a staff grant only when its admin asked to notify, as the Points earned email does.
+     * Starts "points earned" for a staff grant only when its admin asked to notify and the order's earlier refunds
+     * left some of its points, as the Points earned email does.
      *
      * @param mixed $entry  Expected to be a LedgerEntry; anything else is ignored.
      * @param mixed $notify
      */
     public function on_order_points_granted( $entry, $notify ): void {
-        if ( true === $notify && $entry instanceof LedgerEntry && self::is_award( $entry ) ) {
+        if ( true === $notify && $entry instanceof LedgerEntry && self::is_award( $entry ) && ( $this->has_points_left )( $entry ) ) {
             self::fire_points_earned( $entry, $entry->get_points() );
         }
     }

@@ -144,6 +144,11 @@ class LedgerRepository extends AbstractRepository {
         return $this->select_entries( 'type = %s AND order_id = %d', [ LedgerType::EARN, $order_id ] );
     }
 
+    /** Whether reversals left any of an earn row's points. */
+    public function has_points_left( LedgerEntry $earn ): bool {
+        return $earn->get_points() > 0 && $this->sum_refunded_for( $earn, false ) < $earn->get_points();
+    }
+
     /** The milestone points $order_id still holds for $user_id, refunds taken off: what one milestone email reports. */
     public function milestone_points_left( int $order_id, int $user_id ): int {
         $points = 0;

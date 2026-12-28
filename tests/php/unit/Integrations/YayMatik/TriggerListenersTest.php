@@ -2,6 +2,7 @@
 namespace YayTests\Unit\Integrations\YayMatik;
 
 use Brain\Monkey\Actions;
+use YayLoyalty\Engine\Earning\IdempotencyKey;
 use YayLoyalty\Engine\Emails\Emails;
 use YayLoyalty\Engine\Expiry\ExpiryReminders;
 use YayLoyalty\Integrations\YayMatik\Adapter;
@@ -53,6 +54,10 @@ final class TriggerListenersTest extends TestCase {
 				}
 
 				return $tiers;
+			},
+			null,
+			static function ( LedgerEntry $entry ): bool {
+				return 10 !== $entry->get_id();
 			}
 		);
 	}
@@ -382,6 +387,26 @@ final class TriggerListenersTest extends TestCase {
 		);
 	}
 
+	/**
+	 * @group P-15
+	 */
+	public function test_a_staff_grant_earlier_refunds_took_back_starts_nothing() {
+		$this->listeners->on_order_points_granted( new LedgerEntry( 10, 7, 100, 100, 'earn', 'order', 'order', 5516, null, null, 5516, null, 1 ), true );
+
+		$this->assertSame( [], $this->fired );
+	}
+
+	/**
+	 * @group P-15
+	 */
+	public function test_a_review_approved_again_starts_nothing() {
+		foreach ( [ 'review', 'review_2', 'review_3' ] as $id => $qualifier ) {
+			$key = IdempotencyKey::for_earn( 7, 'comment', 33, $qualifier );
+			$this->listeners->on_ledger_recorded( new LedgerEntry( $id + 1, 7, 50, 50, 'earn', 'review', 'comment', 33, 1, null, null, null, null, Dates::now(), $key ) );
+		}
+
+		$this->assertSame( [ '1' ], array_column( array_column( $this->fired, 1 ), 'event_id' ) );
+	}
 
 	/**
 	 * @param array<int, string[]> $roles     User id => roles; any other id is no user.

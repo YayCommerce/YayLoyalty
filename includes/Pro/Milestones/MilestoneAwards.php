@@ -100,14 +100,14 @@ final class MilestoneAwards {
                 }
             }
         } finally {
-            // Also when a step throws: the steps before it are paid.
+            // Also when a step throws: the steps before it are paid, and a later run finds them paid and tells no one.
             foreach ( $by_campaign as $outcomes ) {
                 OrderListener::note_earned( $order, ...$outcomes );
             }
-        }
 
-        if ( null !== $last ) {
-            Emails::relay_milestones( $last );
+            if ( null !== $last ) {
+                Emails::relay_milestones( $last );
+            }
         }
     }
 

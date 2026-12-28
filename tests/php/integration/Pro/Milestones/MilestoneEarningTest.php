@@ -156,6 +156,36 @@ final class MilestoneEarningTest extends WP_UnitTestCase {
 		$this->assertSame( SettingsHelper::format_number( 1100 ), $values->invoke( new PointsEarnedEmail(), $milestones[0] )['points'] );
 	}
 
+	/** @group P-15 */
+	public function test_a_step_that_fails_still_announces_the_steps_paid_before_it() {
+		$this->spend_campaign( true );
+		$awarded = 0;
+		$relayed = [];
+		add_action(
+			Emails::MILESTONES_AWARDED_ACTION,
+			static function ( LedgerEntry $last ) use ( &$relayed ) {
+				$relayed[] = $last->get_id();
+			}
+		);
+		add_filter(
+			EarningService::AWARD_POINTS_FILTER,
+			static function ( $points, $trigger ) use ( &$awarded ) {
+				if ( CampaignTrigger::SPEND_MILESTONE === $trigger && 2 === ++$awarded ) {
+					throw new \RuntimeException( 'The second step fails.' );
+				}
+
+				return $points;
+			},
+			20,
+			2
+		);
+
+		$rows = $this->milestone_rows( $this->order( 1100 ) );
+
+		$this->assertCount( 1, $rows );
+		$this->assertSame( [ $rows[0]->get_id() ], $relayed );
+	}
+
 	public function test_a_step_already_passed_is_not_back_paid() {
 		$this->order( 600 );
 		$this->spend_campaign( false );
