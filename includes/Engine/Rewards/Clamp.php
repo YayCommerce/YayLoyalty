@@ -115,6 +115,17 @@ final class Clamp {
     }
 
     /**
+     * What $points buy, in the currency $currency_rate prices. 0.0 without a rate.
+     *
+     * @param float $currency_rate Units of that currency per 1 base unit; 1.0 in the base currency.
+     */
+    public static function value_for( int $points, Reward $reward, int $decimals, float $currency_rate = 1.0 ): float {
+        $rate = self::effective_rate( $reward, $currency_rate );
+
+        return $rate > 0 ? self::value_of( $points, $rate, $decimals ) : 0.0;
+    }
+
+    /**
      * The step the card offers: the smallest multiple of step_of() whose points buy whole smallest currency
      * units, so apply() keeps it as asked. At 25,000 points per cent that is 25,000, not a step of 100 that buys
      * nothing. Falls back to step_of() when no multiple near one unit's worth is kept (an irregular rate).

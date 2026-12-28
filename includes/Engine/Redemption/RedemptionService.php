@@ -24,6 +24,7 @@ use YayLoyalty\Repositories\RewardRepository;
 use YayLoyalty\Services\LedgerService;
 use YayLoyalty\Utils\CurrencyRate;
 use YayLoyalty\Utils\Dates;
+use YayLoyalty\Utils\Text;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -49,6 +50,9 @@ final class RedemptionService {
 
     /** The same for the points discount. */
     public const REASON_DISCOUNT_REMOVED = 'discount_removed';
+
+    /** The points discount is not the one the checkout page showed. */
+    public const REASON_DISCOUNT_CHANGED = 'discount_changed';
 
     /** The pure half; the same instance CommitWriter re-quotes with. */
     private Quoter $quoter;
@@ -548,12 +552,62 @@ final class RedemptionService {
     }
 
     /**
+     * Why a submitted checkout must stop, or null: refusal_key()'s answer first, then the points discount when it is not
+     * the one the page showed, up or down. A stop that leaves no points to spend clears them from the session, unless an
+     * unavailable reward is the cause, so placing the order again goes through at the total shown.
+     *
+     * @param int|null $shown_points The points the page showed; null when the request doesn't say, which skips that check.
+     * @return array{key: string, message: string}|null
+     */
+    public function refuse_checkout( \WC_Cart $cart, ?int $user_id, ?int $shown_points ): ?array {
+        $key        = $this->refusal_key( $cart, $user_id );
+        $quote      = $this->quote( $cart, $user_id );
+        $is_changed = null !== $shown_points && $quote->get_points() !== $shown_points;
+
+        if ( null === $key && ! $is_changed ) {
+            return null;
+        }
+
+        if ( null !== $shown_points && 0 === $quote->get_points() && $this->intent->get() > 0 && self::REASON_REWARD_UNAVAILABLE !== $key ) {
+            $this->intent->set( 0 );
+            $cart->calculate_totals();
+        }
+
+        if ( ! $is_changed || in_array( $key, [ self::REASON_REWARDS_REMOVED, self::REASON_DISCOUNT_REMOVED, self::REASON_REWARD_UNAVAILABLE ], true ) ) {
+            return [
+                'key'     => (string) $key,
+                'message' => self::message_for( (string) $key ),
+            ];
+        }
+
+        return [
+            'key'     => self::REASON_DISCOUNT_CHANGED,
+            'message' => $this->changed_message( $shown_points, $quote->get_value(), (string) $key ),
+        ];
+    }
+
+    /** The old and new discount in money, or $key's sentence when both read the same. */
+    private function changed_message( int $shown_points, float $value, string $key ): string {
+        $reward = $this->quoted_reward();
+        $shown  = null === $reward ? 0.0 : Clamp::value_for( $shown_points, $reward, wc_get_price_decimals(), CurrencyRate::rate( CurrencyRate::current() ) );
+        $before = Text::plain( wc_price( $shown ) );
+        $after  = Text::plain( wc_price( $value ) );
+
+        if ( $before === $after ) {
+            return self::message_for( $key );
+        }
+
+        /* translators: 1: the discount the page showed, as "$6.00"; 2: the discount now, as "$1.00". */
+        return sprintf( __( 'Your points discount changed from %1$s to %2$s. Check the new total and place your order again.', 'yayloyalty' ), $before, $after );
+    }
+
+    /**
      * checkout_error() for a submitted checkout: picked rewards the balance cannot cover also leave the session, answered
      * REASON_REWARDS_REMOVED, so placing the order again goes through without them. On a retry the same goes for a points
      * discount the balance cut below what the declined order spent, answered REASON_DISCOUNT_REMOVED: the shopper agreed
-     * to the lower price. A first checkout just takes the lower discount the cart shows.
+     * to the lower price.
      */
-    public function refuse_checkout( \WC_Cart $cart, ?int $user_id ): ?string {
+    private function refusal_key( \WC_Cart $cart, ?int $user_id ): ?string {
         $key = $this->checkout_error( $cart, $user_id );
 
         if ( in_array( $key, [ null, Clamp::BOUND_BALANCE ], true ) && $this->is_short_retry( $cart, $user_id ) ) {

@@ -33,8 +33,8 @@ abstract class DeclinedPaymentTestCase extends FreeRewardTestCase {
         WC()->payment_gateways()->init();
     }
 
-    /** A Store API payment: places the cart's order, or pays for $order. */
-    protected function pay_through_the_block( ?\WC_Order $order = null ): \WP_REST_Response {
+    /** A Store API payment: places the cart's order, or pays for $order. $shown_points is what the page says it showed. */
+    protected function pay_through_the_block( ?\WC_Order $order = null, ?int $shown_points = null ): \WP_REST_Response {
         $address = [
             'first_name' => 'A',
             'last_name'  => 'B',
@@ -57,6 +57,7 @@ abstract class DeclinedPaymentTestCase extends FreeRewardTestCase {
                         'payment_method'   => 'yayloyalty_scripted',
                         'key'              => null === $order ? null : $order->get_order_key(),
                         'billing_email'    => null === $order ? null : $order->get_billing_email(),
+                        'extensions'       => null === $shown_points ? null : [ 'yayloyalty' => [ 'shown_points' => $shown_points ] ],
                     ]
                 )
             )

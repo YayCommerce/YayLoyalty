@@ -15,10 +15,14 @@ defined( 'ABSPATH' ) || exit;
  * so, and hands the created order to RedemptionService::commit(). The
  * chosen points never ride on the cart or checkout form: the card posts
  * them to its own endpoint (RedeemCard::on_apply()), the one write path.
+ * The checkout form carries only the points it showed, to compare.
  * No limit, eligibility rule or amount lives here — everything is the
  * service's answer.
  */
 final class ClassicCheckoutAdapter {
+
+    /** The checkout form's hidden field with the points its totals took off. */
+    private const FIELD_SHOWN_POINTS = 'yayloyalty_shown_points';
 
     private RedemptionService $service;
 
@@ -37,6 +41,7 @@ final class ClassicCheckoutAdapter {
     public function register(): void {
         add_action( 'woocommerce_cart_totals_before_order_total', [ $this, 'render_row' ] );
         add_action( 'woocommerce_review_order_before_order_total', [ $this, 'render_row' ] );
+        add_action( 'woocommerce_review_order_before_submit', [ $this, 'render_shown_points' ] );
         add_action( 'woocommerce_after_checkout_validation', [ $this, 'validate' ], 10, 2 );
         add_action( 'woocommerce_checkout_order_processed', [ $this, 'on_order_processed' ], 10, 3 );
         add_action( 'woocommerce_before_pay_action', [ $this, 'before_pay' ] );
@@ -62,6 +67,15 @@ final class ClassicCheckoutAdapter {
         echo '<tr class="yayloyalty-redeem-row"><td colspan="2">' . wp_kses( $markup, Kses::storefront() ) . '</td></tr>';
     }
 
+    /** Sits beside Place order, which every totals refresh redraws, so it goes out with the card hidden too. Public for the hook only. */
+    public function render_shown_points(): void {
+        $cart = RedemptionService::cart();
+
+        if ( null !== $cart ) {
+            echo '<input type="hidden" name="' . esc_attr( self::FIELD_SHOWN_POINTS ) . '" value="' . esc_attr( (string) $this->service->quote( $cart, RedemptionService::shopper_id() )->get_points() ) . '">';
+        }
+    }
+
     /** Whether checkout would refuse the session's points: the card then shows whatever its switch says, so the shopper can change them. */
     private function is_refused(): bool {
         $cart = RedemptionService::cart();
@@ -72,7 +86,7 @@ final class ClassicCheckoutAdapter {
     /**
      * Precondition: checkout submitted, totals not yet frozen. Postcondition:
      * $errors gains one translated message when service->refuse_checkout()
-     * returns a key, so WooCommerce aborts the submission; untouched otherwise
+     * returns one, so WooCommerce aborts the submission; untouched otherwise
      * and without a cart.
      *
      * @param array $data The posted checkout fields.
@@ -84,11 +98,13 @@ final class ClassicCheckoutAdapter {
             return;
         }
 
-        $key = $this->service->refuse_checkout( $cart, RedemptionService::shopper_id() );
+        // phpcs:ignore WordPress.Security.NonceVerification.Missing -- WC_Checkout::process_checkout() checked its nonce before this hook.
+        $shown   = isset( $_POST[ self::FIELD_SHOWN_POINTS ] ) ? absint( $_POST[ self::FIELD_SHOWN_POINTS ] ) : null;
+        $refusal = $this->service->refuse_checkout( $cart, RedemptionService::shopper_id(), $shown );
 
-        if ( null !== $key ) {
+        if ( null !== $refusal ) {
             self::refresh_totals();
-            $errors->add( 'yayloyalty_redeem', RedemptionService::message_for( $key ) );
+            $errors->add( 'yayloyalty_redeem', $refusal['message'] );
         }
     }
 
