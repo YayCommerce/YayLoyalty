@@ -68,7 +68,10 @@ export function setupDefaults(): SetupForm {
 }
 
 /** A name as shoppers will see it: an emptied one is never saved, so the suggestion stands. */
-export function pointsName(form: SetupForm, field: 'pointsLabelSingular' | 'pointsLabelPlural'): string {
+export function pointsName<F extends 'pointsLabelSingular' | 'pointsLabelPlural'>(
+  form: Pick<SetupForm, F>,
+  field: F,
+): string {
   return form[field].trim() || setupDefaults()[field];
 }
 
