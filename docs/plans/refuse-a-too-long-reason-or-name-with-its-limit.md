@@ -44,7 +44,8 @@ A merchant who types too long a reason or name is told which field and what the 
 - [x] T3 Add `isOverCharacterLimit(text, max)`, which trims and counts code points, and `characterLimitError(max)`; export `CAMPAIGN_NAME_MAX` and `REWARD_NAME_MAX` beside their schemas; add the rule to `name` in `campaignUpdateInputSchema` and `rewardFieldsSchema`, which both editors validate with. JS tests — `apps/admin/src/lib/helpers/text.helper.ts` (new), `apps/admin/src/lib/schema/campaign.schema.ts`, `apps/admin/src/lib/schema/reward.schema.ts`, `tests/js/lib/schema/name-limit.test.ts` (new) [size: S]
 - [x] T4 Free Rewards screen: a name over `REWARD_NAME_MAX` shows the limit under the field and turns Save off, beside the empty-name rule. JS test — `apps/admin/src/pages/rewards/BuiltInRewardEditor.tsx`, `tests/js/pages/rewards/built-in-reward-name-limit.test.tsx` (new) [size: S] [after: T3]
 - [x] T5 Show the limit under the reason and block the submit: a `reason_limit` key in `submitBlockers()`, the same rule on `note` in `adjustPointsSchema`, and a `FieldError` tied to the textarea with `aria-invalid` and `aria-describedby`, as the amount field does. JS tests — `apps/admin/src/lib/schema/customer.schema.ts`, `apps/admin/src/pages/customers/components/customers-adjust-points.form-state.ts`, `apps/admin/src/pages/customers/components/adjust-points/AdjustPointsReasonField.tsx`, `tests/js/pages/customers/adjust-reason-limit.test.tsx` (new) [size: S] [after: T3]
-- [ ] T6 Document the new helper, the limit constants and the tests — `docs/knowledge/helpers.md`, `docs/knowledge/testing.md` [size: S]
+- [x] T6 Keep long text on the screen, found in the browser: a long name no longer stretches the Pro reward dialog, which pushed the message out of view, and a long reason without spaces wraps in the customer's activity — `apps/admin/src/pro/rewards/editor/RewardEditorModal.tsx`, `apps/admin/src/pro/rewards/editor/RewardEditor.tsx`, `apps/admin/src/pages/customers/drawer/tabs/DrawerTimeline.tsx` [size: S]
+- [ ] T7 Document the new helper, the limit constants and the tests — `docs/knowledge/helpers.md`, `docs/knowledge/testing.md` [size: S]
 
 ## Verify
 - Adjust with a 501-character reason: 400, the message names the reason and 500, and no ledger row is written. 500 characters, plain, Vietnamese, emoji, and with spaces around them: saved whole (integration)
@@ -63,7 +64,7 @@ A merchant who types too long a reason or name is told which field and what the 
 - In the browser, Pro, Campaigns and Rewards, create and edit: a 192-character name shows the message under the field on save, the other fields keep their values and no request is sent; shortening it clears the message; 191 saves and is whole after a reload, also with 191 emoji
 - In the browser, Pro: Rewards → Duplicate a reward with a 191-character name: saving shows the message, and a shorter name saves
 - In the browser, Free build: Rewards → Name with 192 characters shows the message and Save is off; Cancel brings the old name back; 191 saves. Customers → Adjust points stops a 501-character reason
-- In the browser, at 375px wide: the message and a 500-character reason wrap inside the dialog and the Activity tab, with no horizontal scroll
+- In the browser, at 375px wide: the message and a 500-character reason wrap inside the dialog and the Activity tab, and add no horizontal scroll (the quick reasons already overflow the dialog by 33px before this plan: BL-94)
 - In the browser, a request sent from the page without the form, with 501 and 192 characters: 400 with the field and its limit, and nothing is written
 
 ## Risks

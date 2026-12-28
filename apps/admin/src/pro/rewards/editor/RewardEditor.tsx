@@ -111,7 +111,7 @@ function RewardEditorForm({ reward }: { reward: Reward }) {
         form={form}
         onSubmit={handleSave}
         title={
-          <span className="flex flex-wrap items-center gap-2">
+          <span className="flex flex-wrap items-center gap-2 wrap-anywhere">
             {reward.name}
             {reward.is_builtin && (
               <Badge variant="outline" className="uppercase">
