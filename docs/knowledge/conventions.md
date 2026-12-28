@@ -1,7 +1,7 @@
 ---
 area: conventions
 updated: 2026-12-28
-updated_ref: ddd82efa
+updated_ref: ef13cbdf
 covers: [includes/Utils/, includes/Models/AbstractModel.php, includes/Helpers/SettingsHelper.php, includes/Controllers/BaseRestController.php, includes/Enums/]
 ---
 
@@ -21,7 +21,7 @@ covers: [includes/Utils/, includes/Models/AbstractModel.php, includes/Helpers/Se
 - Every stored DATETIME is **UTC**. Use `Utils\Dates::now()` (`gmdate`), never `current_time()`.
 - Convert to the site timezone only for display (`Dates::to_site_tz`, `to_site_date`). Site-day boundaries use `site_day_start`, `site_day_to_utc` (DST-safe).
 - `'0000-00-00 00:00:00'` is compared by name (`Dates::ZERO`) because `strtotime` parses it.
-- In the SPA, parse stored datetimes with `utcToDate` (`apps/admin/src/lib/helpers/format.helper.ts`); a bare `new Date()` reads local time.
+- In the SPA, parse stored datetimes with `utcToDate` (`apps/admin/src/lib/helpers/format.helper.ts`); a bare `new Date()` reads local time. A site-local time goes through `sitePartsToStored`, which uses the offset of its own date: WordPress's `timezone.offset` is today's, an hour off for the other season.
 
 ## Pro data in Lite
 

@@ -75,7 +75,7 @@ can correct it.
 ## Tasks
 - [x] T1 Convert schedule times at the offset of their own date. Two functions in `format.helper.ts`, stored UTC to the site's date and time and back, replace `splitStoredDateTime`, `joinStoredDateTime` and the component's `getSiteOffsetMinutes`, `utcStringToSiteLocalParts`, `siteLocalPartsToUtcString` and `utcMsToParts`. `ScheduleBoundField` calls them and shows the typed time until the field loses focus — `apps/admin/src/lib/helpers/format.helper.ts`, `apps/admin/src/components/ui/custom/schedule-fields.tsx`, `tests/js/lib/helpers/format.helper.test.ts`, `tests/js/components/ui/schedule-fields.test.tsx` (new) [size: S]
 - [x] T2 Name the right last day in "ending as ... closes". `formatDayBeforeStoredMoment` becomes a function in `format.helper.ts` that formats the minute before the exclusive end, with no 24-hour step and no midnight check — `apps/admin/src/lib/helpers/format.helper.ts`, `apps/admin/src/components/ui/custom/schedule-fields.tsx`, `tests/js/lib/helpers/format.helper.test.ts` [size: S]
-- [ ] T3 Bring the docs in line: the helpers, the rule that a site-local time is converted at its own date's offset, and the coverage row — `docs/knowledge/helpers.md`, `docs/knowledge/conventions.md`, `docs/knowledge/testing.md` [size: S]
+- [x] T3 Bring the docs in line: the helpers, the rule that a site-local time is converted at its own date's offset, and the coverage row — `docs/knowledge/helpers.md`, `docs/knowledge/conventions.md`, `docs/knowledge/testing.md` [size: S]
 
 ## Verify
 The JS tests set the site's zone and today's offset with `setSettings()`, so they give the same result in any season and on any machine.
