@@ -67,12 +67,11 @@ export function setupDefaults(): SetupForm {
   };
 }
 
+type NameField = 'pointsLabelSingular' | 'pointsLabelPlural';
+
 /** A name as shoppers will see it: an emptied one is never saved, so the suggestion stands. */
-export function pointsName<F extends 'pointsLabelSingular' | 'pointsLabelPlural'>(
-  form: Pick<SetupForm, F>,
-  field: F,
-): string {
-  return form[field].trim() || setupDefaults()[field];
+export function pointsName(typed: string, field: NameField): string {
+  return typed.trim() || setupDefaults()[field];
 }
 
 /**
@@ -81,14 +80,14 @@ export function pointsName<F extends 'pointsLabelSingular' | 'pointsLabelPlural'
  */
 export function toSetupPayload(form: SetupForm, failed?: SetupUpdate): SetupUpdate {
   const suggested = setupDefaults();
-  const singular = pointsName(form, 'pointsLabelSingular');
-  const plural = pointsName(form, 'pointsLabelPlural');
+  const nameToSend = (field: NameField, key: 'points_label_singular' | 'points_label_plural') => {
+    const name = pointsName(form[field], field);
+    return name !== suggested[field] || failed?.[key] ? name : undefined;
+  };
 
   return {
-    ...((singular !== suggested.pointsLabelSingular || failed?.points_label_singular) && {
-      points_label_singular: singular,
-    }),
-    ...((plural !== suggested.pointsLabelPlural || failed?.points_label_plural) && { points_label_plural: plural }),
+    points_label_singular: nameToSend('pointsLabelSingular', 'points_label_singular'),
+    points_label_plural: nameToSend('pointsLabelPlural', 'points_label_plural'),
     // An amount of 0 has no rate; both rates below send 0 so the server refuses it rather than store a guess.
     purchase: { points_per_unit: rateFromSpend(form.earnSpend, form.earnPoints) ?? 0 },
     signup: { enabled: form.signupEnabled, points: form.signupPoints },

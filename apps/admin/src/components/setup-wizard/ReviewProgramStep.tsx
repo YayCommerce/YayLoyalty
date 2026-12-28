@@ -16,7 +16,7 @@ export function ReviewProgramStep({ form, onEdit }: ReviewProgramStepProps) {
   const rows: { label: string; value: string; step: WizardStep }[] = [
     {
       label: __('Points are called', 'yayloyalty'),
-      value: `${pointsName(v, 'pointsLabelSingular')} · ${pointsName(v, 'pointsLabelPlural')}`,
+      value: `${pointsName(v.pointsLabelSingular, 'pointsLabelSingular')} · ${pointsName(v.pointsLabelPlural, 'pointsLabelPlural')}`,
       step: 1,
     },
     {

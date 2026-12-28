@@ -10,7 +10,7 @@ import { WizardPreview, WizardSection, WizardStepHeading } from './WizardStepPar
 /** Step 1: what the points are called. */
 export function NamePointsStep({ form }: WizardStepProps) {
   const plural = useWatch({ control: form.control, name: 'pointsLabelPlural' });
-  const name = pointsName({ pointsLabelPlural: plural }, 'pointsLabelPlural');
+  const name = pointsName(plural, 'pointsLabelPlural');
 
   return (
     <>

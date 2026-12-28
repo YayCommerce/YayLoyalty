@@ -6,7 +6,8 @@ import { pointsName, setupDefaults, toSetupPayload, type SetupForm } from '@/com
 const SITE_NAMES = { points_label_singular: 'điểm', points_label_plural: 'điểm thưởng' };
 
 const names = (changes: Partial<SetupForm>) => {
-  const payload = toSetupPayload({ ...setupDefaults(), ...changes });
+  // As the request carries it: JSON leaves out what is undefined.
+  const payload = JSON.parse(JSON.stringify(toSetupPayload({ ...setupDefaults(), ...changes })));
 
   return Object.fromEntries(Object.entries(payload).filter(([key]) => key.startsWith('points_label')));
 };
@@ -48,15 +49,13 @@ describe('setup wizard point names @P-54', () => {
     const retry = toSetupPayload({ ...setupDefaults(), pointsLabelPlural: '' }, failed);
 
     expect(retry).toHaveProperty('points_label_plural', 'điểm thưởng');
-    expect(retry).not.toHaveProperty('points_label_singular');
+    expect(retry.points_label_singular).toBeUndefined();
     // A third attempt still carries it.
     expect(toSetupPayload(setupDefaults(), retry)).toHaveProperty('points_label_plural', 'điểm thưởng');
   });
 
   test('the review shows the suggestion for an emptied name', () => {
-    const form = { ...setupDefaults(), pointsLabelSingular: '', pointsLabelPlural: 'Stars' };
-
-    expect(pointsName(form, 'pointsLabelSingular')).toBe('điểm');
-    expect(pointsName(form, 'pointsLabelPlural')).toBe('Stars');
+    expect(pointsName('', 'pointsLabelSingular')).toBe('điểm');
+    expect(pointsName('Stars', 'pointsLabelPlural')).toBe('Stars');
   });
 });

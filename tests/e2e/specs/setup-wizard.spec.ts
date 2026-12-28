@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 
 import { expect, test, wp } from '../fixtures/test';
 
@@ -46,8 +46,7 @@ async function openWizard( page: Page ) {
 }
 
 /** Takes every other suggestion, checks the names on the last step and turns the program on. */
-async function finishWizard( page: Page, names: string ) {
-	const wizard = page.getByRole( 'dialog', { name: 'YayLoyalty setup' } );
+async function finishWizard( wizard: Locator, names: string ) {
 	for ( let step = 1; step < 5; step++ ) {
 		await wizard.getByRole( 'button', { name: 'Continue' } ).click();
 	}
@@ -72,7 +71,7 @@ test.describe( 'Setup wizard on a Vietnamese site with an English admin', { tag:
 		const wizard = await openWizard( page );
 		await expect( wizard.getByLabel( 'One of them' ) ).toHaveValue( 'điểm' );
 		await expect( wizard.getByLabel( 'More than one' ) ).toHaveValue( 'điểm thưởng' );
-		await finishWizard( page, 'điểm · điểm thưởng' );
+		await finishWizard( wizard, 'điểm · điểm thưởng' );
 
 		const stored = storedSettings();
 		expect( stored ).toMatchObject( { enabled: true } );
@@ -93,7 +92,7 @@ test.describe( 'Setup wizard on a Vietnamese site with an English admin', { tag:
 		const wizard = await openWizard( page );
 		await wizard.getByLabel( 'One of them' ).fill( 'Star' );
 		await wizard.getByLabel( 'More than one' ).fill( 'Stars' );
-		await finishWizard( page, 'Star · Stars' );
+		await finishWizard( wizard, 'Star · Stars' );
 
 		expect( storedSettings() ).toMatchObject( { points_label_singular: 'Star', points_label_plural: 'Stars' } );
 
