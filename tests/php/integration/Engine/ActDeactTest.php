@@ -23,11 +23,11 @@ final class ActDeactTest extends WP_UnitTestCase {
 
 	public function set_up() {
 		parent::set_up();
+		require_once ABSPATH . 'wp-admin/includes/plugin.php';
 		$this->clear();
 	}
 
 	public function tear_down() {
-		remove_all_filters( 'yayloyalty_hold_emails' );
 		remove_all_filters( 'pre_update_option_' . EmailQueue::OPTION );
 		$this->clear();
 		$this->delete_sites();
@@ -42,7 +42,7 @@ final class ActDeactTest extends WP_UnitTestCase {
 		array_map( [ $this, 'given_a_job_and_an_email' ], $sites );
 		$errors = $this->database_errors();
 
-		ActDeact::deactivate( true );
+		$this->deactivate_network();
 
 		$this->assertSame( [ 0, 1 ], $this->jobs_and_held( $sites[0] ) );
 		$this->assertSame( [ 0, 1 ], $this->jobs_and_held( $other ) );
@@ -80,7 +80,7 @@ final class ActDeactTest extends WP_UnitTestCase {
 			}
 		);
 
-		ActDeact::deactivate( true );
+		$this->deactivate_network();
 
 		$this->assertSame( [ 0, 1 ], $this->jobs_and_held( $next ) );
 		$this->assertSame( $here, get_current_blog_id() );
@@ -103,33 +103,45 @@ final class ActDeactTest extends WP_UnitTestCase {
 		);
 		$this->given_a_job_and_an_email( $foreign );
 
-		ActDeact::deactivate( true );
+		$this->deactivate_network();
 
 		$this->assertSame( [ 2, 0 ], $this->jobs_and_held( $foreign ) );
 	}
 
-	public function test_a_missing_daily_job_comes_back_with_the_held_email() {
-		$this->given_a_job_and_an_email( get_current_blog_id() );
-		ActDeact::deactivate();
+	public function test_a_site_that_activated_the_plugin_itself_keeps_running() {
+		$this->skipWithoutMultisite();
+		$own = $this->site();
+		update_blog_option( $own, 'active_plugins', [ YAYLOYALTY_BASE_NAME ] );
+		$this->given_a_job_and_an_email( $own );
 
-		( new ExpiryRunner() )->schedule();
+		$this->deactivate_network();
 
-		$this->assertSame( [ 2, 0 ], $this->jobs_and_held( get_current_blog_id() ) );
+		$this->assertSame( [ 2, 0 ], $this->jobs_and_held( $own ) );
 	}
 
-	public function test_an_email_stays_held_while_the_daily_job_is_there_or_emails_are_held() {
-		$this->given_a_job_and_an_email( get_current_blog_id() );
-		ActDeact::deactivate();
-		ExpiryRunner::keep_daily( ExpiryRunner::RUN_ACTION );
+	/** Until then, a request on a cleaned site would schedule its jobs again. */
+	public function test_nothing_stops_before_wordpress_saved_the_deactivation() {
+		$this->skipWithoutMultisite();
+		$site = $this->site();
+		$this->given_a_job_and_an_email( $site );
+		$before = null;
+		add_action(
+			'deactivated_plugin',
+			function () use ( $site, &$before ) {
+				$before = $this->jobs_and_held( $site );
+			}
+		);
 
-		( new ExpiryRunner() )->schedule();
-		$this->assertSame( [ 1, 1 ], $this->jobs_and_held( get_current_blog_id() ) );
+		$this->deactivate_network();
 
-		ExpiryRunner::unschedule_group();
-		add_filter( 'yayloyalty_hold_emails', '__return_true' );
+		$this->assertSame( [ 2, 0 ], $before );
+		$this->assertSame( [ 0, 1 ], $this->jobs_and_held( $site ) );
+	}
 
-		( new ExpiryRunner() )->schedule();
-		$this->assertSame( [ 1, 1 ], $this->jobs_and_held( get_current_blog_id() ) );
+	private function deactivate_network(): void {
+		update_site_option( 'active_sitewide_plugins', [ YAYLOYALTY_BASE_NAME => time() ] );
+		deactivate_plugins( YAYLOYALTY_BASE_NAME, false, true );
+		$this->assertFalse( is_plugin_active_for_network( YAYLOYALTY_BASE_NAME ) );
 	}
 
 	/** Real tables, not the suite's temporary ones, which SHOW TABLES doesn't list. */

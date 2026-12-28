@@ -125,13 +125,29 @@ class ActDeact {
             return;
         }
 
+        // Once WordPress has saved the plugin as off: a request on a cleaned site would schedule its jobs again before that.
+        add_action( 'update_site_option_active_sitewide_plugins', [ self::class, 'deactivate_network' ] );
+    }
+
+    /** Deactivates on every site of the network that no longer runs the plugin. A site that fails is logged and the rest go on. */
+    public static function deactivate_network(): void {
+        remove_action( 'update_site_option_active_sitewide_plugins', [ self::class, 'deactivate_network' ] );
+
         self::on_every_site(
             static function () {
                 ListenerGuard::run(
                     'ActDeact',
                     'deactivation failed on site #' . get_current_blog_id(),
                     static function () {
-                        self::single_deactivate();
+                        if ( self::is_running_here() ) {
+                            return;
+                        }
+
+                        if ( self::has_job_tables() ) {
+                            self::single_deactivate();
+                        } else {
+                            delete_option( AccountMyPoints::OPTION_REWRITE_VERSION );
+                        }
                     }
                 );
             }
@@ -142,23 +158,35 @@ class ActDeact {
         // The next activation flushes the rewrite rules again.
         delete_option( AccountMyPoints::OPTION_REWRITE_VERSION );
 
-        // A site of the network without WooCommerce.
-        if ( ! self::has_job_tables() ) {
-            return;
-        }
-
         EmailQueue::hold_pending();
 
         // Every job in the group, so a build's own jobs stop too; the next request after reactivation schedules them again.
         ExpiryRunner::unschedule_group();
     }
 
+    /** Whether either edition is still active on this site, by its own activation or the network's. */
+    private static function is_running_here(): bool {
+        $active = array_merge(
+            (array) get_option( 'active_plugins', [] ),
+            array_keys( (array) get_site_option( 'active_sitewide_plugins', [] ) )
+        );
+
+        foreach ( $active as $plugin ) {
+            if ( '/yayloyalty.php' === substr( $plugin, -15 ) && file_exists( WP_PLUGIN_DIR . '/' . $plugin ) ) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /** False on a site of the network without WooCommerce. MySQL can store the name in lowercase. */
     private static function has_job_tables(): bool {
         global $wpdb;
 
         $table = $wpdb->prefix . 'actionscheduler_actions';
 
-        return $table === $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( $table ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- a schema probe; WordPress has no API for it.
+        return 0 === strcasecmp( $table, (string) $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( $table ) ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- a schema probe; WordPress has no API for it.
     }
 
     protected static function single_activate() {
