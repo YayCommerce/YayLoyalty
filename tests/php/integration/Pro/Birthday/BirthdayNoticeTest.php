@@ -148,6 +148,25 @@ final class BirthdayNoticeTest extends WP_UnitTestCase {
         $this->assertSame( [], $this->notices(), 'the program is off' );
     }
 
+    public function test_a_campaign_that_ends_during_the_save_breaks_nothing() {
+        add_filter(
+            'query',
+            function ( $query ) {
+                if ( 0 === strpos( ltrim( $query ), 'UPDATE' ) && false !== strpos( $query, 'birthday_month' ) ) {
+                    $campaigns = new CampaignRepository();
+                    $campaigns->delete( (int) $campaigns->find_by_slug( 'birthday-notice' )->get_id() );
+                }
+
+                return $query;
+            }
+        );
+
+        $this->save( 2, 29 );
+
+        $this->assertSame( [], ( new CampaignRepository() )->live_for_trigger( CampaignTrigger::BIRTHDAY, Dates::now() ) );
+        $this->assertSame( [], $this->notices() );
+    }
+
     public function test_registration_says_nothing() {
         $_POST[ BirthdayFields::FIELD_MONTH ] = '2';
         $_POST[ BirthdayFields::FIELD_DAY ]   = '29';
