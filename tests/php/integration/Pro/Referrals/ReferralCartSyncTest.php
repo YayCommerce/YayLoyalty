@@ -255,6 +255,7 @@ final class ReferralCartSyncTest extends WP_UnitTestCase {
 		$this->assert_discount( false );
 
 		WC()->cart->set_quantity( $key, 1 );
+		$this->reopen_order( $session_key );
 		$this->assert_discount( true );
 	}
 
@@ -426,9 +427,9 @@ final class ReferralCartSyncTest extends WP_UnitTestCase {
 		return $order;
 	}
 
-	/** empty_cart() forgets the session's order; a cart changed line by line doesn't. */
-	private function reopen_order(): void {
-		WC()->session->set( 'order_awaiting_payment', $this->unpaid_id );
+	/** The session's order, which empty_cart() forgets, and so does an earlier test's empty cart that still listens. */
+	private function reopen_order( string $session_key = 'order_awaiting_payment' ): void {
+		WC()->session->set( $session_key, $this->unpaid_id );
 	}
 
 	private function assert_discount( bool $is_on ): void {

@@ -122,7 +122,7 @@ final class ClassicCheckoutAdapter {
         }
 
         // An error already stops this payment, so spending now would only be returned.
-        if ( wc_notice_count( 'error' ) > 0 ) {
+        if ( WC()->session instanceof \WC_Session && wc_notice_count( 'error' ) > 0 ) {
             return;
         }
 
