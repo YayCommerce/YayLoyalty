@@ -25,8 +25,8 @@ Run one test with `vendor/bin/phpunit -c tests/php/unit.xml.dist --filter <Name>
 ## Bootstraps and shared helpers
 
 - `tests/php/unit/bootstrap.php`: Composer autoload, `ABSPATH`, and an autoloader for `YayLoyalty\` → `includes/` (Composer autoloads only `vendor-prefixed/`).
-- `YayTests\Unit\TestCase`: Brain Monkey with translation and escaping stubs; `apply_filters()` returns its value, so a unit test runs as **Lite** (no Pro filters).
-  - `given_settings( $saved )`: stubs the `yayloyalty_settings` option, `determine_locale`, `rest_sanitize_boolean`, `sanitize_key`, `sanitize_text_field`, and clears `SettingsHelper`'s static cache. Anything that reads `SettingsHelper::get_settings()` or `ExpiryPolicy::current()` needs it.
+- `YayTests\Unit\TestCase`: Brain Monkey with translation, escaping and `sanitize_key` stubs; `apply_filters()` returns its value, so a unit test runs as **Lite** (no Pro filters).
+  - `given_settings( $saved )`: stubs the `yayloyalty_settings` option, `determine_locale`, `rest_sanitize_boolean`, `sanitize_text_field`, and clears `SettingsHelper`'s static cache. Anything that reads `SettingsHelper::get_settings()` or `ExpiryPolicy::current()` needs it.
   - `given_batch_mode_is_available()`: makes `batch` a runnable expiry mode, as Pro does through `yayloyalty_expiry_modes`.
 - `tests/php/integration/bootstrap.php`: loads WooCommerce and `yayloyalty.php` on `muplugins_loaded`, runs `WC_Install::install()`. The plugin's own `Installer` creates its tables on `plugins_loaded`, before any test transaction. That is a fresh install, which stores the program off, so the bootstrap deletes `yayloyalty_settings` to start every test from the defaults (program on); `tests/e2e/bin/setup-env.sh` turns it on for the e2e site.
 - `tests/php/integration/Engine/Redemption/FreeRewardTestCase.php`: a signed-in customer with 1,000 points and an empty cart; `reward()` stores a live Pro reward, `product()`, `pick()` runs the totals as the redeem endpoints do, `order()` builds the order checkout leaves for a free product and free shipping (optionally with a paid line), `commit_writer()`.
@@ -148,6 +148,8 @@ Run one test with `vendor/bin/phpunit -c tests/php/unit.xml.dist --filter <Name>
 | Expired session: nonce renewed (also by heartbeat) and sent again once, a 401 told apart, one message for many failed saves, blocked and unreadable answers | js | critical | `tests/js/lib/api/session.test.ts` @P-41 | `apps/admin/src/lib/api/api.ts`, `session.ts`, `session-notice.tsx` |
 | Expired session mid-action: Approvals, CSV import and bulk archive keep the input and add no second message | js | important | `tests/js/pro/referral/approvals-expired-session.test.tsx`, `tests/js/pages/tools/import-expired-session.test.tsx`, `tests/js/pro/campaigns/bulk-archive-expired-session.test.tsx` @P-41 | `ApprovalsTab.tsx`, `tools-import.use-import.ts`, `CampaignArchiveDialog.tsx` |
 | Every screen that shows points refreshes after a referral decision (also a refused one), Adjust points and an import (also when partly failed or the answer is lost) | js | important | `tests/js/lib/queries/points-views-refresh.test.tsx` @P-52 | `apps/admin/src/lib/queries/customer.queries.ts` |
+| A checkout whose points discount changed stops once, classic and block, also with rewards, a retry or no shown points; a draft order's old coupon line is refreshed | integration | critical | `tests/php/integration/Engine/Redemption/ShownPointsTest.php` @P-56 | `includes/Engine/Redemption/RedemptionService.php`, `Adapters/` |
+| A role with capitals matches its stored form, in conditions, excluded roles, the launcher and the picker | unit, js | important | `tests/php/unit/Utils/RolesTest.php`, `tests/php/unit/Pro/Services/ConditionsEvaluatorTest.php`, `RewardConditionsEvaluatorTest.php`, `tests/js/lib/helpers/meta-options.helper.test.ts` @P-56 | `includes/Utils/Roles.php` |
 | `LedgerService::refund_earn`, `expire`, `restore_refund` | integration | critical | candidate | `includes/Services/LedgerService.php` |
 | `EarningService` award-points clamp, `points_left_today` | unit | critical | candidate | `includes/Engine/Earning/EarningService.php` |
 | `AbstractRestController::get_write_args` (mass assignment) | unit | critical | candidate | `includes/Controllers/AbstractRestController.php` |
@@ -172,7 +174,10 @@ Run one test with `vendor/bin/phpunit -c tests/php/unit.xml.dist --filter <Name>
 | `keepEnglishRuleForUntranslatedPlurals` | js | medium | `tests/js/lib/untranslated-plurals.test.ts` @P-53 | `apps/admin/src/lib/untranslated-plurals.ts` |
 | `ActDeact::deactivate` | integration | high | `tests/php/integration/Engine/ActDeactTest.php` @P-55 (the network tests with `WP_MULTISITE=1`) | `includes/Engine/ActDeact.php` |
 | SPA `api.ts` plain-permalink URLs, error messages | js | important | candidate | `apps/admin/src/lib/api/api.ts` |
-| SPA `fetchAllPages` | js | important | candidate | `apps/admin/src/lib/api/paginated.ts` |
+| SPA `fetchAllPages`: every campaign and reward is loaded, and a status change writes over its row | js | important | `tests/js/lib/queries/all-rows.test.ts` @P-56 | `apps/admin/src/lib/api/paginated.ts` |
+| A search typed just before a filter change goes out with it, once | js | important | `tests/js/hooks/useDebouncedSearchCommit.test.tsx` @P-56 | `apps/admin/src/hooks/useDebouncedSearchCommit.ts` |
+| Counts read right for 1 and 2 | js | medium | `tests/js/pages/counted-copy.test.ts` @P-56 | `apps/admin/src/pages/`, `src/pro/campaigns/campaign-labels.ts` |
+| A spend milestone of 0 is refused in the form | js | important | `tests/js/pro/campaigns/spend-amount.test.ts` @P-56 | `apps/admin/src/pro/campaigns/editor/campaign-editor.form.ts` |
 | SPA expiry settings form | js | important | candidate | `apps/admin/src/pages/settings/expiry-settings.form.ts` |
 | SPA setup wizard: only changed point names are sent, an emptied one shows its suggestion | js | important | `tests/js/components/setup-wizard/setup-wizard.form.test.ts` @P-54 | `apps/admin/src/components/setup-wizard/setup-wizard.form.ts` |
 | Lite build fails when `src/pro/` code is left in it, and names the files | js | important | `tests/js/build/lite-without-pro.test.ts` @P-48 | `apps/admin/vite.lite-without-pro.ts` |

@@ -71,6 +71,14 @@ React 18, TypeScript, Vite, react-router (hash router), TanStack Query, react-ho
 - **Page:** `pages/<x>/XPage.tsx` → route in `router.tsx` with `guarded(CAP.…)` → matching `components/layout/HeaderMenu.tsx` item → `use…Query` + `resolveQueryLoad` → `PageLayout`. Copy the rewards routes.
 - **API call:** zod schema → `lib/api/<x>.api.ts` (`api.get(path, { searchParams }).json()` then `.parse`) → `lib/queries/<x>.queries.ts`. Copy `reward.api.ts` and `reward.queries.ts`.
 
+## Counts
+
+A string with a count uses `_n()`, and the copy function takes the number and formats it itself, since `_n()` can't pick a form from "1,200". A sentence with a second count takes the points as `pointsPhrase()` ("500 points").
+
+## The emoji script
+
+`Settings::admin_enqueue_scripts()` takes WordPress's emoji script off the app's page: it swaps emoji for images inside React's markup, and React then crashes on the missing node.
+
 ## Tests and lint
 
 - SPA tests live in `tests/js/` at the repo root (see [testing.md](testing.md)). Mock `@/lib/api/api` in a test, because the real client reads `window` at import.

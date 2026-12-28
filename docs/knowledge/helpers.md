@@ -80,6 +80,7 @@ covers: [includes/Utils/, includes/Helpers/, includes/Database/Transaction.php, 
 - `Pro\Licence\PauseLog::is_paused|covers($utc)` (`includes/Pro/Licence/PauseLog.php`): whether Pro is paused now, or was at a time.
 - `Engine\Emails\EmailParts::render($part, $values, $options)` and `figure()` (`includes/Engine/Emails/EmailParts.php`): the live pieces of the ready email designs, as inline-styled HTML. `start()`/`end()` give the text side for a left-to-right or right-to-left store.
 - `Engine\Emails\ProductPicks::newest($count)|on_sale($count)|bundle_points($products, $user_id)` (`includes/Engine/Emails/ProductPicks.php`): the newest buyable products, all or only those on sale, and what buying some together would earn.
+- `Engine\Rewards\Clamp::value_for($points, $reward, $decimals, $currency_rate)` (`includes/Engine/Rewards/Clamp.php`): what a number of points is worth on the points discount.
 - `Engine\Rewards\Clamp::unlock_points($reward, $currency_rate)` (`includes/Engine/Rewards/Clamp.php`): the smallest balance the points discount takes.
 - `Engine\Emails\Emails::relay_*` (`includes/Engine/Emails/Emails.php`) and subclassing `Engine\Emails\LoyaltyEmail` (override `cta()`, `extra_template_args()`): send or add a loyalty email.
 - `Engine\Storefront\AccountMyPoints::url()` (`includes/Engine/Storefront/AccountMyPoints.php`): link to the My Points tab.
@@ -100,6 +101,7 @@ covers: [includes/Utils/, includes/Helpers/, includes/Database/Transaction.php, 
 - `Utils\Text::plain|store_name` (`includes/Utils/Text.php`): plain text for the SPA and shopper copy.
 - `Utils\Text::name` (`includes/Utils/Text.php`): a reward or campaign name as typed, cleaned to one line of plain text on save; unlike `sanitize_text_field()` it keeps `%` codes and a lone `<`.
 - `Models\LedgerEntry::NOTE_MAX`, `Campaign::NAME_MAX`, `Reward::NAME_MAX`, `Tier::NAME_MAX`: the longest reason and names, in characters. Measure the cleaned text with `mb_strlen()` in the controller; a route arg's `maxLength` counts outer spaces and its message hides the limit.
+- `Utils\Roles::intersects|keys` (`includes/Utils/Roles.php`): a user's roles against stored ones. Saving lowercases a role (`sanitize_key()`), so `Wholesale_VIP` never equals its stored form in a plain `in_array()`; `roleOptions` (`lib/helpers/meta-options.helper.ts`) is the SPA's side.
 - `Utils\IsoCodes::is_currency|is_country` (`includes/Utils/IsoCodes.php`).
 - `Utils\Log::error|warning|debug` (`includes/Utils/Log.php`).
 - `Access\Capabilities::can|payload` (`includes/Access/Capabilities.php`): plugin caps; `payload()` is what the SPA receives.
@@ -112,13 +114,13 @@ covers: [includes/Utils/, includes/Helpers/, includes/Database/Transaction.php, 
 - `isHttpUrl` (`lib/schema/campaign.schema.ts`): the form's side of `ConfigSpec`'s `url` type, so a save the server would refuse is blocked first.
 - `isOverCharacterLimit`, `characterLimitError` (`lib/helpers/text.helper.ts`): a text limit counted as the database counts it, and its message. zod's `max()` and `maxlength` count most emoji as two, and `maxlength` cuts a paste silently.
 - `api`, `toastApiError`, `getApiErrorMessage`, `isNotFoundError`, `isAbortError` (`lib/api/api.ts`): every REST call and failure toast.
-- `parsePaginated`, `paginatedSchema`, `fetchAllPages`, `MAX_PER_PAGE` (`lib/api/paginated.ts`): list responses.
+- `parsePaginated`, `paginatedSchema`, `fetchAllPages`, `listTooLong`, `MAX_PER_PAGE` (`lib/api/paginated.ts`): list responses. A table that counts, searches or reorders in the browser needs every row: `useCampaignsQuery`, `useAllRewardsQuery`.
 - `Can`, `can`, `useCapability`, `CAP` (`lib/access.tsx`): hide or disable by capability.
 - `IS_PRO_BUILD` (`lib/is-pro-build.ts`) and `ProGate` (`components/pro/ProGate.tsx`): edition gating and the upsell.
 - `MoneyInput`, `PointsInput` (`components/ui/custom/amount-inputs.tsx`): money in a currency and whole points with their unit; `MoneyInput` takes an `id` for its label.
 - `useEditorSave` (`hooks/useEditorSave.ts`) and `useRouteLeaveGuard` (`hooks/useRouteLeaveGuard.tsx`): save, draft and leave-with-unsaved-changes flow.
 - `resolveQueryLoad` (`components/layout/resolve-query-load.tsx`) and `PageLayout` (`components/layout/PageLayout.tsx`): page loading states and header.
-- `useDebouncedSearchCommit` (`hooks/useDebouncedSearchCommit.ts`): search inputs.
+- `useDebouncedSearchCommit` (`hooks/useDebouncedSearchCommit.ts`): search inputs. Call its `flush()` before another filter changes, so the search just typed goes out with it.
 - `formatWPDate`, `formatStoredDate`, `utcToDate`, `dateToStored`, `formatWPCurrency`, `formatStoreNumber` (`lib/helpers/format.helper.ts`): every date and money display. `storedToSiteParts` / `sitePartsToStored` turn a stored UTC datetime into the site-local date and time of a picker and back, daylight saving included; `formatLastDayBefore` names the last day before an exclusive end.
 - `lib/points-math/points-math.ts`: client copy of `PointsMath`.
 - `invalidatePointsViews` (`lib/queries/customer.queries.ts`): after any write that moves points, refreshes the drawer, Customers, Ledger, tier card and Dashboard. Add a key there when a new screen shows points;
