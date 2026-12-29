@@ -116,6 +116,11 @@ class Emails {
         }
     }
 
+    /** Whether awards made now send no Points earned email. */
+    public static function is_earned_muted(): bool {
+        return self::$earned_muted;
+    }
+
     /** The id of an outcome's ledger row, which an email action passes on, or null when it has none. */
     public static function entry_id( Outcome $outcome ): ?int {
         $entry = $outcome->get_entry();

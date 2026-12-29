@@ -113,6 +113,22 @@ final class TriggerListenersTest extends TestCase {
 		);
 	}
 
+	/**
+	 * @group P-57
+	 */
+	public function test_awards_that_send_no_earned_email_start_no_workflow() {
+		Emails::without_earned_emails(
+			function (): void {
+				$this->listeners->on_ledger_recorded( $this->row( 'earn', 'order', 25 ) );
+				$this->listeners->on_ledger_recorded( new LedgerEntry( 3, 7, 1000, 1000, 'earn', 'referral', 'referral', 5 ) );
+			}
+		);
+		$this->assertSame( [], $this->fired );
+
+		$this->listeners->on_ledger_recorded( $this->row( 'earn', 'order', 25 ) );
+		$this->assertCount( 1, $this->fired, 'The next award starts it again.' );
+	}
+
 	public function test_two_equal_awards_fire_with_different_event_ids() {
 		$this->listeners->on_ledger_recorded( $this->row( 'earn', 'order', 20, 7, 41 ) );
 		$this->listeners->on_ledger_recorded( $this->row( 'earn', 'order', 20, 7, 42 ) );

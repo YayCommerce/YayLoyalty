@@ -86,6 +86,11 @@ final class TriggerListeners {
             return;
         }
 
+        // Past guest orders joining an account can be years of them: a workflow stays as quiet as the email it stands in for.
+        if ( Emails::is_earned_muted() ) {
+            return;
+        }
+
         // A review approved again gets its points back; the customer was told when it first earned them.
         if ( IdempotencyKey::is_review_again( (string) $entry->get_idempotency_key() ) ) {
             return;
