@@ -113,6 +113,39 @@ To build them: install Node 22 and pnpm 11, then in the repository root run `pnp
 
 == Changelog ==
 
+= 1.1.2 =
+* New: Guest orders earn without typing an order number. The thank-you page and order emails show guests a link that adds the order's points to their account, orders WooCommerce links to an account earn on their own, and Settings › General can limit how old a guest order may be.
+* New: Referral link and Tier progress, each as a shortcode and a block, to place on any page (Pro).
+* New: Ready-made Points earned email, and Birthday points email (Pro), with or without YayMail; YayMail's template library has two designs for each.
+* New: YayMatik workflows can start when customers earn points, reach a tier, get birthday or referral points, bring a friend, or have points about to expire, and can award points. A workflow can also send a loyalty email in YayLoyalty's place, so customers never get it twice.
+* Improved: Claiming a guest order now needs a link sent to the email on that order, so nobody can claim another shopper's order by changing their account email.
+* Improved: An expired session no longer costs unsaved changes: the admin renews it, or opens the login popup and keeps what you typed.
+* Improved: Import balances reads CSV files split on semicolons, and the errors file can be fixed and imported again.
+* Improved: Checkout stops once and shows the new total when the points discount changed after the page was shown.
+* Improved: Adjust points, order grants, reasons and names say their limit instead of failing with a general error.
+* Fixed: A declined payment gives the points back at once, and the retry can use them again.
+* Fixed: When points can't be taken at checkout, the order no longer keeps a free product or free shipping (Pro).
+* Fixed: Orders partly refunded before they complete earn only for what the customer kept.
+* Fixed: A refund takes back what the refunded items earned, even after you change the campaign or the product.
+* Fixed: Pending points now follow refunds, are cleared when a payment fails, and are never counted twice.
+* Fixed: An order moved to another customer no longer earns points twice.
+* Fixed: Shoppers who pay no tax, or another country's rate, can check out with the largest points discount on stores with tax-inclusive prices.
+* Fixed: A small refund during the hold no longer cancels the whole referral reward (Pro).
+* Fixed: A friend's referral discount works on one unpaid order at a time (Pro).
+* Fixed: Birthday points come at least 12 months apart, even when the customer changes their birthday (Pro).
+* Fixed: Rewards and campaigns start and end at the local time you picked, across daylight saving changes (Pro).
+* Fixed: Bulk Adjust points adjusts every selected customer exactly once (Pro).
+* Fixed: A segment that filters on a deleted tier no longer matches everyone, and long segment names in any language are kept (Pro).
+* Fixed: The daily tier review no longer gets stuck on deleted customers (Pro).
+* Fixed: Saving the Emails page while the license is paused no longer turns every loyalty email off (Pro).
+* Fixed: Settings and Design show the saved values when you come back to them.
+* Fixed: Admin screens show the new figures right after points change, such as after approving a referral.
+* Fixed: Point names you leave unchanged follow the site language, and counted messages use each language's plural forms.
+* Fixed: Reward and campaign names always show as plain text.
+* Fixed: The loyalty elements keep their layout on Brandy, Divi, Bricks, Elementor, Twenty Twenty-One and right-to-left stores, in the Checkout block and in the classic cart on a phone.
+* Fixed: The Rewards and Campaigns lists load past 100 entries, a spend milestone of 0 is refused, and role conditions match roles with capital letters.
+* Fixed: On a network, turning the plugin off stops its jobs on every site, and deleting a user clears their loyalty details on every site.
+
 = 1.1.1 =
 * New: Choose what shoppers see. Design › Visibility turns the launcher, the new points notice, the redeem card on the cart and on checkout, the My Points tab and each of its sections on or off.
 * New: Redeem card block, and the same options for every shortcode, block and Elementor, Bricks or Divi element: change or hide the title, and show or hide each part.
