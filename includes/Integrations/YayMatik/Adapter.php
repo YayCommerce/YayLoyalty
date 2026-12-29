@@ -4,11 +4,16 @@ namespace YayLoyalty\Integrations\YayMatik;
 use YayLoyalty\Engine\Admin\OrderMissingPoints;
 use YayLoyalty\Engine\Earning\EarningService;
 use YayLoyalty\Engine\Earning\Outcome;
+use YayLoyalty\Engine\Earning\ProgramGate;
+use YayLoyalty\Enums\CampaignTrigger;
+use YayLoyalty\Enums\LedgerSource;
 use YayLoyalty\Helpers\SettingsHelper;
 use YayLoyalty\Models\Customer;
 use YayLoyalty\Repositories\CustomerReader;
+use YayLoyalty\Repositories\CampaignRepository;
 use YayLoyalty\Repositories\CustomerRepository;
 use YayLoyalty\Repositories\TierRepository;
+use YayLoyalty\Utils\Dates;
 use YayLoyalty\Utils\Log;
 use YayLoyalty\YayLoyalty;
 
@@ -26,14 +31,21 @@ final class Adapter {
     /** @var bool */
     private $is_pro;
 
+    /** @var callable */
+    private $birthday_live;
+
     /**
-     * @param CustomerReader|null $customers Default: the customers table.
-     * @param callable|null       $award     fn( int $user_id, int $points, int $reference_id ): Outcome. Default: EarningService::award_automation().
-     * @param bool|null           $is_pro    Default: this build's edition.
+     * @param CustomerReader|null $customers     Default: the customers table.
+     * @param callable|null       $award         fn( int $user_id, int $points, int $reference_id ): Outcome. Default: EarningService::award_automation().
+     * @param bool|null           $is_pro        Default: this build's edition.
+     * @param callable|null       $birthday_live fn(): bool, whether a birthday campaign is live now. Default: the campaigns table.
      */
-    public function __construct( ?CustomerReader $customers = null, ?callable $award = null, ?bool $is_pro = null ) {
-        $this->customers = $customers ?? new CustomerRepository();
-        $this->is_pro    = $is_pro ?? YayLoyalty::is_pro();
+    public function __construct( ?CustomerReader $customers = null, ?callable $award = null, ?bool $is_pro = null, ?callable $birthday_live = null ) {
+        $this->customers     = $customers ?? new CustomerRepository();
+        $this->is_pro        = $is_pro ?? YayLoyalty::is_pro();
+        $this->birthday_live = $birthday_live ?? static function (): bool {
+            return [] !== ( new CampaignRepository() )->live_for_trigger( CampaignTrigger::BIRTHDAY, Dates::now() );
+        };
         // Built when a step runs: build() applies the earning gates, which Pro attaches after this is constructed.
         $this->award = $award ?? static function ( int $user_id, int $points, int $reference_id ): Outcome {
             return EarningService::build()->award_automation( $user_id, $points, $reference_id );
@@ -81,6 +93,49 @@ final class Adapter {
         }
 
         return self::tiers_enabled() ? '' : __( 'Turn on tiers in YayLoyalty to use this trigger.', 'yayloyalty' );
+    }
+
+    /** Why "Customer got birthday points" can't run, or '' when it can: birthday points are a PRO campaign. */
+    public function birthday_setup_issue(): string {
+        if ( ! $this->is_pro ) {
+            return __( 'Needs YayLoyalty PRO with a birthday points campaign.', 'yayloyalty' );
+        }
+
+        if ( ! ProgramGate::program_enabled() ) {
+            return __( 'Turn on the loyalty program in YayLoyalty to use this trigger.', 'yayloyalty' );
+        }
+
+        return ( $this->birthday_live )() ? '' : __( 'Turn on a birthday points campaign in YayLoyalty to use this trigger.', 'yayloyalty' );
+    }
+
+    /** Whether this build is PRO, for what only PRO sends. */
+    public function is_pro(): bool {
+        return $this->is_pro;
+    }
+
+    /** @return array<string, string> The sources that start "Customer earned points" => what the merchant reads; birthday, referral and a workflow's award start their own. */
+    public function source_options(): array {
+        return [
+            LedgerSource::ORDER     => __( 'Order', 'yayloyalty' ),
+            LedgerSource::SIGNUP    => __( 'Sign-up', 'yayloyalty' ),
+            LedgerSource::REVIEW    => __( 'Product review', 'yayloyalty' ),
+            LedgerSource::SOCIAL    => __( 'Social action', 'yayloyalty' ),
+            LedgerSource::MILESTONE => __( 'Milestone', 'yayloyalty' ),
+            LedgerSource::RENEWAL   => __( 'Subscription renewal', 'yayloyalty' ),
+        ];
+    }
+
+    /** Why the referral triggers can't run on this site, or ''. */
+    public function referral_setup_issue(): string {
+        if ( ! $this->is_pro ) {
+            return __( 'Needs YayLoyalty PRO with the referral program turned on.', 'yayloyalty' );
+        }
+
+        if ( ! ProgramGate::program_enabled() ) {
+            return __( 'Turn on the loyalty program in YayLoyalty to use this trigger.', 'yayloyalty' );
+        }
+
+        return true === apply_filters( 'yayloyalty_referral_program_live', false ) ? '' : __( 'Turn on the referral program in YayLoyalty to use this trigger.', 'yayloyalty' );
     }
 
     /**

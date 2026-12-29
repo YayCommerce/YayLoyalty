@@ -21,6 +21,11 @@ abstract class LoyaltyEmail extends \WC_Email {
     /** Whether the weekly cap (EmailThrottle) can stop this email. An uncapped send still counts toward the week. */
     protected $is_capped = true;
 
+    /** Whether the weekly cap can stop this email; the Emails page tells the merchant a workflow's sends skip it. */
+    public function is_capped(): bool {
+        return $this->is_capped;
+    }
+
     public function __construct() {
         $template_file        = str_replace( '_', '-', $this->id ) . '.php';
         $this->template_html  = 'emails/' . $template_file;

@@ -25,7 +25,7 @@ export function HandoverLine({ title, handover, enabled }: { title: string; hand
       link = { url: line.url, text: line.name };
       break;
     case 'other_workflow':
-      status = __('Switched off here, but an active YayMatik workflow uses this reminder and may email customers.', 'yayloyalty');
+      status = __('Switched off here, but an active YayMatik workflow uses this email’s trigger and may email customers.', 'yayloyalty');
       link = { url: line.url, text: line.name };
       break;
     case 'switched_off':

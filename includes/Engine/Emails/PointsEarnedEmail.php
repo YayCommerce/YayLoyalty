@@ -60,16 +60,7 @@ class PointsEarnedEmail extends LedgerEntryEmail {
             return $entry->get_points();
         }
 
-        $ledger = new LedgerRepository();
-        $points = 0;
-
-        foreach ( $ledger->earn_rows_for_order( (int) $entry->get_own_order_id() ) as $row ) {
-            if ( LedgerSource::MILESTONE === $row->get_source() && $row->get_user_id() === $entry->get_user_id() ) {
-                $points += max( 0, $row->get_points() - $ledger->sum_refunded_for( $row, false ) );
-            }
-        }
-
-        return $points;
+        return ( new LedgerRepository() )->milestone_points_left( (int) $entry->get_own_order_id(), $entry->get_user_id() );
     }
 
     /** Previews have no real award, so they show a made-up one, greeting whoever is looking. */

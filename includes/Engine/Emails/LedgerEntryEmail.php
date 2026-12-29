@@ -52,8 +52,7 @@ abstract class LedgerEntryEmail extends LoyaltyEmail {
 
     /** An award with points left: a deferred send can run after a refund or cancellation took them back. */
     protected static function has_points_left( LedgerEntry $entry ): bool {
-        return $entry->get_points() > 0
-            && ( new LedgerRepository() )->sum_refunded_for( $entry, false ) < $entry->get_points();
+        return ( new LedgerRepository() )->has_points_left( $entry );
     }
 
     /**

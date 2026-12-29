@@ -16,6 +16,9 @@ defined( 'ABSPATH' ) || exit;
 /** POST /orders/{id}/grant-points: grants the points a completed order missed, through EarningService::grant_for_order(). */
 final class OrderPointsRestController extends AbstractRestController {
 
+    /** Fires after a grant, with whether its admin asked to notify the customer. */
+    public const GRANTED_ACTION = 'yayloyalty_order_points_granted';
+
     /** @var LedgerRepository Read-only here. */
     private $ledger;
 
@@ -81,6 +84,14 @@ final class OrderPointsRestController extends AbstractRestController {
         if ( (bool) $request['notify'] ) {
             Emails::relay_grant( $entry );
         }
+
+        /**
+         * Fires once staff granted an order's missing points.
+         *
+         * @param \YayLoyalty\Models\LedgerEntry $entry  The granted row.
+         * @param bool                           $notify Whether the admin asked to notify the customer.
+         */
+        do_action( self::GRANTED_ACTION, $entry, (bool) $request['notify'] ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.DynamicHooknameFound -- the constant holds the prefixed name; the sniff cannot read it.
 
         return [
             'points'      => $entry->get_points(),
