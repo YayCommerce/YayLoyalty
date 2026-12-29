@@ -699,12 +699,19 @@
 }
 
 /*
- * The Checkout block insets each row of its order summary, not the slot the card fills.
- * Two classes and the attribute, to beat WooCommerce's own `.slot-wrapper > * > *` padding, whose top and bottom stay.
+ * The Checkout block insets the rows of its order summary where it draws a box round them, on a wide page and in the
+ * summary above Place Order, but not the slot the card fills. Its padding rule for the slot sets the top and bottom.
  */
-.wp-block-woocommerce-checkout-order-summary-block .slot-wrapper [data-yl-redeem-blocks] {
+.wp-block-woocommerce-checkout-order-summary-block .checkout-order-summary-block-fill [data-yl-redeem-blocks] {
   padding-right: 16px;
   padding-left: 16px;
+}
+
+@container (min-width: 920px) {
+  .wp-block-woocommerce-checkout-order-summary-block .slot-wrapper [data-yl-redeem-blocks] {
+    padding-right: 16px;
+    padding-left: 16px;
+  }
 }
 
 /* WooCommerce prints "<column title>: " before every cell of a table on a small screen. The card's cell has no title. */

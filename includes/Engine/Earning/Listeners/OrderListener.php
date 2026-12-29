@@ -130,16 +130,19 @@ final class OrderListener {
         $this->on_order_refunded( $order_id );
     }
 
-    /** Stages an order's figure again. Nothing for an order that has none, or whose figure was released. */
+    /** Restages an order's figure at what it would award now. A gate that blocks earning may lift before the order completes, so the figure stays. */
     private function restage( int $order_id ): void {
         $order = wc_get_order( $order_id );
 
-        if ( ! $order instanceof \WC_Order || 0 === PendingPoints::unreleased( $order ) ) {
+        if ( ! $order instanceof \WC_Order || ErasedAccount::predates_erase( $order ) || GuestOrders::never_earns( $order ) ) {
             return;
         }
 
-        $this->pending->unstage( $order_id );
-        $this->on_stageable( $order );
+        $result = $this->preview( $order );
+
+        if ( $result->is_awarded() || in_array( $result->get_reason(), [ Result::REASON_NO_CAMPAIGNS, Result::REASON_NOT_ELIGIBLE, Result::REASON_ZERO_POINTS ], true ) ) {
+            $this->pending->restage( $order_id, self::pending_points( $order, $result ) );
+        }
     }
 
     /**
@@ -270,10 +273,24 @@ final class OrderListener {
         }
 
         $order_id = (int) $order->get_id();
-        $result   = $this->service->preview( CampaignTrigger::PURCHASE, ContextFactory::from_order( $order ) );
+        $points   = self::pending_points( $order, $this->preview( $order ) );
 
-        PreviewLog::write( 'OrderListener', 'order #' . $order_id . ' stage', $result );
+        if ( $points > 0 && [] === $this->ledger->earn_rows_for_order( $order_id ) ) {
+            $user_id = (int) $order->get_customer_id();
+            $this->pending->stage( $order_id, $user_id > 0 ? $user_id : null, $points );
+        }
+    }
 
+    /** @throws \InvalidArgumentException When the order has no creation date (ListenerGuard::run() catches it). */
+    private function preview( \WC_Order $order ): Result {
+        $result = $this->service->preview( CampaignTrigger::PURCHASE, ContextFactory::from_order( $order ) );
+
+        PreviewLog::write( 'OrderListener', 'order #' . $order->get_id() . ' stage', $result );
+
+        return $result;
+    }
+
+    private static function pending_points( \WC_Order $order, Result $result ): int {
         /**
          * Filters the points an open order stages as pending: the purchase preview, which Pro adds its order
          * bonuses to. Internal seam, not a public API.
@@ -281,12 +298,7 @@ final class OrderListener {
          * @param int       $points The purchase preview; 0 when it awards nothing.
          * @param \WC_Order $order
          */
-        $points = (int) apply_filters( 'yayloyalty_order_pending_points', $result->is_awarded() ? $result->get_points() : 0, $order );
-
-        if ( $points > 0 && [] === $this->ledger->earn_rows_for_order( $order_id ) ) {
-            $user_id = (int) $order->get_customer_id();
-            $this->pending->stage( $order_id, $user_id > 0 ? $user_id : null, $points );
-        }
+        return (int) apply_filters( 'yayloyalty_order_pending_points', $result->is_awarded() ? $result->get_points() : 0, $order );
     }
 
     /**

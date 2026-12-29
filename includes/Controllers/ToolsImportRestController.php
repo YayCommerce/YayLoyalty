@@ -158,8 +158,12 @@ final class ToolsImportRestController extends AbstractRestController {
             return self::error( $number, 'unknown_email' );
         }
 
+        if ( 1 === preg_match( '/^[+-]?\d{10,}$/D', $points ) ) {
+            return self::error( $number, 'points_too_large' );
+        }
+
         if ( 1 !== preg_match( self::POINTS_PATTERN, $points ) || 0 === (int) $points ) {
-            return self::error( $number, 1 === preg_match( '/^[+-]?\d{10,}$/D', $points ) ? 'points_too_large' : 'invalid_points' );
+            return self::error( $number, 'invalid_points' );
         }
 
         return [

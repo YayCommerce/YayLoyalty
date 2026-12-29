@@ -51,6 +51,31 @@ final class RefundedPendingTest extends WP_UnitTestCase {
 		$this->assertSame( [ 140, 0 ], $this->points() );
 	}
 
+	public function test_a_deleted_refund_of_every_line_puts_them_back() {
+		$order    = wc_get_order( $this->order_id );
+		$shipping = new \WC_Order_Item_Shipping();
+		$shipping->set_total( '10' );
+		$order->add_item( $shipping );
+		$order->calculate_totals();
+
+		$this->refund( 0, 100 );
+		$refund_id = $this->refund( 1, 40 );
+		$this->assertSame( 'processing', wc_get_order( $this->order_id )->get_status() );
+		$this->assertSame( [ 0, 0 ], $this->points() );
+
+		wc_get_order( $refund_id )->delete( true );
+		do_action( 'woocommerce_refund_deleted', $refund_id, $this->order_id );
+
+		$this->assertSame( [ 40, 0 ], $this->points() );
+	}
+
+	public function test_a_refund_while_the_program_is_off_keeps_them() {
+		SettingsHelper::update_settings( [ 'enabled' => false ] );
+		$this->refund( 1, 40 );
+
+		$this->assertSame( [ 140, 0 ], $this->points() );
+	}
+
 	public function test_a_full_refund_leaves_none() {
 		$this->refund( 0, 100 );
 		$this->refund( 1, 40 );

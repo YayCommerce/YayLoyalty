@@ -79,6 +79,31 @@ final class PendingPoints {
     }
 
     /**
+     * Changes an order's staged figure to $points, in one step. A figure of 0 stays on the order, so a deleted refund
+     * can raise it again. Nothing for an order that staged none, was released or is finished.
+     */
+    public function restage( int $order_id, int $points ): void {
+        $order = wc_get_order( $order_id );
+
+        $this->change(
+            $order_id,
+            $order instanceof \WC_Order ? self::holder_of( $order ) : 0,
+            false,
+            static function ( \WC_Order $order ) use ( $points ): int {
+                if ( '' === (string) $order->get_meta( self::META_PENDING ) || '' !== (string) $order->get_meta( self::META_RELEASED_AT ) || $order->has_status( OrderStatus::finished() ) ) {
+                    return 0;
+                }
+
+                $delta = max( 0, $points ) - (int) $order->get_meta( self::META_PENDING );
+
+                $order->update_meta_data( self::META_PENDING, max( 0, $points ) );
+
+                return $delta;
+            }
+        );
+    }
+
+    /**
      * Releases the staged figure once. META_RELEASED_AT guards it, not the figure, so a later status
      * bounce cannot release twice. Returns the amount released, or 0.
      */
