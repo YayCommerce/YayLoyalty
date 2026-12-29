@@ -106,8 +106,8 @@ abstract class DeclinedPaymentTestCase extends FreeRewardTestCase {
         return RedemptionService::build( $this->intent );
     }
 
-    /** The built-in points discount, spending a typed amount at 100 points per 1.00. */
-    protected function flexible(): Reward {
+    /** The built-in points discount, spending a typed amount at 100 points per 1.00, or as $config says. */
+    protected function flexible( array $config = [] ): Reward {
         $rewards = new RewardRepository();
         $reward  = $rewards->find_by_slug( RewardRepository::FLEXIBLE_DISCOUNT_SLUG );
         $config  = array_merge(
@@ -117,7 +117,8 @@ abstract class DeclinedPaymentTestCase extends FreeRewardTestCase {
                 'points_per_currency_unit' => 100,
                 'min_points'               => 100,
                 'increment'                => 1,
-            ]
+            ],
+            $config
         );
         $rewards->update(
             (int) $reward->get_id(),

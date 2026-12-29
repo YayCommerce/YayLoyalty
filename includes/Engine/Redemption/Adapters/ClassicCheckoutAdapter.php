@@ -77,14 +77,9 @@ final class ClassicCheckoutAdapter {
         }
 
         $quote = $this->service->quote( $cart, RedemptionService::shopper_id() );
-        $shown = [
-            'points'   => (string) $quote->get_points(),
-            'value'    => wc_format_decimal( $quote->get_value(), wc_get_price_decimals() ),
-            'currency' => $quote->get_currency() ?? get_woocommerce_currency(),
-        ];
 
-        foreach ( $shown as $name => $value ) {
-            echo '<input type="hidden" name="' . esc_attr( self::FIELD_SHOWN . "[$name]" ) . '" value="' . esc_attr( $value ) . '">';
+        foreach ( ShownDiscount::fields( $quote ) as $name => $value ) {
+            echo '<input type="hidden" name="' . esc_attr( self::FIELD_SHOWN . "[$name]" ) . '" value="' . esc_attr( (string) $value ) . '">';
         }
     }
 
