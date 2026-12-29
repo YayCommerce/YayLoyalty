@@ -7,7 +7,6 @@ use YayLoyalty\Engine\Rewards\ContextFactory;
 use YayLoyalty\Engine\Storefront\RedeemCard;
 use YayLoyalty\Models\Reward;
 use YayLoyalty\Repositories\CustomerRepository;
-use YayLoyalty\Repositories\RewardRepository;
 
 require_once __DIR__ . '/DeclinedPaymentTestCase.php';
 
@@ -258,9 +257,12 @@ final class ShownPointsTest extends DeclinedPaymentTestCase {
 
     /** What a merchant does while the page is open; the next request reads it afresh. */
     private function set_rate( int $points_per_unit, string $mode = Reward::REDEMPTION_MODE_FREE_INPUT ): void {
-        $reward = $this->flexible();
-        $config = array_merge( $reward->get_config(), [ 'points_per_currency_unit' => $points_per_unit, 'redemption_mode' => $mode ] );
-        ( new RewardRepository() )->update( (int) $reward->get_id(), [ 'config' => wp_json_encode( $config ) ], [ '%s' ] );
+        $this->flexible(
+            [
+                'points_per_currency_unit' => $points_per_unit,
+                'redemption_mode'          => $mode,
+            ]
+        );
         $this->forget_the_points_discount();
     }
 

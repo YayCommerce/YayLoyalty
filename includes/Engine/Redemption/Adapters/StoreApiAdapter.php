@@ -256,13 +256,14 @@ final class StoreApiAdapter {
         }
 
         $quote = $this->service->quote( $cart, RedemptionService::shopper_id() );
+        $shown = ShownDiscount::fields( $quote );
 
         return [
             // A denied quote carries no request, so the intent itself answers.
             'requested' => $this->intent->get(),
-            'applied'   => $quote->get_points(),
-            'value'     => wc_format_decimal( $quote->get_value(), $decimals ),
-            'currency'  => null !== $quote->get_currency() ? $quote->get_currency() : get_woocommerce_currency(),
+            'applied'   => $shown['points'],
+            'value'     => $shown['value'],
+            'currency'  => $shown['currency'],
             'bound_by'  => $quote->get_bound_by(),
             'reason'    => $quote->get_reason(),
             'rewards'   => $this->applied_rewards( $cart, $decimals ),

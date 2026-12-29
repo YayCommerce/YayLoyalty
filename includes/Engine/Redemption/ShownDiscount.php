@@ -1,6 +1,7 @@
 <?php
 namespace YayLoyalty\Engine\Redemption;
 
+use YayLoyalty\Engine\Rewards\Result;
 use YayLoyalty\Utils\CurrencyRate;
 
 defined( 'ABSPATH' ) || exit;
@@ -18,6 +19,19 @@ final class ShownDiscount {
     private function __construct( int $points, ?float $value ) {
         $this->points = $points;
         $this->value  = $value;
+    }
+
+    /**
+     * What a page sends back for $quote, as from_request() reads it.
+     *
+     * @return array{points: int, value: string, currency: string}
+     */
+    public static function fields( Result $quote ): array {
+        return [
+            'points'   => $quote->get_points(),
+            'value'    => wc_format_decimal( $quote->get_value(), wc_get_price_decimals() ),
+            'currency' => $quote->get_currency() ?? CurrencyRate::current(),
+        ];
     }
 
     /**
