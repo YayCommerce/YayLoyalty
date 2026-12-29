@@ -12,7 +12,7 @@ created: 2026-12-24
 # BL-79 Recover the name and email of network users deleted before B-23 on the other sites
 
 <!-- yay:links -->
-[B-23](../bugs/2026-12-24-deleting-a-network-user-keeps-their-name-and-email.md)
+[B-23](../archive.md)
 <!-- /yay:links -->
 
 B-23 keeps the name and email on every site from now on. Records whose user was deleted from the network before it still show "?" on the other sites, and an erase by email doesn't find them there.
