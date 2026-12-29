@@ -20,6 +20,7 @@ vi.mock('sonner', () => ({ toast }));
 import { SessionExpiredError } from '@/lib/api/session';
 import { fetchCustomerIdsToAdjust } from '@/pages/customers/customers-page.matching-customers';
 import { useCustomersBulkActions } from '@/pages/customers/customers-page.bulk-actions';
+import { useAdjustPointsPreviewQuery } from '@/lib/queries/customer.queries';
 
 const ERASED = 9;
 const INPUT = { points: 5, note: 'bonus', adjustLifetime: true, notify: false };
@@ -42,6 +43,7 @@ let unanswered: Set<number>;
 /** The points on the row the server answers with. */
 let savedPoints: number;
 let adjusted: { userId: number; runId: number }[];
+let previewsRead: number;
 
 function serve(matching: number[]) {
   get.mockReturnValue({ json: async () => ({ user_ids: matching }) });
@@ -50,6 +52,7 @@ function serve(matching: number[]) {
 beforeEach(() => {
   unanswered = new Set();
   adjusted = [];
+  previewsRead = 0;
   get.mockReset();
   toast.success.mockReset();
   toast.error.mockReset();
@@ -57,6 +60,10 @@ beforeEach(() => {
   savedPoints = 5;
   post.mockReset().mockImplementation((url: string, { json }) => ({
     json: async () => {
+      if (url === 'customers/adjust/preview') {
+        previewsRead += 1;
+        return { count: 2, selected_liability_points: 10, selected_has_negative: false };
+      }
       if (url === 'customers/export') return { rows: json.user_ids.map(row) };
 
       const userId = Number(url.split('/')[1]);
@@ -139,6 +146,7 @@ describe('a bulk adjustment run @P-40', () => {
       selection,
       setSelection,
     });
+    useAdjustPointsPreviewQuery({ filters: DEFAULT_CUSTOMER_LIST_FILTERS, excludeIds: [] }, actions.isAdjustDialogOpen);
     return null;
   }
 
@@ -171,6 +179,15 @@ describe('a bulk adjustment run @P-40', () => {
     await submit(3);
 
     expect(adjusted.map(({ userId }) => userId)).toEqual([1, 2, 3]);
+  });
+
+  it('reads the points of the recounted customers again @B-24', async () => {
+    serve([1, 2, 3]);
+    expect(previewsRead).toBe(1);
+
+    await submit(2);
+
+    expect(previewsRead).toBe(2);
   });
 
   it('says to log in and save again when the session expired while reading the ids @P-41', async () => {

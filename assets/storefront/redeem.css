@@ -697,3 +697,17 @@
 .yayloyalty-redeem button:disabled {
   pointer-events: none;
 }
+
+/*
+ * The Checkout block insets each row of its order summary, not the slot the card fills.
+ * Two classes and the attribute, to beat WooCommerce's own `.slot-wrapper > * > *` padding, whose top and bottom stay.
+ */
+.wp-block-woocommerce-checkout-order-summary-block .slot-wrapper [data-yl-redeem-blocks] {
+  padding-right: 16px;
+  padding-left: 16px;
+}
+
+/* WooCommerce prints "<column title>: " before every cell of a table on a small screen. The card's cell has no title. */
+.woocommerce table.shop_table_responsive tr.yayloyalty-redeem-row td::before {
+  content: none;
+}

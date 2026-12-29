@@ -59,6 +59,14 @@ final class ToolsImportRestControllerTest extends WP_UnitTestCase {
 		$this->assertSame( 0, $this->balance() );
 	}
 
+	/** @group B-24 */
+	public function test_a_number_over_the_limit_has_its_own_reason() {
+		$rows = $this->post( 'preview', [ $this->row( 2, 'ann@example.com', '999999999' ), $this->row( 3, 'ann@example.com', '1234567890' ), $this->row( 4, 'ann@example.com', '-1000000000' ) ] )->get_data()['rows'];
+
+		$this->assertSame( 'ready', $rows[0]['status'] );
+		$this->assertSame( [ 'points_too_large', 'points_too_large' ], [ $rows[1]['reason'], $rows[2]['reason'] ] );
+	}
+
 	public function test_apply_writes_valid_rows_and_a_second_run_reports_them_imported() {
 		$applied = array_column( $this->post( 'apply', [ $this->row( 2, 'ann@example.com', '100' ), $this->row( 3, 'nobody@example.com', '10' ) ] )->get_data()['rows'], null, 'row' );
 

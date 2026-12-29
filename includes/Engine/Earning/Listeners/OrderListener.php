@@ -74,6 +74,9 @@ final class OrderListener {
         add_action( 'untrashed_post', [ $this, 'on_order_untrashed' ], 10, 1 );
         add_action( 'woocommerce_before_order_object_save', [ $this, 'before_order_saved' ] );
         add_action( 'woocommerce_after_order_object_save', [ $this, 'on_order_saved' ] );
+        // After OrderReversalListener's own refund handling.
+        add_action( 'woocommerce_order_refunded', [ $this, 'on_order_refunded' ], 20 );
+        add_action( 'woocommerce_refund_deleted', [ $this, 'on_refund_deleted' ], 20, 2 );
         add_action( self::AWARD_ACTION, [ $this, 'on_award_requested' ] );
         add_action( self::STAGE_ACTION, [ $this, 'on_stage_requested' ] );
     }
@@ -115,6 +118,28 @@ final class OrderListener {
         if ( (int) $order->get_customer_id() > 0 && ! $order->has_status( array_merge( OrderStatus::finished(), [ 'checkout-draft', 'auto-draft' ] ) ) ) {
             ListenerGuard::for_order( 'OrderListener', 'stage', $order_id, fn() => $this->on_stageable( $order ) );
         }
+    }
+
+    /** `woocommerce_order_refunded` adapter: an open order's pending points are worked out again on what is left of it. */
+    public function on_order_refunded( int $order_id ): void {
+        ListenerGuard::for_order( 'OrderListener', 'restage', $order_id, fn() => $this->restage( $order_id ) );
+    }
+
+    /** `woocommerce_refund_deleted` adapter. */
+    public function on_refund_deleted( int $refund_id, int $order_id ): void {
+        $this->on_order_refunded( $order_id );
+    }
+
+    /** Stages an order's figure again. Nothing for an order that has none, or whose figure was released. */
+    private function restage( int $order_id ): void {
+        $order = wc_get_order( $order_id );
+
+        if ( ! $order instanceof \WC_Order || 0 === PendingPoints::unreleased( $order ) ) {
+            return;
+        }
+
+        $this->pending->unstage( $order_id );
+        $this->on_stageable( $order );
     }
 
     /**

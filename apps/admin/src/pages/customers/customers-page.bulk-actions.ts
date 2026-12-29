@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { __, _n, sprintf } from '@wordpress/i18n';
 
@@ -69,6 +70,7 @@ export function useCustomersBulkActions({
   // The run id each failed customer was sent. An adjustment can be saved although its answer was lost,
   // so a retry repeats the id and the server writes nothing for a customer already adjusted.
   const failedRunIdsRef = useRef(new Map<number, number>());
+  const queryClient = useQueryClient();
   const bulkAdjustMutation = useBulkAdjustPointsMutation();
 
   useEffect(() => {
@@ -94,6 +96,8 @@ export function useCustomersBulkActions({
       if (selection.mode === 'all' && expectedCount !== undefined && userIds.length !== expectedCount) {
         toast.error(bulkSelectionChanged(userIds.length, expectedCount));
         setRecountedCount(userIds.length);
+        // The dialog's Before and After must be the new customers' points too.
+        void queryClient.invalidateQueries({ queryKey: ['customer', 'adjust-preview'] });
         setAcknowledgementResetKey((key) => key + 1);
         return;
       }

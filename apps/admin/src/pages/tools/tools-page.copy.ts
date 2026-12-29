@@ -2,7 +2,9 @@ import { __, _n, sprintf } from '@wordpress/i18n';
 
 import { formatWPDate } from '@/lib/helpers/format.helper';
 import { formatSignedPoints } from '@/lib/helpers/ledger.helper';
-import { formatCount } from '@/lib/helpers/points.helper';
+import { formatCount, formatPoints } from '@/lib/helpers/points.helper';
+import { MAX_MANUAL_POINTS } from '@/lib/schema/customer.schema';
+import { pointsLimitError } from '../customers/components/customers-adjust-points.copy';
 import { MAX_IMPORT_ROWS, type ImportCsvError } from './tools-import.csv';
 
 /** Tools page copy, as functions so each string is translated at render time. */
@@ -75,6 +77,8 @@ export function rowError(reason: string | null | undefined): string {
       return __('No customer with this email', 'yayloyalty');
     case 'invalid_points':
       return __('Points must be a whole number other than 0', 'yayloyalty');
+    case 'points_too_large':
+      return pointsLimitError(formatPoints(MAX_MANUAL_POINTS), formatPoints(-MAX_MANUAL_POINTS));
     case 'duplicate_email':
       return __('Email appears more than once in the file', 'yayloyalty');
     case 'would_go_negative':
