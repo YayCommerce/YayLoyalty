@@ -162,3 +162,30 @@ Finished work that `yayh artifact archive` removed from `docs/` after a release 
 | R-33 | Export balances for stores above 50,000 customers | shipped:1.1.1 | 2026-12-15 | docs/roadmap/v1.1.1.md | 979b7679b79f |
 | R-34 | Free product reward picker lists only products the reward can give | shipped:1.1.1 | 2026-12-15 | docs/roadmap/v1.1.1.md | 979b7679b79f |
 | release-1.1.0 | Release brief 1.1.0 | released | 2026-12-15 | docs/roadmap/release-1.1.0.md | 20a7a941b59b |
+| B-23 | Deleting a network user keeps their name and email on one site only | fixed | 2026-12-29 | docs/bugs/2026-12-24-deleting-a-network-user-keeps-their-name-and-email.md | 18cbdeae1894 |
+| BL-61 | Should a payment left Pending keep its points discount on the retry? | decided | 2026-12-29 | docs/backlog/should-a-payment-left-pending-keep-its-points-disc.md | 4db2cec63bfe |
+| BL-62 | Should a retry with too few points stop, or lower the discount as checkout does today? | decided | 2026-12-29 | docs/backlog/should-a-retry-with-too-few-points-stop-or-lower-t.md | 4db2cec63bfe |
+| BL-63 | Should points returned after a failed payment or a cancel keep their old expiry date? | decided | 2026-12-29 | docs/backlog/should-points-returned-after-a-failed-payment-or-a.md | 4db2cec63bfe |
+| BL-64 | When a free product reward is refused, is its line removed from the saved order or charged at the normal price? | decided | 2026-12-29 | docs/backlog/when-a-free-product-reward-is-refused-is-its-line.md | ad7227d9f6f7 |
+| BL-65 | Does the Tier progress placement show the multiplier, which the My Points card lacks? | decided | 2026-12-29 | docs/backlog/does-the-tier-progress-placement-show-the-multipli.md | 2ed081eaee87 |
+| BL-66 | Does the Tier progress placement show a member with no tier yet their progress to the first tier? | decided | 2026-12-29 | docs/backlog/does-the-tier-progress-placement-show-a-member-wit.md | 2ed081eaee87 |
+| BL-67 | Does the default birthday design carry the Figma +100 bonus offer? | decided | 2026-12-29 | docs/backlog/does-the-default-birthday-design-carry-the-figma-1.md | 85a4490d20c9 |
+| BL-68 | Where do Unsubscribe, Preferences and View in browser go in the birthday designs? | decided | 2026-12-29 | docs/backlog/where-do-unsubscribe-preferences-and-view-in-brows.md | 85a4490d20c9 |
+| BL-69 | Designer exports the birthday design images to images.wpbrandy.com | done | 2026-12-29 | docs/backlog/designer-exports-the-birthday-design-images-to-ima.md | ef6cb5cb77ce |
+| BL-71 | What does the next reward bar in the Points earned designs count towards? | decided | 2026-12-29 | docs/backlog/what-does-the-next-reward-bar-in-the-points-earned.md | 1ed2838da533 |
+| BL-72 | Does a refund of an amount only, with no items picked, lower the points of an order completed after it | decided | 2026-12-29 | docs/backlog/does-a-refund-of-an-amount-only-with-no-items-pick.md | 9925d6d9b280 |
+| BL-73 | Does an order still earn when its refunds before completion bring it under the campaign's minimum | decided | 2026-12-29 | docs/backlog/does-an-order-still-earn-when-its-refunds-before-c.md | 9925d6d9b280 |
+| BL-74 | Should reward names keep < and % signs that the tier name cleaner changes? | decided | 2026-12-29 | docs/backlog/should-reward-names-keep-and-signs-that-the-tier-n.md | dd2c6b685d01 |
+| BL-75 | Saved customer segments go back to the page-load list after leaving Customers | planned:P-42 | 2026-12-29 | docs/backlog/saved-customer-segments-go-back-to-the-page-load-l.md | 6d6f612a7af8 |
+| BL-76 | When does a deleted or erased customer lose their tier | decided | 2026-12-29 | docs/backlog/when-does-a-deleted-or-erased-customer-lose-their.md | 642862e4669c |
+| BL-77 | Does the tier review fix also cover ended manual tiers in Lifetime mode | decided | 2026-12-29 | docs/backlog/does-the-tier-review-fix-also-cover-ended-manual-t.md | 642862e4669c |
+| BL-78 | Do erased customers stay hidden in Customers unless Show erased customers is on | decided | 2026-12-29 | docs/backlog/do-erased-customers-stay-hidden-in-customers-unles.md | 642862e4669c |
+| BL-83 | Should an order moved to another customer count toward their milestones when it already paid its first customer? | decided | 2026-12-29 | docs/backlog/should-an-order-moved-to-another-customer-count-to.md | d43e365a7f3f |
+| BL-84 | Does Save with an expired session also open the WordPress login popup? | decided | 2026-12-29 | docs/backlog/does-save-with-an-expired-session-also-open-the-wo.md | 9e891a5dfd45 |
+| BL-85 | What does a list that cannot load say when the session has expired? | decided | 2026-12-29 | docs/backlog/what-does-a-list-that-cannot-load-say-when-the-ses.md | 9e891a5dfd45 |
+| BL-86 | What do blocked and unreadable answers from the server say? | decided | 2026-12-29 | docs/backlog/what-do-blocked-and-unreadable-answers-from-the-se.md | 9e891a5dfd45 |
+| BL-94 | Long names and the phone layout overflow in admin lists | planned:P-51 | 2026-12-29 | docs/backlog/long-names-and-the-phone-layout-overflow-in-admin.md | 64f3e4906d70 |
+| BL-95 | An emoji in a segment name crashes the Customers page on WordPress 7.1.3 | planned:P-56 | 2026-12-29 | docs/backlog/an-emoji-in-a-segment-name-crashes-the-customers-p.md | 2ed6f1fdadeb |
+| BL-96 | Import balances damages accented letters in a CSV not saved as UTF-8 | planned:P-51 | 2026-12-29 | docs/backlog/import-balances-damages-accented-letters-in-a-csv.md | 164b6a6d2541 |
+| BL-97 | Stop checkout when the points rate changes after the page is drawn | planned:P-56 | 2026-12-29 | docs/backlog/stop-checkout-when-the-points-rate-changes-after-t.md | c60ecf642ece |
+| BL-99 | YayMatik template Thanks for your review, after Points earned can hand over per source | dropped | 2026-12-29 | docs/backlog/yaymatik-template-thanks-for-your-review-after-poi.md | 03dc09791802 |
