@@ -28,7 +28,12 @@
   color: var(--yayloyalty-thankyou-text);
   font-size: 14px;
   line-height: 1.45;
-  text-align: left;
+  text-align: start;
+}
+
+/* WooCommerce's styles for Twenty Twenty-One take the bottom padding off every section. */
+.theme-twentytwentyone .yayloyalty-thankyou-points {
+  padding-bottom: 28px;
 }
 
 .yayloyalty-thankyou-points.yayloyalty-thankyou-points--earned {
@@ -67,11 +72,11 @@
   line-height: 1.4;
 }
 
-/* The right padding keeps the text clear of the art. */
+/* The end padding keeps the text clear of the art. */
 .yayloyalty-thankyou-points .yayloyalty-thankyou-points__body {
   display: flex;
   align-items: stretch;
-  padding-right: 200px;
+  padding-inline-end: 200px;
 }
 
 .yayloyalty-thankyou-points .yayloyalty-thankyou-points__balance {
@@ -80,7 +85,7 @@
   flex-direction: column;
   gap: 6px;
   min-width: 210px;
-  padding-right: 36px;
+  padding-inline-end: 36px;
 }
 
 .yayloyalty-thankyou-points .yayloyalty-thankyou-points__balance-label {
@@ -114,8 +119,8 @@
   justify-content: center;
   gap: 10px;
   min-width: 0;
-  padding-left: 36px;
-  border-left: 1px solid var(--yayloyalty-thankyou-divider);
+  padding-inline-start: 36px;
+  border-inline-start: 1px solid var(--yayloyalty-thankyou-divider);
 }
 
 .yayloyalty-thankyou-points .yayloyalty-thankyou-points__line {
@@ -124,7 +129,7 @@
 }
 
 .yayloyalty-thankyou-points .yayloyalty-thankyou-points__line strong {
-  margin-right: 4px;
+  margin-inline-end: 4px;
   color: var(--yayloyalty-thankyou-accent);
   font-size: 20px;
   font-weight: 600;
@@ -141,7 +146,7 @@
 .yayloyalty-thankyou-points .yayloyalty-thankyou-points__art {
   position: absolute;
   top: 50%;
-  right: 40px;
+  inset-inline-end: 40px;
   display: block;
   width: 176px;
   max-width: none;
@@ -189,18 +194,18 @@
   .yayloyalty-thankyou-points .yayloyalty-thankyou-points__body {
     flex-direction: column;
     gap: 20px;
-    padding-right: 0;
+    padding-inline-end: 0;
   }
 
   .yayloyalty-thankyou-points .yayloyalty-thankyou-points__balance {
     min-width: 0;
-    padding-right: 0;
+    padding-inline-end: 0;
   }
 
   .yayloyalty-thankyou-points .yayloyalty-thankyou-points__earned {
     padding-top: 20px;
-    padding-left: 0;
+    padding-inline-start: 0;
     border-top: 1px solid var(--yayloyalty-thankyou-divider);
-    border-left: 0;
+    border-inline-start: 0;
   }
 }

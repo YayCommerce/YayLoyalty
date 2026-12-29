@@ -18,6 +18,15 @@
   color: var(--yayloyalty-account-text);
 }
 
+/*
+ * A size container has no width of its own. Elementor measures its widgets by theirs and reserves the height the card
+ * would have at no width; Bricks shrinks its elements to theirs.
+ */
+.elementor-widget-yayloyalty-points-balance,
+[class*="brxe-yayloyalty-"] {
+  width: 100%;
+}
+
 .yayloyalty-account .yayloyalty-account__card-body {
   display: flex;
   flex-direction: column;
@@ -101,9 +110,9 @@
   gap: 8px;
   margin-top: -12px;
   padding: 12px 14px;
-  /* Left edge only: the radius curves it into the corners. */
+  /* Start edge only: the radius curves it into the corners. */
   border: 0;
-  border-left: 1.5px solid currentColor;
+  border-inline-start: 1.5px solid currentColor;
   border-radius: var(--yayloyalty-account-radius);
   background: var(--yayloyalty-warning-bg);
   color: var(--yayloyalty-warning);

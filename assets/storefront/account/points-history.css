@@ -90,7 +90,7 @@
   padding: 12px 16px;
   border: 0;
   background: transparent;
-  text-align: left;
+  text-align: start;
   vertical-align: middle;
 }
 
@@ -111,7 +111,7 @@
 }
 
 .yayloyalty-account .yayloyalty-account__table .yayloyalty-account__num {
-  text-align: right;
+  text-align: end;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
@@ -224,13 +224,13 @@
     justify-content: space-between;
     gap: 12px;
     padding: 4px 16px;
-    text-align: right;
+    text-align: end;
   }
 
   .yayloyalty-account .yayloyalty-account__table td::before {
     content: attr(data-title);
     color: var(--yayloyalty-account-muted);
     font-size: 12px;
-    text-align: left;
+    text-align: start;
   }
 }

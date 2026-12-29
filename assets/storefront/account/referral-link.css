@@ -37,6 +37,7 @@
   }
 
   .yayloyalty-account .yayloyalty-referrals__copy {
+    justify-content: center;
     width: 100%;
   }
 }

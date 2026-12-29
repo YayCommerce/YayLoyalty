@@ -155,8 +155,9 @@
   color: inherit;
 }
 
-/* The wrapper scrolls, not the page: four columns don't fit a phone. */
+/* The wrapper scrolls, not the page: four columns don't fit a phone, nor may they widen a theme's flex column. */
 .yayloyalty-account .yayloyalty-account__tiers-table-wrap {
+  contain: inline-size;
   overflow-x: auto;
   border: 1px solid var(--yayloyalty-account-border);
   border-radius: var(--yayloyalty-account-radius);
@@ -183,7 +184,7 @@
 
 .yayloyalty-account .yayloyalty-account__tiers-table th:first-child,
 .yayloyalty-account .yayloyalty-account__tiers-table td:first-child {
-  text-align: left;
+  text-align: start;
 }
 
 .yayloyalty-account .yayloyalty-account__tiers-table thead th {
@@ -200,6 +201,10 @@
 /* box-shadow, not a border: a border on the first cell would shift its column. */
 .yayloyalty-account .yayloyalty-account__tiers-row.is-current td:first-child {
   box-shadow: inset 3px 0 0 var(--yayloyalty-account-text);
+}
+
+[dir="rtl"] .yayloyalty-account .yayloyalty-account__tiers-row.is-current td:first-child {
+  box-shadow: inset -3px 0 0 var(--yayloyalty-account-text);
 }
 
 .yayloyalty-account .yayloyalty-account__tiers-row-name {
