@@ -7,7 +7,7 @@ editions: [pro, lite]
 found_in: 1.1.2-rc.1
 fixed_in:
 branch: fix/b-24-five-small-defects-found-testing-1-1-2-rc-1
-pr:
+pr: 374
 created: 2026-12-29
 ---
 # B-24 Five small defects found testing 1.1.2-rc.1
