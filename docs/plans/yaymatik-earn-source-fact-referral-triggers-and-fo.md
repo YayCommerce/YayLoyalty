@@ -1,7 +1,7 @@
 ---
 id: P-57
 title: YayMatik: earn source fact, referral triggers and four templates
-status: ready
+status: done
 from: BS-45
 roadmap: 
 design:
