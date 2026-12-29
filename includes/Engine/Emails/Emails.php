@@ -20,6 +20,9 @@ class Emails {
     /** The email action an award is relayed on. Its only argument is the ledger row id. */
     public const POINTS_EARNED_ACTION = 'yayloyalty_points_earned_email';
 
+    /** Fires with the last row once an order's milestone steps are written. */
+    public const MILESTONES_AWARDED_ACTION = 'yayloyalty_milestones_awarded';
+
     /** The email action a manual adjustment is relayed on, when its admin asked to notify. Its only argument is the ledger row id. */
     public const POINTS_ADJUSTED_ACTION = 'yayloyalty_points_adjusted_email';
 
@@ -90,6 +93,13 @@ class Emails {
         if ( self::$earned_muted ) {
             return;
         }
+
+        /**
+         * Fires once an order's milestone steps are all written, with the last of their rows.
+         *
+         * @param LedgerEntry $last
+         */
+        do_action( self::MILESTONES_AWARDED_ACTION, $last ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.DynamicHooknameFound -- the constant holds the prefixed name; the sniff cannot read it.
 
         /** This action is documented in relay_award(). */
         do_action( self::POINTS_EARNED_ACTION, (int) $last->get_id() ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.DynamicHooknameFound -- the constant holds the prefixed name; the sniff cannot read it.

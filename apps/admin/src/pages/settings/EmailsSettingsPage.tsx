@@ -84,7 +84,7 @@ function EmailsSettingsForm({ data }: { data: EmailsResponse }) {
 
           {IS_PRO_BUILD ? null : <EmailsMoreInProCard />}
 
-          <EmailsThrottleCard />
+          <EmailsThrottleCard groups={data.groups} />
 
           <Card>
             <CardHeader>

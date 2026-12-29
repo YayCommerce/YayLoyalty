@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 
-import { EmailHandover } from '@/lib/schema/emails.schema';
-import { toHandoverStatus } from '@/components/integrated/YayMatik/handover-status';
+import { EmailGroup, EmailHandover } from '@/lib/schema/emails.schema';
+import { mayWorkflowEmail, toHandoverStatus } from '@/components/integrated/YayMatik/handover-status';
 
 const workflow = (name: string, active: boolean) => ({ name, url: `https://example.test/wf/${name}`, active });
 
@@ -20,7 +20,7 @@ describe('toHandoverStatus @P-14', () => {
         handover({ replaced: true, workflows: [workflow('a', false), workflow('b', true), workflow('c', true)] }),
         true,
       ),
-    ).toEqual({ kind: 'sent', names: 'b, c', url: 'https://example.test/wf/b' });
+    ).toEqual({ kind: 'sent', names: 'b, c', url: 'https://example.test/wf/b'});
   });
 
   test('a workflow sends it even with the WooCommerce email switched off', () => {
@@ -70,5 +70,40 @@ describe('toHandoverStatus @P-14', () => {
       name: 'a',
       url: 'https://example.test/wf/a',
     });
+  });
+});
+
+describe('mayWorkflowEmail @P-57', () => {
+  const groups = (state?: EmailHandover): EmailGroup[] => [
+    {
+      group: 'points',
+      group_label: 'Points',
+      items: [
+        {
+          id: 'yayloyalty_points_earned',
+          title: 'Points earned',
+          description: '',
+          recipient: 'customer',
+          enabled: true,
+          manual: false,
+          edit_url: '',
+          handover: state,
+        },
+      ],
+    },
+  ];
+
+  test('no note without YayMatik, or while no workflow is active', () => {
+    expect(mayWorkflowEmail(groups())).toBe(false);
+    expect(mayWorkflowEmail(groups(handover({ workflows: [workflow('a', false)] })), handover({}))).toBe(false);
+  });
+
+  test('a note once a workflow took an email over or runs on its trigger', () => {
+    expect(mayWorkflowEmail(groups(handover({ replaced: true })))).toBe(true);
+    expect(mayWorkflowEmail(groups(handover({ trigger_active: true })))).toBe(true);
+  });
+
+  test('a referral payout workflow counts too', () => {
+    expect(mayWorkflowEmail(groups(), handover({ trigger_active: true }))).toBe(true);
   });
 });

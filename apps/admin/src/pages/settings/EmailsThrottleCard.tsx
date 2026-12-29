@@ -1,13 +1,15 @@
 import { Controller, useFormContext } from 'react-hook-form';
 import { __ } from '@wordpress/i18n';
 
-import { EmailsFormValues } from '@/lib/schema/emails.schema';
+import { EmailGroup, EmailsFormValues } from '@/lib/schema/emails.schema';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { OptionalCountInput } from '@/components/ui/custom/amount-inputs';
+import { mayWorkflowEmail } from '@/components/integrated/YayMatik/handover-status';
 
 /** Weekly per-customer send cap, enforced by EmailThrottle when an email sends. */
-export function EmailsThrottleCard() {
+export function EmailsThrottleCard({ groups }: { groups: EmailGroup[] }) {
   const { control } = useFormContext<EmailsFormValues>();
+  const hasWorkflowNote = mayWorkflowEmail(groups, window.yayLoyaltyAdmin?.yaymatik_referral?.reward);
 
   return (
     <Card className="gap-3">
@@ -35,6 +37,11 @@ export function EmailsThrottleCard() {
         <p className="text-muted-foreground text-xs">
           {__("Order and account emails from WooCommerce aren't counted toward this cap.", 'yayloyalty')}
         </p>
+        {hasWorkflowNote ? (
+          <p className="text-muted-foreground text-xs">
+            {__('Emails sent by a YayMatik workflow may not follow this limit.', 'yayloyalty')}
+          </p>
+        ) : null}
         <p className="text-muted-foreground text-xs">{__('Leave empty for no limit.', 'yayloyalty')}</p>
       </CardContent>
     </Card>

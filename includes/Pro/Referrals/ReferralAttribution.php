@@ -18,8 +18,14 @@ final class ReferralAttribution {
 
     public const COOKIE = 'yayloyalty_ref';
 
-    /** Fires with ( int $referral_id, int $friend_user_id ) once a pending referral is created. Pro-internal. */
+    /** Fires with ( int $referral_id, int $friend_user_id, int $advocate_user_id ) once a pending referral is created. The YayMatik integration listens. */
     public const CREATED_ACTION = 'yayloyalty_referral_created';
+
+    /** Filters ( bool false ) to whether the referral program is live. */
+    public const LIVE_FILTER = 'yayloyalty_referral_program_live';
+
+    /** Filters ( bool false, int $advocate_user_id ) to whether the advocate is at the referral reward limit, so is never paid again. */
+    public const CAPPED_FILTER = 'yayloyalty_referral_advocate_capped';
 
     /** Separates the code from the visit's Unix time in the cookie, so the window is checked against today's setting. */
     private const COOKIE_SEPARATOR = '.';
@@ -43,6 +49,20 @@ final class ReferralAttribution {
         add_action( 'template_redirect', [ $this, 'on_template_redirect' ], 0 );
         // After CustomerActivityListener (10) creates the friend's member row.
         add_action( 'user_register', [ $this, 'on_user_register' ], 20, 1 );
+        add_filter( self::LIVE_FILTER, [ self::class, 'is_live' ] );
+        add_filter( self::CAPPED_FILTER, [ $this, 'is_advocate_capped' ], 10, 2 );
+    }
+
+    /**
+     * @param mixed $is_capped What an earlier filter answered.
+     * @param mixed $advocate_user_id
+     */
+    public function is_advocate_capped( $is_capped, $advocate_user_id ): bool {
+        return true === $is_capped || ( (int) $advocate_user_id > 0 && ReferralSettings::is_limit_reached( $this->referrals->count_rewarded( (int) $advocate_user_id ) ) );
+    }
+
+    public static function is_live(): bool {
+        return true === ReferralSettings::get()['enabled'];
     }
 
     /** Remembers the advocate's code for a visitor who opened a referral link. */
@@ -106,8 +126,9 @@ final class ReferralAttribution {
                  *
                  * @param int $referral_id
                  * @param int $friend_user_id
+                 * @param int $advocate_user_id
                  */
-                do_action( self::CREATED_ACTION, $referral_id, $friend_user_id ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.DynamicHooknameFound -- the constant holds the prefixed name; the sniff cannot read it.
+                do_action( self::CREATED_ACTION, $referral_id, $friend_user_id, $advocate_id ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.DynamicHooknameFound -- the constant holds the prefixed name; the sniff cannot read it.
             }
         } finally {
             // Spent whatever happened: a second account from this browser is not a second referral.
