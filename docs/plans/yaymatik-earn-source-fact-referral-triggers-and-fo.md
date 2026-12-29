@@ -9,7 +9,7 @@ picture: confirmed 2026-12-25
 mockup:
 type: feat
 branch: feat/p-57-yaymatik-earn-source-and-referral-triggers
-pr: 354
+pr: 370
 editions: [pro, lite]
 created: 2026-12-25
 ---
