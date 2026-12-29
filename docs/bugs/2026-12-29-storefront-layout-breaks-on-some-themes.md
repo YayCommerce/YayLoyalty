@@ -7,7 +7,7 @@ editions: [pro, lite]
 found_in: 1.1.2-rc.1
 fixed_in:
 branch: fix/b-25-storefront-layout-breaks-on-some-themes
-pr:
+pr: 375
 created: 2026-12-29
 ---
 # B-25 Storefront layout breaks on some themes
