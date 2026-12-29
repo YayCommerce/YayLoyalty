@@ -189,3 +189,5 @@ Finished work that `yayh artifact archive` removed from `docs/` after a release 
 | BL-96 | Import balances damages accented letters in a CSV not saved as UTF-8 | planned:P-51 | 2026-12-29 | docs/backlog/import-balances-damages-accented-letters-in-a-csv.md | 164b6a6d2541 |
 | BL-97 | Stop checkout when the points rate changes after the page is drawn | planned:P-56 | 2026-12-29 | docs/backlog/stop-checkout-when-the-points-rate-changes-after-t.md | c60ecf642ece |
 | BL-99 | YayMatik template Thanks for your review, after Points earned can hand over per source | dropped | 2026-12-29 | docs/backlog/yaymatik-template-thanks-for-your-review-after-poi.md | 03dc09791802 |
+| P-57 | YayMatik: earn source fact, referral triggers and four templates | done | 2026-12-29 | docs/plans/yaymatik-earn-source-fact-referral-triggers-and-fo.md | fad8dde0a9ae |
+| BL-98 | Apply the weekly email cap to workflow sends of a handed-over email | planned:P-57 | 2026-12-29 | docs/backlog/apply-the-weekly-email-cap-to-workflow-sends-of-a.md | 03dc09791802 |
