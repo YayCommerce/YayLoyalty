@@ -697,3 +697,24 @@
 .yayloyalty-redeem button:disabled {
   pointer-events: none;
 }
+
+/*
+ * The Checkout block insets the rows of its order summary where it draws a box round them, on a wide page and in the
+ * summary above Place Order, but not the slot the card fills. Its padding rule for the slot sets the top and bottom.
+ */
+.wp-block-woocommerce-checkout-order-summary-block .checkout-order-summary-block-fill [data-yl-redeem-blocks] {
+  padding-right: 16px;
+  padding-left: 16px;
+}
+
+@container (min-width: 920px) {
+  .wp-block-woocommerce-checkout-order-summary-block .slot-wrapper [data-yl-redeem-blocks] {
+    padding-right: 16px;
+    padding-left: 16px;
+  }
+}
+
+/* WooCommerce prints "<column title>: " before every cell of a table on a small screen. The card's cell has no title. */
+.woocommerce table.shop_table_responsive tr.yayloyalty-redeem-row td::before {
+  content: none;
+}

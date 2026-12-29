@@ -74,6 +74,9 @@ final class OrderListener {
         add_action( 'untrashed_post', [ $this, 'on_order_untrashed' ], 10, 1 );
         add_action( 'woocommerce_before_order_object_save', [ $this, 'before_order_saved' ] );
         add_action( 'woocommerce_after_order_object_save', [ $this, 'on_order_saved' ] );
+        // After OrderReversalListener's own refund handling.
+        add_action( 'woocommerce_order_refunded', [ $this, 'on_order_refunded' ], 20 );
+        add_action( 'woocommerce_refund_deleted', [ $this, 'on_refund_deleted' ], 20, 2 );
         add_action( self::AWARD_ACTION, [ $this, 'on_award_requested' ] );
         add_action( self::STAGE_ACTION, [ $this, 'on_stage_requested' ] );
     }
@@ -114,6 +117,31 @@ final class OrderListener {
         // Also when nobody held any, as after an excluded customer; and in another plugin's status, which keeps pending points.
         if ( (int) $order->get_customer_id() > 0 && ! $order->has_status( array_merge( OrderStatus::finished(), [ 'checkout-draft', 'auto-draft' ] ) ) ) {
             ListenerGuard::for_order( 'OrderListener', 'stage', $order_id, fn() => $this->on_stageable( $order ) );
+        }
+    }
+
+    /** `woocommerce_order_refunded` adapter: an open order's pending points are worked out again on what is left of it. */
+    public function on_order_refunded( int $order_id ): void {
+        ListenerGuard::for_order( 'OrderListener', 'restage', $order_id, fn() => $this->restage( $order_id ) );
+    }
+
+    /** `woocommerce_refund_deleted` adapter. */
+    public function on_refund_deleted( int $refund_id, int $order_id ): void {
+        $this->on_order_refunded( $order_id );
+    }
+
+    /** Restages an order's figure at what it would award now. A gate that blocks earning may lift before the order completes, so the figure stays. */
+    private function restage( int $order_id ): void {
+        $order = wc_get_order( $order_id );
+
+        if ( ! $order instanceof \WC_Order || ErasedAccount::predates_erase( $order ) || GuestOrders::never_earns( $order ) ) {
+            return;
+        }
+
+        $result = $this->preview( $order );
+
+        if ( $result->is_awarded() || in_array( $result->get_reason(), [ Result::REASON_NO_CAMPAIGNS, Result::REASON_NOT_ELIGIBLE, Result::REASON_ZERO_POINTS ], true ) ) {
+            $this->pending->restage( $order_id, self::pending_points( $order, $result ) );
         }
     }
 
@@ -245,10 +273,24 @@ final class OrderListener {
         }
 
         $order_id = (int) $order->get_id();
-        $result   = $this->service->preview( CampaignTrigger::PURCHASE, ContextFactory::from_order( $order ) );
+        $points   = self::pending_points( $order, $this->preview( $order ) );
 
-        PreviewLog::write( 'OrderListener', 'order #' . $order_id . ' stage', $result );
+        if ( $points > 0 && [] === $this->ledger->earn_rows_for_order( $order_id ) ) {
+            $user_id = (int) $order->get_customer_id();
+            $this->pending->stage( $order_id, $user_id > 0 ? $user_id : null, $points );
+        }
+    }
 
+    /** @throws \InvalidArgumentException When the order has no creation date (ListenerGuard::run() catches it). */
+    private function preview( \WC_Order $order ): Result {
+        $result = $this->service->preview( CampaignTrigger::PURCHASE, ContextFactory::from_order( $order ) );
+
+        PreviewLog::write( 'OrderListener', 'order #' . $order->get_id() . ' stage', $result );
+
+        return $result;
+    }
+
+    private static function pending_points( \WC_Order $order, Result $result ): int {
         /**
          * Filters the points an open order stages as pending: the purchase preview, which Pro adds its order
          * bonuses to. Internal seam, not a public API.
@@ -256,12 +298,7 @@ final class OrderListener {
          * @param int       $points The purchase preview; 0 when it awards nothing.
          * @param \WC_Order $order
          */
-        $points = (int) apply_filters( 'yayloyalty_order_pending_points', $result->is_awarded() ? $result->get_points() : 0, $order );
-
-        if ( $points > 0 && [] === $this->ledger->earn_rows_for_order( $order_id ) ) {
-            $user_id = (int) $order->get_customer_id();
-            $this->pending->stage( $order_id, $user_id > 0 ? $user_id : null, $points );
-        }
+        return (int) apply_filters( 'yayloyalty_order_pending_points', $result->is_awarded() ? $result->get_points() : 0, $order );
     }
 
     /**
