@@ -1,4 +1,4 @@
-import { EmailHandover } from '@/lib/schema/emails.schema';
+import { EmailGroup, EmailHandover } from '@/lib/schema/emails.schema';
 
 /**
  * Who sends one email:
@@ -20,7 +20,11 @@ export function toHandoverStatus(handover: EmailHandover, enabled: boolean): Han
   const active = handover.workflows.filter((workflow) => workflow.active);
 
   if (handover.replaced && active.length > 0) {
-    return { kind: 'sent', names: active.map((workflow) => workflow.name).join(', '), url: active[0].url };
+    return {
+      kind: 'sent',
+      names: active.map((workflow) => workflow.name).join(', '),
+      url: active[0].url,
+    };
   }
 
   const workflow = active[0] ?? handover.workflows[0];
@@ -44,4 +48,11 @@ export function toHandoverStatus(handover: EmailHandover, enabled: boolean): Han
   }
 
   return { kind: 'own', upgradeUrl: handover.upgrade_url };
+}
+
+/** Whether an active workflow may email customers for one of these emails, or for a referral payout, whose hand-over isn't on the Emails page. */
+export function mayWorkflowEmail(groups: EmailGroup[], referralReward?: EmailHandover): boolean {
+  const handovers = [...groups.flatMap((group) => group.items.map((item) => item.handover)), referralReward];
+
+  return handovers.some((handover) => !!handover && (handover.replaced || handover.trigger_active));
 }

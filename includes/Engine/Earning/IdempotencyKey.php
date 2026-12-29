@@ -137,6 +137,11 @@ final class IdempotencyKey {
         return CampaignTrigger::REVIEW . '_' . ( max( 1, (int) substr( $qualifier, strlen( CampaignTrigger::REVIEW ) + 1 ) ) + 1 );
     }
 
+    /** Whether $key is of a review approved again, whose row gives back points it already earned. */
+    public static function is_review_again( string $key ): bool {
+        return 1 === preg_match( self::REVIEW_AGAIN_PATTERN, explode( self::SEPARATOR, $key )[4] ?? '' );
+    }
+
     /**
      * The campaign and step a milestone qualifier names, or null for any other qualifier.
      *
