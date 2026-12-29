@@ -7,7 +7,8 @@
   font-size: 13px;
 }
 
-.yayloyalty-referrals .yayloyalty-referrals__label {
+/* Doubled root as in assets/storefront/account/account-rewards.css: it is a label. */
+.yayloyalty-referrals.yayloyalty-referrals .yayloyalty-referrals__label {
   display: block;
   margin-top: 12px;
   color: var(--yayloyalty-account-text);
@@ -31,11 +32,11 @@
   flex-direction: column;
   gap: 4px;
   padding: 12px;
-  border-left: 1px solid var(--yayloyalty-account-divider);
+  border-inline-start: 1px solid var(--yayloyalty-account-divider);
 }
 
 .yayloyalty-referrals .yayloyalty-referrals__count:first-child {
-  border-left: 0;
+  border-inline-start: 0;
 }
 
 .yayloyalty-referrals .yayloyalty-referrals__count-label {
@@ -62,7 +63,7 @@
   }
 
   .yayloyalty-referrals .yayloyalty-referrals__count:nth-child(odd) {
-    border-left: 0;
+    border-inline-start: 0;
   }
 
   .yayloyalty-referrals .yayloyalty-referrals__count:nth-child(n + 3) {

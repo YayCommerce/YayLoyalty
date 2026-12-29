@@ -106,7 +106,7 @@ $yayloyalty_columns  = [
                     <tbody>
                         <?php foreach ( $yayloyalty_page['items'] as $yayloyalty_row ) : ?>
                             <tr>
-                                <td data-title="<?php echo esc_attr( $yayloyalty_columns['friend'] ); ?>" dir="ltr"><?php echo esc_html( ReferralAccountText::mask_email( (string) $yayloyalty_row['friend']['email'] ) ); ?></td>
+                                <td data-title="<?php echo esc_attr( $yayloyalty_columns['friend'] ); ?>"><span dir="ltr"><?php echo esc_html( ReferralAccountText::mask_email( (string) $yayloyalty_row['friend']['email'] ) ); ?></span></td>
                                 <td data-title="<?php echo esc_attr( $yayloyalty_columns['status'] ); ?>"><?php echo esc_html( ReferralAccountText::status( $yayloyalty_row ) ); ?></td>
                                 <td class="yayloyalty-account__date" data-title="<?php echo esc_attr( $yayloyalty_columns['date'] ); ?>"><?php echo esc_html( Dates::to_site_date( (string) $yayloyalty_row['created_at'] ) ); ?></td>
                                 <td class="yayloyalty-account__num" data-title="<?php echo esc_attr( $yayloyalty_columns['earned'] ); ?>"><?php echo esc_html( ReferralAccountText::earned( $yayloyalty_row ) ); ?></td>

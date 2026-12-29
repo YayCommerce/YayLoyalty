@@ -10,7 +10,15 @@
   gap: 24px;
   font-size: 14px;
   line-height: 1.45;
-  text-align: left;
+  text-align: start;
+}
+
+/*
+ * A paragraph's size doubles the root class, here and in the sibling files: WooCommerce's styles for Twenty Twenty-One
+ * size every My Account p and label at 0,2,1.
+ */
+.yayloyalty-account.yayloyalty-account :is(.yayloyalty-account__hint, .yayloyalty-account__signin, .yayloyalty-account__amount) {
+  font-size: inherit;
 }
 
 .yayloyalty-account svg {
@@ -20,7 +28,7 @@
   height: 16px;
 }
 
-.yayloyalty-account .yayloyalty-account__intro {
+.yayloyalty-account.yayloyalty-account .yayloyalty-account__intro {
   font-size: 13px;
   color: var(--yayloyalty-account-muted);
 }
@@ -29,6 +37,7 @@
   display: flex;
   flex-direction: column;
   gap: 12px;
+  padding: 0;
 }
 
 .yayloyalty-account .yayloyalty-account__section-head {

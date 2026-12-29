@@ -126,6 +126,11 @@ final class Launcher {
             return false;
         }
 
+        // Bricks prints the footer in its builder window too, over its own panels; the page preview is a separate frame.
+        if ( function_exists( 'bricks_is_builder_main' ) && bricks_is_builder_main() ) {
+            return false;
+        }
+
         $user_id = get_current_user_id();
         $roles   = $user_id > 0 ? (array) wp_get_current_user()->roles : [];
 

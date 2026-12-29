@@ -23,7 +23,7 @@
   background: var(--yayloyalty-product-earn-surface);
   font-size: 14px;
   line-height: 1.45;
-  text-align: left;
+  text-align: start;
 }
 
 .yayloyalty-product-earn[hidden] {
@@ -66,7 +66,7 @@
 
 /* Lines up with the sentence, past the icon and its gap. */
 .yayloyalty-product-earn .yayloyalty-product-earn__guest {
-  padding-left: 26px;
+  padding-inline-start: 26px;
   color: var(--yayloyalty-product-earn-muted);
 }
 

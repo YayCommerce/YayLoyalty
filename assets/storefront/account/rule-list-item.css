@@ -5,7 +5,9 @@
 /* The side padding sits on the list, not the rows, so the dividers between rows stop short of the border. */
 .yayloyalty-account .yayloyalty-account__list {
   overflow: hidden;
-  padding: 0 16px;
+  /* !important: Divi pads and spaces every list in its content through an id. */
+  padding: 0 16px !important;
+  line-height: inherit !important;
   border: 1px solid var(--yayloyalty-account-border);
   border-radius: var(--yayloyalty-account-radius);
   background: var(--yayloyalty-account-surface);
@@ -82,7 +84,7 @@
   max-width: 45%;
   font-size: 14px;
   font-weight: 500;
-  text-align: right;
+  text-align: end;
   color: var(--yayloyalty-account-text);
 }
 

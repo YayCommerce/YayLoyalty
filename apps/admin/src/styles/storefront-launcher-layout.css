@@ -33,6 +33,25 @@
   touch-action: none;
 }
 
+/* The utilities' colours again, above Twenty Twenty-One's button colours, set at 0,3,1 (0,4,1 on a coloured page). */
+.yayloyalty-launcher button.yl-launcher-trigger:not(.has-background):not(.has-text-color) {
+  background-color: var(--primary);
+  color: var(--primary-foreground);
+}
+
+.yayloyalty-launcher button.yl-launcher-trigger:not(.has-background):not(.has-text-color):hover {
+  background-color: var(--primary-accent);
+}
+
+.yayloyalty-launcher button.yl-launcher-close:not(.has-background):not(.has-text-color) {
+  background-color: transparent;
+  color: var(--background);
+}
+
+.yayloyalty-launcher button.yl-launcher-close:not(.has-background):not(.has-text-color):hover {
+  background-color: color-mix(in srgb, var(--background) 15%, transparent);
+}
+
 .yayloyalty-launcher.yl-launcher-moving .yl-launcher-trigger {
   cursor: grabbing;
   user-select: none;

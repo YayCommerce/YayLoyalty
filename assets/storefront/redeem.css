@@ -28,7 +28,7 @@
   font-size: 13px;
   font-weight: 400;
   line-height: 1.45;
-  text-align: left;
+  text-align: start;
   color: var(--yayloyalty-redeem-text);
 }
 
@@ -103,7 +103,7 @@
   display: inline-flex;
   align-items: baseline;
   gap: 6px;
-  margin-left: auto;
+  margin-inline-start: auto;
   padding: 2px 8px;
   border-radius: 999px;
   background: var(--yayloyalty-redeem-chip);
@@ -143,11 +143,11 @@
 }
 
 .yayloyalty-redeem .yayloyalty-redeem__tile + .yayloyalty-redeem__summary {
-  margin-left: auto;
+  margin-inline-start: auto;
 }
 
 .yayloyalty-redeem .yayloyalty-redeem__tick {
-  margin-right: 4px;
+  margin-inline-end: 4px;
 }
 
 @media (max-width: 360px) {
@@ -156,7 +156,7 @@
   }
 
   .yayloyalty-redeem .yayloyalty-redeem__pill {
-    margin-left: 0;
+    margin-inline-start: 0;
   }
 }
 
@@ -465,13 +465,14 @@
 .yayloyalty-redeem .yayloyalty-redeem__chevrons {
   position: absolute;
   top: 1px;
-  right: 1px;
+  inset-inline-end: 1px;
   bottom: 1px;
   display: flex;
   flex-direction: column;
   width: 24px;
-  border-left: 1px solid var(--yayloyalty-redeem-border);
-  border-radius: 0 calc(var(--yayloyalty-redeem-radius) - 3px) calc(var(--yayloyalty-redeem-radius) - 3px) 0;
+  border-inline-start: 1px solid var(--yayloyalty-redeem-border);
+  border-start-end-radius: calc(var(--yayloyalty-redeem-radius) - 3px);
+  border-end-end-radius: calc(var(--yayloyalty-redeem-radius) - 3px);
   background: var(--yayloyalty-redeem-field);
   opacity: 0;
   transition: opacity 0.5s;
@@ -545,7 +546,7 @@
   margin: 0;
   padding: 8px 12px;
   border: 0;
-  border-left: 1.5px solid var(--yayloyalty-redeem-muted);
+  border-inline-start: 1.5px solid var(--yayloyalty-redeem-muted);
   border-radius: var(--yayloyalty-redeem-radius);
   /* The chip's fill: the ticked row behind it is already the surface colour. */
   background: var(--yayloyalty-redeem-chip);
@@ -555,13 +556,13 @@
 }
 
 .yayloyalty-redeem .yayloyalty-redeem__note--warning {
-  border-left-color: currentColor;
+  border-inline-start-color: currentColor;
   background: var(--yayloyalty-warning-bg);
   color: var(--yayloyalty-warning);
 }
 
 .yayloyalty-redeem .yayloyalty-redeem__note--error {
-  border-left-color: currentColor;
+  border-inline-start-color: currentColor;
   background: var(--yayloyalty-redeem-error-bg);
   color: var(--yayloyalty-redeem-error);
 }
@@ -580,7 +581,7 @@
   padding: 8px 12px;
   /* Left edge only: the radius curves it into the corners. */
   border: 0;
-  border-left: 1.5px solid currentColor;
+  border-inline-start: 1.5px solid currentColor;
   border-radius: var(--yayloyalty-redeem-radius);
   background: var(--yayloyalty-warning-bg);
   font-size: 12px;

@@ -21,7 +21,7 @@
   color: var(--yayloyalty-account-text);
 }
 
-.yayloyalty-account .yayloyalty-account__state-text {
+.yayloyalty-account.yayloyalty-account .yayloyalty-account__state-text {
   font-size: 13px;
   color: var(--yayloyalty-account-muted);
 }
