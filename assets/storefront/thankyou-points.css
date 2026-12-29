@@ -21,6 +21,7 @@
   flex-direction: column;
   gap: 24px;
   margin: 24px 0;
+  padding: 28px 30px;
   border: 1px solid var(--yayloyalty-thankyou-border);
   border-radius: 12px;
   background: var(--yayloyalty-thankyou-surface);
@@ -30,9 +31,9 @@
   text-align: start;
 }
 
-/* Doubled: WooCommerce's styles for Twenty Twenty-One take the bottom padding off every section at 0,1,1. */
-.yayloyalty-thankyou-points.yayloyalty-thankyou-points {
-  padding: 28px 30px;
+/* WooCommerce's styles for Twenty Twenty-One take the bottom padding off every section. */
+.theme-twentytwentyone .yayloyalty-thankyou-points {
+  padding-bottom: 28px;
 }
 
 .yayloyalty-thankyou-points.yayloyalty-thankyou-points--earned {

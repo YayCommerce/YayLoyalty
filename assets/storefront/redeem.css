@@ -442,7 +442,8 @@
   min-width: 0;
   height: 34px;
   min-height: 0;
-  padding: 0 30px 0 10px;
+  padding-block: 0;
+  padding-inline: 10px 30px;
   -moz-appearance: textfield;
   appearance: textfield;
   border: 1px solid var(--yayloyalty-redeem-border);
@@ -505,12 +506,12 @@
 }
 
 .yayloyalty-redeem .yayloyalty-redeem__chevron:first-child {
-  border-top-right-radius: inherit;
+  border-start-end-radius: inherit;
 }
 
 .yayloyalty-redeem .yayloyalty-redeem__chevron + .yayloyalty-redeem__chevron {
   border-top: 1px solid var(--yayloyalty-redeem-border);
-  border-bottom-right-radius: inherit;
+  border-end-end-radius: inherit;
 }
 
 .yayloyalty-redeem .yayloyalty-redeem__chevron:hover {

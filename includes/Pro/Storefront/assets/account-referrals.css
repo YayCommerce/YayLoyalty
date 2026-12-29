@@ -7,8 +7,7 @@
   font-size: 13px;
 }
 
-/* Doubled root as in assets/storefront/account/account-rewards.css: it is a label. */
-.yayloyalty-referrals.yayloyalty-referrals .yayloyalty-referrals__label {
+.yayloyalty-referrals .yayloyalty-referrals__label {
   display: block;
   margin-top: 12px;
   color: var(--yayloyalty-account-text);

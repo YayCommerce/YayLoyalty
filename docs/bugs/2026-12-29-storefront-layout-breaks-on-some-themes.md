@@ -1,7 +1,7 @@
 ---
 id: B-25
 title: Storefront layout breaks on some themes
-status: root-caused
+status: fixed
 severity: medium
 editions: [pro, lite]
 found_in: 1.1.2-rc.1
@@ -49,3 +49,14 @@ Confidence: high, each traced to the winning rule in the browser.
 
 ## Regression test proposal
 - none: CSS, and one check of a Bricks function. Manual check: the symptoms above at 390px and wide, compared with Twenty Twenty-Five.
+
+## Fix
+1. The tier table's wrapper has `contain: inline-size`, so the table scrolls inside it and never widens the page.
+2. and 3. The loyalty elements are full width in Elementor (Points balance) and Bricks (all four), unless the merchant sets a width.
+4. and 5. `account/theme-fixes.css` sets what Divi and Twenty Twenty-One override, on those two themes only, so a merchant's Custom CSS still wins on every other theme. Sections set their own padding everywhere.
+6. Logical properties throughout, the points field at checkout included, a mirrored marker for the current tier, and `dir="ltr"` on the email only.
+7. The launcher isn't printed in Bricks' builder window; the page preview still shows it.
+8. The Copy link text is centred.
+
+Verified on the rc.1 test site with the fix: My Points, Referrals, the placements page and a product page on Twenty Twenty-Five, Twenty Twenty-One, Divi, Brandy, Storefront and Bricks at 390px and 1100px, and My Points right-to-left, with no overflow; the order-received card and the checkout block; Elementor at 390, 700, 767 and 1100px; the Elementor, Divi and Bricks editors; Lite on three themes.
+Divi still sets its own, tighter padding on table cells; nothing breaks, so it stays.

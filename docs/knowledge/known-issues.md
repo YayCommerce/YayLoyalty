@@ -1,7 +1,7 @@
 ---
 area: known-issues
-updated: 2026-12-28
-updated_ref: cac9f8a8
+updated: 2026-12-29
+updated_ref: 13ce888c
 covers: [phpcs.xml.dist, YayLoyaltyPluginAdapter.php, tests/integration/bootstrap.php, includes/Pro/YayLoyaltyPro.php, includes/Engine/ActDeact.php, includes/Engine/Emails/EmailThrottle.php, includes/Engine/Storefront/, includes/Engine/Earning/Listeners/, includes/Services/CustomerActivityService.php, includes/Helpers/DesignSchema.php]
 ---
 
@@ -42,6 +42,7 @@ phpcs runs `PHPCompatibilityWP` with `testVersion 7.4-`, but it doesn't flag PHP
 - **Gate an admin SPA screen's error state on `isLoadingError`, not `isError`.** With `retry: false` (`apps/admin/src/main.tsx`), a single failed background refetch, such as the window-focus refetch after `staleTime` on a slow host, sets `isError` while the cached `data` is still there. A screen that checks `isError` throws away the loaded data and unmounts editor forms, losing unsaved edits (B-7). Keep `isError` only for the 404 check (`isNotFoundError`) and for inline errors that leave the form mounted. `resolveQueryLoad` (`components/layout/resolve-query-load.tsx`) does this.
 - **A cart discount can vanish between the cart and checkout right after a login on the WordPress login page** (WooCommerce and Action Scheduler, not YayLoyalty). Login redirects through `/wp-admin/`, where Action Scheduler starts its async queue runner (`admin-ajax.php?action=as_async_request_queue_runner`) as a loopback request carrying the shopper's cookies. That request loads their WooCommerce session, can run for seconds, and saves its old copy at shutdown, over whatever the shopper changed meanwhile: a points discount, a reward or a plain coupon. Seen on the zip site in 1.1.1 QA: about 1 in 6 classic checkouts lost the points discount, and with YayLoyalty off a plain `fixed_cart` coupon was lost 2 times in 10. The session row's `session_expiry` going back by a few seconds is the sign. A browser spec that logs in and spends within seconds can fail this way: log in from storage state, or wait for the queue runner to finish, before blaming the redeem flow.
 - **YayCurrency caches its currency list in the `yay_currencies_transient` transient.** A currency inserted straight into the database (a seed or a test) still converts product prices, which YayCurrency reads by the id in the `yay_currency_widget` cookie, but `YayCurrencyRates::live_rate()` reads the cached list, finds nothing and falls back to rate 1.0: the redeem card then offers €5 for 500 points instead of €4.50. Delete the transient after seeding. Its own settings screen clears it on save.
+- **The points card has no width of its own** (`container-type: inline-size` in `assets/storefront/account/points-card.css`), so a parent that sizes itself to its content collapses it. A new page builder needs its wrapper in the full-width rule in that file, as Elementor and Bricks have (B-25).
 
 ## Open questions
 

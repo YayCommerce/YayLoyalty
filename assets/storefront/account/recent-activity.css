@@ -26,9 +26,7 @@
 /* As rule-list-item.css: the side padding sits on the list, so the dividers between rows stop short of the border. */
 .yayloyalty-account .yayloyalty-account__activity-list {
   overflow: hidden;
-  /* !important as in rule-list-item.css. */
-  padding: 0 16px !important;
-  line-height: inherit !important;
+  padding: 0 16px;
   list-style: none;
 }
 

@@ -70,9 +70,9 @@
   text-decoration: underline;
 }
 
-.yayloyalty-account.yayloyalty-account .yayloyalty-account__tiers-since,
-.yayloyalty-account.yayloyalty-account .yayloyalty-account__tiers-caption,
-.yayloyalty-account.yayloyalty-account .yayloyalty-account__tiers-togo {
+.yayloyalty-account .yayloyalty-account__tiers-since,
+.yayloyalty-account .yayloyalty-account__tiers-caption,
+.yayloyalty-account .yayloyalty-account__tiers-togo {
   font-size: 12px;
   line-height: 1.4;
   color: var(--yayloyalty-account-muted);
@@ -130,7 +130,7 @@
   overflow-wrap: anywhere;
 }
 
-.yayloyalty-account.yayloyalty-account .yayloyalty-account__tiers-togo {
+.yayloyalty-account .yayloyalty-account__tiers-togo {
   font-variant-numeric: tabular-nums;
 }
 

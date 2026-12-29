@@ -57,8 +57,8 @@
 }
 
 .yayloyalty-account .yayloyalty-account__unit,
-.yayloyalty-account.yayloyalty-account .yayloyalty-account__pending,
-.yayloyalty-account.yayloyalty-account .yayloyalty-account__caption {
+.yayloyalty-account .yayloyalty-account__pending,
+.yayloyalty-account .yayloyalty-account__caption {
   font-size: 13px;
   color: var(--yayloyalty-account-muted);
 }
@@ -91,16 +91,6 @@
   color: var(--yayloyalty-account-accent-text);
 }
 
-/* A real button takes Twenty Twenty-One's button colours, set at 0,3,1 (0,4,1 on a coloured page). */
-.yayloyalty-account button.yayloyalty-account__button:not(.has-background):not(.has-text-color) {
-  background: var(--yayloyalty-account-accent);
-  color: var(--yayloyalty-account-accent-text);
-}
-
-.yayloyalty-account button.yayloyalty-account__button:not(.has-background):not(.has-text-color):is(:hover, :focus-visible) {
-  background: var(--yayloyalty-account-accent-hover);
-}
-
 .yayloyalty-account .yayloyalty-account__button svg {
   width: 14px;
   height: 14px;
@@ -114,7 +104,7 @@
   height: auto;
 }
 
-.yayloyalty-account.yayloyalty-account .yayloyalty-account__notice {
+.yayloyalty-account .yayloyalty-account__notice {
   display: flex;
   align-items: center;
   gap: 8px;

@@ -178,12 +178,12 @@
   height: 53px;
 }
 
-.yayloyalty-account.yayloyalty-account .yayloyalty-account__empty-title {
+.yayloyalty-account .yayloyalty-account__empty-title {
   font-size: 14px;
   font-weight: 600;
 }
 
-.yayloyalty-account.yayloyalty-account .yayloyalty-account__empty-text {
+.yayloyalty-account .yayloyalty-account__empty-text {
   font-size: 12px;
   color: var(--yayloyalty-account-muted);
 }

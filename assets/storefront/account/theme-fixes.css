@@ -1,0 +1,56 @@
+/*
+ * Where a theme beats this tab's and the launcher's styles, set only on that theme: a stronger selector everywhere
+ * would also beat the merchant's Custom CSS. WooCommerce adds the theme-<folder> class to the body.
+ * Imported last by rewards-tokens.css.
+ */
+
+/* Twenty Twenty-One: WooCommerce's styles for it size every My Account p and label at 0,2,1. */
+.theme-twentytwentyone .yayloyalty-account :is(.yayloyalty-account__hint, .yayloyalty-account__signin, .yayloyalty-account__amount) {
+  font-size: inherit;
+}
+
+.theme-twentytwentyone .yayloyalty-account .yayloyalty-account__empty-title {
+  font-size: 14px;
+}
+
+.theme-twentytwentyone .yayloyalty-account :is(.yayloyalty-account__intro, .yayloyalty-account__pending, .yayloyalty-account__caption, .yayloyalty-account__notice, .yayloyalty-account__state-text, .yayloyalty-account__earn .yayloyalty-account__hint, .yayloyalty-account__claim .yayloyalty-account__hint, .yayloyalty-referrals__label) {
+  font-size: 13px;
+}
+
+.theme-twentytwentyone .yayloyalty-account :is(.yayloyalty-account__tiers-caption, .yayloyalty-account__empty-text) {
+  font-size: 12px;
+}
+
+/* Twenty Twenty-One colours every button without a block's colour class: 0,3,1, or 0,4,1 on a coloured page. */
+.theme-twentytwentyone .yayloyalty-account button.yayloyalty-account__button:not(.has-background):not(.has-text-color) {
+  background: var(--yayloyalty-account-accent);
+  color: var(--yayloyalty-account-accent-text);
+}
+
+.theme-twentytwentyone .yayloyalty-account button.yayloyalty-account__button:not(.has-background):not(.has-text-color):is(:hover, :focus-visible) {
+  background: var(--yayloyalty-account-accent-hover);
+}
+
+.theme-twentytwentyone .yayloyalty-launcher button.yl-launcher-trigger:not(.has-background):not(.has-text-color) {
+  background-color: var(--primary);
+  color: var(--primary-foreground);
+}
+
+.theme-twentytwentyone .yayloyalty-launcher button.yl-launcher-trigger:not(.has-background):not(.has-text-color):hover {
+  background-color: var(--primary-accent);
+}
+
+.theme-twentytwentyone .yayloyalty-launcher button.yl-launcher-close:not(.has-background):not(.has-text-color) {
+  background-color: transparent;
+  color: var(--background);
+}
+
+.theme-twentytwentyone .yayloyalty-launcher button.yl-launcher-close:not(.has-background):not(.has-text-color):hover {
+  background-color: color-mix(in srgb, var(--background) 15%, transparent);
+}
+
+/* Divi pads and spaces every list in its content through this id. */
+#left-area .yayloyalty-account :is(.yayloyalty-account__list, .yayloyalty-account__activity-list) {
+  padding: 0 16px;
+  line-height: inherit;
+}
